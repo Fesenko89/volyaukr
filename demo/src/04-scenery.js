@@ -1,0 +1,91 @@
+/* ===== Scenery from the Quaternius packs: pine groves, wispy grass near the camera, stone paving at the ford and the shrine ===== */
+const TEX_CACHE={};
+// the Quaternius scenery textures, one file each in textures/ (the material names in the .glb files point here)
+const TEX_FILES={Bark_NormalTree:'textures/Bark_NormalTree.jpg',Leaves_Pine:'textures/Leaves_Pine.png',Grass:'textures/Grass.jpg',PathRocks:'textures/PathRocks.jpg'};
+function texByName(name){ if(TEX_CACHE[name]!==undefined) return TEX_CACHE[name]; const url=TEX_FILES[name]; if(!url){ TEX_CACHE[name]=null; return null; }
+  const t=new T3.Texture(); t.flipY=false; t.colorSpace=T3.SRGBColorSpace; t.wrapS=t.wrapT=T3.RepeatWrapping; t.anisotropy=4; TEX_CACHE[name]=t;
+  const done=img=>{ t.image=img; t.needsUpdate=true; }, viaImg=()=>{ const im=new Image(); im.onload=()=>done(im); im.src=url; };
+  if(window.createImageBitmap&&window.fetch) fetch(url).then(r=>r.ok?r.blob():Promise.reject(r.status)).then(bl=>createImageBitmap(bl)).then(done).catch(viaImg); else viaImg();
+  return t; }
+function modelParts(g){ const out=[]; if(!g||!g.scene) return out; g.scene.updateMatrixWorld(true);
+  g.scene.traverse(o=>{ if(!o.isMesh) return; const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); const m=o.material.clone(); m.metalness=0; m.roughness=1; const tx=texByName(m.name); if(tx) m.map=tx;
+    if(/leaf|leaves/i.test(m.name||'')) m.transparent=true;
+    if(m.transparent||/leaf|leaves/i.test(m.name||'')){ m.transparent=false; m.alphaTest=0.45; m.side=T3.DoubleSide; m.depthWrite=true; }
+    out.push({geo,mat:m}); }); return out; }
+// split a static instanced group into cells with honest bounds: what is off screen or lost in the haze is skipped
+function chunkStatic(im,cell){ cell=cell||96; const n=im.count; if(!n) return;
+  const src=im.geometry; if(!src.boundingSphere) src.computeBoundingSphere(); const bs=src.boundingSphere, m4=new T3.Matrix4(), c=new V(), col=new T3.Color(), cells=new Map();
+  for(let i=0;i<n;i++){ im.getMatrixAt(i,m4); const k=Math.floor(m4.elements[12]/cell)+'|'+Math.floor(m4.elements[14]/cell); let a=cells.get(k); if(!a){ a=[]; cells.set(k,a); } a.push(i); }
+  for(const idx of cells.values()){ const g=new T3.BufferGeometry(); if(src.index) g.setIndex(src.index); for(const k in src.attributes) g.setAttribute(k,src.attributes[k]); for(const gr of src.groups) g.addGroup(gr.start,gr.count,gr.materialIndex);
+    const part=new T3.InstancedMesh(g,im.material,idx.length), box=new T3.Box3(); let rMax=0;
+    idx.forEach((i,j)=>{ im.getMatrixAt(i,m4); part.setMatrixAt(j,m4); if(im.instanceColor){ im.getColorAt(i,col); part.setColorAt(j,col); } c.copy(bs.center).applyMatrix4(m4); rMax=Math.max(rMax,bs.radius*m4.getMaxScaleOnAxis()); box.expandByPoint(c); });
+    const sp=new T3.Sphere(); box.getBoundingSphere(sp); sp.radius+=rMax; g.boundingSphere=sp;
+    part.castShadow=im.castShadow; part.receiveShadow=im.receiveShadow; part.renderOrder=im.renderOrder; part.position.copy(im.position); part.quaternion.copy(im.quaternion); part.scale.copy(im.scale);
+    part.frustumCulled=true; part.userData.chunkR=sp.radius; scene.add(part); } }
+function instancedParts(parts,list,shadow){ if(!list.length) return; parts.forEach(p=>{ const im=new T3.InstancedMesh(p.geo,p.mat,list.length), o=new T3.Object3D();
+  list.forEach((q,i)=>{ o.position.set(q.x,q.y,q.z); o.rotation.set(q.rx||0,q.ry||0,q.rz||0); o.scale.set(q.s,q.sy||q.s,q.s); o.updateMatrix(); im.setMatrixAt(i,o.matrix); if(q.c) im.setColorAt(i,q.c); });
+  im.castShadow=shadow!==false; im.receiveShadow=true; chunkStatic(im); }); }
+function windify(m,H){ m.onBeforeCompile=sh=>{ sh.uniforms.uWindT=WIND_T; sh.uniforms.uStorm=STORM_U; sh.vertexShader='uniform float uWindT; uniform float uStorm;\n'+sh.vertexShader.replace('#include <project_vertex>',`
+  vec4 mvPosition = vec4( transformed, 1.0 );
+  #ifdef USE_INSTANCING
+  mvPosition = instanceMatrix * mvPosition;
+  #endif
+  float hgt = clamp( position.y / ${H.toFixed(2)}, 0.0, 1.0 );
+  float wave = sin( uWindT*1.8 + mvPosition.x*0.11 + mvPosition.z*0.07 );
+  float gust = 0.5 + 0.5*sin( uWindT*0.42 + mvPosition.x*0.022 - mvPosition.z*0.017 );
+  float bend = ( 0.08 + 0.42*gust*(0.65+0.35*wave) ) * hgt * hgt * (1.0+uStorm*1.3);
+  mvPosition.x += bend*0.85; mvPosition.z += bend*0.5; mvPosition.y -= bend*0.25;
+  mvPosition = modelViewMatrix * mvPosition;
+  gl_Position = projectionMatrix * mvPosition;`); }; }
+function grassFree(x,z){ return !(inArena(x,z)||Math.abs(z-riverZ(x))<12||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5); }
+// pine groves on the sandy terraces along the river and in the north
+{ const PA=modelParts(MODELS&&MODELS.pineA), PB=modelParts(MODELS&&MODELS.pineB);
+  if(PA.length&&PB.length){ const la=[], lb=[];
+    [{x:-125,z:268,n:16,r:24},{x:98,z:276,n:13,r:20},{x:-72,z:204,n:8,r:13},{x:152,z:196,n:11,r:20},{x:-160,z:352,n:12,r:22},{x:48,z:500,n:8,r:16},{x:-150,z:470,n:9,r:18},{x:170,z:80,n:8,r:16}].forEach(gr=>{
+      for(let i=0;i<gr.n;i++){ const a=rand(0,TAU), r=Math.sqrt(Math.random())*gr.r, x=gr.x+Math.sin(a)*r, z=gr.z+Math.cos(a)*r;
+        if(Math.abs(z-riverZ(x))<13||inArena(x,z)||trailDist(x,z)<9||Math.hypot(x-CAMP.x,z-CAMP.z)<125||Math.hypot(x-SHRINE.x,z-SHRINE.z)<14) continue;
+        (Math.random()<0.5?la:lb).push({x,y:groundH(x,z)-0.15,z,ry:rand(0,TAU),s:rand(0.85,1.3)}); obstacles.push({x,z,r:0.6}); } });
+    instancedParts(PA,la); instancedParts(PB,lb); } }
+// FoliMesh shrubs (one LOD each, see tools/glb-lab.html): hazel thickets on the damp terraces along the river and on the rims of the ravine,
+// gooseberry bushes on the river banks and down the ravine slopes; both sway with the feather-grass wind
+{ const HZ=modelParts(MODELS&&MODELS.hazel), GB=modelParts(MODELS&&MODELS.gooseberry);
+  const bad=x=>(x.x<WB.x0+6||x.x>WB.x1-6||x.z<WB.z0+6||x.z>WB.z1-6||Math.abs(x.z-riverZ(x.x))<x.riv||inArena(x.x,x.z)||trailDist(x.x,x.z)<6||Math.hypot(x.x-CAMP.x,x.z-CAMP.z)<95||Math.hypot(x.x-PCAMP.x,x.z-PCAMP.z)<28
+    ||Math.hypot(x.x-FORD.x,x.z-FORD.z)<18||Math.hypot(x.x-SHRINE.x,x.z-SHRINE.z)<14||scorchAt(x.x,x.z)>0.3);
+  // late-summer leaves: each bush a little drier and warmer than the next
+  const tint=()=>new T3.Color().setRGB(rand(0.86,1),rand(0.84,0.96),rand(0.66,0.82));
+  const rv=RAV_B, ru=RAV_A, rl=Math.hypot(rv.x-ru.x,rv.z-ru.z), rnx=-(rv.z-ru.z)/rl, rnz=(rv.x-ru.x)/rl;
+  const ravine=(off0,off1)=>{ const t=Math.random(), side=Math.random()<0.5?-1:1, o=rand(off0,off1)*side; return {x:lerp(ru.x,rv.x,t)+rnx*o, z:lerp(ru.z,rv.z,t)+rnz*o}; };
+  const bank=(d0,d1)=>{ const x=rand(WB.x0+10,WB.x1-10), side=Math.random()<0.5?-1:1; return {x, z:riverZ(x)+side*rand(d0,d1)}; };
+  if(HZ.length){ const L=[];
+    // a few thickets along each bank, plus single trees on the ravine rims
+    for(let k=0;k<9;k++){ const c=bank(15,26); for(let i=0;i<4;i++){ const p={x:c.x+rand(-7,7),z:c.z+rand(-4,4),riv:14}; if(bad(p)) continue; L.push({x:p.x,y:groundH(p.x,p.z)-0.1,z:p.z,ry:rand(0,TAU),s:rand(0.7,1.05),c:tint()}); obstacles.push({x:p.x,z:p.z,r:0.8}); } }
+    for(let i=0;i<7;i++){ const q=ravine(10,14), p={x:q.x,z:q.z,riv:14}; if(bad(p)) continue; L.push({x:p.x,y:groundH(p.x,p.z)-0.1,z:p.z,ry:rand(0,TAU),s:rand(0.6,0.9),c:tint()}); obstacles.push({x:p.x,z:p.z,r:0.8}); }
+    HZ.forEach(p=>windify(p.mat,6.5)); instancedParts(HZ,L); }
+  if(GB.length){ const L=[];
+    for(let i=0;i<34;i++){ const q=bank(12.5,30), p={x:q.x,z:q.z,riv:12}; if(bad(p)) continue; L.push({x:p.x,y:groundH(p.x,p.z)-0.05,z:p.z,ry:rand(0,TAU),s:rand(0.8,1.25),c:tint()}); obstacles.push({x:p.x,z:p.z,r:0.5}); }
+    for(let i=0;i<16;i++){ const q=ravine(5.5,10), p={x:q.x,z:q.z,riv:12}; if(bad(p)) continue; L.push({x:p.x,y:groundH(p.x,p.z)-0.05,z:p.z,ry:rand(0,TAU),s:rand(0.8,1.2),c:tint()}); obstacles.push({x:p.x,z:p.z,r:0.5}); }
+    GB.forEach(p=>windify(p.mat,1.4)); instancedParts(GB,L); } }
+// stone paving: stepping stones across the ford, a paved square around the ancestors' idol
+{ const PT=modelParts(MODELS&&MODELS.path); if(PT.length){ const L=[];
+    for(let z=FORD.z-13;z<=FORD.z+13;z+=2) for(const dx of [-1,1]){ const x=FORD.x+dx; L.push({x,y:groundH(x,z)-0.04,z,ry:((Math.random()*4)|0)*Math.PI/2,s:1}); }
+    for(let i=-1;i<=1;i++) for(let k=-1;k<=1;k++){ if(!i&&!k) continue; const x=SHRINE.x+i*2.05, z=SHRINE.z+k*2.05; L.push({x,y:groundH(x,z)-0.08,z,ry:((Math.random()*4)|0)*Math.PI/2,s:1}); }
+    instancedParts(PT,L,false); } }
+// wispy grass clumps streamed close around the camera, swaying with the same wind as the feather grass
+let WISPY_UPDATE=()=>{};
+{ const GS=modelParts(MODELS&&MODELS.grassS), GT=modelParts(MODELS&&MODELS.grassT);
+  if(GS.length&&GT.length){ const CELL=16, GR=3, SL=(GR*2+1)*(GR*2+1), PER=isTouch?2:4, zero=new T3.Matrix4().makeScale(0,0,0), o=new T3.Object3D(), col=new T3.Color();
+    const tint=['#e6d39a','#d9c27e','#c9c48a','#efdcae'];
+    const mk=(p,H)=>{ const m=p.mat; m.color.set('#ffffff'); windify(m,H); const im=new T3.InstancedMesh(p.geo,m,SL*PER); im.frustumCulled=false; im.receiveShadow=true; im.castShadow=false; im.setColorAt(0,col.set('#fff')); scene.add(im); return im; };
+    const meshes=[mk(GS[0],1.0),mk(GT[0],1.6)];
+    const seeded=sd=>()=>{ sd=(Math.imul(sd,1664525)+1013904223)|0; return (sd>>>0)/4294967296; };
+    const slotCell=new Array(SL).fill(null), cellSlot=new Map(); let lastC=null;
+    function fill(slot,cx,cz){ meshes.forEach((im,t)=>{ const r=seeded((cx*91815541)^(cz*2654435761)^(t*7919)); for(let k=0;k<PER;k++){ const i=slot*PER+k, x=(cx+r())*CELL, z=(cz+r())*CELL, a=r(), b=r(), c=r();
+      if(!grassFree(x,z)){ im.setMatrixAt(i,zero); continue; } o.position.set(x,groundH(x,z)-0.06,z); o.rotation.set(0,a*TAU,0); const s=0.8+b*0.7; o.scale.set(s,s*(0.85+c*0.4),s); o.updateMatrix(); im.setMatrixAt(i,o.matrix);
+      im.setColorAt(i,col.set(tint[(k+t)%4]).multiplyScalar(0.85+c*0.25)); } }); }
+    WISPY_UPDATE=function(px,pz){ const cx=Math.floor(px/CELL), cz=Math.floor(pz/CELL), key=cx+','+cz; if(key===lastC) return; lastC=key;
+      const need=new Set(); for(let a=-GR;a<=GR;a++) for(let b=-GR;b<=GR;b++) need.add((cx+a)+','+(cz+b));
+      const free=[]; for(let i=0;i<SL;i++){ const c=slotCell[i]; if(c===null||!need.has(c)){ if(c!==null) cellSlot.delete(c); slotCell[i]=null; free.push(i); } }
+      for(const c of need){ if(cellSlot.has(c)) continue; const i=free.pop(), q=c.split(','); fill(i,+q[0],+q[1]); slotCell[i]=c; cellSlot.set(c,i); }
+      meshes.forEach(im=>{ im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; }); };
+    WISPY_UPDATE(CAMP.x,CAMP.z); } }
+

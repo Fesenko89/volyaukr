@@ -355,12 +355,53 @@ a.link:hover{border-color:var(--gold)}
   </div>
 </section>
 
+<!-- loading screen: covers the title until the world is built and its shaders are compiled -->
+<style>
+#loader{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 50% 120%,#4a2a1c 0%,var(--night) 62%);color:var(--ink);transition:opacity .5s ease}
+#loader.done{opacity:0;pointer-events:none}
+#loader .ld-box{width:min(440px,100%);display:grid;gap:14px;text-align:center}
+#loader .ld-title{margin:0;font-family:'Ruslan Display',serif;font-weight:400;font-size:clamp(48px,11vw,84px);line-height:1;color:var(--gold);letter-spacing:.04em}
+#loader .ld-sub{margin:0;font-size:16px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+#loader .ld-bar{height:6px;margin-top:18px;border-radius:3px;background:rgba(242,198,92,.16);overflow:hidden}
+#loader .ld-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blood),var(--gold));transform-origin:left;transform:scaleX(0)}
+#loader .ld-row{display:flex;justify-content:space-between;gap:12px;font-size:15px;color:var(--ink)}
+#loader .ld-pct{font-variant-numeric:tabular-nums;color:var(--gold)}
+#loader .ld-hint{margin:6px 0 0;font-size:13px;color:var(--muted);opacity:.8}
+@media (prefers-reduced-motion:reduce){ #loader{transition:none} }
+</style>
+<div id="loader" role="progressbar" aria-label="Завантаження гри" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <div class="ld-box">
+    <p class="ld-title">Воля</p>
+    <p class="ld-sub">Шлях воїна</p>
+    <div class="ld-bar"><i></i></div>
+    <div class="ld-row"><span class="ld-step">Завантажую код гри…</span><span class="ld-pct">0%</span></div>
+    <p class="ld-hint">Перший запуск завантажує близько 6 МБ, далі браузер бере файли з кешу.</p>
+  </div>
+</div>
+<script>
+/* loading progress: code → three.js → models (by bytes) → building the world → compiling shaders */
+(function(){ const el=document.getElementById('loader'), bar=el.querySelector('.ld-bar i'), step=el.querySelector('.ld-step'), pct=el.querySelector('.ld-pct');
+  let shown=0, target=0, over=false, built=false, warm=false;
+  const set=(f,t)=>{ target=Math.max(target,f); if(t) step.textContent=t; };
+  (function draw(){ if(over) return; shown+=(target-shown)*0.18; if(target-shown<0.002) shown=target; const p=Math.round(shown*100);
+    bar.style.transform='scaleX('+shown.toFixed(4)+')'; pct.textContent=p+'%'; el.setAttribute('aria-valuenow',p); requestAnimationFrame(draw); })();
+  const finish=()=>{ if(over) return; set(1,'Готово'); setTimeout(()=>{ over=true; bar.style.transform='scaleX(1)'; pct.textContent='100%'; el.classList.add('done'); setTimeout(()=>el.remove(),600); },300); };
+  window.VOLYA_LOAD={
+    code(){ set(0.08,'Завантажую three.js…'); },
+    three(){ set(0.18,'Завантажую моделі…'); },
+    models(p){ const f=p.reduce((a,b)=>a+b,0)/p.length, n=p.filter(x=>x>=1).length; set(0.18+0.62*f,'Завантажую моделі: '+n+' з '+p.length); },
+    building(){ set(0.82,'Будую степ…'); },
+    built(){ built=true; set(0.9,'Готую шейдери…'); if(warm) finish(); else setTimeout(finish,10000); },
+    ready(){ warm=true; if(built) finish(); },
+    fail(){ over=true; el.remove(); } };
+  set(0.02);
+})();
+</script>
 <div id="fail" hidden><p>Не вдалося запустити 3D-сцену. Онови сторінку або відкрий її в іншому браузері.</p></div>
 
 
 
-<script src="data.js?v=187"></script>
-<script src="game.js?v=188"></script>
+<script src="game.js?v=189" onload="VOLYA_LOAD.code()"></script>
 <script type="importmap">
 {
   "imports": {
@@ -385,6 +426,7 @@ try {
     import('three/addons/shaders/CopyShader.js'),
     import('three/addons/shaders/LuminosityHighPassShader.js'),
   ]);
+  if (window.VOLYA_LOAD) VOLYA_LOAD.three();
 
   /* Lighting compatibility. r155 made lights physically based: punctual, hemisphere and ambient light
      lost the old built-in x PI and point lights switched to inverse-square falloff. Every intensity and
@@ -416,6 +458,7 @@ try {
 } catch (err) {
   console.error(err);
   fail('three.js не завантажився: ' + (err && err.message || err));
+  if (window.VOLYA_LOAD) VOLYA_LOAD.fail();
 }
 if (window.THREE && window.VOLYA_BOOT) window.VOLYA_BOOT();
 </script>

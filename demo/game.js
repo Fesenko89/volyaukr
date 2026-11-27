@@ -485,12 +485,12 @@ function updateFires(dt,time){
 
 /* ===== Scenery from the Quaternius packs: pine groves, wispy grass near the camera, stone paving at the ford and the shrine ===== */
 const TEX_CACHE={};
-function texByName(name){ if(TEX_CACHE[name]!==undefined) return TEX_CACHE[name]; const src=window.VOLYA_TEX&&window.VOLYA_TEX[name]; if(!src){ TEX_CACHE[name]=null; return null; }
+// the Quaternius scenery textures, one file each in textures/ (the material names in the .glb files point here)
+const TEX_FILES={Bark_NormalTree:'textures/Bark_NormalTree.jpg',Leaves_Pine:'textures/Leaves_Pine.png',Grass:'textures/Grass.jpg',PathRocks:'textures/PathRocks.jpg'};
+function texByName(name){ if(TEX_CACHE[name]!==undefined) return TEX_CACHE[name]; const url=TEX_FILES[name]; if(!url){ TEX_CACHE[name]=null; return null; }
   const t=new T3.Texture(); t.flipY=false; t.colorSpace=T3.SRGBColorSpace; t.wrapS=t.wrapT=T3.RepeatWrapping; t.anisotropy=4; TEX_CACHE[name]=t;
-  const done=img=>{ t.image=img; t.needsUpdate=true; };
-  try{ const bin=atob(src.b64), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
-    if(window.createImageBitmap) createImageBitmap(new Blob([u],{type:src.mime})).then(done).catch(()=>{ const im=new Image(); im.onload=()=>done(im); im.src='data:'+src.mime+';base64,'+src.b64; });
-    else { const im=new Image(); im.onload=()=>done(im); im.src='data:'+src.mime+';base64,'+src.b64; } }catch(err){}
+  const done=img=>{ t.image=img; t.needsUpdate=true; }, viaImg=()=>{ const im=new Image(); im.onload=()=>done(im); im.src=url; };
+  if(window.createImageBitmap&&window.fetch) fetch(url).then(r=>r.ok?r.blob():Promise.reject(r.status)).then(bl=>createImageBitmap(bl)).then(done).catch(viaImg); else viaImg();
   return t; }
 function modelParts(g){ const out=[]; if(!g||!g.scene) return out; g.scene.updateMatrixWorld(true);
   g.scene.traverse(o=>{ if(!o.isMesh) return; const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); const m=o.material.clone(); m.metalness=0; m.roughness=1; const tx=texByName(m.name); if(tx) m.map=tx;
@@ -3304,9 +3304,8 @@ function updateTOD(dt){
 
 /* ===== music: a short theme for the places one lingers (title, the elder's and seer's yurts, the shrine, the singer, the kurgan view, the ending) ===== */
 const MUSIC={src:null,gain:null,loading:false,level:0};
-function musicInit(){ if(!AC||MUSIC.loading||!window.VOLYA_MUSIC) return; MUSIC.loading=true;
-  try{ const bin=atob(window.VOLYA_MUSIC), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
-    AC.decodeAudioData(u.buffer,b=>{ MUSIC.gain=AC.createGain(); MUSIC.gain.gain.value=0; MUSIC.gain.connect(AC.destination); const src=AC.createBufferSource(); src.buffer=b; src.loop=true; src.connect(MUSIC.gain); src.start(); MUSIC.src=src; },()=>{}); }catch(err){} }
+function musicInit(){ if(!AC||MUSIC.loading) return; MUSIC.loading=true;
+  try{ fetch('music/theme.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(buf=>AC.decodeAudioData(buf,b=>{ MUSIC.gain=AC.createGain(); MUSIC.gain.gain.value=0; MUSIC.gain.connect(AC.destination); const src=AC.createBufferSource(); src.buffer=b; src.loop=true; src.connect(MUSIC.gain); src.start(); MUSIC.src=src; },()=>{})).catch(err=>console.warn('music',err)); }catch(err){} }
 function musicWanted(){
   if(G.state==='title') return 0.5; if(G.state==='win') return 0.6; if(G.state==='paused'||G.state==='choice') return MUSIC.level;
   if(G.state!=='play') return 0;
@@ -4425,7 +4424,7 @@ setTimeout(function warmShaders(){ try{ const tmp=[WX.rain,WX.bolt,WX.cap].filte
     const hid=[]; scene.traverse(o=>{ if(!o.visible&&!o.isLight){ o.visible=true; hid.push(o); } });
     const t0=performance.now(), p=renderer.compileAsync?renderer.compileAsync(scene,camera):(renderer.compile(scene,camera),Promise.resolve());
     hid.forEach(o=>o.visible=false); scene.remove(arc); tmp.forEach((o,i)=>o.visible=was[i]);
-    p.then(()=>{ if(/[?&]debug/.test(location.search)) console.log('shaders warm',Math.round(performance.now()-t0)+' ms',renderer.info.programs.length+' programs'); }).catch(()=>{}); }catch(err){ console.warn('warm',err); } },1200);
+    p.then(()=>{ if(/[?&]debug/.test(location.search)) console.log('shaders warm',Math.round(performance.now()-t0)+' ms',renderer.info.programs.length+' programs'); }).catch(()=>{}).then(()=>{ if(window.VOLYA_LOAD) VOLYA_LOAD.ready(); }); }catch(err){ console.warn('warm',err); if(window.VOLYA_LOAD) VOLYA_LOAD.ready(); } },0);
 
 /* ---------- controls menu (title and pause) ---------- */
 (function controlsMenu(){ const pn=document.getElementById('controls'); if(!pn) return;
@@ -7381,9 +7380,19 @@ requestAnimationFrame(frame);
 }
 // started by the module loader in index.html once three.js r187 is ready; models are separate, cacheable .glb files in models/
 window.VOLYA_BOOT=function boot(){
-  if(!window.THREE||!THREE.GLTFLoader||!THREE.SkeletonUtils){ VOLYA_MAIN(null); return; }
+  const LD=window.VOLYA_LOAD||{models(){},building(){},built(){},fail(){}};
+  const failed=err=>{ console.error(err); const f=document.querySelector('#fail'); if(f){ f.hidden=false; f.append(' ['+(err&&err.message||err)+' · '+String(err&&err.stack||'').split('\n')[1]+']'); } LD.fail(); };
+  // let the loading screen paint "building the steppe" before the long synchronous build; a background tab draws no frames,
+  // so a timer starts the build there instead of waiting for the player to come back
+  const start=m=>{ LD.building(); let go=false; const run=()=>{ if(go) return; go=true; try{ VOLYA_MAIN(m); LD.built(); }catch(err){ failed(err); } };
+    requestAnimationFrame(()=>requestAnimationFrame(run)); setTimeout(run,150); };
+  if(!window.THREE||!THREE.GLTFLoader||!THREE.SkeletonUtils){ start(null); return; }
   const L=new THREE.GLTFLoader(), out={}; let n=0, started=false;
   const keys=['char','horse','cat','dog','sheep','rock','cow','pineA','pineB','grassS','grassT','path','archeryTarget','stoneHammer','hazel','gooseberry'];
-  const done=()=>{ if(++n<keys.length||started) return; started=true; const m=out.char&&out.horse?out:null; try{ VOLYA_MAIN(m); }catch(err){ console.error(err); const f=document.querySelector('#fail'); if(f){ f.hidden=false; f.append(' ['+(err&&err.message||err)+' · '+String(err&&err.stack||'').split('\n')[1]+']'); } } };
-  keys.forEach(k=>{ L.loadAsync('models/'+k+'.glb').then(g=>{ out[k]=g; done(); },err=>{ console.warn('GLB',k,err); done(); }); });
+  const prog=new Array(keys.length).fill(0);
+  const done=()=>{ if(++n<keys.length||started) return; started=true; start(out.char&&out.horse?out:null); };
+  keys.forEach((k,i)=>{ L.load('models/'+k+'.glb',
+    g=>{ out[k]=g; prog[i]=1; LD.models(prog); done(); },
+    e=>{ if(e&&e.total){ prog[i]=Math.min(0.99,e.loaded/e.total); LD.models(prog); } },
+    err=>{ console.warn('GLB',k,err); prog[i]=1; LD.models(prog); done(); }); });
 };

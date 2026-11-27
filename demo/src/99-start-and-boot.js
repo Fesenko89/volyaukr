@@ -1,0 +1,21 @@
+requestAnimationFrame(frame);
+
+}
+// started by the module loader in index.html once three.js r187 is ready; models are separate, cacheable .glb files in models/
+window.VOLYA_BOOT=function boot(){
+  const LD=window.VOLYA_LOAD||{models(){},building(){},built(){},fail(){}};
+  const failed=err=>{ console.error(err); const f=document.querySelector('#fail'); if(f){ f.hidden=false; f.append(' ['+(err&&err.message||err)+' · '+String(err&&err.stack||'').split('\n')[1]+']'); } LD.fail(); };
+  // let the loading screen paint "building the steppe" before the long synchronous build; a background tab draws no frames,
+  // so a timer starts the build there instead of waiting for the player to come back
+  const start=m=>{ LD.building(); let go=false; const run=()=>{ if(go) return; go=true; try{ VOLYA_MAIN(m); LD.built(); }catch(err){ failed(err); } };
+    requestAnimationFrame(()=>requestAnimationFrame(run)); setTimeout(run,150); };
+  if(!window.THREE||!THREE.GLTFLoader||!THREE.SkeletonUtils){ start(null); return; }
+  const L=new THREE.GLTFLoader(), out={}; let n=0, started=false;
+  const keys=['char','horse','cat','dog','sheep','rock','cow','pineA','pineB','grassS','grassT','path','archeryTarget','stoneHammer','hazel','gooseberry'];
+  const prog=new Array(keys.length).fill(0);
+  const done=()=>{ if(++n<keys.length||started) return; started=true; start(out.char&&out.horse?out:null); };
+  keys.forEach((k,i)=>{ L.load('models/'+k+'.glb',
+    g=>{ out[k]=g; prog[i]=1; LD.models(prog); done(); },
+    e=>{ if(e&&e.total){ prog[i]=Math.min(0.99,e.loaded/e.total); LD.models(prog); } },
+    err=>{ console.warn('GLB',k,err); prog[i]=1; LD.models(prog); done(); }); });
+};

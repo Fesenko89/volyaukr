@@ -1,0 +1,165 @@
+/* ===== Hidden archers' contest at the camp target (never announced; starts when Argis hits the target on foot) ===== */
+const CT={ring:null,line:null,perp:null,dummy:null,dummyBase:null,bundles:[],props:false};
+function initContest(){
+  const T=G.target; const toCamp=G.rangeDir?new V(G.rangeDir.x,0,G.rangeDir.z).normalize():new V(CAMP.x-T.x,0,CAMP.z-T.z).normalize();
+  CT.line={x:T.x+toCamp.x*21,z:T.z+toCamp.z*21};
+  CT.perp={x:-toCamp.z,z:toCamp.x};
+  CT.ring=makeRing('#f2c65c',0.8); CT.ring.scale.setScalar(2.2); CT.ring.position.set(CT.line.x,groundH(CT.line.x,CT.line.z)+0.06,CT.line.z);
+  // straw dummy on a rope between two posts, beside the target
+  { const fx=T.x-CT.perp.x*2.2+toCamp.x*0.6, fz=T.z-CT.perp.z*2.2+toCamp.z*0.6; const pole=new T3.Mesh(new T3.CylinderGeometry(0.05,0.06,4.2,5),mat('#5a3e26')); pole.position.set(fx,groundH(fx,fz)+2.1,fz); pole.castShadow=true; scene.add(pole);
+    const rib=new T3.Mesh(new T3.PlaneGeometry(1.4,0.28).translate(0.7,0,0),new T3.MeshStandardMaterial({color:'#d8301e',side:T3.DoubleSide,roughness:0.8,emissive:new T3.Color('#4a0a04')})); rib.position.set(fx,groundH(fx,fz)+4.0,fz); scene.add(rib); CT.ribbon=rib; }
+  const dOff=G.rangeDir?-15:7, bx=T.x+CT.perp.x*dOff, bz=T.z+CT.perp.z*dOff; CT.dummyBase={x:bx,z:bz};
+  const wood=mat('#5a3e26');
+  for(const sgn of [-1,1]){ const px=bx+CT.perp.x*6*sgn, pz=bz+CT.perp.z*6*sgn; const post=new T3.Mesh(new T3.CylinderGeometry(0.07,0.09,2.6,5),wood); post.position.set(px,groundH(px,pz)+1.3,pz); post.castShadow=true; scene.add(post); }
+  const rope=new T3.Mesh(new T3.CylinderGeometry(0.015,0.015,12,4),mat('#c9b48a')); rope.rotation.z=Math.PI/2; rope.rotation.y=Math.atan2(CT.perp.x,CT.perp.z)-Math.PI/2; rope.position.set(bx,groundH(bx,bz)+2.45,bz); scene.add(rope);
+  const d=new T3.Group(); const straw=mat('#d8b46c');
+  const b=new T3.Mesh(new T3.CylinderGeometry(0.32,0.38,1.2,7),straw); b.position.y=1.2; d.add(b);
+  const hd=new T3.Mesh(new T3.IcosahedronGeometry(0.26,0),straw); hd.position.y=2.0; d.add(hd);
+  const arm=new T3.Mesh(new T3.CylinderGeometry(0.06,0.06,1.3,4),straw); arm.rotation.z=Math.PI/2; arm.position.y=1.5; d.add(arm);
+  const tie=new T3.Mesh(new T3.CylinderGeometry(0.33,0.33,0.08,7),mat('#8e2f22')); tie.position.y=1.4; d.add(tie);
+  d.traverse(o=>{if(o.isMesh)o.castShadow=true;}); d.position.set(bx,groundH(bx,bz),bz); scene.add(d); CT.dummy=d;
+  for(let i=0;i<2;i++){ const sp=throwSpot(i); for(let k=0;k<4;k++){ const pm=new T3.Mesh(new T3.IcosahedronGeometry(0.4,0),straw); const ox=sp.x+CT.perp.x*sp.s*1.2+rand(-0.5,0.5), oz=sp.z+CT.perp.z*sp.s*1.2+rand(-0.5,0.5); pm.position.set(ox,groundH(ox,oz)+0.28+(k===3?0.45:0),oz); pm.rotation.set(rand(0,3),rand(0,3),0); pm.castShadow=true; scene.add(pm); } }
+  for(let i=0;i<BUNDLES;i++){ const m=new T3.Mesh(new T3.IcosahedronGeometry(0.36,0),straw); m.visible=false; m.castShadow=true; scene.add(m); CT.bundles.push({m,live:false,x:0,y:0,z:0,vx:0,vy:0,vz:0}); }
+}
+const ROUNDS=[null,{name:'Мішень на вітрі',arrows:3,wind:0.55,info:'Три стріли. Вітер зносить стрілу: дивись на червону стрічку і бери поправку.'},
+  {name:'Опудало на мотузці',arrows:4,wind:0.8,info:'Опудало бігає швидко. П\'ятнадцять секунд, чотири стріли. Влучання в голову дає 3 очки.'},
+  {name:'В\'язанки в небі',arrows:5,wind:1,info:'Діти підкидають п\'ять в\'язанок соломи з обох боків. П\'ять стріл, жодної зайвої.'}];
+const WIN_PTS=22, MAX_PTS=36, BUNDLES=5;
+const inRing=()=>!P.mounted&&Math.hypot(P.pos.x-CT.line.x,P.pos.z-CT.line.z)<2.4;
+const miniActive=()=>G.arch.state==='round'&&inRing();
+function trialUI(){
+  const el=$('#trial'); if(!el) return; const A=G.arch;
+  const on=['ready','count','round','between'].includes(A.state); el.hidden=!on; if(!on) return;
+  el.querySelector('.tag').textContent='Змагання лучників';
+  let t;
+  if(A.state==='ready') t='Стань на рубіж, у золоте коло';
+  else if(A.state==='count') t='Приготуйся…';
+  else t='Коло '+A.round+' з 3 · Очки '+A.pts+' з '+WIN_PTS+' · Стріли '+A.arrows+' · Вітер '+(A.wind>0?'→ ':'← ')+(Math.abs(A.wind)>0.7?'сильний':Math.abs(A.wind)>0.4?'помірний':'слабкий')+(A.round===2&&A.state==='round'?' · '+Math.max(0,Math.ceil(A.t))+' с':'')+(fpMode()?' · ЛКМ: натягнути':' · Q: режим лучника');
+  if(A.state==='round'&&!inRing()) t+=' · повернись у коло';
+  $('#trialMain').textContent=t;
+}
+function contestCrowd(on){
+  const A=G.archer, kids=G.kids||[], L=CT.line, back={x:(CAMP.x-L.x),z:(CAMP.z-L.z)}; const bl=Math.hypot(back.x,back.z)||1; back.x/=bl; back.z/=bl;
+  const face=Math.atan2(G.target.x-L.x,G.target.z-L.z);
+  if(on){
+    if(A){ A.savedJob=A.job; A.job='watch'; A.watchPos={x:L.x+CT.perp.x*3.2,z:L.z+CT.perp.z*3.2}; A.watchFace=face; }
+    kids.forEach((k,i)=>{ k.savedJob=k.job; k.job='watch'; k.watchPos={x:L.x+back.x*3.5+CT.perp.x*(i?-1.8:-0.4),z:L.z+back.z*3.5+CT.perp.z*(i?-1.8:-0.4)}; k.watchFace=face; });
+  } else {
+    if(A&&A.savedJob){ A.job=A.savedJob; }
+    kids.forEach(k=>{ if(k.savedJob){ k.job=k.savedJob; } });
+  }
+}
+function cheer(big){ const all=[G.archer,...(G.kids||[])]; all.forEach(e=>{ if(e) e.cheerT=big?1.6:0.8; }); noise(0.5,600,1600,0.8,big?0.25:0.12); tone('triangle',520,780,0.25,0.08,0.05); }
+function startOffer(){
+  const A=G.arch, ar=G.archer; A.state='offer';
+  if(ar){ ar.talking=true; G.talk={e:ar}; }
+  P.drawing=false; aimLine.visible=false; sfx.horn();
+  lines([
+    ['Лучник','Гей! Хто це влучає в мою мішень? Аргіс?',2.8],
+    ['Лучник','Позмагаймося. Три кола: нерухома мішень, опудало на мотузці і в\'язанки, що летять у небо.',5],
+    ['Лучник','Набереш '+WIN_PTS+' очок з '+MAX_PTS+', і віддам тобі свої найкращі стріли. Стріляєш пішки, з рубежу.',4.4],
+    ['Лучник','І дивись на червону стрічку біля мішені: вітер сьогодні примхливий.',3.4],
+    ['Аргіс','Давай. Тільки не плач потім.',2.6]
+  ],()=>{ if(ar) ar.talking=false; G.talk=null; A.state='ready'; A.round=0; A.pts=0; CT.ring.visible=true; contestCrowd(true); banner('Змагання лучників','Стань у золоте коло',2.6); trialUI(); });
+}
+function startRound(n){
+  const A=G.arch; A.round=n; A.state='count'; A.t=2.4; A.pend=null; A.arrows=ROUNDS[n].arrows; A.thrown=0; A.tt=0;
+  A.wind=(Math.random()<0.5?-1:1)*ROUNDS[n].wind*rand(0.6,1);
+  banner('Коло '+n+' · '+ROUNDS[n].name,ROUNDS[n].info,2.4);
+  if(n===2){ CT.dummy.userData.t=0; }
+  trialUI();
+}
+function addPts(n,x,y,z,label){ const A=G.arch; A.pts+=n; floatText(x,y,z,'+'+n+(label?' · '+label:''),'heavy'); cheer(n>=3); trialUI(); }
+function endRound(){
+  const A=G.arch;
+  if(A.round<3){ A.state='between'; A.t=A.round===2?4.5:2.2; banner('Коло '+A.round+' завершено','Очки: '+A.pts,2);
+    if(A.round===2){ (G.kids||[]).forEach((k,i)=>{ const sp=throwSpot(i); k.watchPos={x:sp.x,z:sp.z}; k.watchFace=Math.atan2(CT.line.x-sp.x,CT.line.z-sp.z); }); bark('Лучник','Діти, несіть солому! Зараз побачимо, який він швидкий.',3.2); }
+    trialUI(); return; }
+  CT.ring.visible=false; contestCrowd(false);
+  if(A.pts>=WIN_PTS){ A.state='done'; P.arrowLvl=2; MAXA+=6; P.arrows=MAXA; sfx.will(); cheer(true);
+    banner('Перемога!','Очки: '+A.pts+' з '+MAX_PTS,3);
+    toast('Стріли II: тригранні наконечники, сагайдак +6 (тепер '+MAXA+')');
+    lines([['Лучник','Оце рука! Бери мої стріли з тригранними бронзовими наконечниками. Летять далі й прошивають наскрізь.',5.5],['Аргіс','Дякую, брате. Перси їх запам\'ятають.',3]]);
+  } else { A.state='lost'; banner('Майже','Очки: '+A.pts+' з '+WIN_PTS,2.6);
+    lines([['Лучник','Рука ще тремтить. Захочеш реваншу, приходь до мене.',3.6]]); }
+  trialUI();
+}
+function onTargetHit(p,d){
+  const A=G.arch, tg=G.target, ty=groundH(tg.x,tg.z)+2.4;
+  tone('sine',240,90,0.12,0.35); noise(0.06,1800,800,1,0.2);
+  if(A.state==='round'&&p.mini){
+    if(A.round===1){ const pts=d<0.22?3:d<0.48?2:1; addPts(pts,tg.x,ty,tg.z,pts===3?'яблучко':''); }
+    else floatText(tg.x,ty,tg.z,'Не та ціль','block');
+    return;
+  }
+  if(A.state==='done'){ floatText(tg.x,ty,tg.z,'В ціль','info'); return; }
+  if(P.mounted) return;
+  if(A.state==='idle') startOffer();
+}
+function miniHit3D(p){
+  const A=G.arch, gp=p.g.position;
+  const T=G.target, ty=groundH(T.x,T.z)+1.3, dxz=Math.hypot(T.x-gp.x,T.z-gp.z), dy=gp.y-ty;
+  if(dxz<0.9&&Math.abs(dy)<0.85){ const d=Math.hypot(dxz*0.85,dy);
+    if(d<0.85){ const l=Math.hypot(p.vx,p.vz)||1; gp.set(T.x-p.vx/l*0.62,gp.y,T.z-p.vz/l*0.62); stuckArrows.push(p.g); if(stuckArrows.length>10) scene.remove(stuckArrows.shift()); onTargetHit(p,d*1.1); return true; } }
+  if(A.state==='round'&&A.round===2){ const D=CT.dummy.position; if(Math.hypot(D.x-gp.x,D.z-gp.z)<0.5&&gp.y>D.y+0.55&&gp.y<D.y+2.3){ scene.remove(p.g);
+      for(let i=0;i<14;i++) sparks.emit(D.x,gp.y,D.z,rand(-2,2),rand(0.5,3),rand(-2,2),rand(0.3,0.6),0.95,0.8,0.45,6);
+      CT.dummy.rotation.z=0.5*(Math.random()<0.5?-1:1); addPts(gp.y>D.y+1.8?3:1,D.x,D.y+2.6,D.z,gp.y>D.y+1.8?'в голову':'опудало'); return true; } }
+  if(A.state==='round'&&A.round===3){ for(const b of CT.bundles){ if(!b.live) continue; if(Math.hypot(b.x-gp.x,b.y-gp.y,b.z-gp.z)<0.68){ b.live=false; b.m.visible=false; scene.remove(p.g);
+      for(let i=0;i<26;i++) sparks.emit(b.x,b.y,b.z,rand(-3,3),rand(-1,3),rand(-3,3),rand(0.4,0.9),0.95,0.82,0.45,6);
+      addPts(3,b.x,b.y+0.8,b.z,'в\'язанка'); return true; } } }
+  return false;
+}
+function miniHitTest(p,x,z){
+  const A=G.arch; if(A.state!=='round'||!p.mini) return false;
+  if(A.round===2){ const D=CT.dummy.position; if(Math.hypot(D.x-x,D.z-z)<0.75){ for(let i=0;i<14;i++) sparks.emit(D.x,D.y+1.3,D.z,rand(-2,2),rand(0.5,3),rand(-2,2),rand(0.3,0.6),0.95,0.8,0.45,6);
+      CT.dummy.rotation.z=0.5*(Math.random()<0.5?-1:1); addPts(2,D.x,D.y+2.6,D.z,'опудало'); return true; } }
+  if(A.round===3){ for(const b of CT.bundles){ if(!b.live) continue; if(Math.hypot(b.x-x,b.z-z)<1.35){ b.live=false; b.m.visible=false;
+      for(let i=0;i<22;i++) sparks.emit(b.x,b.y,b.z,rand(-3,3),rand(-1,3),rand(-3,3),rand(0.4,0.8),0.95,0.82,0.45,6);
+      addPts(3,b.x,b.y+0.8,b.z,'в\'язанка'); return true; } } }
+  return false;
+}
+function throwSpot(i){ const T=G.target, s=i?1:-1, tc={x:CAMP.x-T.x,z:CAMP.z-T.z}, l=Math.hypot(tc.x,tc.z); return {x:T.x+CT.perp.x*8.5*s+tc.x/l*2.5,z:T.z+CT.perp.z*8.5*s+tc.z/l*2.5,s}; }
+function throwBundleFrom(kid,s){ const b=CT.bundles.find(q=>!q.live); if(!b) return;
+  b.x=kid.pos.x; b.z=kid.pos.z; b.y=kid.pos.y+1.0;
+  const sp=rand(4.8,6.2); b.vx=-CT.perp.x*sp*s; b.vz=-CT.perp.z*sp*s; b.vy=rand(7.6,9.2); b.live=true; b.m.visible=true; noise(0.2,300,700,1,0.12); }
+function throwBundle(){ const b=CT.bundles.find(q=>!q.live); if(!b) return; const T=G.target, s=Math.random()<0.5?-1:1;
+  b.x=T.x+CT.perp.x*8*s+rand(-1,1); b.z=T.z+CT.perp.z*8*s+rand(-1,1); b.y=groundH(b.x,b.z)+1.2;
+  const sp=rand(4.2,5.4); b.vx=-CT.perp.x*sp*s; b.vz=-CT.perp.z*sp*s; b.vy=rand(7,8.5); b.live=true; b.m.visible=true; noise(0.2,300,700,1,0.12); }
+function updateTrial(dt){
+  const A=G.arch;
+  // dummy sways on the rope during round 2, rests otherwise
+  if(CT.dummy){ const B=CT.dummyBase; let off=0; if(A.state==='round'&&A.round===2){ CT.dummy.userData.t=(CT.dummy.userData.t||0)+dt; off=Math.sin(CT.dummy.userData.t*1.7+Math.sin(CT.dummy.userData.t*0.6)*0.8)*5.4; }
+    const x=B.x+CT.perp.x*off, z=B.z+CT.perp.z*off; CT.dVel={x:(x-CT.dummy.position.x)/Math.max(dt,1e-4),z:(z-CT.dummy.position.z)/Math.max(dt,1e-4)}; CT.dummy.position.set(x,groundH(x,z),z); CT.dummy.rotation.z*=Math.exp(-4*dt); }
+  if(CT.ribbon){ const w=['count','round'].includes(A.state)?A.wind:Math.sin(G.clock*0.3)*0.3; const base=Math.atan2(CT.perp.x,CT.perp.z)-Math.PI/2;
+    CT.ribbon.rotation.y=(w>=0?base:base+Math.PI)+Math.sin(G.clock*7)*0.12*(0.4+Math.abs(w)); CT.ribbon.rotation.z=-(1-Math.min(1,Math.abs(w)))*0.9+Math.sin(G.clock*9)*0.06; }
+  for(const b of CT.bundles){ if(!b.live) continue; b.vy-=9.8*dt; b.x+=b.vx*dt; b.y+=b.vy*dt; b.z+=b.vz*dt; b.m.position.set(b.x,b.y,b.z); b.m.rotation.x+=dt*4; if(b.y<groundH(b.x,b.z)+0.3){ b.live=false; b.m.visible=false; } }
+  if(A.state==='ready'){ if(inRing()) startRound(1); else if(Math.hypot(P.pos.x-CT.line.x,P.pos.z-CT.line.z)>60){ A.state='lost'; CT.ring.visible=false; contestCrowd(false); bark('Лучник','Втік? Ну, як знаєш.',3); } }
+  else if(A.state==='count'){ A.t-=dt; if(A.t<=0){ A.state='round'; A.t=ROUNDS[A.round].arrows&&A.round===2?15:99; floatText(CT.line.x,P.pos.y+2.6,CT.line.z,'Стріляй!','info'); } }
+  else if(A.state==='round'){
+    A.t-=dt; A.tt+=dt;
+    if(A.round===3&&A.thrown<BUNDLES){ const side=[0,1,1,0,1][A.thrown]; const kids=G.kids||[]; const kid=kids[side]; const sp=throwSpot(side);
+      const ready=kid&&Math.hypot(kid.pos.x-kid.watchPos.x,kid.pos.z-kid.watchPos.z)<0.8;
+      if(!A.pend&&A.tt>1.0+A.thrown*2.1&&(ready||!kid)){ if(kid){ kid.throwT=0.75; A.pend={kid,s:sp.s,at:A.tt+0.45}; } else { A.thrown++; throwBundle(); } }
+      if(A.pend&&A.tt>=A.pend.at){ throwBundleFrom(A.pend.kid,A.pend.s); A.pend=null; A.thrown++; bark('Діти',['Лови!','Тримай!','Ось тобі!','Стріляй!','Остання!'][A.thrown-1]||'Лови!',1.4); } }
+    const inflight=projectiles.some(q=>q.mini), bundlesLive=CT.bundles.some(b=>b.live);
+    const done = A.round===3 ? (A.thrown>=BUNDLES&&!bundlesLive&&!inflight&&(A.arrows===0||A.tt>12)) : ((A.arrows===0&&!inflight)||A.t<=0);
+    if(done){ A.doneT=(A.doneT||0)+dt; if(A.doneT>0.7){ A.doneT=0; endRound(); } }
+  }
+  else if(A.state==='between'){ A.t-=dt; if(A.t<=0) startRound(A.round+1); }
+  trialUI();
+}
+function strike(){
+  if(G.state!=='play'||P.dead||P.rearT>0||P.strikeCd>0) return;
+  P.strikeT=0; P.struck=false; P.strikeCd=0.75;
+  const t=autoTarget(4.2); P.strikeSide=t? (angDiff(P.heading,Math.atan2(t.pos.x-P.pos.x,t.pos.z-P.pos.z))>0?1:-1) : -1;
+}
+function doStrikeHit(){
+  sfx.swing(); let any=false;
+  for(const e of ents){ if(!e.hostile||e.dead) continue; const d=dist2(e.pos,P.pos); if(d<FEAT.reach()+e.radius*0.5&&FEAT.inArc(e)){
+    const dmg=(8+P.speed*1.7)*FEAT.strikeMul(); damageEnt(e,dmg,P.pos.x,P.pos.z,'player',{heavy:P.speed>12||P.heavyNow,guardBreak:P.heavyNow}); any=true;
+    if(e.hp>0 && (e.kind!=='spear'||e.noShield) && !e.champ){ const kb=P.heavyNow?8:4; e.kb.x+=Math.sin(P.heading)*kb; e.kb.z+=Math.cos(P.heading)*kb; } } }
+  if(any&&P.heavyNow){ G.hitstop=0.1; G.shake=Math.max(G.shake,0.45); }
+  P.heavyNow=false;
+  if(any){ G.hitstop=0.05; G.shake=Math.max(G.shake,0.25); sfx.hit(); if(P.speed>12) floatText(P.pos.x,P.pos.y+3.4,P.pos.z,'Удар з розгону','info'); }
+}
+
