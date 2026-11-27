@@ -13,6 +13,16 @@ const DLG=window.VOLYA_DLG||{names:{},lines:{}};
 function LINE(id,...a){ const t=DLG.lines&&DLG.lines[id]; if(typeof t!=='string'){ console.warn('dialogue: no line',id); return '…'; }
   return a.length?t.replace(/\{(\d+)\}/g,(m,i)=>a[+i]!==undefined?String(a[+i]):m):t; }
 const nameOf=who=>(DLG.names&&DLG.names[who])||who;
+/* Lights in physical units (three.js r155+). The scene was tuned when three.js multiplied every light by π and point lights
+   faded linearly to their range. LUX turns those tuned numbers into today's units; a point light uses decay 0.5 with a
+   strength fitted to its old curve over 8–75 % of its range. Decay 2, the textbook inverse square, burned out the ground
+   under each fire and left the camp dark a few steps away; decay 1 fitted as well but blew a torch-bearer's own body to
+   white, since a torch's light sits in his hand and the falloff has no floor. Write point-light brightness with setGlow(). */
+const LUX=Math.PI, POINT_DECAY=0.5;
+function pointGlowK(range,oldDecay){ let s=0; const fs=[0.08,0.15,0.25,0.35,0.45,0.55,0.65,0.75];
+  for(const f of fs) s+=Math.log(Math.pow(1-f,oldDecay)*Math.pow(range*f,POINT_DECAY)/Math.pow(1-f*f*f*f,2)); return Math.exp(s/fs.length)*Math.PI; }
+function mkPointLight(color,glow,range,oldDecay){ const l=new T3.PointLight(color,0,range,POINT_DECAY); l.userData.k=pointGlowK(range,oldDecay); l.intensity=glow*l.userData.k; return l; }
+function setGlow(l,glow){ l.intensity=glow*(l.userData.k||LUX); }
 function angDiff(a,b){let d=(b-a)%TAU; if(d>Math.PI)d-=TAU; if(d<-Math.PI)d+=TAU; return d;}
 function turnTo(cur,target,rate){return cur+clamp(angDiff(cur,target),-rate,rate);}
 function smooth(e0,e1,x){const t=clamp((x-e0)/(e1-e0),0,1);return t*t*(3-2*t);}
@@ -152,9 +162,9 @@ function qualityTick(real){ noteRefresh(real);
   QUAL.held+=QWIN; if(QUAL.held>=QSAVE&&!QUAL.prob){ QUAL.held=-1e9; try{ localStorage.setItem('volya_qlevel2',String(lv)); }catch(err){} } }
 function finRes(){ if(FIN){ const v=new T3.Vector2(); renderer.getDrawingBufferSize(v); FIN.uniforms.uRes.value.copy(v); } }
 window.addEventListener('resize',()=>{ resize(); if(composer){ composer.setSize(W,H); finRes(); } try{ applyQuality(QUAL.level); }catch(err){} }); resize(); setupBloom(); finRes();
-const hemi=new T3.HemisphereLight(0xb4cbe8,0x5a4a34,1.2); scene.add(hemi);
-const rim=new T3.DirectionalLight(0x9fb8ff,0.45); scene.add(rim); scene.add(rim.target);
-const sun=new T3.DirectionalLight(0xffdcb4,2.4); const SUN_OFF=new V(34,30,-34);
+const hemi=new T3.HemisphereLight(0xb4cbe8,0x5a4a34,1.2*LUX); scene.add(hemi);
+const rim=new T3.DirectionalLight(0x9fb8ff,0.45*LUX); scene.add(rim); scene.add(rim.target);
+const sun=new T3.DirectionalLight(0xffdcb4,2.4*LUX); const SUN_OFF=new V(34,30,-34);
 sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-42,right:42,top:42,bottom:-42,near:1,far:150}); sun.shadow.bias=-0.0006;
 scene.add(sun); scene.add(sun.target);
@@ -443,7 +453,7 @@ const stoneMat=new T3.MeshStandardMaterial({color:'#6f675c',roughness:1,flatShad
 let fireLights=0, COAL_TEX=null;
 const pitMat=new T3.MeshStandardMaterial({color:'#1e1712',roughness:1}), rimMat=new T3.MeshStandardMaterial({color:'#4a3626',roughness:1,flatShading:true});
 const boneGeo=new T3.CylinderGeometry(0.03,0.04,0.38,5), boneMat=new T3.MeshStandardMaterial({color:'#e2d8c0',roughness:0.9}), dungGeo=new T3.CylinderGeometry(0.16,0.18,0.07,7);
-const lightPool=[]; for(let i=0;i<4;i++){ const l=new T3.PointLight(0xff7a2a,0,22,2); l.position.set(0,-50,0); scene.add(l); lightPool.push(l); }
+const lightPool=[]; for(let i=0;i<4;i++){ const l=mkPointLight(0xff7a2a,0,22,2); l.position.set(0,-50,0); scene.add(l); lightPool.push(l); }
 const glowMat=new T3.SpriteMaterial({map:radialTex([[0,'rgba(255,190,90,.75)'],[0.4,'rgba(255,120,40,.25)'],[1,'rgba(255,90,20,0)']]),blending:T3.AdditiveBlending,transparent:true,depthWrite:false});
 function addFire(x,z,scale,opts){
   opts=opts||{};
@@ -466,7 +476,7 @@ function addFire(x,z,scale,opts){
   scene.add(g);
   let light=null;
   if(opts.light && opts.fear && lightPool.length){ light=lightPool.shift(); light.position.set(x,g.position.y+2.5,z); }
-  else if(opts.light && fireLights<1){ fireLights++; light=new T3.PointLight(0xff7a2a,2,24*scale,2); light.position.set(0,2.5,0); g.add(light); }
+  else if(opts.light && fireLights<1){ fireLights++; light=mkPointLight(0xff7a2a,2,24*scale,2); light.position.set(0,2.5,0); g.add(light); }
   let ember=null; if(opts.pit||opts.small){ if(!COAL_TEX) COAL_TEX=canvasTex(128,128,(c,w,h)=>{ c.fillStyle='#000'; c.fillRect(0,0,w,h); for(let i=0;i<70;i++){ const x=64+rand(-50,50), y=64+rand(-50,50), r=rand(4,11), d=Math.hypot(x-64,y-64)/64, g=c.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,'rgba(255,'+((200-d*120)|0)+',60,'+(0.95-d*0.6)+')'); g.addColorStop(1,'rgba(120,20,0,0)'); c.fillStyle=g; c.beginPath(); c.arc(x,y,r,0,TAU); c.fill(); } c.strokeStyle='rgba(0,0,0,0.85)'; c.lineWidth=2.5; for(let i=0;i<26;i++){ c.beginPath(); let x=64+rand(-50,50), y=64+rand(-50,50); c.moveTo(x,y); for(let k=0;k<3;k++){ x+=rand(-14,14); y+=rand(-14,14); c.lineTo(x,y); } c.stroke(); } const fade=c.createRadialGradient(64,64,30,64,64,64); fade.addColorStop(0,'rgba(0,0,0,0)'); fade.addColorStop(1,'rgba(0,0,0,1)'); c.fillStyle=fade; c.fillRect(0,0,w,h); });
     ember=new T3.Mesh(new T3.CircleGeometry(0.62*scale*2.2,16).rotateX(-Math.PI/2),new T3.MeshBasicMaterial({map:COAL_TEX,color:'#ffffff',transparent:true,opacity:0.9,blending:T3.AdditiveBlending,depthWrite:false})); ember.position.y=0.06; ember.renderOrder=1; g.add(ember); }
   const f={g,fl,flames,light,ember,x,z,y:g.position.y,scale,acc:0,sacc:0,smoke:opts.smoke!==false,fear:!!opts.fear,born:-99};
@@ -479,7 +489,7 @@ function updateFires(dt,time){
   FIRE_T.value=time; FIRE_WIND.value.set(WIND_DIR.x,WIND_DIR.z).multiplyScalar(0.45+0.6*(STORM_U?STORM_U.value:0)); logMat.emissiveIntensity=0.55+0.25*Math.sin(time*3.1)+0.12*Math.sin(time*11.3);
   for(const f of fires){
     f.fl.rotation.y=Math.atan2(camera.position.x-f.x,camera.position.z-f.z);
-    if(f.light) f.light.intensity=Math.min(1,(G.time-f.born)/0.6)*(1.9+0.6*Math.sin(time*13+f.x)+0.4*Math.sin(time*29));
+    if(f.light) setGlow(f.light,Math.min(1,(G.time-f.born)/0.6)*(1.9+0.6*Math.sin(time*13+f.x)+0.4*Math.sin(time*29)));
     const cd=Math.hypot(f.x-camera.position.x,f.z-camera.position.z); if(cd>140) continue; const near=cd<60, gust=1+0.6*Math.max(0,Math.sin(time*0.37+f.x*0.1))+0.3*Math.sin(time*1.7);
     if(f.ember){ f.ember.material.opacity=0.7+0.2*Math.sin(time*2.3+f.z)+0.1*Math.sin(time*7.7+f.x); f.ember.rotation.y+=dt*0.02; }
     f.acc+=dt*(near?12:5)*f.scale; while(f.acc>1){f.acc--; const w=rand(0.6,1.6)*gust; sparks.emit(f.x+rand(-1.0,1.0)*f.scale,f.y+rand(0.4,1.8)*f.scale,f.z+rand(-1.0,1.0)*f.scale,WIND_DIR.x*w+rand(-0.5,0.5),rand(1.6,3.6),WIND_DIR.z*w+rand(-0.5,0.5),rand(0.5,1.3),1,rand(0.45,0.7),0.15,-0.25);}
@@ -1280,7 +1290,7 @@ function bigYurt(x,z,face,felt,bandBg,opts){
   g.position.set(x,base,z); g.rotation.y=face; scene.add(g);
   obstacles.push({x,z,r:Y_HALF*1.25,np:true});
   if(opts.hearth){ const w=yWorld(Y,0,0.4); const f=addFire(w.x,w.z,0.24,{pit:true,smoke:false,lift:Y_TOP}); f.y=Y.top;
-    const L=new T3.PointLight(0xff9a4a,1.6,14,2); L.position.set(w.x,Y.top+1.3,w.z); scene.add(L); }
+    const L=mkPointLight(0xff9a4a,1.6,14,2); L.position.set(w.x,Y.top+1.3,w.z); scene.add(L); }
   Y.crownY=y0+RH; Y.g=g; return Y;
 }
 /* animal-style appliqué on felt: golden deer with curled legs and griffins, Scythian style */
@@ -3291,10 +3301,10 @@ function updateTOD(dt){
   if(Math.abs(TOD.cur-TOD.lastSky)>0.002&&SKY_COLS){ TOD.lastSky=TOD.cur; const p=SKY_COLS.attributes.position, c=SKY_COLS.attributes.color, t=new T3.Color();
     for(let i=0;i<p.count;i++){ const y=p.getY(i)/400; if(y<0.02) t.copy(S.hor); else if(y<0.16) t.copy(S.hor).lerp(S.mid,(y-0.02)/0.14); else t.copy(S.mid).lerp(S.top,clamp((y-0.16)/0.5,0,1)); c.setXYZ(i,t.r,t.g,t.b); } c.needsUpdate=true;
     if(RIDGE) RIDGE.material.color.setScalar(lerp(1,0.16,S.night)).lerp(_c1.copy(S.hor).multiplyScalar(0.8),0.25*S.night); }
-  sun.color.copy(S.sun); sun.intensity=S.si; hemi.color.copy(S.hs); hemi.groundColor.copy(S.hg); hemi.intensity=S.hi;
+  sun.color.copy(S.sun); sun.intensity=S.si*LUX; hemi.color.copy(S.hs); hemi.groundColor.copy(S.hg); hemi.intensity=S.hi*LUX;
   const ce=Math.cos(S.el); SUN_OFF.set(Math.sin(S.az)*ce*48,Math.sin(S.el)*48,Math.cos(S.az)*ce*48); if(SUN_OFF.y<8) SUN_OFF.y=8;
   SUN_DIR.set(Math.sin(S.az)*Math.cos(Math.min(S.el,0.5)),Math.max(0.03,Math.sin(Math.min(S.el,0.5))*0.6),Math.cos(S.az)*Math.cos(Math.min(S.el,0.5))).normalize();
-  rim.color.copy(S.hs); rim.intensity=0.25+0.35*S.night; rim.position.copy(sun.target.position).addScaledVector(SUN_OFF,-0.8); rim.position.y=Math.abs(SUN_OFF.y)+10; rim.target.position.copy(sun.target.position);
+  rim.color.copy(S.hs); rim.intensity=(0.25+0.35*S.night)*LUX; rim.position.copy(sun.target.position).addScaledVector(SUN_OFF,-0.8); rim.position.y=Math.abs(SUN_OFF.y)+10; rim.target.position.copy(sun.target.position);
   const day=1-S.night; sunSprite.material.opacity=day; sunSprite.visible=day>0.02; sunSprite.material.color.setRGB(2.2,1.9,1.5).lerp(new T3.Color(2.4,1.2,0.8),clamp((0.35-S.el)/0.3,0,1));
   STARS.material.opacity=S.night*0.9; STARS.position.copy(camera.position);
   MOON.material.opacity=S.night; MOON.visible=S.night>0.02; MOON.position.copy(camera.position).add(new V(-0.45,0.55,0.7).normalize().multiplyScalar(330));
@@ -3454,7 +3464,7 @@ FEAT.weather=function(real){
   // lightning
   if(s>0.6){ WX.nextBolt-=real; if(WX.nextBolt<=0){ WX.nextBolt=rand(4,10); const a=CAM.yaw+Math.PI+rand(-0.9,0.9), dd=rand(90,200); const bx=cam.x+Math.sin(a)*dd, bz=cam.z+Math.cos(a)*dd;
       WX.bolt.position.set(0,0,0); makeBolt(bx,bz); WX.flash=1; thunder(dd/340*2.2+0.25,dd<130); if(P.mounted&&dd<150){ addFear(10); if(Math.random()<0.4) sfx.neigh(); } } }
-  if(WX.flash>0){ WX.flash=Math.max(0,WX.flash-real*4.5); const f=WX.flash*(0.6+0.4*Math.sin(G.clock*60)); hemi.intensity+=f*3.2; if(FIN) FIN.uniforms.uExp.value+=f*0.5; WX.bolt.material.opacity=WX.flash>0.55?1:0; WX.cap.material.color.set('#4a4e58').lerp(_c1.set('#b8c0d8'),f*0.7); }
+  if(WX.flash>0){ WX.flash=Math.max(0,WX.flash-real*4.5); const f=WX.flash*(0.6+0.4*Math.sin(G.clock*60)); hemi.intensity+=f*3.2*LUX; if(FIN) FIN.uniforms.uExp.value+=f*0.5; WX.bolt.material.opacity=WX.flash>0.55?1:0; WX.cap.material.color.set('#4a4e58').lerp(_c1.set('#b8c0d8'),f*0.7); }
   else WX.bolt.material.opacity=0;
   // gully mist: mornings, dusk and night
   const S=todSample(TOD.cur), ml=clamp((S.mist||0)*0.6+S.night*0.5+(TOD.cur>0.7?0.35:0),0,0.6);
@@ -4496,7 +4506,7 @@ function onSand(x,z){ for(const k in DUELS){ const A=DUELS[k].arena; if(Math.hyp
 function stepFx(o,phase,heading,pos,run){ const s=Math.sin(phase); const side=s>0?1:-1; if(o._ss===side) return; o._ss=side; if(!onSand(pos.x,pos.z)) return;
   const px=pos.x+Math.cos(heading)*0.16*side, pz=pos.z-Math.sin(heading)*0.16*side; footprint(px,pz,heading); if(run||Math.random()<0.5) smoke.emit(px,groundH(px,pz)+0.1,pz,rand(-0.4,0.4),rand(0.2,0.6),rand(-0.4,0.4),rand(0.35,0.6),0.84,0.74,0.58,0); }
 // ---------- arena light, rim light and dressing ----------
-const ARENA_LIGHT=new T3.PointLight(0xffa860,0,22,1.6); scene.add(ARENA_LIGHT);
+const ARENA_LIGHT=mkPointLight(0xffa860,0,22,1.6); scene.add(ARENA_LIGHT);
 function decorArena(c){ const A=c.arena, g=c.ring||new T3.Group(); if(c._decor) return; c._decor=true; const y0=groundH(A.x,A.z);
   const pole=(x,z,h,col)=>{ const m=new T3.Mesh(new T3.CylinderGeometry(0.05,0.06,h,6),mat(col||'#4a3020')); m.position.set(x,groundH(x,z)+h/2,z); m.castShadow=true; g.add(m); obstacles.push({x,z,r:0.2,np:true}); return m; };
   if(c.key==='persian'){ for(let i=0;i<4;i++){ const a=i/4*TAU+0.4, x=A.x+Math.sin(a)*(A.R+1.6), z=A.z+Math.cos(a)*(A.R+1.6); pole(x,z,4.2,'#3a2a1a');
@@ -4597,9 +4607,9 @@ FEAT.polish=function(dt,real){
   trailTick(); chips.update(dt); thrownTick(dt); fpFade(); D.push*=Math.exp(-6*real);
   // arena light and rim light that pull the fighters out of the background
   if(D.on&&D.cfg){ const A=D.cfg.arena, S=todSample(TOD.cur); ARENA_LIGHT.position.set(A.x+Math.sin(G.clock*0.3)*2,groundH(A.x,A.z)+5.2,A.z+Math.cos(G.clock*0.3)*2);
-    ARENA_LIGHT.intensity=lerp(ARENA_LIGHT.intensity,(0.5+1.6*S.night+(TOD.cur>0.66?0.6:0))*(0.9+0.1*Math.sin(G.clock*17)+0.05*Math.sin(G.clock*31)),0.2);
+    ARENA_LIGHT.intensity=lerp(ARENA_LIGHT.intensity,ARENA_LIGHT.userData.k*(0.5+1.6*S.night+(TOD.cur>0.66?0.6:0))*(0.9+0.1*Math.sin(G.clock*17)+0.05*Math.sin(G.clock*31)),0.2);
     const mx=(P.pos.x+D.foe.pos.x)/2, mz=(P.pos.z+D.foe.pos.z)/2, cx=mx-camera.position.x, cz=mz-camera.position.z, cl=Math.hypot(cx,cz)||1;
-    rim.position.set(mx+cx/cl*18,groundH(mx,mz)+9,mz+cz/cl*18); rim.target.position.set(mx,groundH(mx,mz)+1.2,mz); rim.intensity=0.95; rim.color.set('#ffd8a8'); }
+    rim.position.set(mx+cx/cl*18,groundH(mx,mz)+9,mz+cz/cl*18); rim.target.position.set(mx,groundH(mx,mz)+1.2,mz); rim.intensity=0.95*LUX; rim.color.set('#ffd8a8'); }
   else ARENA_LIGHT.intensity=lerp(ARENA_LIGHT.intensity,0,0.1);
   // flags and tassels in the wind
   for(const k in DUELS){ const g=DUELS[k].ring; if(!g||!g.visible) continue; if(Math.hypot(DUELS[k].arena.x-camera.position.x,DUELS[k].arena.z-camera.position.z)>80) continue; for(const o of g.children){ if(o.userData.flag){ o.rotation.y=Math.sin(G.clock*2.3+o.userData.ph)*0.35*(1+STORM_U.value*2); o.rotation.z=Math.sin(G.clock*3.1+o.userData.ph)*0.08; } } }
@@ -4937,7 +4947,7 @@ FEAT.S17=S17; FEAT.PROPS=PROPS;
 const LMGR={real:[],virt:[],t:0};
 (function lightMgr(){ try{ scene.updateMatrixWorld(true); const list=[]; scene.traverse(o=>{ if(o.isPointLight) list.push(o); });
   for(const l of list){ l.visible=false; LMGR.virt.push(l); }
-  for(let i=0;i<4;i++){ const r=new T3.PointLight(0xff7a2a,0,20,2); r.position.set(0,-80,0); scene.add(r); LMGR.real.push(r); } }catch(err){} })();
+  for(let i=0;i<4;i++){ const r=mkPointLight(0xff7a2a,0,20,2); r.position.set(0,-80,0); scene.add(r); LMGR.real.push(r); } }catch(err){} })();
 const _lw=new V();
 FEAT.lightTick=function(){ if(!LMGR.real.length) return; const cx=camera.position.x, cz=camera.position.z, cand=[];
   for(const l of LMGR.virt){ if(!(l.intensity>0.01)) continue; let p=l.parent, on=true, dd=0; while(p&&dd++<24){ if(p.visible===false&&p!==l){ on=false; break; } p=p.parent; } if(!on) continue;
@@ -5325,7 +5335,7 @@ const WORK_JOBS=['chop','scrape','milk','hammer','spar','archery','stir','feltRo
 const keepAwake=e=>!!(e.quest||e===G.cook||e===G.mother||e===G.seer||e===G.bard||e===elder||e===G.archer||(G.racers&&G.racers.includes(e))||e===G.storyteller||(VET.npc===e)||e.sentry||e.H||e.mode!==undefined||(G.squad&&G.squad.includes(e))||e===herdBoy||insideYurt(e.pos,e.pos.y+0.5));
 const SENTRY=[]; for(const g of [[Math.PI,1],[0,1],[1.72,1]]){ for(const sd of [-1,1]){ const a=g[0]+sd*0.085, r=64, x=CAMP.x+Math.sin(a)*r, z=CAMP.z+Math.cos(a)*r;
   const e=mkEnt('npc',x,z,a,{look:SCY[(SENTRY.length)%4],job:'watch',watchPos:{x,z},watchFace:a,who:'Вартовий',line:sd<0?'Ворота під наглядом, Аргісе. Миша не проскочить.':null,reply:sd<0?'Не спи на варті.':null}); e.sentry=true; e.h.handR.add(weaponSpear(2.4,'#b9bec2'));
-  const tr=torch(); tr.position.set(0,-0.1,0.05); tr.rotation.x=-0.3; tr.visible=false; e.h.handL.add(tr); e.torch=tr; const L=new T3.PointLight(0xff9a4a,0,12,2); L.position.set(x,groundH(x,z)+2.4,z); scene.add(L); e.tLight=L; campNPC.push(e); SENTRY.push(e); } }
+  const tr=torch(); tr.position.set(0,-0.1,0.05); tr.rotation.x=-0.3; tr.visible=false; e.h.handL.add(tr); e.torch=tr; const L=mkPointLight(0xff9a4a,0,12,2); L.position.set(x,groundH(x,z)+2.4,z); scene.add(L); e.tLight=L; campNPC.push(e); SENTRY.push(e); } }
 if(typeof LMGR!=='undefined'){ for(const e of SENTRY){ e.tLight.visible=false; LMGR.virt.push(e.tLight); } }
 let roundT=0;
 function dailyRound(dt){ roundT-=dt; if(roundT>0) return; roundT=1.0; const part=dayPart(G.dayT), night=part==='night', eve=part==='evening', inCamp=['camp','talk','mount','free'].includes(G.phase)||G.state!=='play';
@@ -5335,7 +5345,7 @@ function dailyRound(dt){ roundT-=dt; if(roundT>0) return; roundT=1.0; const part
     // in the evening the work stops: people sit down where they are, turned to the nearest fire
     if(!keepAwake(e)&&e.job&&WORK_JOBS.includes(e.job)&&eve&&!e._dayJob&&away&&!insideYurt(e.pos,e.pos.y+0.5)&&e.job!=='feltRoll'&&e.job!=='feltWater'){ e._dayJob=e.job; e.job='sit'; e.baseFacing=Math.atan2(CAMP.x-e.pos.x,CAMP.z-e.pos.z); }
     else if(e._dayJob&&!eve&&away){ e.job=e._dayJob; e._dayJob=null; } }
-  for(const e of SENTRY){ const lit=night||(part==='evening'&&G.dayT>0.76)||part==='dawn'; e.torch.visible=lit; e.tLight.intensity=lit?1.6:0; } }
+  for(const e of SENTRY){ const lit=night||(part==='evening'&&G.dayT>0.76)||part==='dawn'; e.torch.visible=lit; setGlow(e.tLight,lit?1.6:0); } }
 // ---------- sounds of the camp: all synthesised (oscillators, filtered noise, vowel formants), nothing recorded ----------
 Object.assign(SND,{
   moo:(v,pn)=>{ formant(rand(82,98),'u',1.5,0.06*v,0,pn); formant(rand(78,90),'o',0.9,0.035*v,1.2,pn); },
@@ -5559,7 +5569,7 @@ function arenaDress(c){ if(!c||!c.arena||c._dress) return; const g=c.ring; if(!g
     const head=new T3.Mesh(new T3.CylinderGeometry(0.11,0.07,0.28,7),new T3.MeshStandardMaterial({color:'#5a3a1a',emissive:new T3.Color('#ff6a18'),emissiveIntensity:0})); head.position.y=2.32; tg.add(head);
     const fl=new T3.Sprite(new T3.SpriteMaterial({map:glowMat.map,color:0xffb060,blending:T3.AdditiveBlending,transparent:true,depthWrite:false,opacity:0})); fl.scale.set(0.9,1.3,1); fl.position.y=2.65; tg.add(fl);
     put(tg,p.x,p.z,0); obstacles.push({x:p.x,z:p.z,r:0.2}); ARENA_TORCHES.push({c,head,fl,ph:rand(0,6),x:p.x,z:p.z,y:groundH(p.x,p.z)+2.6}); }
-  { const L=new T3.PointLight(0xffa050,0,A.R*2.6,1.8); L.position.set(A.x,y0+4,A.z); scene.add(L); c.eveLight=L; if(typeof LMGR!=='undefined'){ L.visible=false; LMGR.virt.push(L); } }
+  { const L=mkPointLight(0xffa050,0,A.R*2.6,1.8); L.position.set(A.x,y0+4,A.z); scene.add(L); c.eveLight=L; if(typeof LMGR!=='undefined'){ L.visible=false; LMGR.virt.push(L); } }
   if(k==='persian'){
     // the commander's pavilion: striped cloth on poles under a four-sided roof
     const sT=canvasTex(128,64,(x,w,h)=>{ const cols=['#e8dcc0','#8a1e22','#e8dcc0','#2a3f8a']; for(let i=0;i<16;i++){ x.fillStyle=cols[i%4]; x.fillRect(i*8,0,8,h); } x.fillStyle='#c9a227'; x.fillRect(0,h-8,w,6); });
@@ -5603,7 +5613,7 @@ for(const k in DUELS) if(DUELS[k].ring) arenaDress(DUELS[k]);
 { const _p26=FEAT.post; FEAT.post=function(real){ _p26(real); const t=G.dayT, eve=G.night?1:clamp(t>0.6?(t-0.62)/0.1:t<0.1?1:t<0.16?1-(t-0.1)/0.06:0,0,1), cx=camera.position.x, cz=camera.position.z;
   for(const T of ARENA_TORCHES){ if(Math.hypot(T.x-cx,T.z-cz)>120) continue; const f=eve*(0.85+0.15*Math.sin(G.clock*13+T.ph)+0.08*Math.sin(G.clock*29+T.ph)); T.head.material.emissiveIntensity=2.2*f; T.fl.material.opacity=f; T.fl.scale.set(0.8+0.15*f,1.1+0.35*f*Math.sin(G.clock*9+T.ph)*0.5+0.3,1);
     if(f>0.3&&Math.random()<real*3) sparks.emit(T.x,T.y,T.z,rand(-0.2,0.2)+WIND_DIR.x*0.6,rand(0.8,1.6),rand(-0.2,0.2)+WIND_DIR.z*0.6,rand(0.3,0.6),1,0.6,0.2,-0.3); }
-  for(const k in DUELS){ const c=DUELS[k]; if(c.eveLight) c.eveLight.intensity=eve*(1.4+0.15*Math.sin(G.clock*11))*(c.ring&&c.ring.visible?1:0); }
+  for(const k in DUELS){ const c=DUELS[k]; if(c.eveLight) setGlow(c.eveLight,eve*(1.4+0.15*Math.sin(G.clock*11))*(c.ring&&c.ring.visible?1:0)); }
   for(const R of ARENA_RIBBONS){ if(!R.c.ring||!R.c.ring.visible) continue; R.m.rotation.y=Math.sin(G.clock*2.6+R.ph)*0.7+0.5; R.m.rotation.x=Math.sin(G.clock*3.7+R.ph*1.3)*0.12; }
   for(const I of ARENA_INCENSE){ if(Math.hypot(I.x-cx,I.z-cz)<90&&Math.random()<real*2.5) smoke.emit(I.x,I.y,I.z,WIND_DIR.x*0.4,rand(0.6,1.0),WIND_DIR.z*0.4,rand(1.2,2),0.85,0.82,0.8,0); } }; }
 
@@ -5655,9 +5665,9 @@ if(VET.npc&&VET.npc.h) goldOf(VET.npc.h,1);
 { const _sc26=spawnChampion; spawnChampion=function(){ const e=_sc26(); try{ if(e&&e.h) goldOf(e.h,3); }catch(err){} return e; }; }
 // ---------- firelight: every fire lights the faces round it once the sun is down ----------
 const FIRE_LIGHTS=[];
-for(const f of fires){ if(f.light||f.fear) continue; const L=new T3.PointLight(0xff8a3a,0,8+f.scale*14,1.8); L.position.set(f.x,f.y+1.0+f.scale,f.z); L.updateMatrixWorld(); L.visible=false; if(typeof LMGR!=='undefined') LMGR.virt.push(L); FIRE_LIGHTS.push({L,f}); }
+for(const f of fires){ if(f.light||f.fear) continue; const L=mkPointLight(0xff8a3a,0,8+f.scale*14,1.8); L.position.set(f.x,f.y+1.0+f.scale,f.z); L.updateMatrixWorld(); L.visible=false; if(typeof LMGR!=='undefined') LMGR.virt.push(L); FIRE_LIGHTS.push({L,f}); }
 { const _p28=FEAT.post; FEAT.post=function(real){ _p28(real); const t=G.dayT, dusk=G.night?1:clamp(t>0.6?(t-0.6)/0.12:t<0.08?1:t<0.15?1-(t-0.08)/0.07:0,0,1), cx=camera.position.x, cz=camera.position.z;
-  for(const F of FIRE_LIGHTS){ const d=Math.hypot(F.f.x-cx,F.f.z-cz); F.L.intensity=d<90?(0.25+1.6*dusk)*(0.85+0.12*Math.sin(G.clock*11+F.f.x)+0.08*Math.sin(G.clock*23+F.f.z)):0; } }; }
+  for(const F of FIRE_LIGHTS){ const d=Math.hypot(F.f.x-cx,F.f.z-cz); setGlow(F.L,d<90?(0.25+1.6*dusk)*(0.85+0.12*Math.sin(G.clock*11+F.f.x)+0.08*Math.sin(G.clock*23+F.f.z)):0); } }; }
 
 /* ======================================================================
    27. THE NIGHT SKY AND THE EAGLE: a twinkling star field with the Milky Way, falling stars, a drawn moon,
@@ -7397,7 +7407,7 @@ function fistIKSolve(h){ const I=h.ik; h.ik=null; if(!I||!h.ikB) return; if(!h._
 })();
 
 // developer handle for the console and automated checks: open the demo with ?debug
-if(/[?&]debug\b/.test(location.search)) window.VOLYA_DEBUG={P,G,scene,camera,renderer,CAMP,groundH,SAMPLES,QUAL,REFRESH,DIET,applyQuality,FEAT};
+if(/[?&]debug\b/.test(location.search)) window.VOLYA_DEBUG={P,G,scene,camera,renderer,CAMP,groundH,SAMPLES,QUAL,REFRESH,DIET,applyQuality,FEAT,TOD,frame};
 requestAnimationFrame(frame);
 
 }

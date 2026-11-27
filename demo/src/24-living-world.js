@@ -87,7 +87,7 @@ FEAT.weather=function(real){
   // lightning
   if(s>0.6){ WX.nextBolt-=real; if(WX.nextBolt<=0){ WX.nextBolt=rand(4,10); const a=CAM.yaw+Math.PI+rand(-0.9,0.9), dd=rand(90,200); const bx=cam.x+Math.sin(a)*dd, bz=cam.z+Math.cos(a)*dd;
       WX.bolt.position.set(0,0,0); makeBolt(bx,bz); WX.flash=1; thunder(dd/340*2.2+0.25,dd<130); if(P.mounted&&dd<150){ addFear(10); if(Math.random()<0.4) sfx.neigh(); } } }
-  if(WX.flash>0){ WX.flash=Math.max(0,WX.flash-real*4.5); const f=WX.flash*(0.6+0.4*Math.sin(G.clock*60)); hemi.intensity+=f*3.2; if(FIN) FIN.uniforms.uExp.value+=f*0.5; WX.bolt.material.opacity=WX.flash>0.55?1:0; WX.cap.material.color.set('#4a4e58').lerp(_c1.set('#b8c0d8'),f*0.7); }
+  if(WX.flash>0){ WX.flash=Math.max(0,WX.flash-real*4.5); const f=WX.flash*(0.6+0.4*Math.sin(G.clock*60)); hemi.intensity+=f*3.2*LUX; if(FIN) FIN.uniforms.uExp.value+=f*0.5; WX.bolt.material.opacity=WX.flash>0.55?1:0; WX.cap.material.color.set('#4a4e58').lerp(_c1.set('#b8c0d8'),f*0.7); }
   else WX.bolt.material.opacity=0;
   // gully mist: mornings, dusk and night
   const S=todSample(TOD.cur), ml=clamp((S.mist||0)*0.6+S.night*0.5+(TOD.cur>0.7?0.35:0),0,0.6);

@@ -98,7 +98,7 @@ const WORK_JOBS=['chop','scrape','milk','hammer','spar','archery','stir','feltRo
 const keepAwake=e=>!!(e.quest||e===G.cook||e===G.mother||e===G.seer||e===G.bard||e===elder||e===G.archer||(G.racers&&G.racers.includes(e))||e===G.storyteller||(VET.npc===e)||e.sentry||e.H||e.mode!==undefined||(G.squad&&G.squad.includes(e))||e===herdBoy||insideYurt(e.pos,e.pos.y+0.5));
 const SENTRY=[]; for(const g of [[Math.PI,1],[0,1],[1.72,1]]){ for(const sd of [-1,1]){ const a=g[0]+sd*0.085, r=64, x=CAMP.x+Math.sin(a)*r, z=CAMP.z+Math.cos(a)*r;
   const e=mkEnt('npc',x,z,a,{look:SCY[(SENTRY.length)%4],job:'watch',watchPos:{x,z},watchFace:a,who:'Вартовий',line:sd<0?'Ворота під наглядом, Аргісе. Миша не проскочить.':null,reply:sd<0?'Не спи на варті.':null}); e.sentry=true; e.h.handR.add(weaponSpear(2.4,'#b9bec2'));
-  const tr=torch(); tr.position.set(0,-0.1,0.05); tr.rotation.x=-0.3; tr.visible=false; e.h.handL.add(tr); e.torch=tr; const L=new T3.PointLight(0xff9a4a,0,12,2); L.position.set(x,groundH(x,z)+2.4,z); scene.add(L); e.tLight=L; campNPC.push(e); SENTRY.push(e); } }
+  const tr=torch(); tr.position.set(0,-0.1,0.05); tr.rotation.x=-0.3; tr.visible=false; e.h.handL.add(tr); e.torch=tr; const L=mkPointLight(0xff9a4a,0,12,2); L.position.set(x,groundH(x,z)+2.4,z); scene.add(L); e.tLight=L; campNPC.push(e); SENTRY.push(e); } }
 if(typeof LMGR!=='undefined'){ for(const e of SENTRY){ e.tLight.visible=false; LMGR.virt.push(e.tLight); } }
 let roundT=0;
 function dailyRound(dt){ roundT-=dt; if(roundT>0) return; roundT=1.0; const part=dayPart(G.dayT), night=part==='night', eve=part==='evening', inCamp=['camp','talk','mount','free'].includes(G.phase)||G.state!=='play';
@@ -108,7 +108,7 @@ function dailyRound(dt){ roundT-=dt; if(roundT>0) return; roundT=1.0; const part
     // in the evening the work stops: people sit down where they are, turned to the nearest fire
     if(!keepAwake(e)&&e.job&&WORK_JOBS.includes(e.job)&&eve&&!e._dayJob&&away&&!insideYurt(e.pos,e.pos.y+0.5)&&e.job!=='feltRoll'&&e.job!=='feltWater'){ e._dayJob=e.job; e.job='sit'; e.baseFacing=Math.atan2(CAMP.x-e.pos.x,CAMP.z-e.pos.z); }
     else if(e._dayJob&&!eve&&away){ e.job=e._dayJob; e._dayJob=null; } }
-  for(const e of SENTRY){ const lit=night||(part==='evening'&&G.dayT>0.76)||part==='dawn'; e.torch.visible=lit; e.tLight.intensity=lit?1.6:0; } }
+  for(const e of SENTRY){ const lit=night||(part==='evening'&&G.dayT>0.76)||part==='dawn'; e.torch.visible=lit; setGlow(e.tLight,lit?1.6:0); } }
 // ---------- sounds of the camp: all synthesised (oscillators, filtered noise, vowel formants), nothing recorded ----------
 Object.assign(SND,{
   moo:(v,pn)=>{ formant(rand(82,98),'u',1.5,0.06*v,0,pn); formant(rand(78,90),'o',0.9,0.035*v,1.2,pn); },
@@ -332,7 +332,7 @@ function arenaDress(c){ if(!c||!c.arena||c._dress) return; const g=c.ring; if(!g
     const head=new T3.Mesh(new T3.CylinderGeometry(0.11,0.07,0.28,7),new T3.MeshStandardMaterial({color:'#5a3a1a',emissive:new T3.Color('#ff6a18'),emissiveIntensity:0})); head.position.y=2.32; tg.add(head);
     const fl=new T3.Sprite(new T3.SpriteMaterial({map:glowMat.map,color:0xffb060,blending:T3.AdditiveBlending,transparent:true,depthWrite:false,opacity:0})); fl.scale.set(0.9,1.3,1); fl.position.y=2.65; tg.add(fl);
     put(tg,p.x,p.z,0); obstacles.push({x:p.x,z:p.z,r:0.2}); ARENA_TORCHES.push({c,head,fl,ph:rand(0,6),x:p.x,z:p.z,y:groundH(p.x,p.z)+2.6}); }
-  { const L=new T3.PointLight(0xffa050,0,A.R*2.6,1.8); L.position.set(A.x,y0+4,A.z); scene.add(L); c.eveLight=L; if(typeof LMGR!=='undefined'){ L.visible=false; LMGR.virt.push(L); } }
+  { const L=mkPointLight(0xffa050,0,A.R*2.6,1.8); L.position.set(A.x,y0+4,A.z); scene.add(L); c.eveLight=L; if(typeof LMGR!=='undefined'){ L.visible=false; LMGR.virt.push(L); } }
   if(k==='persian'){
     // the commander's pavilion: striped cloth on poles under a four-sided roof
     const sT=canvasTex(128,64,(x,w,h)=>{ const cols=['#e8dcc0','#8a1e22','#e8dcc0','#2a3f8a']; for(let i=0;i<16;i++){ x.fillStyle=cols[i%4]; x.fillRect(i*8,0,8,h); } x.fillStyle='#c9a227'; x.fillRect(0,h-8,w,6); });
@@ -376,7 +376,7 @@ for(const k in DUELS) if(DUELS[k].ring) arenaDress(DUELS[k]);
 { const _p26=FEAT.post; FEAT.post=function(real){ _p26(real); const t=G.dayT, eve=G.night?1:clamp(t>0.6?(t-0.62)/0.1:t<0.1?1:t<0.16?1-(t-0.1)/0.06:0,0,1), cx=camera.position.x, cz=camera.position.z;
   for(const T of ARENA_TORCHES){ if(Math.hypot(T.x-cx,T.z-cz)>120) continue; const f=eve*(0.85+0.15*Math.sin(G.clock*13+T.ph)+0.08*Math.sin(G.clock*29+T.ph)); T.head.material.emissiveIntensity=2.2*f; T.fl.material.opacity=f; T.fl.scale.set(0.8+0.15*f,1.1+0.35*f*Math.sin(G.clock*9+T.ph)*0.5+0.3,1);
     if(f>0.3&&Math.random()<real*3) sparks.emit(T.x,T.y,T.z,rand(-0.2,0.2)+WIND_DIR.x*0.6,rand(0.8,1.6),rand(-0.2,0.2)+WIND_DIR.z*0.6,rand(0.3,0.6),1,0.6,0.2,-0.3); }
-  for(const k in DUELS){ const c=DUELS[k]; if(c.eveLight) c.eveLight.intensity=eve*(1.4+0.15*Math.sin(G.clock*11))*(c.ring&&c.ring.visible?1:0); }
+  for(const k in DUELS){ const c=DUELS[k]; if(c.eveLight) setGlow(c.eveLight,eve*(1.4+0.15*Math.sin(G.clock*11))*(c.ring&&c.ring.visible?1:0)); }
   for(const R of ARENA_RIBBONS){ if(!R.c.ring||!R.c.ring.visible) continue; R.m.rotation.y=Math.sin(G.clock*2.6+R.ph)*0.7+0.5; R.m.rotation.x=Math.sin(G.clock*3.7+R.ph*1.3)*0.12; }
   for(const I of ARENA_INCENSE){ if(Math.hypot(I.x-cx,I.z-cz)<90&&Math.random()<real*2.5) smoke.emit(I.x,I.y,I.z,WIND_DIR.x*0.4,rand(0.6,1.0),WIND_DIR.z*0.4,rand(1.2,2),0.85,0.82,0.8,0); } }; }
 
@@ -428,9 +428,9 @@ if(VET.npc&&VET.npc.h) goldOf(VET.npc.h,1);
 { const _sc26=spawnChampion; spawnChampion=function(){ const e=_sc26(); try{ if(e&&e.h) goldOf(e.h,3); }catch(err){} return e; }; }
 // ---------- firelight: every fire lights the faces round it once the sun is down ----------
 const FIRE_LIGHTS=[];
-for(const f of fires){ if(f.light||f.fear) continue; const L=new T3.PointLight(0xff8a3a,0,8+f.scale*14,1.8); L.position.set(f.x,f.y+1.0+f.scale,f.z); L.updateMatrixWorld(); L.visible=false; if(typeof LMGR!=='undefined') LMGR.virt.push(L); FIRE_LIGHTS.push({L,f}); }
+for(const f of fires){ if(f.light||f.fear) continue; const L=mkPointLight(0xff8a3a,0,8+f.scale*14,1.8); L.position.set(f.x,f.y+1.0+f.scale,f.z); L.updateMatrixWorld(); L.visible=false; if(typeof LMGR!=='undefined') LMGR.virt.push(L); FIRE_LIGHTS.push({L,f}); }
 { const _p28=FEAT.post; FEAT.post=function(real){ _p28(real); const t=G.dayT, dusk=G.night?1:clamp(t>0.6?(t-0.6)/0.12:t<0.08?1:t<0.15?1-(t-0.08)/0.07:0,0,1), cx=camera.position.x, cz=camera.position.z;
-  for(const F of FIRE_LIGHTS){ const d=Math.hypot(F.f.x-cx,F.f.z-cz); F.L.intensity=d<90?(0.25+1.6*dusk)*(0.85+0.12*Math.sin(G.clock*11+F.f.x)+0.08*Math.sin(G.clock*23+F.f.z)):0; } }; }
+  for(const F of FIRE_LIGHTS){ const d=Math.hypot(F.f.x-cx,F.f.z-cz); setGlow(F.L,d<90?(0.25+1.6*dusk)*(0.85+0.12*Math.sin(G.clock*11+F.f.x)+0.08*Math.sin(G.clock*23+F.f.z)):0); } }; }
 
 /* ======================================================================
    27. THE NIGHT SKY AND THE EAGLE: a twinkling star field with the Milky Way, falling stars, a drawn moon,

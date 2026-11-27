@@ -131,9 +131,9 @@ function qualityTick(real){ noteRefresh(real);
   QUAL.held+=QWIN; if(QUAL.held>=QSAVE&&!QUAL.prob){ QUAL.held=-1e9; try{ localStorage.setItem('volya_qlevel2',String(lv)); }catch(err){} } }
 function finRes(){ if(FIN){ const v=new T3.Vector2(); renderer.getDrawingBufferSize(v); FIN.uniforms.uRes.value.copy(v); } }
 window.addEventListener('resize',()=>{ resize(); if(composer){ composer.setSize(W,H); finRes(); } try{ applyQuality(QUAL.level); }catch(err){} }); resize(); setupBloom(); finRes();
-const hemi=new T3.HemisphereLight(0xb4cbe8,0x5a4a34,1.2); scene.add(hemi);
-const rim=new T3.DirectionalLight(0x9fb8ff,0.45); scene.add(rim); scene.add(rim.target);
-const sun=new T3.DirectionalLight(0xffdcb4,2.4); const SUN_OFF=new V(34,30,-34);
+const hemi=new T3.HemisphereLight(0xb4cbe8,0x5a4a34,1.2*LUX); scene.add(hemi);
+const rim=new T3.DirectionalLight(0x9fb8ff,0.45*LUX); scene.add(rim); scene.add(rim.target);
+const sun=new T3.DirectionalLight(0xffdcb4,2.4*LUX); const SUN_OFF=new V(34,30,-34);
 sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-42,right:42,top:42,bottom:-42,near:1,far:150}); sun.shadow.bias=-0.0006;
 scene.add(sun); scene.add(sun.target);

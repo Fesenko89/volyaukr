@@ -64,7 +64,7 @@ const stoneMat=new T3.MeshStandardMaterial({color:'#6f675c',roughness:1,flatShad
 let fireLights=0, COAL_TEX=null;
 const pitMat=new T3.MeshStandardMaterial({color:'#1e1712',roughness:1}), rimMat=new T3.MeshStandardMaterial({color:'#4a3626',roughness:1,flatShading:true});
 const boneGeo=new T3.CylinderGeometry(0.03,0.04,0.38,5), boneMat=new T3.MeshStandardMaterial({color:'#e2d8c0',roughness:0.9}), dungGeo=new T3.CylinderGeometry(0.16,0.18,0.07,7);
-const lightPool=[]; for(let i=0;i<4;i++){ const l=new T3.PointLight(0xff7a2a,0,22,2); l.position.set(0,-50,0); scene.add(l); lightPool.push(l); }
+const lightPool=[]; for(let i=0;i<4;i++){ const l=mkPointLight(0xff7a2a,0,22,2); l.position.set(0,-50,0); scene.add(l); lightPool.push(l); }
 const glowMat=new T3.SpriteMaterial({map:radialTex([[0,'rgba(255,190,90,.75)'],[0.4,'rgba(255,120,40,.25)'],[1,'rgba(255,90,20,0)']]),blending:T3.AdditiveBlending,transparent:true,depthWrite:false});
 function addFire(x,z,scale,opts){
   opts=opts||{};
@@ -87,7 +87,7 @@ function addFire(x,z,scale,opts){
   scene.add(g);
   let light=null;
   if(opts.light && opts.fear && lightPool.length){ light=lightPool.shift(); light.position.set(x,g.position.y+2.5,z); }
-  else if(opts.light && fireLights<1){ fireLights++; light=new T3.PointLight(0xff7a2a,2,24*scale,2); light.position.set(0,2.5,0); g.add(light); }
+  else if(opts.light && fireLights<1){ fireLights++; light=mkPointLight(0xff7a2a,2,24*scale,2); light.position.set(0,2.5,0); g.add(light); }
   let ember=null; if(opts.pit||opts.small){ if(!COAL_TEX) COAL_TEX=canvasTex(128,128,(c,w,h)=>{ c.fillStyle='#000'; c.fillRect(0,0,w,h); for(let i=0;i<70;i++){ const x=64+rand(-50,50), y=64+rand(-50,50), r=rand(4,11), d=Math.hypot(x-64,y-64)/64, g=c.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,'rgba(255,'+((200-d*120)|0)+',60,'+(0.95-d*0.6)+')'); g.addColorStop(1,'rgba(120,20,0,0)'); c.fillStyle=g; c.beginPath(); c.arc(x,y,r,0,TAU); c.fill(); } c.strokeStyle='rgba(0,0,0,0.85)'; c.lineWidth=2.5; for(let i=0;i<26;i++){ c.beginPath(); let x=64+rand(-50,50), y=64+rand(-50,50); c.moveTo(x,y); for(let k=0;k<3;k++){ x+=rand(-14,14); y+=rand(-14,14); c.lineTo(x,y); } c.stroke(); } const fade=c.createRadialGradient(64,64,30,64,64,64); fade.addColorStop(0,'rgba(0,0,0,0)'); fade.addColorStop(1,'rgba(0,0,0,1)'); c.fillStyle=fade; c.fillRect(0,0,w,h); });
     ember=new T3.Mesh(new T3.CircleGeometry(0.62*scale*2.2,16).rotateX(-Math.PI/2),new T3.MeshBasicMaterial({map:COAL_TEX,color:'#ffffff',transparent:true,opacity:0.9,blending:T3.AdditiveBlending,depthWrite:false})); ember.position.y=0.06; ember.renderOrder=1; g.add(ember); }
   const f={g,fl,flames,light,ember,x,z,y:g.position.y,scale,acc:0,sacc:0,smoke:opts.smoke!==false,fear:!!opts.fear,born:-99};
@@ -100,7 +100,7 @@ function updateFires(dt,time){
   FIRE_T.value=time; FIRE_WIND.value.set(WIND_DIR.x,WIND_DIR.z).multiplyScalar(0.45+0.6*(STORM_U?STORM_U.value:0)); logMat.emissiveIntensity=0.55+0.25*Math.sin(time*3.1)+0.12*Math.sin(time*11.3);
   for(const f of fires){
     f.fl.rotation.y=Math.atan2(camera.position.x-f.x,camera.position.z-f.z);
-    if(f.light) f.light.intensity=Math.min(1,(G.time-f.born)/0.6)*(1.9+0.6*Math.sin(time*13+f.x)+0.4*Math.sin(time*29));
+    if(f.light) setGlow(f.light,Math.min(1,(G.time-f.born)/0.6)*(1.9+0.6*Math.sin(time*13+f.x)+0.4*Math.sin(time*29)));
     const cd=Math.hypot(f.x-camera.position.x,f.z-camera.position.z); if(cd>140) continue; const near=cd<60, gust=1+0.6*Math.max(0,Math.sin(time*0.37+f.x*0.1))+0.3*Math.sin(time*1.7);
     if(f.ember){ f.ember.material.opacity=0.7+0.2*Math.sin(time*2.3+f.z)+0.1*Math.sin(time*7.7+f.x); f.ember.rotation.y+=dt*0.02; }
     f.acc+=dt*(near?12:5)*f.scale; while(f.acc>1){f.acc--; const w=rand(0.6,1.6)*gust; sparks.emit(f.x+rand(-1.0,1.0)*f.scale,f.y+rand(0.4,1.8)*f.scale,f.z+rand(-1.0,1.0)*f.scale,WIND_DIR.x*w+rand(-0.5,0.5),rand(1.6,3.6),WIND_DIR.z*w+rand(-0.5,0.5),rand(0.5,1.3),1,rand(0.45,0.7),0.15,-0.25);}

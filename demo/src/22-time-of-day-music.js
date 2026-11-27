@@ -41,10 +41,10 @@ function updateTOD(dt){
   if(Math.abs(TOD.cur-TOD.lastSky)>0.002&&SKY_COLS){ TOD.lastSky=TOD.cur; const p=SKY_COLS.attributes.position, c=SKY_COLS.attributes.color, t=new T3.Color();
     for(let i=0;i<p.count;i++){ const y=p.getY(i)/400; if(y<0.02) t.copy(S.hor); else if(y<0.16) t.copy(S.hor).lerp(S.mid,(y-0.02)/0.14); else t.copy(S.mid).lerp(S.top,clamp((y-0.16)/0.5,0,1)); c.setXYZ(i,t.r,t.g,t.b); } c.needsUpdate=true;
     if(RIDGE) RIDGE.material.color.setScalar(lerp(1,0.16,S.night)).lerp(_c1.copy(S.hor).multiplyScalar(0.8),0.25*S.night); }
-  sun.color.copy(S.sun); sun.intensity=S.si; hemi.color.copy(S.hs); hemi.groundColor.copy(S.hg); hemi.intensity=S.hi;
+  sun.color.copy(S.sun); sun.intensity=S.si*LUX; hemi.color.copy(S.hs); hemi.groundColor.copy(S.hg); hemi.intensity=S.hi*LUX;
   const ce=Math.cos(S.el); SUN_OFF.set(Math.sin(S.az)*ce*48,Math.sin(S.el)*48,Math.cos(S.az)*ce*48); if(SUN_OFF.y<8) SUN_OFF.y=8;
   SUN_DIR.set(Math.sin(S.az)*Math.cos(Math.min(S.el,0.5)),Math.max(0.03,Math.sin(Math.min(S.el,0.5))*0.6),Math.cos(S.az)*Math.cos(Math.min(S.el,0.5))).normalize();
-  rim.color.copy(S.hs); rim.intensity=0.25+0.35*S.night; rim.position.copy(sun.target.position).addScaledVector(SUN_OFF,-0.8); rim.position.y=Math.abs(SUN_OFF.y)+10; rim.target.position.copy(sun.target.position);
+  rim.color.copy(S.hs); rim.intensity=(0.25+0.35*S.night)*LUX; rim.position.copy(sun.target.position).addScaledVector(SUN_OFF,-0.8); rim.position.y=Math.abs(SUN_OFF.y)+10; rim.target.position.copy(sun.target.position);
   const day=1-S.night; sunSprite.material.opacity=day; sunSprite.visible=day>0.02; sunSprite.material.color.setRGB(2.2,1.9,1.5).lerp(new T3.Color(2.4,1.2,0.8),clamp((0.35-S.el)/0.3,0,1));
   STARS.material.opacity=S.night*0.9; STARS.position.copy(camera.position);
   MOON.material.opacity=S.night; MOON.visible=S.night>0.02; MOON.position.copy(camera.position).add(new V(-0.45,0.55,0.7).normalize().multiplyScalar(330));

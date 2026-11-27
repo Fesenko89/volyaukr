@@ -319,7 +319,7 @@ function bigYurt(x,z,face,felt,bandBg,opts){
   g.position.set(x,base,z); g.rotation.y=face; scene.add(g);
   obstacles.push({x,z,r:Y_HALF*1.25,np:true});
   if(opts.hearth){ const w=yWorld(Y,0,0.4); const f=addFire(w.x,w.z,0.24,{pit:true,smoke:false,lift:Y_TOP}); f.y=Y.top;
-    const L=new T3.PointLight(0xff9a4a,1.6,14,2); L.position.set(w.x,Y.top+1.3,w.z); scene.add(L); }
+    const L=mkPointLight(0xff9a4a,1.6,14,2); L.position.set(w.x,Y.top+1.3,w.z); scene.add(L); }
   Y.crownY=y0+RH; Y.g=g; return Y;
 }
 /* animal-style appliqué on felt: golden deer with curled legs and griffins, Scythian style */

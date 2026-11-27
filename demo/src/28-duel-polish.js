@@ -39,7 +39,7 @@ function onSand(x,z){ for(const k in DUELS){ const A=DUELS[k].arena; if(Math.hyp
 function stepFx(o,phase,heading,pos,run){ const s=Math.sin(phase); const side=s>0?1:-1; if(o._ss===side) return; o._ss=side; if(!onSand(pos.x,pos.z)) return;
   const px=pos.x+Math.cos(heading)*0.16*side, pz=pos.z-Math.sin(heading)*0.16*side; footprint(px,pz,heading); if(run||Math.random()<0.5) smoke.emit(px,groundH(px,pz)+0.1,pz,rand(-0.4,0.4),rand(0.2,0.6),rand(-0.4,0.4),rand(0.35,0.6),0.84,0.74,0.58,0); }
 // ---------- arena light, rim light and dressing ----------
-const ARENA_LIGHT=new T3.PointLight(0xffa860,0,22,1.6); scene.add(ARENA_LIGHT);
+const ARENA_LIGHT=mkPointLight(0xffa860,0,22,1.6); scene.add(ARENA_LIGHT);
 function decorArena(c){ const A=c.arena, g=c.ring||new T3.Group(); if(c._decor) return; c._decor=true; const y0=groundH(A.x,A.z);
   const pole=(x,z,h,col)=>{ const m=new T3.Mesh(new T3.CylinderGeometry(0.05,0.06,h,6),mat(col||'#4a3020')); m.position.set(x,groundH(x,z)+h/2,z); m.castShadow=true; g.add(m); obstacles.push({x,z,r:0.2,np:true}); return m; };
   if(c.key==='persian'){ for(let i=0;i<4;i++){ const a=i/4*TAU+0.4, x=A.x+Math.sin(a)*(A.R+1.6), z=A.z+Math.cos(a)*(A.R+1.6); pole(x,z,4.2,'#3a2a1a');
@@ -140,9 +140,9 @@ FEAT.polish=function(dt,real){
   trailTick(); chips.update(dt); thrownTick(dt); fpFade(); D.push*=Math.exp(-6*real);
   // arena light and rim light that pull the fighters out of the background
   if(D.on&&D.cfg){ const A=D.cfg.arena, S=todSample(TOD.cur); ARENA_LIGHT.position.set(A.x+Math.sin(G.clock*0.3)*2,groundH(A.x,A.z)+5.2,A.z+Math.cos(G.clock*0.3)*2);
-    ARENA_LIGHT.intensity=lerp(ARENA_LIGHT.intensity,(0.5+1.6*S.night+(TOD.cur>0.66?0.6:0))*(0.9+0.1*Math.sin(G.clock*17)+0.05*Math.sin(G.clock*31)),0.2);
+    ARENA_LIGHT.intensity=lerp(ARENA_LIGHT.intensity,ARENA_LIGHT.userData.k*(0.5+1.6*S.night+(TOD.cur>0.66?0.6:0))*(0.9+0.1*Math.sin(G.clock*17)+0.05*Math.sin(G.clock*31)),0.2);
     const mx=(P.pos.x+D.foe.pos.x)/2, mz=(P.pos.z+D.foe.pos.z)/2, cx=mx-camera.position.x, cz=mz-camera.position.z, cl=Math.hypot(cx,cz)||1;
-    rim.position.set(mx+cx/cl*18,groundH(mx,mz)+9,mz+cz/cl*18); rim.target.position.set(mx,groundH(mx,mz)+1.2,mz); rim.intensity=0.95; rim.color.set('#ffd8a8'); }
+    rim.position.set(mx+cx/cl*18,groundH(mx,mz)+9,mz+cz/cl*18); rim.target.position.set(mx,groundH(mx,mz)+1.2,mz); rim.intensity=0.95*LUX; rim.color.set('#ffd8a8'); }
   else ARENA_LIGHT.intensity=lerp(ARENA_LIGHT.intensity,0,0.1);
   // flags and tassels in the wind
   for(const k in DUELS){ const g=DUELS[k].ring; if(!g||!g.visible) continue; if(Math.hypot(DUELS[k].arena.x-camera.position.x,DUELS[k].arena.z-camera.position.z)>80) continue; for(const o of g.children){ if(o.userData.flag){ o.rotation.y=Math.sin(G.clock*2.3+o.userData.ph)*0.35*(1+STORM_U.value*2); o.rotation.z=Math.sin(G.clock*3.1+o.userData.ph)*0.08; } } }
@@ -480,7 +480,7 @@ FEAT.S17=S17; FEAT.PROPS=PROPS;
 const LMGR={real:[],virt:[],t:0};
 (function lightMgr(){ try{ scene.updateMatrixWorld(true); const list=[]; scene.traverse(o=>{ if(o.isPointLight) list.push(o); });
   for(const l of list){ l.visible=false; LMGR.virt.push(l); }
-  for(let i=0;i<4;i++){ const r=new T3.PointLight(0xff7a2a,0,20,2); r.position.set(0,-80,0); scene.add(r); LMGR.real.push(r); } }catch(err){} })();
+  for(let i=0;i<4;i++){ const r=mkPointLight(0xff7a2a,0,20,2); r.position.set(0,-80,0); scene.add(r); LMGR.real.push(r); } }catch(err){} })();
 const _lw=new V();
 FEAT.lightTick=function(){ if(!LMGR.real.length) return; const cx=camera.position.x, cz=camera.position.z, cand=[];
   for(const l of LMGR.virt){ if(!(l.intensity>0.01)) continue; let p=l.parent, on=true, dd=0; while(p&&dd++<24){ if(p.visible===false&&p!==l){ on=false; break; } p=p.parent; } if(!on) continue;

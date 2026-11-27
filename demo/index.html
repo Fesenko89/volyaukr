@@ -401,7 +401,7 @@ a.link:hover{border-color:var(--gold)}
 
 
 
-<script src="game.js?v=189" onload="VOLYA_LOAD.code()"></script>
+<script src="game.js?v=190" onload="VOLYA_LOAD.code()"></script>
 <script type="importmap">
 {
   "imports": {
@@ -428,22 +428,6 @@ try {
   ]);
   if (window.VOLYA_LOAD) VOLYA_LOAD.three();
 
-  /* Lighting compatibility. r155 made lights physically based: punctual, hemisphere and ambient light
-     lost the old built-in x PI and point lights switched to inverse-square falloff. Every intensity and
-     light radius in the game was tuned under the old model, so put the old maths back into the shared
-     shader chunk. Remove this block once the lights are retuned for physical units. */
-  const chunk = T.ShaderChunk.lights_pars_begin;
-  const edits = [
-    ['light.color = directionalLight.color;', 'light.color = directionalLight.color * PI;'],
-    ['light.color = pointLight.color;', 'light.color = pointLight.color * PI;'],
-    ['light.color = spotLight.color * spotAttenuation;', 'light.color = spotLight.color * spotAttenuation * PI;'],
-    ['vec3 irradiance = ambientLightColor;', 'vec3 irradiance = ambientLightColor * PI;'],
-    ['vec3 irradiance = mix( hemiLight.groundColor, hemiLight.skyColor, hemiDiffuseWeight );', 'vec3 irradiance = mix( hemiLight.groundColor, hemiLight.skyColor, hemiDiffuseWeight ) * PI;'],
-    ['const in float decayExponent ) {', 'const in float decayExponent ) {\n\tif ( cutoffDistance > 0.0 && decayExponent > 0.0 ) return pow( saturate( - lightDistance / cutoffDistance + 1.0 ), decayExponent );\n\treturn 1.0;'],
-  ];
-  let patched = chunk;
-  for (const [a, b] of edits) { if (!patched.includes(a)) console.warn('VOLYA legacy-light patch: pattern not found:', a); patched = patched.replace(a, b); }
-  T.ShaderChunk.lights_pars_begin = patched;
 
   window.THREE = Object.assign({}, T, {
     GLTFLoader: gltf.GLTFLoader,
