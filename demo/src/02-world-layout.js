@@ -129,13 +129,16 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   const zero=new T3.Matrix4().makeScale(0,0,0);
   const seeded=sd=>()=>{ sd=(Math.imul(sd,1664525)+1013904223)|0; return (sd>>>0)/4294967296; };
   function fillCell(slot,cx,cz){ const r=seeded((cx*73856093)^(cz*19349663)); const base=slot*PER;
+    const keep=Math.round(PER*(QUAL.grassDens||1));
     for(let k=0;k<PER;k++){ const x=(cx+r())*CELL, z=(cz+r())*CELL, i=base+k; const ra=r(), rb=r(), rc=r(), rd=r(), re=r(), rf=r();
+      if(k>=keep){ grass.setMatrixAt(i,zero); continue; }   // thinned by the quality level (same seeds, so the kept tufts stay put)
       const vd=Math.abs(z-riverZ(x)), reed=vd>7.5&&vd<11.5&&Math.abs(x-FORD.x)>8;
       if(!reed&&(vd<12||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))){ grass.setMatrixAt(i,zero); continue; }
       d.position.set(x,groundH(x,z)-0.05,z); d.rotation.set((ra-0.5)*0.24,rb*TAU,(rc-0.5)*0.24);
       const ts=(reed?1.25:0.7)+rd*0.7; d.scale.set(ts*(0.9+re*0.4),ts*(reed?1.3:0.8+rf*0.45),ts*(0.9+re*0.4)); d.updateMatrix(); grass.setMatrixAt(i,d.matrix);
       grass.setColorAt(i,t.copy(reed?gReed[k%2]:gc[k%4]).multiplyScalar(0.85+rf*0.25)); } }
   const slotCell=new Array(SLOTS).fill(null), cellSlot=new Map(); let lastC=null;
+  QUAL.onGrass=()=>{ slotCell.fill(null); cellSlot.clear(); lastC=null; };   // refill every cell at the new density on the next update
   GRASS_UPDATE=function(px,pz){ const cx=Math.floor(px/CELL), cz=Math.floor(pz/CELL), key=cx+','+cz; if(key===lastC) return; lastC=key;
     const need=new Set(); for(let a=-GR;a<=GR;a++) for(let b=-GR;b<=GR;b++) need.add((cx+a)+','+(cz+b));
     const free=[]; for(let i=0;i<SLOTS;i++){ const c=slotCell[i]; if(c===null||!need.has(c)){ if(c!==null) cellSlot.delete(c); slotCell[i]=null; free.push(i); } }
@@ -166,6 +169,8 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     const ridge=new T3.Mesh(rg,new T3.MeshBasicMaterial({vertexColors:true,fog:false,side:T3.DoubleSide})); ridge.renderOrder=-9; scene.add(ridge); RIDGE=ridge; }
   // forest-steppe near the ravine
   const leaf=[mat('#4f5f2a'),mat('#5f6e30'),mat('#3e4c24')], trunk=mat('#4a3424'), bushG=new T3.IcosahedronGeometry(0.62,1), bush={};
+  // a bush blocks the way about as wide as its leaves reach: the leaf balls spread ~0.6 m from the centre, ~0.6 m in radius
+  const bushR=b=>0.75*Math.max(b.scale.x,b.scale.z);
   function bushMesh(m){ const g=new T3.Group(); const n=4+((Math.random()*3)|0); for(let k=0;k<n;k++){ const l=new T3.Mesh(bushG,leaf[(Math.random()*3)|0]); const a=k/n*TAU+rand(-0.3,0.3), r=k?rand(0.35,0.6):0; l.position.set(Math.sin(a)*r,(k?rand(-0.1,0.25):0.2),Math.cos(a)*r); l.scale.setScalar(k?rand(0.65,0.95):1.05); l.castShadow=true; g.add(l); } return g; }
   for(let i=0;i<46;i++){
     const k=Math.random(), side=Math.random()<0.5?-1:1;
@@ -173,8 +178,8 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     const nx=0.79*side, nz=0.61*side; const off=rand(9,16);
     const x=bx+nx*off+rand(-2,2), z=bz+nz*off+rand(-2,2), y=groundH(x,z);
     if(Math.random()<0.35){ const tr=new T3.Mesh(new T3.CylinderGeometry(0.15,0.22,2.6,5),trunk); tr.position.set(x,y+1.3,z); tr.castShadow=true; scene.add(tr);
-      const cr=bushMesh(leaf[i%3]); cr.scale.set(1.8,1.6,1.8); cr.position.set(x,y+3.2,z); cr.castShadow=true; scene.add(cr); }
-    else { const b=bushMesh(leaf[i%3]); b.scale.set(rand(0.9,1.6),rand(0.6,1.0),rand(0.9,1.6)); b.position.set(x,y+0.4,z); b.castShadow=true; scene.add(b); }
+      const cr=bushMesh(leaf[i%3]); cr.scale.set(1.8,1.6,1.8); cr.position.set(x,y+3.2,z); cr.castShadow=true; scene.add(cr); obstacles.push({x,z,r:0.5}); }
+    else { const b=bushMesh(leaf[i%3]); b.scale.set(rand(0.9,1.6),rand(0.6,1.0),rand(0.9,1.6)); b.position.set(x,y+0.4,z); b.castShadow=true; scene.add(b); obstacles.push({x,z,r:bushR(b)}); }
   }
   // stone idols: on the lookout kurgan and on the ancestors' shrine by the road
   const stone=mat('#8f887b');
@@ -192,7 +197,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   for(let i=0;i<110;i++){ const x=rand(-230,230); if(Math.abs(x-FORD.x)<12) continue; const side=Math.random()<0.5?-1:1, z=riverZ(x)+side*rand(11,19), y=groundH(x,z);
     if(Math.random()<0.4){ const tr=new T3.Mesh(new T3.CylinderGeometry(0.16,0.24,2.8,5),trunk); tr.position.set(x,y+1.4,z); tr.castShadow=true; scene.add(tr);
       const cr=bushMesh(leaf[i%3]); cr.scale.set(rand(1.6,2.4),rand(1.5,2.2),rand(1.6,2.4)); cr.position.set(x,y+3.4,z); cr.castShadow=true; scene.add(cr); obstacles.push({x,z,r:0.5}); }
-    else { const b=bushMesh(leaf[i%3]); b.scale.set(rand(1,1.8),rand(0.6,1.1),rand(1,1.8)); b.position.set(x,y+0.4,z); b.castShadow=true; scene.add(b); } }
+    else { const b=bushMesh(leaf[i%3]); b.scale.set(rand(1,1.8),rand(0.6,1.1),rand(1,1.8)); b.position.set(x,y+0.4,z); b.castShadow=true; scene.add(b); obstacles.push({x,z,r:bushR(b)}); } }
   // a few lonely trees and bushes in the steppe
   for(let i=0;i<0;i++){ const x=rand(-200,200), z=rand(-180,530); if(Math.hypot(x-CAMP.x,z-CAMP.z)<100||Math.hypot(x-PCAMP.x,z-PCAMP.z)<40||trailDist(x,z)<6||Math.abs(z-riverZ(x))<14) continue; const y=groundH(x,z);
     const b=bushMesh(leaf[i%3]); b.scale.set(rand(1.2,2.2),rand(0.7,1.3),rand(1.2,2.2)); b.position.set(x,y+0.5,z); b.castShadow=true; scene.add(b); }

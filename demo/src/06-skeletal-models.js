@@ -129,7 +129,7 @@ function wagon(x,z,rot,cover,persian){
   const wg=new T3.CylinderGeometry(0.5,0.5,0.12,10).rotateZ(Math.PI/2);
   [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(q=>{const w=new T3.Mesh(wg,mat('#3e2c1c')); w.position.set(q[0]*0.98,0.5,q[1]*1.0); g.add(w);});
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-  g.position.set(x,groundH(x,z),z); g.rotation.y=rot; (STATIC_G||(STATIC_G=[])).push(g); scene.add(g);
+  g.position.set(x,groundH(x,z),z); g.rotation.y=rot; g.userData.landmark=true; (STATIC_G||(STATIC_G=[])).push(g); scene.add(g);
   obstacles.push({x,z,r:1.9}); return g;
 }
 function tent(x,z,c1,c2){
@@ -137,7 +137,7 @@ function tent(x,z,c1,c2){
   const b=new T3.Mesh(new T3.CylinderGeometry(2.4,2.4,1.8,4).rotateY(Math.PI/4),mat(c1)); b.position.y=0.9; g.add(b);
   const r=new T3.Mesh(new T3.ConeGeometry(2.6,1.8,4).rotateY(Math.PI/4),mat(c2)); r.position.y=2.7; g.add(r);
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-  g.position.set(x,groundH(x,z),z); (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x,z,r:2.6}); return g;
+  g.position.set(x,groundH(x,z),z); g.userData.landmark=true; (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x,z,r:2.6}); return g;
 }
 const COW_SK=(function(){ if(!MODELS||!MODELS.cow||!T3.SkeletonUtils) return null; const clips={}; (MODELS.cow.animations||[]).forEach(c=>{ clips[c.name.split('|').pop()]=c; });
   const sc=MODELS.cow.scene; sc.updateMatrixWorld(true); const b=new T3.Box3(), wp=new V(); sc.traverse(o=>{ if(o.isBone){ o.getWorldPosition(wp); b.expandByPoint(wp); } }); const sz=new V(); b.getSize(sz); const m=Math.max(sz.x,sz.y,sz.z); return {scene:sc,clips,k:m>1e-6?2.3/m:1}; })();

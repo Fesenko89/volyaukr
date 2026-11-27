@@ -309,14 +309,15 @@ function dietMergeProps(){ const entRoots=new Set(ents.map(e=>e.root)), keep=die
 // ---------- nothing is drawn beyond the haze; small things only close by; small things cast no shadow ----------
 const _ds=new T3.Sphere();
 function dietScan(){ const entRoots=new Set(ents.map(e=>e.root)), have=DIET.set||(DIET.set=new WeakSet());
-  const walk=(o,inEnt)=>{ if(entRoots.has(o)) inEnt=true; if(o===camera) return;
+  // landmarks (wagons, tents, kibitkas) are drawn out to the haze at any quality: the convoy has to be seen from the kurgan
+  const walk=(o,inEnt,mark)=>{ if(entRoots.has(o)) inEnt=true; if(o.userData&&o.userData.landmark) mark=true; if(o===camera) return;
     if(o.isInstancedMesh&&o.userData.chunkR&&!have.has(o)){ have.add(o); DIET.list.push({o,r:o.userData.chunkR,haze:true}); }
     if(inEnt&&o.isMesh&&!o.isSkinnedMesh&&!o.isInstancedMesh&&!have.has(o)&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position){ const g=o.geometry, tri=(g.index?g.index.count:g.attributes.position.count)/3; if(!g.boundingSphere) g.computeBoundingSphere(); o.updateMatrixWorld(); const rr=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis();
       if(rr<0.3){ o.userData._cs0=false; o.castShadow=false; } if(rr<1.5){ have.add(o); DIET.list.push({o,r:rr,ent:true}); } }
     if(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!inEnt&&!have.has(o)&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position){ have.add(o); const g=o.geometry; if(!g.boundingSphere) g.computeBoundingSphere();
-      if(g.boundingSphere&&isFinite(g.boundingSphere.radius)){ o.updateMatrixWorld(); const r=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis(); if(r<0.45&&o.castShadow){ o.castShadow=false; } if(r<40) DIET.list.push({o,r}); } }
-    for(const c of o.children) walk(c,inEnt); };
-  walk(scene,false); }
+      if(g.boundingSphere&&isFinite(g.boundingSphere.radius)){ o.updateMatrixWorld(); const r=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis(); if(r<0.45&&o.castShadow){ o.castShadow=false; } if(r<40) DIET.list.push(mark?{o,r,haze:true}:{o,r}); } }
+    for(const c of o.children) walk(c,inEnt,mark); };
+  walk(scene,false,false); }
 function dietCull(){ const L=DIET.list; if(!L.length) return; const cp=camera.position, fogFar=(scene.fog&&scene.fog.far)||300, n=Math.min(L.length,600);
   for(let k=0;k<n;k++){ if(DIET.i>=L.length) DIET.i=0; const it=L[DIET.i], o=it.o;
     if(!o.parent){ L[DIET.i]=L[L.length-1]; L.pop(); continue; } DIET.i++;

@@ -93,6 +93,11 @@ function applyQuality(level){ level=clamp(level,0,4); const prev=QUAL.level; QUA
   setMSAA(level>=2?0:level===1?2:4);
   if(bloomPass) bloomPass.enabled=level<3; if(FIN){ FIN.uniforms.uPaint.value=level>=3?0:level===2?0.6:1; if(FIN.uniforms.uSharp) FIN.uniforms.uSharp.value=[0.12,0.22,0.38,0.5,0.6][level]; }
   const ms=level>=2?1024:2048; if(sun.shadow.mapSize.x!==ms){ sun.shadow.mapSize.set(ms,ms); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } }
+  // geometry follows the quality too: the levels used to change only pixels, post and shadows, so a weak laptop drew
+  // the same ~1.5 M triangles even at the lowest level. Feather grass thins out (alpha cards cost the most fill on
+  // integrated GPUs) and the FoliMesh shrubs stop casting shadows below the top two levels.
+  { const gd=[1,1,0.75,0.55,0.4][level]; if(QUAL.grassDens!==gd){ QUAL.grassDens=gd; if(QUAL.onGrass) QUAL.onGrass(); }
+    if(level!==prev||!QUAL.shrubSh){ QUAL.shrubSh=true; const cs=level<2; scene.traverse(o=>{ if(o.isInstancedMesh&&o.material&&/^(hazel|gooseberry)_/.test(o.material.name||'')) o.castShadow=cs; }); } }
   const sh=level<4; if(sun.castShadow!==sh) sun.castShadow=sh; QUAL.shEvery=level<=2?2:3; renderer.shadowMap.autoUpdate=QUAL.shEvery===1; renderer.shadowMap.needsUpdate=true;
   if(level!==prev) QUAL.held=0;
   finRes(); }

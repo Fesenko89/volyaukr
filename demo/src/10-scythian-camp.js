@@ -418,7 +418,7 @@ function wagonYurt(x,z,face,felt,bandBg){
   const step=new T3.Mesh(new T3.BoxGeometry(1.0,0.12,0.9),wood); step.position.set(0,0.7,3.3); step.rotation.x=0.5; g.add(step);
   const sh=new T3.Mesh(new T3.CylinderGeometry(0.07,0.09,3.8,5).rotateX(Math.PI/2),wood); sh.position.set(0,0.62,4.6); sh.rotation.x=-0.25; g.add(sh);
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-  g.position.set(x,groundH(x,z),z); g.rotation.y=face; scene.add(g); obstacles.push({x,z,r:3.2},{x:x+Math.sin(face)*2.4,z:z+Math.cos(face)*2.4,r:1.6},{x:x-Math.sin(face)*2.4,z:z-Math.cos(face)*2.4,r:1.6}); return g;
+  g.position.set(x,groundH(x,z),z); g.rotation.y=face; g.userData.landmark=true; scene.add(g); obstacles.push({x,z,r:3.2},{x:x+Math.sin(face)*2.4,z:z+Math.cos(face)*2.4,r:1.6},{x:x-Math.sin(face)*2.4,z:z-Math.cos(face)*2.4,r:1.6}); return g;
 }
 /* light tents on poles for the warriors and the youth */
 function poleTent(x,z,face,col){
