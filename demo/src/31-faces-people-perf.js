@@ -152,8 +152,9 @@ function startMove(M,heavy){ const W=curWeap(); P.move=M; aimAssist();
 // which move a release of the attack button becomes
 { const _au=FEAT.atkUp; FEAT.atkUp=function(){
     if(P.charging&&!P.mounted&&!P.block&&(P.chargeT||0)<0.45&&(P.strikeT>=0||P.strikeCd>0)&&CHAINS[curWeapKey()]){ P.charging=false;
-      if(P.strikeT>=0&&P.move&&!P.struck&&(NET.on||D.on)){ P.atkBuf=0; P.cmb=0; P.rhythmBroken=true; P.fst=Math.max(0,P.fst-4); floatText(P.pos.x,P.pos.y+3.4,P.pos.z,'Не в ритм: серію зірвано','block'); return; }
-      P.atkBuf=G.clock; return; }
+      // a press while the blow is still travelling used to break the series, so players who simply clicked never saw one:
+      // now it is queued and the next blow follows; pressing after the blow has landed is the skill, rewarded below
+      P.onBeat=!!(P.strikeT>=0&&P.struck); P.atkBuf=G.clock; return; }
     const wasCh=P.charging, cT=P.chargeT||0, since=G.clock-Math.max(P.dodgeAt||-9,P.qsAt||-9), inAir=P.air, rolling=P.dodgeT>0||P.qsT>0;
     let saved=null; if(wasCh&&rolling&&!P.mounted){ saved=[P.dodgeT,P.qsT]; P.dodgeT=0; P.qsT=0; }
     _au();
@@ -168,9 +169,14 @@ function startMove(M,heavy){ const W=curWeap(); P.move=M; aimAssist();
     else { if(G.clock-(P.lastStrikeEnd||-9)>0.6||P.rhythmBroken){ P.cmb=0; P.rhythmBroken=false; } const ch=chainFor(w);
       // changing stance in the middle of a series carries it on in the new stance, and the switch itself is a skill
       if(P.cmb>0&&P.cmbSt!==undefined&&P.cmbSt!==(P.stance|0)) P.stSwitch=true;
-      M=MOVES[ch[(P.cmb||0)%ch.length]]; P.cmb=(P.cmb||0)+1; P.cmbSt=P.stance|0; }
+      M=MOVES[ch[(P.cmb||0)%ch.length]]; P.cmb=(P.cmb||0)+1; P.cmbSt=P.stance|0; P.cmbLen=ch.length; }
     if(M&&M.st&&!dSpend(M.st)) M=heavy?null:MOVES[chainFor(w)[0]];
-    if(M){ startMove(M,heavy); if(P.stSwitch){ P.stSwitch=false; P.chainMul*=1.15; floatText(P.pos.x,P.pos.y+3.5,P.pos.z,'Зміна стійки!','info'); netSpirit(4); } } }; }
+    if(M){ startMove(M,heavy);
+      // the series made visible: its step over the hero, and a beat bonus for a press after the previous blow landed
+      if(!heavy&&P.cmb>1&&M===MOVES[chainFor(w)[(P.cmb-1)%chainFor(w).length]]){ const n=((P.cmb-1)%P.cmbLen)+1;
+        if(P.onBeat){ P.chainMul*=1.15; netSpirit(2); } if(!M.name) floatText(P.pos.x,P.pos.y+3.3,P.pos.z,(P.onBeat?'В ритм · ':'')+'Серія '+n+'/'+P.cmbLen,P.onBeat?'heavy':'info'); }
+      P.onBeat=false;
+      if(P.stSwitch){ P.stSwitch=false; P.chainMul*=1.15; floatText(P.pos.x,P.pos.y+3.5,P.pos.z,'Зміна стійки!','info'); netSpirit(4); } } }; }
 // a quick cut from behind the raised shield; the guard comes back up while the button is still held
 { const _bd=FEAT.blockDown, _bu=FEAT.blockUp;
   FEAT.blockDown=function(){ P.blockHeld=true;
@@ -183,7 +189,7 @@ function startMove(M,heavy){ const W=curWeap(); P.move=M; aimAssist();
     _ad(); }; }
 // per frame: the body carries the move
 { const _fp=FEAT.footPose; FEAT.footPose=function(p,dt){ _fp(p,dt); if(P.mounted){ P.move=null; P.atkBuf=0; return; }
-    if(P.atkBuf){ if(G.clock-P.atkBuf>0.5||P.dead||P.block||P.hitStun>0) P.atkBuf=0; else if(P.strikeT<0&&P.strikeCd<=0&&!P.art&&!(P.bashT>0)){ P.atkBuf=0; P.move=null; P.charging=true; P.chargeT=0; FEAT.atkUp(); } }
+    if(P.atkBuf){ if(G.clock-P.atkBuf>1.0||P.dead||P.block||P.hitStun>0) P.atkBuf=0; else if(P.strikeT<0&&P.strikeCd<=0&&!P.art&&!(P.bashT>0)){ P.atkBuf=0; P.move=null; P.charging=true; P.chargeT=0; FEAT.atkUp(); } }
     const M=P.move; if(!M) return;
     if(P.strikeT<0){ P.move=null; if(P.reblock&&P.blockHeld&&!P.dead){ FEAT.blockDown(); P.blockT=0.5; } P.reblock=false; return; }
     const k=clamp(P.strikeT/(P.strikeDur||0.5),0,1), f=Math.sin(P.heading), c=Math.cos(P.heading), lk=M.lk||0.4;

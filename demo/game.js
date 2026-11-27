@@ -4763,9 +4763,29 @@ const _dr17=FEAT.drink; FEAT.drink=function(){ const f=P.flask; _dr17(); if(P.fl
 
 // ---------- props inside the ring ----------
 const PROPS=[];
-function propMake(kind,x,z){ let m; if(kind==='bale'){ m=new T3.Mesh(new T3.CylinderGeometry(0.48,0.48,0.95,10).rotateZ(Math.PI/2),mat('#c9a860')); m.position.set(x,groundH(x,z)+0.48,z); }
+// ring props: a straw bale tied with rope, a barrel, a plank crate with a dark frame and a cross brace
+const PROP_TEX={};
+function propTex(kind){ if(PROP_TEX[kind]) return PROP_TEX[kind];
+  const t=kind==='straw'?canvasTex(128,128,(x,w,h)=>{ x.fillStyle='#c9a860'; x.fillRect(0,0,w,h); for(let i=0;i<500;i++){ const v=Math.random(); x.strokeStyle=v<0.5?'rgba(150,115,50,0.55)':'rgba(235,210,140,0.6)'; x.lineWidth=0.8+Math.random(); const px=Math.random()*w, py=Math.random()*h, l=6+Math.random()*16; x.beginPath(); x.moveTo(px,py); x.lineTo(px+l,py+rand(-2,2)); x.stroke(); } })
+    :canvasTex(128,128,(x,w,h)=>{ x.fillStyle='#8a6438'; x.fillRect(0,0,w,h); const n=5; for(let i=0;i<n;i++){ const y0=i*h/n; x.fillStyle=i%2?'#93693c':'#835c33'; x.fillRect(0,y0+1,w,h/n-2);
+        for(let k=0;k<14;k++){ x.strokeStyle='rgba(60,38,18,0.35)'; x.lineWidth=0.7; const yy=y0+2+Math.random()*(h/n-4); x.beginPath(); x.moveTo(0,yy); x.bezierCurveTo(w*0.3,yy+rand(-1.5,1.5),w*0.7,yy+rand(-1.5,1.5),w,yy+rand(-1,1)); x.stroke(); }
+        x.fillStyle='#3a2614'; x.fillRect(0,y0,w,1.5); x.fillStyle='#4a3020'; x.fillRect(5,y0+h/n/2-1.5,3,3); x.fillRect(w-8,y0+h/n/2-1.5,3,3); } });
+  return PROP_TEX[kind]=t; }
+function crateMesh(){ const g=new T3.Group(), W=0.8, H=0.7, wood=new T3.MeshStandardMaterial({map:propTex('planks'),roughness:0.95}), dark=mat('#4a3220'), b=0.075;
+  const body=new T3.Mesh(new T3.BoxGeometry(W-0.04,H-0.04,W-0.04),wood); body.position.y=H/2; g.add(body);
+  // the frame: four posts and eight rails along the edges
+  for(const sx of [-1,1]) for(const sz of [-1,1]){ const post=new T3.Mesh(new T3.BoxGeometry(b,H,b),dark); post.position.set(sx*(W/2-b/2),H/2,sz*(W/2-b/2)); g.add(post); }
+  for(const y of [b/2,H-b/2]) for(const s of [-1,1]){ const r1=new T3.Mesh(new T3.BoxGeometry(W,b,b),dark); r1.position.set(0,y,s*(W/2-b/2)); g.add(r1); const r2=new T3.Mesh(new T3.BoxGeometry(b,b,W),dark); r2.position.set(s*(W/2-b/2),y,0); g.add(r2); }
+  // a diagonal brace on each side face
+  const dl=Math.hypot(W-2*b,H-2*b), da=Math.atan2(H-2*b,W-2*b);
+  for(let i=0;i<4;i++){ const br=new T3.Mesh(new T3.BoxGeometry(dl,b*0.8,0.03),dark); const a=i*Math.PI/2; br.position.set(Math.sin(a)*(W/2+0.005),H/2,Math.cos(a)*(W/2+0.005)); br.rotation.set(0,a+Math.PI/2,(i%2?1:-1)*da); g.add(br); }
+  return g; }
+function propMake(kind,x,z){ let m; if(kind==='bale'){ m=new T3.Group(); const straw=new T3.MeshStandardMaterial({map:propTex('straw'),roughness:1});
+    const body=new T3.Mesh(new T3.CylinderGeometry(0.48,0.48,0.95,14).rotateZ(Math.PI/2),straw); m.add(body);
+    for(const sx of [-0.26,0.26]){ const rope=new T3.Mesh(new T3.TorusGeometry(0.485,0.022,4,18).rotateY(Math.PI/2),mat('#6a5232')); rope.position.x=sx; m.add(rope); }
+    m.position.set(x,groundH(x,z)+0.48,z); }
   else if(kind==='barrel'){ m=new T3.Group(); const b=new T3.Mesh(new T3.CylinderGeometry(0.36,0.32,0.85,10),mat('#6a4a2a')); b.position.y=0.42; m.add(b); for(const y of [0.15,0.7]){ const r=new T3.Mesh(new T3.TorusGeometry(0.355,0.025,4,14).rotateX(Math.PI/2),mat('#3a3028')); r.position.y=y; m.add(r); } m.position.set(x,groundH(x,z),z); }
-  else { m=new T3.Mesh(new T3.BoxGeometry(0.8,0.7,0.8),mat('#7a5634')); m.position.set(x,groundH(x,z)+0.35,z); }
+  else { m=crateMesh(); m.position.set(x,groundH(x,z),z); }
   m.rotation.y=rand(0,TAU); m.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } }); scene.add(m);
   const P2={kind,x,z,r:kind==='bale'?0.6:kind==='barrel'?0.42:0.55,hp:3,m}; PROPS.push(P2); return P2; }
 function propBreak(q,why){ const i=PROPS.indexOf(q); if(i<0) return; PROPS.splice(i,1); scene.remove(q.m); stAdd('props');
@@ -6248,8 +6268,9 @@ function startMove(M,heavy){ const W=curWeap(); P.move=M; aimAssist();
 // which move a release of the attack button becomes
 { const _au=FEAT.atkUp; FEAT.atkUp=function(){
     if(P.charging&&!P.mounted&&!P.block&&(P.chargeT||0)<0.45&&(P.strikeT>=0||P.strikeCd>0)&&CHAINS[curWeapKey()]){ P.charging=false;
-      if(P.strikeT>=0&&P.move&&!P.struck&&(NET.on||D.on)){ P.atkBuf=0; P.cmb=0; P.rhythmBroken=true; P.fst=Math.max(0,P.fst-4); floatText(P.pos.x,P.pos.y+3.4,P.pos.z,'Не в ритм: серію зірвано','block'); return; }
-      P.atkBuf=G.clock; return; }
+      // a press while the blow is still travelling used to break the series, so players who simply clicked never saw one:
+      // now it is queued and the next blow follows; pressing after the blow has landed is the skill, rewarded below
+      P.onBeat=!!(P.strikeT>=0&&P.struck); P.atkBuf=G.clock; return; }
     const wasCh=P.charging, cT=P.chargeT||0, since=G.clock-Math.max(P.dodgeAt||-9,P.qsAt||-9), inAir=P.air, rolling=P.dodgeT>0||P.qsT>0;
     let saved=null; if(wasCh&&rolling&&!P.mounted){ saved=[P.dodgeT,P.qsT]; P.dodgeT=0; P.qsT=0; }
     _au();
@@ -6264,9 +6285,14 @@ function startMove(M,heavy){ const W=curWeap(); P.move=M; aimAssist();
     else { if(G.clock-(P.lastStrikeEnd||-9)>0.6||P.rhythmBroken){ P.cmb=0; P.rhythmBroken=false; } const ch=chainFor(w);
       // changing stance in the middle of a series carries it on in the new stance, and the switch itself is a skill
       if(P.cmb>0&&P.cmbSt!==undefined&&P.cmbSt!==(P.stance|0)) P.stSwitch=true;
-      M=MOVES[ch[(P.cmb||0)%ch.length]]; P.cmb=(P.cmb||0)+1; P.cmbSt=P.stance|0; }
+      M=MOVES[ch[(P.cmb||0)%ch.length]]; P.cmb=(P.cmb||0)+1; P.cmbSt=P.stance|0; P.cmbLen=ch.length; }
     if(M&&M.st&&!dSpend(M.st)) M=heavy?null:MOVES[chainFor(w)[0]];
-    if(M){ startMove(M,heavy); if(P.stSwitch){ P.stSwitch=false; P.chainMul*=1.15; floatText(P.pos.x,P.pos.y+3.5,P.pos.z,'Зміна стійки!','info'); netSpirit(4); } } }; }
+    if(M){ startMove(M,heavy);
+      // the series made visible: its step over the hero, and a beat bonus for a press after the previous blow landed
+      if(!heavy&&P.cmb>1&&M===MOVES[chainFor(w)[(P.cmb-1)%chainFor(w).length]]){ const n=((P.cmb-1)%P.cmbLen)+1;
+        if(P.onBeat){ P.chainMul*=1.15; netSpirit(2); } if(!M.name) floatText(P.pos.x,P.pos.y+3.3,P.pos.z,(P.onBeat?'В ритм · ':'')+'Серія '+n+'/'+P.cmbLen,P.onBeat?'heavy':'info'); }
+      P.onBeat=false;
+      if(P.stSwitch){ P.stSwitch=false; P.chainMul*=1.15; floatText(P.pos.x,P.pos.y+3.5,P.pos.z,'Зміна стійки!','info'); netSpirit(4); } } }; }
 // a quick cut from behind the raised shield; the guard comes back up while the button is still held
 { const _bd=FEAT.blockDown, _bu=FEAT.blockUp;
   FEAT.blockDown=function(){ P.blockHeld=true;
@@ -6279,7 +6305,7 @@ function startMove(M,heavy){ const W=curWeap(); P.move=M; aimAssist();
     _ad(); }; }
 // per frame: the body carries the move
 { const _fp=FEAT.footPose; FEAT.footPose=function(p,dt){ _fp(p,dt); if(P.mounted){ P.move=null; P.atkBuf=0; return; }
-    if(P.atkBuf){ if(G.clock-P.atkBuf>0.5||P.dead||P.block||P.hitStun>0) P.atkBuf=0; else if(P.strikeT<0&&P.strikeCd<=0&&!P.art&&!(P.bashT>0)){ P.atkBuf=0; P.move=null; P.charging=true; P.chargeT=0; FEAT.atkUp(); } }
+    if(P.atkBuf){ if(G.clock-P.atkBuf>1.0||P.dead||P.block||P.hitStun>0) P.atkBuf=0; else if(P.strikeT<0&&P.strikeCd<=0&&!P.art&&!(P.bashT>0)){ P.atkBuf=0; P.move=null; P.charging=true; P.chargeT=0; FEAT.atkUp(); } }
     const M=P.move; if(!M) return;
     if(P.strikeT<0){ P.move=null; if(P.reblock&&P.blockHeld&&!P.dead){ FEAT.blockDown(); P.blockT=0.5; } P.reblock=false; return; }
     const k=clamp(P.strikeT/(P.strikeDur||0.5),0,1), f=Math.sin(P.heading), c=Math.cos(P.heading), lk=M.lk||0.4;
@@ -7418,7 +7444,7 @@ function fistIKSolve(h){ const I=h.ik; h.ik=null; if(!I||!h.ikB) return; if(!h._
 })();
 
 // developer handle for the console and automated checks: open the demo with ?debug
-if(/[?&]debug\b/.test(location.search)) window.VOLYA_DEBUG={P,G,scene,camera,renderer,CAMP,groundH,SAMPLES,QUAL,REFRESH,DIET,applyQuality,FEAT,TOD,frame};
+if(/[?&]debug\b/.test(location.search)) window.VOLYA_DEBUG={P,G,scene,camera,renderer,CAMP,groundH,SAMPLES,QUAL,REFRESH,DIET,applyQuality,FEAT,TOD,frame,ents,propMake};
 requestAnimationFrame(frame);
 
 }
