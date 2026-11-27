@@ -5815,13 +5815,31 @@ for(const sel of ['#pause .actions','#title .actions']){ const box=document.quer
 { const _nt=nameTick; nameTick=function(dt){ if(!SETS.names){ NAMEP.d.style.opacity='0'; NAMEP.e=null; return; } _nt(dt); }; }
 
 // ---------- saved progress: chapter, Will, the oath, legends heard, duels won, weapon ----------
-const SAVE_KEY='volya_save';
+const SAVE_KEY='volya_save', SAVE_PREV=SAVE_KEY+'_prev';
+/* The save format is versioned. When its shape changes: bump SAVE_VERSION and add a migration from the previous version to
+   SAVE_MIGRATIONS, so players keep their progress. Never delete a migration: saves of that version would be stranded. */
+const SAVE_VERSION=1;
+const SAVE_MIGRATIONS={
+  0:s=>Object.assign({},s,{v:1}),   // saves written before the version field existed had the v1 fields already
+};
+let SAVE_BLOCKED=false;              // a save from a newer version of the game: leave it alone instead of overwriting it
 const CHAPTERS={camp:'Табір',march:'Похід до кургану',kurgan:'Курган предків'};
 function curChapter(){ const ph=G.phase; if(['camp','talk'].includes(ph)) return 'camp'; if(ph==='mount') return 'march'; if(ph==='scout') return (J.crossed||dP(LOOK)<120)?'kurgan':'march'; return 'kurgan'; }
 function writeSave(){ if(NET.on) return; if(G.state!=='play'&&G.state!=='win') return; try{ const won={}; for(const k in DUELS) if(DUELS[k].won) won[k]=DUELS[k].won;
-  const s={v:1,ch:curChapter(),will:Math.round(P.will),oath:!!G.oath,leg:LEG.n,won,weapon:P.weapon,trained:!!G.trained,fistWin:!!G.fistWin,shrine:!!J.shrineDone,done:G.state==='win'||!!(LOADED&&LOADED.done),t:Date.now()};
-  localStorage.setItem(SAVE_KEY,JSON.stringify(s)); }catch(err){} }
-const LOADED=(()=>{ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); }catch(err){ return null; } })();
+  const s={v:SAVE_VERSION,ch:curChapter(),will:Math.round(P.will),oath:!!G.oath,leg:LEG.n,won,weapon:P.weapon,trained:!!G.trained,fistWin:!!G.fistWin,shrine:!!J.shrineDone,done:G.state==='win'||!!(LOADED&&LOADED.done),t:Date.now()};
+  if(SAVE_BLOCKED) return; const prev=localStorage.getItem(SAVE_KEY); if(prev) localStorage.setItem(SAVE_PREV,prev); localStorage.setItem(SAVE_KEY,JSON.stringify(s)); }catch(err){} }
+// every field checked and clamped: a hand-edited or half-written save must not break the game
+function sanitizeSave(s){ const won={}; if(s.won&&typeof s.won==='object') for(const k in s.won){ const n=Math.floor(+s.won[k]); if(n>0) won[k]=Math.min(99,n); }
+  return {v:SAVE_VERSION,ch:CHAPTERS[s.ch]?s.ch:'camp',will:clamp(+s.will||0,0,100),oath:!!s.oath,leg:Math.max(0,Math.floor(+s.leg||0)),won,
+    weapon:typeof s.weapon==='string'?s.weapon:'akinak',trained:!!s.trained,fistWin:!!s.fistWin,shrine:!!s.shrine,done:!!s.done,t:+s.t||0}; }
+// parse, refuse a newer version, migrate an older one step by step, then sanitize; null when there is nothing usable
+function readSave(key){ try{ const raw=localStorage.getItem(key); if(!raw) return null; let s=JSON.parse(raw); if(!s||typeof s!=='object'||Array.isArray(s)) return null;
+    let v=Number.isInteger(s.v)?s.v:0; if(v>SAVE_VERSION) return {newer:v};
+    while(v<SAVE_VERSION){ const m=SAVE_MIGRATIONS[v]; if(!m) return null; s=m(s); if(!(s.v>v)) return null; v=s.v; }
+    return sanitizeSave(s); }catch(err){ console.warn('save unreadable:',key,err); return null; } }
+const LOADED=(()=>{ const main=readSave(SAVE_KEY);
+  if(main&&main.newer){ SAVE_BLOCKED=true; console.warn('save from a newer version of the game (v'+main.newer+'), kept untouched'); return null; }
+  return main||readSave(SAVE_PREV); })();                // the previous save, when the last one is damaged
 let saveT=0; { const _p32=FEAT.post; FEAT.post=function(real){ _p32(real); saveT-=real; if(saveT<=0){ saveT=15; writeSave(); } if(G.phase!==FEAT._lastPh){ FEAT._lastPh=G.phase; if(G.state==='play') writeSave(); } }; }
 window.addEventListener('beforeunload',writeSave);
 function applySave(s){ P.will=clamp(s.will||P.will,0,100); if(s.oath){ G.oath=true; G.oathOpt=true; } if(s.leg) LEG.n=Math.min(LEGENDS.length,s.leg); if(s.trained) G.trained=true; if(s.fistWin) G.fistWin=true; if(s.shrine) J.shrineDone=true;
@@ -5833,7 +5851,7 @@ function applySave(s){ P.will=clamp(s.will||P.will,0,100); if(s.oath){ G.oath=tr
 { const box=document.querySelector('#title .actions'), sb=document.querySelector('#startBtn');
   if(box&&sb&&LOADED&&LOADED.ch){ const b=document.createElement('button'); b.className='btn'; b.type='button'; b.textContent='Продовжити: '+CHAPTERS[LOADED.ch]; box.insertBefore(b,sb); sb.textContent='Нова гра'; sb.classList.add('ghost');
     b.addEventListener('click',()=>{ sb.click(); setTimeout(()=>{ try{ applySave(LOADED); }catch(err){ console.error(err); } },60); }); } }
-FEAT.save={writeSave,applySave,curChapter};
+FEAT.save={writeSave,applySave,curChapter,readSave,sanitizeSave,SAVE_VERSION};
 
 // ---------- the akinakes stays in its scabbard in camp and comes out when there are enemies about ----------
 const SHE={armed:false,t:0,anim:0,dir:0,calm:0};
@@ -7374,7 +7392,7 @@ function fistIKSolve(h){ const I=h.ik; h.ik=null; if(!I||!h.ikB) return; if(!h._
 })();
 
 // developer handle for the console and automated checks: open the demo with ?debug
-if(/[?&]debug\b/.test(location.search)) window.VOLYA_DEBUG={P,G,scene,camera,renderer,CAMP,groundH,SAMPLES,QUAL,REFRESH,DIET,applyQuality};
+if(/[?&]debug\b/.test(location.search)) window.VOLYA_DEBUG={P,G,scene,camera,renderer,CAMP,groundH,SAMPLES,QUAL,REFRESH,DIET,applyQuality,FEAT};
 requestAnimationFrame(frame);
 
 }
