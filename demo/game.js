@@ -39,14 +39,14 @@ let renderer, RENDER_FB=0;
 // the graphics card can take the canvas away (too little video memory, two tabs of the game, a MacBook switching GPUs):
 // stop drawing, pause, wait for it to come back, then continue at a lighter quality; offer a restart if it never does
 let CTX_LOST=false, CTX_FLOOR=0, CTX_T=0;
-try{ CTX_FLOOR=+(localStorage.getItem('volya_ctxfloor')||0)||0; }catch(e){}
+try{ CTX_FLOOR=+(sessionStorage.getItem('volya_ctxfloor')||0)||0; }catch(e){}
 if(RENDER_FB) CTX_FLOOR=Math.max(CTX_FLOOR,RENDER_FB>=2?3:2);
 function ctxMsg(text,btn){ try{ const f=$('#fail'); f.hidden=false; let p=f.querySelector('p'); if(!p){ p=document.createElement('p'); f.appendChild(p); } p.textContent=text;
     let b=f.querySelector('button'); if(btn&&!b){ b=document.createElement('button'); b.type='button'; b.className='btn'; b.textContent='Перезапустити гру'; b.style.marginTop='14px';
       b.addEventListener('click',()=>{ try{ if(window.__volyaArena) sessionStorage.setItem('volya_rejoin','1'); }catch(e){} location.reload(); }); f.appendChild(b); }
     if(b) b.hidden=!btn; }catch(e){} }
 canvas.addEventListener('webglcontextlost',ev=>{ ev.preventDefault(); CTX_LOST=true; const t0=++CTX_T;
-  CTX_FLOOR=Math.min(4,Math.max(CTX_FLOOR,2)+(CTX_T>1?1:0)); try{ localStorage.setItem('volya_ctxfloor',String(CTX_FLOOR)); localStorage.setItem('volya_qlevel',String(CTX_FLOOR)); }catch(e){}
+  CTX_FLOOR=Math.min(4,Math.max(CTX_FLOOR,2)+(CTX_T>1?1:0)); try{ sessionStorage.setItem('volya_ctxfloor',String(CTX_FLOOR)); localStorage.setItem('volya_qlevel2',String(CTX_FLOOR)); }catch(e){}
   try{ if(window.__volyaPause) window.__volyaPause(); }catch(e){}
   ctxMsg('Відеокарта на мить забрала графіку в гри. Зачекай кілька секунд: гра відновиться сама й продовжить у легшій якості.',false);
   setTimeout(()=>{ if(CTX_LOST&&CTX_T===t0) ctxMsg('Відеокарта не повертає графіку. Закрий інші вкладки з грою та перезапусти її.',true); },7000); },false);
@@ -98,7 +98,7 @@ function setupBloom(){
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5)); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(W,H);
   }catch(err){ console.warn('bloom off',err); composer=null; renderer.toneMapping=T3.ACESFilmicToneMapping; }
 }
-const QUAL={mode:'auto',level:0,acc:0,n:0,t:0,upT:0};
+const QUAL={mode:'auto',level:0,win:[],t:0,grace:0,bad:0,good:0,held:0,prob:null,down:null,ceil:0,ceilT:0,lastFps:0};
 try{ const m=localStorage.getItem('volya_quality'); if(m) QUAL.mode=m; }catch(err){}
 function setMSAA(n){ if(!composer) return; for(const rt of [composer.renderTarget1,composer.renderTarget2]){ if(rt&&rt.samples!==undefined&&rt.samples!==n&&renderer.capabilities.isWebGL2!==false){ rt.samples=n; rt.dispose(); } } }
 function applyQuality(level){ level=clamp(level,0,4); const prev=QUAL.level; QUAL.level=level; const base=Math.min(window.devicePixelRatio||1,isTouch?1.5:2);
@@ -110,13 +110,41 @@ function applyQuality(level){ level=clamp(level,0,4); const prev=QUAL.level; QUA
   if(bloomPass) bloomPass.enabled=level<3; if(FIN){ FIN.uniforms.uPaint.value=level>=3?0:level===2?0.6:1; if(FIN.uniforms.uSharp) FIN.uniforms.uSharp.value=[0.12,0.22,0.38,0.5,0.6][level]; }
   const ms=level>=2?1024:2048; if(sun.shadow.mapSize.x!==ms){ sun.shadow.mapSize.set(ms,ms); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } }
   const sh=level<4; if(sun.castShadow!==sh) sun.castShadow=sh; QUAL.shEvery=level<=2?2:3; renderer.shadowMap.autoUpdate=QUAL.shEvery===1; renderer.shadowMap.needsUpdate=true;
-  if(QUAL.mode==='auto'&&level!==prev){ try{ localStorage.setItem('volya_qlevel',String(level)); }catch(err){} }
+  if(level!==prev) QUAL.held=0;
   finRes(); }
-function qualityTick(real){ if(QUAL.mode!=='auto'||G.state!=='play') return; if(real>0.2) return; QUAL.acc+=real; QUAL.n++; QUAL.t+=real; QUAL.upT+=real;
-  if(QUAL.t<1.5) return; const fps=QUAL.n/QUAL.acc; QUAL.acc=0; QUAL.n=0; QUAL.t=0;
-  if(fps<26&&QUAL.level<3){ applyQuality(QUAL.level+2); QUAL.upT=0; }
-  else if(fps<40&&QUAL.level<4){ applyQuality(QUAL.level+1); QUAL.upT=0; }
-  else if(fps>58&&QUAL.level>CTX_FLOOR&&QUAL.upT>25){ applyQuality(QUAL.level-1); QUAL.upT=0; } }
+// the display's refresh rate, read from the title screen's frames: on a 60 Hz screen 60 fps is the ceiling, on 144 Hz it is not
+const REFRESH={dts:[],hz:60};
+function noteRefresh(real){ if(G.state!=='title'||REFRESH.capped||REFRESH.dts.length>=300||!(real>0.003&&real<0.05)) return; REFRESH.dts.push(real);
+  if(REFRESH.dts.length%30===0){ const s=REFRESH.dts.slice().sort((a,b)=>a-b), m=1/s[s.length>>1]; REFRESH.hz=[30,60,72,75,90,100,120,144,165,180,240].find(h=>h>=m*0.95)||240; } }
+// auto quality: measure only settled play (not the first seconds, cutscenes or a hidden tab), judge the typical frame rather than the
+// average so a single hitch is not a slow minute, step one level at a time, and climb back up when there is headroom
+const QWIN=2, QGRACE=6, QBAD=2, QGOOD=10, QSAVE=30;
+function qualityTick(real){ noteRefresh(real);
+  if(QUAL.mode!=='auto'||G.state!=='play'||document.hidden){ QUAL.grace=0; QUAL.win.length=0; QUAL.t=0; return; }
+  if(G.cine){ QUAL.win.length=0; QUAL.t=0; return; }
+  QUAL.grace+=real; if(QUAL.grace<QGRACE) return;      // shaders, textures and shadow maps are still arriving
+  if(real>0.25) return;                                // a stall (tab switch, loading, GC) says nothing about steady speed
+  QUAL.win.push(real); QUAL.t+=real; if(QUAL.t<QWIN) return;
+  const s=QUAL.win.sort((a,b)=>a-b), med=s[s.length>>1], p90=s[Math.min(s.length-1,Math.floor(s.length*0.9))]; QUAL.win.length=0; QUAL.t=0;
+  const fps=1/med, hz=REFRESH.hz, lv=QUAL.level; QUAL.lastFps=fps;
+  if(QUAL.ceilT>0){ QUAL.ceilT-=QWIN; if(QUAL.ceilT<=0) QUAL.ceil=0; }
+  // just stepped up: if that made it slow, go back and do not try that level again for a while (90 s, then longer after each failed try)
+  if(QUAL.prob){ QUAL.prob.t+=QWIN;
+    if(fps<Math.min(hz*0.8,50)){ applyQuality(QUAL.prob.from); QUAL.ceil=QUAL.prob.from; QUAL.fails=(QUAL.fails||0)+1; QUAL.ceilT=Math.min(600,90*Math.pow(2,QUAL.fails-1)); QUAL.prob=null; QUAL.good=0; QUAL.bad=0; return; }
+    if(QUAL.prob.t>=8) QUAL.prob=null; }
+  // just stepped down: did it help? If the frame rate barely moved, the limit is not the picture at all (a 30 fps cap from battery
+  // saver or the screen, or a busy CPU): put the quality back and treat this frame rate as the ceiling from now on
+  if(QUAL.down){ QUAL.down.t+=QWIN; if(QUAL.down.t<QWIN*2) return; const d=QUAL.down; QUAL.down=null;
+    if(fps<d.fps*1.1){
+      // below 24 fps one step may simply be too small on a weak GPU: try two levels lower once before blaming something else
+      if(d.fps<24&&!d.deep&&d.from+2<=4){ QUAL.down={from:d.from,fps:d.fps,t:0,deep:true}; applyQuality(d.from+2); return; }
+      REFRESH.hz=Math.max(20,Math.round(Math.max(fps,d.fps))); REFRESH.capped=true; applyQuality(d.from); QUAL.bad=0; QUAL.good=0; QUAL.ceil=0; return; } }
+  if(fps<24&&!REFRESH.capped) QUAL.bad+=2; else if(fps<Math.min(hz*0.7,42)) QUAL.bad++; else QUAL.bad=0;
+  if(QUAL.bad>=QBAD&&lv<4){ QUAL.down={from:lv,fps,t:0}; applyQuality(lv+1); QUAL.bad=0; QUAL.good=0; QUAL.prob=null; return; }
+  if(fps>=hz*0.92&&1/p90>=hz*0.6) QUAL.good+=QWIN; else QUAL.good=0;
+  if(QUAL.good>=QGOOD&&lv>Math.max(CTX_FLOOR,QUAL.ceil)){ QUAL.prob={from:lv,t:0}; QUAL.good=0; applyQuality(lv-1); return; }
+  // remember the level the game actually held, so the next visit starts there instead of at a level picked during loading
+  QUAL.held+=QWIN; if(QUAL.held>=QSAVE&&!QUAL.prob){ QUAL.held=-1e9; try{ localStorage.setItem('volya_qlevel2',String(lv)); }catch(err){} } }
 function finRes(){ if(FIN){ const v=new T3.Vector2(); renderer.getDrawingBufferSize(v); FIN.uniforms.uRes.value.copy(v); } }
 window.addEventListener('resize',()=>{ resize(); if(composer){ composer.setSize(W,H); finRes(); } try{ applyQuality(QUAL.level); }catch(err){} }); resize(); setupBloom(); finRes();
 const hemi=new T3.HemisphereLight(0xb4cbe8,0x5a4a34,1.2); scene.add(hemi);
@@ -4381,7 +4409,7 @@ FEAT.WX=WX; FEAT.D=D; FEAT.startDuel=startDuel; FEAT.DUELS=DUELS; FEAT.LEG=LEG; 
 const QNAMES={auto:'авто',high:'висока',medium:'середня',low:'низька'}, QLEVEL={high:0,medium:2,low:4};
 // a first guess for the auto mode: the level the game settled on last time, or a cautious start on weak or very dense screens
 (function initQuality(){ if(QUAL.mode!=='auto'){ applyQuality(Math.max(QLEVEL[QUAL.mode]||0,CTX_FLOOR)); return; }
-  let lv=null; try{ const v=localStorage.getItem('volya_qlevel'); if(v!==null&&v!=='') lv=+v; }catch(err){}
+  let lv=null; try{ const v=localStorage.getItem('volya_qlevel2'); if(v!==null&&v!=='') lv=+v; }catch(err){}
   if(lv===null||!isFinite(lv)){ lv=0; try{ const gl=renderer.getContext(), ext=gl.getExtension('WEBGL_debug_renderer_info'), name=String(ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'');
       if(/Intel|UHD|Iris|Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Radeon\(TM\) Graphics|Vega/i.test(name)) lv=2; if(/SwiftShader|llvmpipe/i.test(name)) lv=4; }catch(err){}
     if((window.devicePixelRatio||1)>=2&&W*H>2000000) lv=Math.max(lv,1); }
@@ -4392,7 +4420,12 @@ const QNAMES={auto:'авто',high:'висока',medium:'середня',low:'�
   lab(); setInterval(lab,2000); box.insertBefore(b,box.lastElementChild); })();
 setTimeout(function warmShaders(){ try{ const tmp=[WX.rain,WX.bolt,WX.cap].filter(Boolean), was=tmp.map(o=>o.visible); tmp.forEach(o=>o.visible=true);
     const arc=new T3.Mesh(ARC_GEO,new T3.MeshBasicMaterial({color:'#fff2d8',transparent:true,opacity:0.5,side:T3.DoubleSide,blending:T3.AdditiveBlending,depthWrite:false,fog:false})); arc.position.copy(camera.position); scene.add(arc);
-    renderer.compile(scene,camera); scene.remove(arc); tmp.forEach((o,i)=>o.visible=was[i]); }catch(err){} },1200);
+    // compile every material in the world, not just what the title camera sees: culled chunks, far groves and hidden props
+    // would otherwise compile the first time they come into view, mid-game. Lights stay as they are: the light count is part of each program.
+    const hid=[]; scene.traverse(o=>{ if(!o.visible&&!o.isLight){ o.visible=true; hid.push(o); } });
+    const t0=performance.now(), p=renderer.compileAsync?renderer.compileAsync(scene,camera):(renderer.compile(scene,camera),Promise.resolve());
+    hid.forEach(o=>o.visible=false); scene.remove(arc); tmp.forEach((o,i)=>o.visible=was[i]);
+    p.then(()=>{ if(/[?&]debug/.test(location.search)) console.log('shaders warm',Math.round(performance.now()-t0)+' ms',renderer.info.programs.length+' programs'); }).catch(()=>{}); }catch(err){ console.warn('warm',err); } },1200);
 
 /* ---------- controls menu (title and pause) ---------- */
 (function controlsMenu(){ const pn=document.getElementById('controls'); if(!pn) return;
@@ -6354,8 +6387,10 @@ function dietApply(){ const weak=QUAL.mode==='weak'||DIET.autoWeak; DIET.weak=we
 QLEVEL.weak=4; QNAMES.weak='слабкий ПК';
 { const sel=document.querySelector('select[data-k="q"]'); if(sel&&!sel.querySelector('option[value="weak"]')){ const o=document.createElement('option'); o.value='weak'; o.textContent='слабкий ПК'; sel.appendChild(o); } }
 { const _as=applySets; applySets=function(){ _as(); dietApply(); }; }
-{ const _qt=qualityTick; qualityTick=function(real){ _qt(real); if(QUAL.mode!=='auto'||G.state!=='play'||DIET.autoWeak) return; if(QUAL.level>=4&&real<0.2){ DIET.slowT=(DIET.slowT||0)+(real>1/24?real:-real*0.5); DIET.slowT=Math.max(0,DIET.slowT);
-      if(DIET.slowT>6){ DIET.autoWeak=true; dietApply(); toast('Увімкнено режим «слабкий ПК»: без ефектів і тіней, коротший огляд'); } } }; }
+{ const _qt=qualityTick; qualityTick=function(real){ _qt(real); if(QUAL.mode!=='auto'||G.state!=='play'||G.cine||QUAL.grace<QGRACE||real>=0.25) return;
+    if(!DIET.autoWeak){ if(QUAL.level>=4){ DIET.slowT=Math.max(0,(DIET.slowT||0)+(real>1/24?real:-real*0.5)); if(DIET.slowT>8){ DIET.autoWeak=true; DIET.okT=0; dietApply(); toast('Увімкнено режим «слабкий ПК»: без ефектів і тіней, коротший огляд'); } } else DIET.slowT=0; }
+    else { DIET.okT=QUAL.lastFps>=Math.min(55,REFRESH.hz*0.92)?(DIET.okT||0)+real:0;
+      if(DIET.okT>20){ DIET.autoWeak=false; DIET.slowT=0; DIET.okT=0; dietApply(); toast('Гра йде плавно: повертаю тіні й ефекти'); } } }; }
 
 // ---------- beauty: rim light on people and horses ----------
 const RIM={value:new T3.Color(0,0,0)};
@@ -7340,7 +7375,7 @@ function fistIKSolve(h){ const I=h.ik; h.ik=null; if(!I||!h.ikB) return; if(!h._
 })();
 
 // developer handle for the console and automated checks: open the demo with ?debug
-if(/[?&]debug\b/.test(location.search)) window.VOLYA_DEBUG={P,G,scene,camera,renderer,CAMP,groundH,SAMPLES};
+if(/[?&]debug\b/.test(location.search)) window.VOLYA_DEBUG={P,G,scene,camera,renderer,CAMP,groundH,SAMPLES,QUAL,REFRESH,DIET,applyQuality};
 requestAnimationFrame(frame);
 
 }
