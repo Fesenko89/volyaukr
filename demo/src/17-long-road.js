@@ -28,21 +28,21 @@ function startRefugees(){
   J.ref='active';
   for(let i=0;i<4;i++){ const x=REFUGE.x+82+i*3, z=REFUGE.z-26+i*4; const r=mkEnt('rider',x,z,-1.6,{hostile:true,hp:40,free:true,refRider:true,coat:'#2a2018',cloth:'#b8443a'}); r.state='hunt'; r.huntList=refugees; refRiders.push(r); }
   addOpt('ref','Захисти біженців від перського роз\'їзду');
-  lines([['Біженка','Рятуйте! Перси женуться за нами!',2.8],['Табіт','Роз\'їзд іде прямо на возик! Аргісе, вдаримо збоку!',3.4]]);
+  lines([['Біженка',LINE('long-road.bizhenka.01'),2.8],['Табіт',LINE('long-road.tabit.01'),3.4]]);
 }
 function refAggro(){ if(J.ref!=='active'||J.refAggro) return; J.refAggro=true; for(const r of refRiders) if(!r.dead&&r.state==='hunt') r.state='chase'; }
 function updateRefugees(dt){
   if(J.ref!=='active') return;
   if(!J.refAggro) for(const r of refRiders) if(!r.dead&&dP(r.pos)<24) refAggro();
   if(!J.refAggro) for(const r of refRiders){ if(r.dead) continue; for(const f of refugees) if(Math.hypot(r.pos.x-f.pos.x,r.pos.z-f.pos.z)<2.8){
-    J.ref='lost'; setOpt('ref','fail'); toast('Перси захопили біженців',true); bark('Аргіс','Не встиг... Їх поженуть у полон.',3.4);
+    J.ref='lost'; setOpt('ref','fail'); toast('Перси захопили біженців',true); bark('Аргіс',LINE('long-road.arhis.01'),3.4);
     refugees.forEach(x=>x.state='caught'); refRiders.forEach(x=>{ if(!x.dead) x.state='return'; });
     setTimeout(()=>{ refugees.forEach(x=>{ if(!x.dead) removeEnt(x); }); },3000); return; } }
   const alive=refRiders.filter(r=>!r.dead&&r.state!=='flee');
   if(J.refAggro&&alive.length===1){ alive[0].state='flee'; alive[0].flee=true; }
   if(alive.length===0||(J.refAggro&&alive.length<=1&&alive.every(r=>r.state==='flee'))){
     J.ref='saved'; setOpt('ref','done'); addWill(15,'захистив біженців'); P.arrows=MAXA; G.checkpoint={x:REFUGE.x,z:REFUGE.z-8};
-    lines([['Біженка','Хай береже тебе Табіті, воїне!',3],['Старий біженець','Перси стали табором біля старого шляху, за кривою балкою. Їх тьма-тьменна.',4.4],['Аргіс','Йдіть на північ, за ріку, до нашого табору. Там вас приймуть.',3.6]]);
+    lines([['Біженка',LINE('long-road.bizhenka.02'),3],['Старий біженець',LINE('long-road.staryi-bizhenets.01'),4.4],['Аргіс',LINE('long-road.arhis.02'),3.6]]);
     refugees.forEach(f=>{ f.state='run'; f.runTo=CAMP; });
   }
 }
@@ -56,10 +56,10 @@ function updateDozor(dt){
   if(J.dozorDone) return;
   for(const e of dozor){ if(e.dead) continue;
     if(e.state==='patrol'&&G.phase==='scout'&&dP(e.pos)<46) e.state='warn';
-    if(e.state==='warn'&&!J.dozorWarn){ J.dozorWarn=true; addOpt('dozor','Не дай дозору дістатися перського табору'); bark('Табіт','Дозор нас помітив! Не дай їм дістатися табору!',3.4); }
+    if(e.state==='warn'&&!J.dozorWarn){ J.dozorWarn=true; addOpt('dozor','Не дай дозору дістатися перського табору'); bark('Табіт',LINE('long-road.tabit.02'),3.4); }
     if(e.state==='warn'&&(Math.hypot(e.pos.x-PCAMP.x,e.pos.z-PCAMP.z)<40||dP(e.pos)>170)){ G.warned=true; J.dozorDone=true; setOpt('dozor','fail'); toast('Дозор доніс про вас у перський табір',true); dozor.forEach(x=>{ if(!x.dead) removeEnt(x); }); return; } }
   if(dozor.every(e=>e.dead)){ J.dozorDone=true; if(J.dozorWarn){ setOpt('dozor','done'); } else addOpt('dozor','Не дай дозору дістатися перського табору'), setOpt('dozor','done');
-    addWill(10,'перехопив дозор'); bark('Борт','Дозор мовчатиме. Перси нічого не знатимуть.',3.4); }
+    addWill(10,'перехопив дозор'); bark('Борт',LINE('long-road.bort.01'),3.4); }
 }
 /* --- a herd of wild tarpans --- */
 const tarp={horses:[],c:new V(TARP.x,0,TARP.z),heading:rand(0,TAU),speed:0,panic:0,rideT:0,turn:0};
@@ -87,8 +87,8 @@ function updateTarpans(dt){
     h.H.root.position.set(h.pos.x,groundH(h.pos.x,h.pos.z),h.pos.z); h.H.root.rotation.y=h.facing; animHorse(h.H,dt,h.speed,h.speed<0.4);
     if(h.speed>9){ h.dust=(h.dust||0)+dt*h.speed*0.35; if(h.dust>1){ h.dust=0; hoofDust(h.pos,h.facing,h.speed); } } }
   if(G.state==='play'&&!J.tarpDone&&P.mounted&&d<22&&P.speed>8&&tarp.panic>0){ tarp.rideT+=dt;
-    if(!tarp.cheer&&tarp.rideT>1.2){ tarp.cheer=true; bark('Аршак','Так! Тримайся поруч із табуном!',2.4); }
-    if(tarp.rideT>4){ J.tarpDone=true; if(!J.tarpSeen) addOpt('tarp','Проскач разом із табуном тарпанів'); setOpt('tarp','done'); addWill(6,'скакав із тарпанами'); bark('Аргіс','Вільні, як степ. Як і ми.',3); } }
+    if(!tarp.cheer&&tarp.rideT>1.2){ tarp.cheer=true; bark('Аршак',LINE('long-road.arshak.01'),2.4); }
+    if(tarp.rideT>4){ J.tarpDone=true; if(!J.tarpSeen) addOpt('tarp','Проскач разом із табуном тарпанів'); setOpt('tarp','done'); addWill(6,'скакав із тарпанами'); bark('Аргіс',LINE('long-road.arhis.03'),3); } }
 }
 /* --- saigas east of the camp, for the cook's cauldron --- */
 const saigas=[];
@@ -111,7 +111,7 @@ function killSaiga(s){ s.dead=true; s.deadT=0; sfx.kill(); G.q.saigaN++; const n
   floatText(s.pos.x,s.pos.y+1.6,s.pos.z,'Сайгак '+n+' / 2','info');
   if(G.q.saiga==='active'){ optText('saiga','Вполюй двох сайгаків на сході ('+n+'/2)'); if(G.q.saigaN>=2) saigaReady(); }
   for(const o of saigas) if(!o.dead) o.flee=4; }
-function saigaReady(){ G.q.saiga='ret'; setOpt('saiga','done'); addOpt('saiga2','Віднеси здобич до казана'); sideTarget=G.cook; bark('Аргіс','Досить. Тепер до казана.',2.6); }
+function saigaReady(){ G.q.saiga='ret'; setOpt('saiga','done'); addOpt('saiga2','Віднеси здобич до казана'); sideTarget=G.cook; bark('Аргіс',LINE('long-road.arhis.04'),2.6); }
 function updateSaigas(dt){
   for(const s of saigas){
     if(Math.hypot(s.pos.x-camera.position.x,s.pos.z-camera.position.z)>190){ s.g.visible=false; continue; } s.g.visible=true;
@@ -133,7 +133,7 @@ function updateSaigas(dt){
 let lostKid=null;
 function buildLostKid(){ lostKid=mkEnt('kid',LOSTK.x,LOSTK.z,1.2,{look:SCY[1],scale:0.55,job:'lost',who:'Скілак'}); sheep(LOSTK.x+2.5,LOSTK.z+1.5,'#e8e0cc'); }
 function kidFound(){ G.q.kid='found'; lostKid.job='follow'; sideTarget=G.mother; optText('kid','Поверни Скілака матері');
-  lines([['Скілак','Аргісе! Ягнятко втекло, а я заблукав...',3.2],['Аргіс','Не бійся. Поїхали додому, мати чекає.',3]]); }
+  lines([['Скілак',LINE('long-road.skilak.01'),3.2],['Аргіс',LINE('long-road.arhis.05'),3]]); }
 function updateLostKid(dt){
   if(!lostKid||G.q.kid!=='found') return;
   const k=lostKid;
@@ -143,7 +143,7 @@ function updateLostKid(dt){
   if(dP(G.mother.pos)<9){
     if(k.riding){ scene.add(k.h.root); k.riding=false; k.h.riding=false; k.h.legL.rotation.z=0; k.h.legR.rotation.z=0; k.pos.set(G.mother.pos.x+1.2,0,G.mother.pos.z+0.8); }
     k.job=null; k.baseFacing=0; G.q.kid='done'; setOpt('kid','done'); sideTarget=null; G.amulet=true;
-    lines([['Мати','Скілаку! Синочку!',2.2],['Мати','Аргісе, візьми цей оберіг. Він беріг мого батька в бою, тепер берегтиме тебе.',4.4]],()=>{ toast('Оберіг матері: страх наростає повільніше'); });
+    lines([['Мати',LINE('long-road.maty.01'),2.2],['Мати',LINE('long-road.maty.02'),4.4]],()=>{ toast('Оберіг матері: страх наростає повільніше'); });
     addWill(8,'повернув дитину');
   }
 }
@@ -160,44 +160,44 @@ function plaqueCount(){ return PLAQUES.filter(p=>p.taken).length; }
 function takePlaque(p){ p.taken=true; scene.remove(p.g); sfx.will(); const n=plaqueCount();
   floatText(p.x,p.y+1.6,p.z,'Золота бляшка '+n+' / 3','info');
   if(G.q.bard==='active'){ optText('bard','Тайне: знайди три золоті бляшки співця ('+n+'/3)'); if(n>=3){ setOpt('bard','done'); addOpt('bard2','Тайне: віднеси золото сліпому співцеві'); } }
-  else if(n===1) bark('Аргіс','Золота бляшка з оленем... Чия вона?',3); }
+  else if(n===1) bark('Аргіс',LINE('long-road.arhis.06'),3); }
 function updatePlaques(dt){ for(const p of PLAQUES){ if(p.taken) continue; const k=0.7+0.3*Math.sin(G.clock*3+p.i); p.gl.material.opacity=k; p.g.rotation.y+=dt*0.8; } }
 function questBard(){ const e=G.bard, q=G.q;
-  if(q.bard==='done'){ bark('Сліпий співець','Пісня про тебе вже летить степом, Аргісе.',3.2); return; }
-  if(q.bard==='active'&&plaqueCount()<3){ bark('Сліпий співець','Бляшок ще бракує. Одна в кибитці край табору, одна біля кам\'яного предка, одна на броді.',4.6); return; }
-  if(plaqueCount()>=3){ questTalk(e,[['Сліпий співець','Я чую, як дзвенить золото у твоїх руках... Ти знайшов їх усі!',3.8],['Сліпий співець','Тепер мій горит знову співає. А я складу пісню про Аргіса, сина степу.',4.4],['Аргіс','Співай, діду. Хай її почують і наші діти.',3]],()=>{
+  if(q.bard==='done'){ bark('Сліпий співець',LINE('long-road.slipyi-spivets.01'),3.2); return; }
+  if(q.bard==='active'&&plaqueCount()<3){ bark('Сліпий співець',LINE('long-road.slipyi-spivets.02'),4.6); return; }
+  if(plaqueCount()>=3){ questTalk(e,[['Сліпий співець',LINE('long-road.slipyi-spivets.03'),3.8],['Сліпий співець',LINE('long-road.slipyi-spivets.04'),4.4],['Аргіс',LINE('long-road.arhis.07'),3]],()=>{
       q.bard='done'; setOpt('bard2','done'); G.song=true; addWill(12,'повернув золото співцеві'); toast('Пісня про Аргіса: рід вірить у тебе'); R.morale=Math.min(100,R.morale+10); }); return; }
-  questTalk(e,[['Сліпий співець','Сідай, воїне. Чуєш, як потріскує вогонь? Колись так само дзвеніло золото, що впало з неба.',4.8],
-    ['Сліпий співець','Плуг, ярмо, сокира й чаша. Старші брати хотіли взяти їх, а золото палало. Лише молодший, Колаксай, підняв його.',5.4],
-    ['Сліпий співець','Мій горит мав три золоті бляшки з оленями. Я їх розгубив, коли ще бачив. Одна в кибитці край табору, одна біля кам\'яного предка над шляхом, одна на броді.',6],
-    ['Аргіс','Я знайду їх, діду.',2.4]],()=>{ q.bard='active'; const n=plaqueCount(); addOpt('bard','Тайне: знайди три золоті бляшки співця ('+n+'/3)'); if(n>=3){ setOpt('bard','done'); addOpt('bard2','Тайне: віднеси золото сліпому співцеві'); } toast('Знайдено тайне завдання'); });
+  questTalk(e,[['Сліпий співець',LINE('long-road.slipyi-spivets.05'),4.8],
+    ['Сліпий співець',LINE('long-road.slipyi-spivets.06'),5.4],
+    ['Сліпий співець',LINE('long-road.slipyi-spivets.07'),6],
+    ['Аргіс',LINE('long-road.arhis.08'),2.4]],()=>{ q.bard='active'; const n=plaqueCount(); addOpt('bard','Тайне: знайди три золоті бляшки співця ('+n+'/3)'); if(n>=3){ setOpt('bard','done'); addOpt('bard2','Тайне: віднеси золото сліпому співцеві'); } toast('Знайдено тайне завдання'); });
 }
 /* --- camp quest givers --- */
 function questTalk(e,arr,done){ G.talk={e}; e.talking=true; P.speed=0; if(P.drawing){P.drawing=false;aimLine.visible=false;} lines(arr,()=>{ e.talking=false; G.talk=null; if(done) done(); }); }
 function questSaiga(){ const e=G.cook, q=G.q;
-  if(q.saiga==='none') questTalk(e,[['Жінка біля казана','Аргісе, рід іде в далеку дорогу, а в казані сама вода.',3.6],['Жінка біля казана','На сході, за отарою, пасуться сайгаки. Принеси двох, і я нагодую всіх, хто піде з тобою.',4.6],['Аргіс','Принесу. Сайгак швидкий, але стріла швидша.',3]],()=>{
+  if(q.saiga==='none') questTalk(e,[['Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.01'),3.6],['Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.02'),4.6],['Аргіс',LINE('long-road.arhis.09'),3]],()=>{
     q.saiga='active'; addOpt('saiga','Вполюй двох сайгаків на сході ('+Math.min(2,q.saigaN)+'/2)'); sideTarget=SAIGA; if(q.saigaN>=2) saigaReady(); });
-  else if(q.saiga==='active') bark('Жінка біля казана','Сайгаки пасуться на сході, за отарою. Вони полохливі: стріляй здалеку.',4);
-  else if(q.saiga==='ret') questTalk(e,[['Жінка біля казана','Оце здобич! Сьогодні загін піде в похід ситим.',3.2],['Жінка біля казана','Тримай сагайдак мого батька. Він вміщає більше стріл, ніж твій.',4]],()=>{
+  else if(q.saiga==='active') bark('Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.03'),4);
+  else if(q.saiga==='ret') questTalk(e,[['Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.04'),3.2],['Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.05'),4]],()=>{
     q.saiga='done'; setOpt('saiga2','done'); sideTarget=null; MAXA+=6; P.arrows=MAXA; addWill(6,'нагодував рід'); toast('Сагайдак +6: тепер '+MAXA+' стріл'); });
-  else bark('Жінка біля казана','Казан повний. Дякую тобі, Аргісе.',3);
+  else bark('Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.06'),3);
 }
 function questKid(){ const e=G.mother, q=G.q;
-  if(q.kid==='none') questTalk(e,[['Мати','Мій Скілак побіг за ягням у степ, на захід. Досі не повернувся.',4],['Мати','Там каміння й вовки. Знайди його, Аргісе, благаю.',3.6],['Аргіс','Знайду. Не плач.',2.2]],()=>{ q.kid='active'; addOpt('kid','Знайди Скілака в степу на заході'); sideTarget=lostKid; });
-  else if(q.kid==='active') bark('Мати','Він десь на заході, біля сірого каміння...',3.2);
-  else if(q.kid==='found') bark('Мати','Веди його сюди, швидше!',2.4);
-  else bark('Мати','Хай береже тебе Табіті, Аргісе.',2.8);
+  if(q.kid==='none') questTalk(e,[['Мати',LINE('long-road.maty.03'),4],['Мати',LINE('long-road.maty.04'),3.6],['Аргіс',LINE('long-road.arhis.10'),2.2]],()=>{ q.kid='active'; addOpt('kid','Знайди Скілака в степу на заході'); sideTarget=lostKid; });
+  else if(q.kid==='active') bark('Мати',LINE('long-road.maty.05'),3.2);
+  else if(q.kid==='found') bark('Мати',LINE('long-road.maty.06'),2.4);
+  else bark('Мати',LINE('long-road.maty.07'),2.8);
 }
 let seerRods=[];
 function questSeer(){ const e=G.seer, q=G.q;
-  if(q.seer==='done'){ bark('Віщунка','Прутики вже сказали своє. Іди, Аргісе.',3); return; }
+  if(q.seer==='done'){ bark('Віщунка',LINE('long-road.vishchunka.01'),3); return; }
   q.seer='busy';
   const f=G.seerFire; for(let i=0;i<3;i++){ const r=new T3.Mesh(new T3.CylinderGeometry(0.02,0.02,0.9,4),mat('#a89a5a')); const x=f.x+(i-1)*0.35+0.6, z=f.z+0.9; r.position.set(x,floorAt(x,z)+0.03,z); r.rotation.set(Math.PI/2,0,rand(-0.3,0.3)); scene.add(r); seerRods.push(r); }
-  questTalk(e,[['Віщунка','Сідай, Аргісе. Табіті бачить тебе в кожному вогні.',3.6],
-    ['Віщунка','Один прутик — дорога. Другий — вогонь. Третій... ріка.',4],
-    ['Віщунка','Ти перейдеш ріку двічі. Вдруге — не сам. Кінь боїться вогню, а людина — самої себе.',4.8],
-    ['Аргіс','Що мені робити, коли стане страшно?',2.8],
-    ['Віщунка','Дихай. І згадай, за кого ти б\'єшся. Тоді страх стане вітром.',4]],()=>{
+  questTalk(e,[['Віщунка',LINE('long-road.vishchunka.02'),3.6],
+    ['Віщунка',LINE('long-road.vishchunka.03'),4],
+    ['Віщунка',LINE('long-road.vishchunka.04'),4.8],
+    ['Аргіс',LINE('long-road.arhis.11'),2.8],
+    ['Віщунка',LINE('long-road.vishchunka.05'),4]],()=>{
     q.seer='done'; G.blessed=true; addWill(6,'вислухав віщунку'); toast('Благословення Табіті: кінь менше боїться'); });
 }
 /* --- horse race around the camp --- */
@@ -234,11 +234,11 @@ function hurdleCross(ox,oz,nx2,nz2,air){ for(const h of HURDLES){ const s0=(ox-h
     const lat=(nx2-h.x)*h.ux+(nz2-h.z)*h.uz; if(Math.abs(lat)>h.half) continue; return air?'over':'hit'; } return null; }
 const raceRing=makeRing('#ff8a3a',0.9);
 function questRace(){ const e=G.racers[0];
-  if(['wait','count','run'].includes(G.race.state)){ bark('Колаксай','Ставай на лінію старту, біля двох віх на півдні!',3); return; }
-  if(G.q.race==='done'){ bark('Колаксай','Ти переміг чесно. Наступної весни я тебе обжену!',3.2); return; }
-  if(G.phase!=='camp'){ bark('Колаксай','Скачки почекають. Тебе кличе похід, Аргісе. Повернешся, тоді й позмагаємось.',3.6); return; }
-  questTalk(e,[['Колаксай',G.q.race==='lost'?'Реванш? Добре! Та сама траса.':'Аргісе! Кажуть, твій кінь найшвидший у роду. Перевіримо?',3.4],
-    ['Колаксай','Траса довга: через увесь степ на нашому березі, схід і захід від табору. Тримайся віх з червоними стрічками.',5],['Колаксай','Колоди поперек шляху перестрибуй, бо кінь спіткнеться. Хто перший повернеться до старту, той і переміг.',4.4],['Аргіс','Свисну коня і стаю на лінію.',2.4]],raceSetup);
+  if(['wait','count','run'].includes(G.race.state)){ bark('Колаксай',LINE('long-road.kolaksai.01'),3); return; }
+  if(G.q.race==='done'){ bark('Колаксай',LINE('long-road.kolaksai.02'),3.2); return; }
+  if(G.phase!=='camp'){ bark('Колаксай',LINE('long-road.kolaksai.03'),3.6); return; }
+  questTalk(e,[['Колаксай',G.q.race==='lost'?LINE('long-road.kolaksai.04'):LINE('long-road.kolaksai.05'),3.4],
+    ['Колаксай',LINE('long-road.kolaksai.06'),5],['Колаксай',LINE('long-road.kolaksai.07'),4.4],['Аргіс',LINE('long-road.arhis.12'),2.4]],raceSetup);
 }
 function raceSetup(){
   G.race={state:'wait',prev:[ui.objMain.textContent,objTarget],pi:0,t:0};
@@ -254,8 +254,8 @@ function raceEnd(win){
   G.racers.forEach(e=>{ e.mode='hold'; e.hold=e.home; e.holdFace=Math.PI*0.85; setTimeout(()=>{ if(e.mode==='hold') e.mode='idle'; },15000); });
   if(win===null) return;
   if(win){ G.q.race='done'; G.horseLvl=2; addOpt('race','Перемогти в скачках з перешкодами'); setOpt('race','done'); addWill(5,'переміг у скачках'); toast('Кінь II: галоп триває довше');
-    lines([['Колаксай','Твій кінь летить, як стріла! Визнаю, Аргісе.',3.4]]); }
-  else { G.q.race='lost'; lines([['Колаксай','Ха! Сьогодні мій кінь швидший. Захочеш реваншу, знаєш, де мене знайти.',4]]); }
+    lines([['Колаксай',LINE('long-road.kolaksai.08'),3.4]]); }
+  else { G.q.race='lost'; lines([['Колаксай',LINE('long-road.kolaksai.09'),4]]); }
 }
 function updateRace(dt){
   const R0=G.race; if(R0.state==='none') return;
@@ -272,26 +272,26 @@ function updateRace(dt){
     setObjective(R0.pi<RACE_POSTS.length?'Скачки: ворота '+(R0.pi+1)+' з '+RACE_POSTS.length:'Скачки: до фінішу!',nt);
     let other=false; for(const e of G.racers){ if(e.ri>RACE_POSTS.length&&!e.fin){ e.fin=R0.t; } if(e.fin) other=true; }
     if(R0.pi>RACE_POSTS.length){ G.racers.forEach(e=>e.fin=0); raceEnd(!other); return; }
-    if(other&&!R0.warned){ R0.warned=true; bark('Колаксай','Я перший! Ну ж бо, Аргісе, доганяй!',2.6); }
+    if(other&&!R0.warned){ R0.warned=true; bark('Колаксай',LINE('long-road.kolaksai.10'),2.6); }
     if(other&&!R0.otherT) R0.otherT=R0.t;
     if(other&&R0.t-R0.otherT>40){ G.racers.forEach(e=>e.fin=0); raceEnd(false); } }
 }
 /* --- ancestors' shrine, the ford --- */
 function honorShrine(){ J.shrineDone=true; if(!J.shrineSeen) addOpt('shrine','Вшануй предків на кургані біля шляху'); setOpt('shrine','done'); P.hp=100; P.arrows=MAXA; addWill(6,'вшанував предків');
-  lines([['Аргіс','Діди й прадіди, ви тримали цей степ до мене. Дайте сили втримати його й мені.',4.4],[G.squad.length?'Аршак':'Аргіс',G.squad.length?'Чуєш? Вітер стих. Предки слухають.':'Вітер стих. Предки слухають.',3]]); }
-function drinkHorse(){ P.stamina=100; P.tired=false; sfx.dig(); if(!J.drunk){ J.drunk=true; if(!J.ford) addOpt('drink','Напої коня біля броду'); setOpt('drink','done'); toast('Кінь напився: сили повні'); bark('Табіт','Добре. Тепер до самого кургану без зупинок.',3); } }
+  lines([['Аргіс',LINE('long-road.arhis.13'),4.4],[G.squad.length?'Аршак':'Аргіс',G.squad.length?'Чуєш? Вітер стих. Предки слухають.':'Вітер стих. Предки слухають.',3]]); }
+function drinkHorse(){ P.stamina=100; P.tired=false; sfx.dig(); if(!J.drunk){ J.drunk=true; if(!J.ford) addOpt('drink','Напої коня біля броду'); setOpt('drink','done'); toast('Кінь напився: сили повні'); bark('Табіт',LINE('long-road.tabit.03'),3); } }
 /* --- journey triggers --- */
 function updateJourney(dt){
   const sq=G.squad.length>0;
   if(G.phase==='scout'){
-    if(!J.leave&&dP(CAMP)>50){ J.leave=true; G.checkpoint={x:CAMP.x,z:CAMP.z-46}; if(sq) lines([['Табіт','Курган предків за рікою, на півдні. Коні свіжі, до вечора дійдемо.',4],['Борт','Тримайся стежки, Аргісе. Вона виведе до броду.',3.4],['Токсаріс','Кожен наконечник я перевірив сам. Не підведуть.',3.2]]); }
-    if(!J.shrineSeen&&dP(SHRINE)<80){ J.shrineSeen=true; addOpt('shrine','Вшануй предків на кургані біля шляху'); if(sq) bark('Аршак','Глянь, святилище предків. Старі кажуть: хто вклониться тут, тому стріла летить пряміше.',4.4); }
-    if(!J.ford&&P.pos.z>FORD.z&&P.pos.z-riverZ(P.pos.x)<45){ J.ford=true; addOpt('drink','Напої коня біля броду'); if(sq) bark('Табіт','Брід попереду. Напоїмо коней: далі до самих персів води не буде.',4); }
-    if(!J.crossed&&P.pos.z<riverZ(P.pos.x)-14){ J.crossed=true; G.checkpoint={x:FORD.x,z:FORD.z-24}; if(sq) bark('Борт','Все. Далі земля їхня. Поки ми її не відберемо.',3.6); }
+    if(!J.leave&&dP(CAMP)>50){ J.leave=true; G.checkpoint={x:CAMP.x,z:CAMP.z-46}; if(sq) lines([['Табіт',LINE('long-road.tabit.04'),4],['Борт',LINE('long-road.bort.02'),3.4],['Токсаріс',LINE('long-road.toksaris.01'),3.2]]); }
+    if(!J.shrineSeen&&dP(SHRINE)<80){ J.shrineSeen=true; addOpt('shrine','Вшануй предків на кургані біля шляху'); if(sq) bark('Аршак',LINE('long-road.arshak.02'),4.4); }
+    if(!J.ford&&P.pos.z>FORD.z&&P.pos.z-riverZ(P.pos.x)<45){ J.ford=true; addOpt('drink','Напої коня біля броду'); if(sq) bark('Табіт',LINE('long-road.tabit.05'),4); }
+    if(!J.crossed&&P.pos.z<riverZ(P.pos.x)-14){ J.crossed=true; G.checkpoint={x:FORD.x,z:FORD.z-24}; if(sq) bark('Борт',LINE('long-road.bort.03'),3.6); }
     if(!J.ref&&dP(REFUGE)<80) startRefugees();
-    if(!J.tarpSeen&&dP(tarp.c)<75){ J.tarpSeen=true; addOpt('tarp','Проскач разом із табуном тарпанів'); if(sq) bark('Аршак','Тарпани! Дикий табун. Проскач поруч, якщо не боїшся.',3.6); }
-    if(!J.dozorSeen){ for(const e of dozor) if(!e.dead&&dP(e.pos)<95){ J.dozorSeen=true; if(sq&&e.state==='patrol') bark('Табіт','Вершники на пагорбі. Перський дозор! Підберися тихо або бий швидко.',4.2); break; } }
-    if(J.crossed&&!J.lookLine&&dP(LOOK)<90){ J.lookLine=true; G.checkpoint={x:LOOK.x+10,z:LOOK.z+30}; bark('Аргіс','Ось і курган предків. Звідти буде видно весь степ.',3.4); }
+    if(!J.tarpSeen&&dP(tarp.c)<75){ J.tarpSeen=true; addOpt('tarp','Проскач разом із табуном тарпанів'); if(sq) bark('Аршак',LINE('long-road.arshak.03'),3.6); }
+    if(!J.dozorSeen){ for(const e of dozor) if(!e.dead&&dP(e.pos)<95){ J.dozorSeen=true; if(sq&&e.state==='patrol') bark('Табіт',LINE('long-road.tabit.06'),4.2); break; } }
+    if(J.crossed&&!J.lookLine&&dP(LOOK)<90){ J.lookLine=true; G.checkpoint={x:LOOK.x+10,z:LOOK.z+30}; bark('Аргіс',LINE('long-road.arhis.14'),3.4); }
   }
   updateRefugees(dt); updateDozor(dt);
 }

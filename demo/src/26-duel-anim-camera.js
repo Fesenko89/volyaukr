@@ -113,15 +113,15 @@ DUELS.veteran={key:'veteran',lethal:false,arena:{x:CAMP.x-90,z:CAMP.z+14,R:8.4},
   table:[null,[['thrust',0.35],['combo',0.3],['feint',0.2],['bash',0.15]],[['thrust',0.2],['combo',0.25],['feint',0.2],['sweep',0.2],['bash',0.15]],[['combo',0.3],['sweep',0.2],['feint',0.2],['bash',0.15],['thrust',0.15]]],
   far:ph=>'charge', sand:false, finisher:'Удар учня', want:[0,3.4,3.2,3.0],
   hint:'ЛКМ удар · затисни: важкий · ПКМ блок, вчасно: парирування · C ухил · Пробіл стрибок · бий, коли він задихається',
-  intro:[['Савмак','Мої кістки старі, а рука ще пам\'ятає кіммерійців. Нападай, Аргісе, але думай.',4.2],['Аргіс','Покажи, діду, як вони билися.',2.4]],
-  p2:['Кіммерійська наука','Старий згадав молодість: замахи навколо й обманні випади',['Савмак','Ха! Отак ми їх гнали за гори!',2.8]],
-  p3:['Останній урок','Він більше не береже сили',['Савмак','Останній урок, хлопче. Не змарнуй.',2.8]]};
+  intro:[['Савмак',LINE('duel-anim-camera.savmak.01'),4.2],['Аргіс',LINE('duel-anim-camera.arhis.01'),2.4]],
+  p2:['Кіммерійська наука','Старий згадав молодість: замахи навколо й обманні випади',['Савмак',LINE('duel-anim-camera.savmak.02'),2.8]],
+  p3:['Останній урок','Він більше не береже сили',['Савмак',LINE('duel-anim-camera.savmak.03'),2.8]]};
 LOSE_LINES.veteran=['Бачиш? Ти б\'єш, коли хочеш, а треба, коли можна. Чекай, поки я засапаюсь.','Старий лис ще кусається. Не лізь під мій меч наосліп.'];
 const VET={npc:null,talks:0,inTalk:false,offered:false};
 VET.npc=campNPC.find(e=>e&&e.who==='Старий воїн')||null;
 function vetOffer(how){ if(VET.offered||!VET.npc) return; VET.offered=true; G.vetFound=true;
-  lines([['Старий воїн',how==='blow'?'Ого! Махаєш акінаком біля старого, як біля опудала? Руку маєш. А чи маєш голову?':'Ти втретє сідаєш біля мене, хлопче. Не історій ти хочеш. Ти хочеш знати, як б\'ються по-справжньому.',4.4],
-    ['Старий воїн','Мене звати Савмак. Ходімо за західний віз. Там і побачимо, чого ти вартий.',3.6]]);
+  lines([['Старий воїн',how==='blow'?LINE('duel-anim-camera.staryi-voin.01'):LINE('duel-anim-camera.staryi-voin.02'),4.4],
+    ['Старий воїн',LINE('duel-anim-camera.staryi-voin.03'),3.6]]);
   addOpt('vet','Прийми виклик старого Савмака'); }
 function vetGo(){ const c=DUELS.veteran; if(D.on) return;
   if(!c.foe){ const e=spawnFoe(c,{tunic:'#7a6a5a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#a89a80',belt:'#6a4426',beard:'#c8c0b0'},{}); e.hostile=false; e.h.handR.add(weaponSword('#b8bcc0','#8a6a42')); c.spect=[]; c.bonfire={x:c.arena.x+12,z:c.arena.z}; addFire(c.bonfire.x,c.bonfire.z,0.35,{pit:true});

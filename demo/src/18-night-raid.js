@@ -39,19 +39,19 @@ function startNight(){
     fadeEl.style.opacity=0; susEl.hidden=false;
     banner('Глава II · Ніч','Перські коні на прив\'язі',4);
     setObjective('Підкрадися до перських коней',PL); addOpt('n_silent','Не підніми тривоги');
-    lines([['Табіт','Перси думають, що ми втекли. А біля їхнього табору стоїть табун на прив\'язі.',4.2],['Аргіс','Без коней перс не воїн. Чекайте тут. Піду пішки, так тихіше.',3.8],['Борт','Стережися вартових із смолоскипами й собак. Вартового бий ззаду, тоді не крикне.',4.4]]);
+    lines([['Табіт',LINE('night-raid.tabit.01'),4.2],['Аргіс',LINE('night-raid.arhis.01'),3.8],['Борт',LINE('night-raid.bort.01'),4.4]]);
   },1300);
 }
-function nightAlarm(){ if(NIGHT.alarmed) return; NIGHT.alarmed=true; G.sus=1; raiseAlarm(); setOpt('n_silent','fail'); bark('Вартовий','Тривога! Скіфи біля коней!',3);
+function nightAlarm(){ if(NIGHT.alarmed) return; NIGHT.alarmed=true; G.sus=1; raiseAlarm(); setOpt('n_silent','fail'); bark('Вартовий',LINE('night-raid.vartovyi.01'),3);
   for(let i=0;i<4;i++){ const r=mkEnt('rider',PCAMP.x-20+i*3,PCAMP.z-14,-1.5,{hostile:true,hp:40,free:true,coat:'#2a2018',cloth:'#b8443a'}); r.state='chase'; r.pursuer=true; } }
 function silentKill(e){ e.hp=0; e.silent=true; killEnt(e); NIGHT.silent=(NIGHT.silent||0)+1; floatText(e.pos.x,e.pos.y+2.4,e.pos.z,'Тихо','info'); }
 function cutTether(){ NIGHT.cut=true; NIGHT.horses.forEach(h=>h.state='free'); sfx.dig(); toast('Прив\'язь перерізано');
-  setObjective(P.mounted?'Жени табун до кургану':'Свисни коня (R) і жени табун до кургану',RV); bark('Аргіс','Тихо, коники, тихо... За мною.',2.8); }
+  setObjective(P.mounted?'Жени табун до кургану':'Свисни коня (R) і жени табун до кургану',RV); bark('Аргіс',LINE('night-raid.arhis.02'),2.8); }
 function updateNight(dt){
   if(!G.night||NIGHT.done) return;
   G.sus=Math.max(0,G.sus-dt*0.12);
   // dogs smell a rider or a running man from far, a creeping one only up close
-  for(const d of NIGHT.dogs){ const dd=Math.hypot(d.pos.x-P.pos.x,d.pos.z-P.pos.z), R0=(P.mounted||P.speed>4.5)?16:6; if(dd<R0&&!P.dead){ G.sus=Math.min(1,G.sus+dt*0.55); NIGHT.barkT-=dt; d.lie=false; if(NIGHT.barkT<=0){ NIGHT.barkT=0.6; noise(0.12,500,1400,2,0.18); } if(!NIGHT.dogWarn){ NIGHT.dogWarn=true; bark('Аргіс','Собаки! Тихіше, пішки й повільно.',2.8); } } else d.lie=true; }
+  for(const d of NIGHT.dogs){ const dd=Math.hypot(d.pos.x-P.pos.x,d.pos.z-P.pos.z), R0=(P.mounted||P.speed>4.5)?16:6; if(dd<R0&&!P.dead){ G.sus=Math.min(1,G.sus+dt*0.55); NIGHT.barkT-=dt; d.lie=false; if(NIGHT.barkT<=0){ NIGHT.barkT=0.6; noise(0.12,500,1400,2,0.18); } if(!NIGHT.dogWarn){ NIGHT.dogWarn=true; bark('Аргіс',LINE('night-raid.arhis.03'),2.8); } } else d.lie=true; }
   if(G.alarm&&!NIGHT.alarmed) nightAlarm();
   if(G.sus>=0.98&&!NIGHT.alarmed) nightAlarm(); // the meter decays a hair every frame, so a strict 1 was never reached
   susEl.hidden=NIGHT.alarmed||NIGHT.cut&&dP(PL)>60; const bar=susEl.lastChild.firstChild; bar.style.width=(G.sus*100).toFixed(0)+'%'; bar.style.background=G.sus>0.6?'#d8452c':'#e0b04a';
@@ -67,9 +67,9 @@ function updateNight(dt){
     h.H.root.position.set(h.pos.x,groundH(h.pos.x,h.pos.z),h.pos.z); h.H.root.rotation.y=h.facing; animHorse(h.H,dt,h.speed,h.state==='tied');
     if(h.speed>9){ h.dust=(h.dust||0)+dt*h.speed*0.3; if(h.dust>1){ h.dust=0; hoofDust(h.pos,h.facing,h.speed); } } }
   if(NIGHT.cut&&P.mounted&&dP(RV)<24){ const n=NIGHT.horses.filter(h=>h.state==='free'&&Math.hypot(h.pos.x-P.pos.x,h.pos.z-P.pos.z)<45).length; if(n>0) finishNight(n); }
-  if(!NIGHT.cut&&P.mounted&&dP(PL)<45&&!NIGHT.mountWarn){ NIGHT.mountWarn=true; bark('Аргіс','Верхи мене почують. Далі пішки.',2.6); }
+  if(!NIGHT.cut&&P.mounted&&dP(PL)<45&&!NIGHT.mountWarn){ NIGHT.mountWarn=true; bark('Аргіс',LINE('night-raid.arhis.04'),2.6); }
 }
 function finishNight(n){
   NIGHT.done=true; G.nightDone=true; G.nightHorses=n; susEl.hidden=true; hitRes('horses',n*5); addWill(6+n*2,'вивів перських коней'); if(!NIGHT.alarmed){ setOpt('n_silent','done'); addWill(10,'жодної тривоги'); }
-  lines([['Табіт','Аргісе! Скільки їх... '+n+' коней!',3],['Борт','Тепер у Дарія на '+n+' вершників менше. Степ сміється.',3.6],['Аргіс','Женемо їх до роду. На світанку будемо вдома.',3.4]]);
+  lines([['Табіт',LINE('night-raid.tabit.02',n),3],['Борт',LINE('night-raid.bort.02',n),3.6],['Аргіс',LINE('night-raid.arhis.05'),3.4]]);
   G.phase='end'; setObjective('Місію виконано',null); G.endT=8; }

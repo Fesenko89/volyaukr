@@ -11,9 +11,13 @@ window.VOLYA_BOOT=function boot(){
     requestAnimationFrame(()=>requestAnimationFrame(run)); setTimeout(run,150); };
   if(!window.THREE||!THREE.GLTFLoader||!THREE.SkeletonUtils){ start(null); return; }
   const L=new THREE.GLTFLoader(), out={}; let n=0, started=false;
+  // dialogue language: ?lang=en (remembered), otherwise the last choice, otherwise Ukrainian; a missing file falls back to uk.json
+  let lang='uk'; try{ const q=new URLSearchParams(location.search).get('lang'); if(q&&/^[a-z]{2,3}$/.test(q)){ lang=q; localStorage.setItem('volya_lang',q); } else lang=localStorage.getItem('volya_lang')||'uk'; }catch(err){}
+  const getDlg=l=>fetch('dialogue/'+l+'.json').then(r=>r.ok?r.json():Promise.reject(new Error('dialogue/'+l+'.json: '+r.status)));
+  const dlg=getDlg(lang).catch(err=>{ if(lang==='uk') throw err; console.warn(err); return getDlg('uk'); }).then(d=>{ window.VOLYA_DLG=d; if(d.lang) document.documentElement.lang=d.lang; });
   const keys=['char','horse','cat','dog','sheep','rock','cow','pineA','pineB','grassS','grassT','path','archeryTarget','stoneHammer','hazel','gooseberry'];
   const prog=new Array(keys.length).fill(0);
-  const done=()=>{ if(++n<keys.length||started) return; started=true; start(out.char&&out.horse?out:null); };
+  const done=()=>{ if(++n<keys.length||started) return; started=true; dlg.then(()=>start(out.char&&out.horse?out:null),failed); };
   keys.forEach((k,i)=>{ L.load('models/'+k+'.glb',
     g=>{ out[k]=g; prog[i]=1; LD.models(prog); done(); },
     e=>{ if(e&&e.total){ prog[i]=Math.min(0.99,e.loaded/e.total); LD.models(prog); } },

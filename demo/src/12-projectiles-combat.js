@@ -45,7 +45,7 @@ function damageEnt(e,dmg,fx,fz,src,proj){
   if(e.champ){ FEAT.champHit(e,dmg,fx,fz,src,proj); return; }
   const hy=e.pos.y+(e.kind==='rider'?2.9:2.2);
   if(e.kind==='spear'){ const sm=FEAT.shieldCheck(e,fx,fz,src,proj); if(sm!==0.2) dmg*=sm; else { dmg*=0.2; floatText(e.pos.x,hy+0.4,e.pos.z,'Щит','block'); sfx.block(); sparkBurst(e.pos.x+Math.sin(e.facing)*0.6,e.pos.y+1.3,e.pos.z+Math.cos(e.facing)*0.6,6,0.9,0.9,1,3);
-    if(src==='player'&&!G.shieldHint){ G.shieldHint=true; bark('Аргіс','Щити тримають удар спереду. Треба зайти збоку.',3.5);} } }
+    if(src==='player'&&!G.shieldHint){ G.shieldHint=true; bark('Аргіс',LINE('projectiles-combat.arhis.01'),3.5);} } }
   dmg=FEAT.dmgMod(e,dmg,fx,fz,src,proj); dmg=Math.round(dmg);
   e.hp-=dmg; if(src==='player') FEAT.onDeal(dmg); e.flash=1; e.hurtShown=true;
   if(dmg>=4){ sparkBurst(e.pos.x,hy-0.6,e.pos.z,8,1,0.75,0.35,4); floatText(e.pos.x,hy,e.pos.z,String(dmg),(proj&&proj.heavy)||dmg>=28?'heavy':''); }
@@ -91,9 +91,9 @@ function startHerdEvent(){
   for(let i=0;i<3;i++){ const r=mkEnt('rider',18+i*3,-60,0,{hostile:true,hp:40}); r.state='hunt'; herdRiders.push(r); }
   G.herdStart={x:-8,z:-26};
   addOpt('herd','Прикрий пастухів від вершників');
-  lines([['Аргіс','Перські вершники женуться за нашими пастухами!',3]]);
+  lines([['Аргіс',LINE('projectiles-combat.arhis.02'),3]]);
 }
-function herdAggro(){ if(G.herd!=='active'||G.herdAggro) return; G.herdAggro=true; herdT=0; for(const r of herdRiders) if(!r.dead){ r.state='chase'; } bark('Пастух','Аргіс тут! Женіть стадо на північ!',3); }
+function herdAggro(){ if(G.herd!=='active'||G.herdAggro) return; G.herdAggro=true; herdT=0; for(const r of herdRiders) if(!r.dead){ r.state='chase'; } bark('Пастух',LINE('projectiles-combat.pastukh.01'),3); }
 function updateHerd(dt){
   if(G.herd!=='active') return;
   herdT+=dt;
@@ -104,14 +104,14 @@ function updateHerd(dt){
   const lead=herders[0];
   const moved=lead?Math.hypot(lead.pos.x-G.herdStart.x,lead.pos.z-G.herdStart.z):0;
   if((G.herdAggro&&(herdT>9||moved>62)) || herdRiders.every(r=>r.dead)){
-    G.herd='saved'; setOpt('herd','done'); addWill(20,'прикрив пастухів'); bark('Пастух','Дякуємо, Аргісе! Стадо вціліло.',3.5);
+    G.herd='saved'; setOpt('herd','done'); addWill(20,'прикрив пастухів'); bark('Пастух',LINE('projectiles-combat.pastukh.02'),3.5);
     for(const r of herdRiders) if(!r.dead&&r.state==='hunt') r.state='return';
     return;
   }
   if(!G.herdAggro){
     for(const r of herdRiders){ if(r.dead) continue; for(const h of herders){ if(Math.hypot(r.pos.x-h.pos.x,r.pos.z-h.pos.z)<3){
       G.herd='lost'; setOpt('herd','fail'); hitRes('food',-8); R.food=Math.min(100,R.food); toast('Стадо дісталося персам',true);
-      bark('Аргіс','Не встиг. Стадо пішло до персів.',3.5);
+      bark('Аргіс',LINE('projectiles-combat.arhis.03'),3.5);
       herders.forEach(x=>x.state='caught'); herdRiders.forEach(x=>{ if(!x.dead) x.state='return'; });
       cattleList.forEach(c=>{ c.lost=true; });
       return; } } }

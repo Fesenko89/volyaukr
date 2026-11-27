@@ -208,25 +208,25 @@ const DUELS={
     table:[null,[['thrust',0.45],['combo',0.35],['bash',0.2]],[['thrust',0.22],['combo',0.28],['bash',0.15],['sweep',0.15],['feint',0.2]],[['combo',0.3],['sweep',0.2],['feint',0.2],['bash',0.15],['thrust',0.15]]],
     far:ph=>ph>=2&&Math.random()<0.55?'javelin':'charge', sand:true, finisher:'Нищівний удар', want:[0,3.6,3.2,3.2],
     hint:'ЛКМ удар · затисни: важкий · ПКМ блок, вчасно: парирування · C ухил · Пробіл стрибок · E добити',
-    intro:[['Аршама','Скіф! Ви кусаєте, як степові мухи, і тікаєте. Стань і бийся, як воїн.',4],['Аргіс','Я стою. Підходь.',2]],
-    p2:['Аршама відкидає щит','Тепер швидший. Остерігайся обманних випадів і замаху навколо: стрибай',['Аршама','Досить! Без щита я вб\'ю тебе швидше.',3]],
-    p3:['Лють безсмертного','Він кидає пісок в очі й б\'є без зупину',['Аршама','Я не впаду перед пастухом!',2.8]]},
+    intro:[['Аршама',LINE('melee-souls.arshama.01'),4],['Аргіс',LINE('melee-souls.arhis.01'),2]],
+    p2:['Аршама відкидає щит','Тепер швидший. Остерігайся обманних випадів і замаху навколо: стрибай',['Аршама',LINE('melee-souls.arshama.02'),3]],
+    p3:['Лють безсмертного','Він кидає пісок в очі й б\'є без зупину',['Аршама',LINE('melee-souls.arshama.03'),2.8]]},
   spar:{key:'spar',lethal:false,arena:{x:CAMP.x-28,z:CAMP.z-84,R:8.6},who:'Наставник Скопасій',title:'Скопасій, наставник мечників',weapon:'wood',hp:220,dmg:0.6,A:A_PERS,shield:true,
     phases:['','Урок I · щит і меч','Урок II · без щита: обманні випади й замах','Урок III · бій без правил'],spd:[0,0.95,1.15,1.3],
     table:[null,[['thrust',0.45],['combo',0.35],['bash',0.2]],[['thrust',0.22],['combo',0.28],['bash',0.15],['sweep',0.15],['feint',0.2]],[['combo',0.3],['sweep',0.2],['feint',0.2],['bash',0.15],['thrust',0.15]]],
     far:ph=>ph>=2&&Math.random()<0.4?'javelin':'charge', sand:true, finisher:'Точний удар', want:[0,3.4,3.1,3.0],
     hint:'ЛКМ удар · затисни: важкий · ПКМ блок, вчасно: парирування · C ухил · Пробіл стрибок · E добити',
-    intro:[['Скопасій','Дерев\'яний меч не вбиває, Аргісе, але синці лишає. Покажи, чого навчився.',4],['Аргіс','Не жалій мене, наставнику.',2.4]],
-    p2:['Урок другий','Наставник відкладає щит: стережися обманних випадів і замаху, стрибай',['Скопасій','Добре. Тепер без щита, як у справжньому бою.',3]],
-    p3:['Урок третій','Ворог не грає чесно. Пильнуй пісок',['Скопасій','А тепер як перс, коли програє!',2.6]]},
+    intro:[['Скопасій',LINE('melee-souls.skopasii.01'),4],['Аргіс',LINE('melee-souls.arhis.02'),2.4]],
+    p2:['Урок другий','Наставник відкладає щит: стережися обманних випадів і замаху, стрибай',['Скопасій',LINE('melee-souls.skopasii.02'),3]],
+    p3:['Урок третій','Ворог не грає чесно. Пильнуй пісок',['Скопасій',LINE('melee-souls.skopasii.03'),2.6]]},
   fist:{key:'fist',lethal:false,ringOut:true,arena:{x:CAMP.x-56,z:CAMP.z-78,R:7.2},who:'Борець Тавр',title:'Тавр, найдужчий у роді',weapon:'fists',hp:200,dmg:1,A:A_FIST,shield:false,
     phases:['','Сутичка I · розминка','Сутичка II · Тавр розлютився: захвати','Сутичка III · останні сили'],spd:[0,1,1.15,1.3],
     table:[null,[['thrust',0.45],['combo',0.3],['bash',0.25]],[['thrust',0.25],['combo',0.25],['bash',0.15],['grab',0.2],['feint',0.15]],[['combo',0.3],['grab',0.25],['feint',0.2],['bash',0.15],['thrust',0.1]]],
     far:()=> 'charge', sand:false, finisher:'Кидок', want:[0,2.3,2.1,2.0],
     hint:'ЛКМ удар · затисни: розмашистий · ПКМ блок, вчасно: зустрічний · C ухил · E кидок · виштовхни його з кола!',
-    intro:[['Тавр','Без мечів, без луків. Хто вилетить з кола або впаде, той і програв.',4],['Аргіс','Тоді тримайся на ногах, Тавре.',2.4]],
-    p2:['Тавр розлютився','Тепер хапає: синє коло, ухиляйся, бо кине',['Тавр','Ну все, жарти скінчились!',2.4]],
-    p3:['Останні сили','Він тисне до краю кола. Тримайся центру',['Тавр','Я ще стою!',2]]}
+    intro:[['Тавр',LINE('melee-souls.tavr.01'),4],['Аргіс',LINE('melee-souls.arhis.03'),2.4]],
+    p2:['Тавр розлютився','Тепер хапає: синє коло, ухиляйся, бо кине',['Тавр',LINE('melee-souls.tavr.02'),2.4]],
+    p3:['Останні сили','Він тисне до краю кола. Тримайся центру',['Тавр',LINE('melee-souls.tavr.03'),2]]}
 };
 // HUD
 const duelHud=(()=>{ const d=document.createElement('div'); d.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(520px,86vw);pointer-events:none;z-index:7;font:600 13px/1.2 system-ui,sans-serif;color:#f2e6cc;text-shadow:0 1px 3px #000;text-align:center';
@@ -294,9 +294,9 @@ DUELS.amazon={key:'amazon',lethal:false,arena:{x:CAMP.x+86,z:CAMP.z+50,R:8.8},wh
   table:[null,[['thrust',0.3],['combo',0.4],['charge',0.15],['sweep',0.15]],[['combo',0.3],['feint',0.2],['sweep',0.15],['charge',0.15],['thrust',0.2]],[['combo',0.35],['sweep',0.2],['feint',0.2],['charge',0.25]]],
   far:ph=>ph>=2&&Math.random()<0.5?'knives':'charge', sand:false, finisher:'Удар у серце', want:[0,2.9,2.7,2.6],
   hint:'ЛКМ удар · затисни: важкий · ПКМ блок, вчасно: парирування · C ухил · Пробіл стрибок · Tab ціль · X кумис',
-  intro:[['Аміта','Савроматки йдуть за тими, хто сильніший за нас. Покажи, що ти такий, скіфе.',4.2],['Аргіс','Покажу. Але без образ, вождине.',2.6]],
-  p2:['Ножі й ривки','Аміта кидає ножі здалеку й робить ривки: ухиляйся вбік',['Аміта','Добре! Тепер не стій на місці.',2.6]],
-  p3:['Танець вітру','Серії по п\'ять ударів, ривки й замахи',['Аміта','Тепер побачиш, як танцюють наші матері!',3]]};
+  intro:[['Аміта',LINE('melee-souls.amita.01'),4.2],['Аргіс',LINE('melee-souls.arhis.04'),2.6]],
+  p2:['Ножі й ривки','Аміта кидає ножі здалеку й робить ривки: ухиляйся вбік',['Аміта',LINE('melee-souls.amita.02'),2.6]],
+  p3:['Танець вітру','Серії по п\'ять ударів, ривки й замахи',['Аміта',LINE('melee-souls.amita.03'),3]]};
 DUELS.train={key:'train',train:true,lethal:false,arena:{x:CAMP.x-8,z:CAMP.z-102,R:5.6},who:'Учень Савлак',title:'Учень Савлак, спаринг-партнер',weapon:'wood',hp:999,dmg:1,A:A_PERS,shield:false,
   label:'ТРЕНУВАННЯ',phases:['','','',''],spd:[0,1,1,1],table:[null,[],[],[]],far:()=> 'thrust',want:[0,3.2,3.2,3.2],finisher:'Удар',hint:''};
 const TRAIN_NAMES={thrust:'випад (червоне): блок у останню мить',combo:'серія (помаранчеве): блок кожного удару',bash:'удар щитом (фіолетове): ухил',sweep:'замах навколо (блакитне): стрибок',feint:'обманний випад: не поспішай з блоком',charge:'розгін (жовте): ухил убік'};
@@ -352,16 +352,16 @@ FEAT.duelLose=function(why){ const c=D.cfg, e=D.foe; if(c.train){ P.hp=100; trai
     const bf=c.bonfire; if(bf){ P.pos.set(bf.x+2,0,bf.z+1.5); } P.flask=P.flaskMax; P.fst=100; P.rally=0; P.exh=false; toast(why||(c.key==='persian'?'Поразка. Аргіс отямився біля вогнища':'Програв. Аргіс відпочив біля вогнища: можна ще раз'),c.key==='persian'); },1800);
   if(c.key==='persian') addWill(-3,'програв двобій'); };
 function duelWin(e){ const c=e.dcfg; c.won=(c.won||0)+1; duelEnd(); D.beat={t:2.4,max:2.4,kind:'win',side:1}; D.winCam=e; G.slow=1.4; crowd(c.key==='persian'?'groan':'cheer');
-  if(c.key==='persian'){ G.duel='won'; G.champBlade=true; addWill(15,'переміг безсмертного'); hitRes('morale',10); banner('Безсмертний упав','Акінак Аршами тепер твій: удари сильніші',4); setTimeout(()=>bark('Аргіс','Безсмертний... А впав, як усі.',3),1500);
+  if(c.key==='persian'){ G.duel='won'; G.champBlade=true; addWill(15,'переміг безсмертного'); hitRes('morale',10); banner('Безсмертний упав','Акінак Аршами тепер твій: удари сильніші',4); setTimeout(()=>bark('Аргіс',LINE('melee-souls.arhis.05'),3),1500);
     for(const s of c.spect) s.job='flee'; setTimeout(()=>{ for(const s of c.spect) removeEnt(s); c.spect=[]; },9000); return; }
   e.cstate='yield'; e.t=0; e.hostile=false; P.hp=100;
   if(D.ng){ c.ngBest=Math.max(c.ngBest||0,D.ng); addWill(4,'Виклик+ '+D.ng); banner('Виклик+ '+D.ng+' пройдено',c.who+' визнає твою силу. Наступний виклик буде ще важчим',4); return; }
-  if(c.key==='veteran'){ setOpt('vet','done'); P.flaskMax=4; P.flask=4; addWill(8,'вистояв проти старого Савмака'); banner('Шрам ветерана','Савмак віддав тобі свою флягу: тепер чотири ковтки кумису',4.5); lines([['Савмак','Добре. Ти чекав, коли я засапаюсь, і бив. Візьми мою флягу, мені вона вже не знадобиться.',4.6]]); return; }
-  if(c.key==='amazon'){ G.sauro=true; addWill(10,'здобув повагу савроматок'); banner('Савроматки з вами','Аміта визнала Аргіса: її вершниці підуть з родом проти персів',4.5); lines([['Аміта','Ти б\'єшся, як наші матері. Мої вершниці підуть з тобою, скіфе.',4.2]]); return; }
+  if(c.key==='veteran'){ setOpt('vet','done'); P.flaskMax=4; P.flask=4; addWill(8,'вистояв проти старого Савмака'); banner('Шрам ветерана','Савмак віддав тобі свою флягу: тепер чотири ковтки кумису',4.5); lines([['Савмак',LINE('melee-souls.savmak.01'),4.6]]); return; }
+  if(c.key==='amazon'){ G.sauro=true; addWill(10,'здобув повагу савроматок'); banner('Савроматки з вами','Аміта визнала Аргіса: її вершниці підуть з родом проти персів',4.5); lines([['Аміта',LINE('melee-souls.amita.04'),4.2]]); return; }
   if(c.key==='spar'){ if(c.won===1){ G.trained=true; addWill(6,'переміг наставника'); banner('Наставник задоволений','Парирувати легше, сили в бою відновлюються швидше',4); }
-    lines([['Скопасій',c.won===1?'Ось тепер я спокійний. Іди, і хай перс побачить, чого вчать у нашому роду.':'Знову моя спина в пилу. Досить, Аргісе, бережи сили для персів.',4.2]]); }
+    lines([['Скопасій',c.won===1?LINE('melee-souls.skopasii.04'):LINE('melee-souls.skopasii.05'),4.2]]); }
   else { if(c.won===1){ G.fistWin=true; addWill(5,'поборов Тавра'); banner('Тавр визнає силу','Аргіс найдужчий у роді: менше шкоди від ударів',4); }
-    lines([['Тавр',c.won===1?'Ох... Рука в тебе важка, Аргісе. Визнаю, ти дужчий.':'Ще раз мене кинув! Ну, бережи цю силу для персів.',3.8]]); } }
+    lines([['Тавр',c.won===1?LINE('melee-souls.tavr.04'):LINE('melee-souls.tavr.05'),3.8]]); } }
 FEAT.onKill=function(e){ if(e.champ&&e.dcfg&&e.dcfg.key==='persian'){ duelWin(e); const r=e.dcfg.ring; setTimeout(()=>scene.remove(r),20000); } };
 
 function foeDown(e,dmg){ const c=e.dcfg; if(c.train){ return false; } e.hp-=dmg; if(e.hp>0) return false; e.hp=0; if(c.lethal) killEnt(e); else duelWin(e); return true; }
@@ -383,7 +383,7 @@ FEAT.champHit=function(e,dmg,fx,fz,src,proj){
     if(heavy&&curWeap().shieldBreak){ post=60; dmg*=0.6; floatText(e.pos.x,hy+0.4,e.pos.z,'Сагаріс трощить щит','heavy'); }
     else if(heavy){ post=30; dmg*=0.25; sparkBurst(e.pos.x+Math.sin(e.facing)*0.6,e.pos.y+1.3,e.pos.z+Math.cos(e.facing)*0.6,14,1,0.8,0.4,5); floatText(e.pos.x,hy,e.pos.z,'Щит тріщить','block'); G.shake=Math.max(G.shake,0.35); D.blockedRow=0; }
     else { dmg=0; post=3; D.blockedRow++; sfx.block(); sparkBurst(e.pos.x+Math.sin(e.facing)*0.6,e.pos.y+1.3,e.pos.z+Math.cos(e.facing)*0.6,6,0.9,0.9,1,3); floatText(e.pos.x,hy,e.pos.z,'Щит','block'); P.fst=Math.max(0,P.fst-6);
-      if(D.blockedRow>=3&&e.cstate!=='atk'){ D.blockedRow=0; startAtk(e,'bash',0.5); bark(c.who.split(' ').pop(),c.key==='persian'?'Б\'єш у щит, як у бубон!':'У щит бити марно, Аргісе! Шукай відкриття.',2.4); } } }
+      if(D.blockedRow>=3&&e.cstate!=='atk'){ D.blockedRow=0; startAtk(e,'bash',0.5); bark(c.who.split(' ').pop(),c.key==='persian'?LINE('melee-souls.npc.01'):LINE('melee-souls.npc.02'),2.4); } } }
   else if(!open){
     if(!heavy&&Math.random()<(c.weapon==='fists'?(D.phase===1?0.3:0.45):(D.phase===3?0.55:D.phase===2?0.4:0.2))+(P.stance===1?0.15:0)&&e.cstate!=='atk'){ dmg=0; post=4; sfx.block(); floatText(e.pos.x,hy,e.pos.z,c.weapon==='fists'?'Закрився':'Відбив','block'); if(Math.random()<0.5) startAtk(e,'thrust',0.6); }
     else post=heavy?20:7; }
@@ -466,7 +466,7 @@ FEAT.champ=function(e,dt){
   if(c.weapon==='fists'){ p.aRx=-1.3; p.aLx=-1.4; p.aLz=0.3; p.aRz=-0.3; }
   switch(e.cstate){
     case 'wait': if(dist<12) e.facing=turnTo(e.facing,toA,2*dt); if(c.weapon!=='fists') p.aLx=-0.9; else { p.aRx=-0.5; p.aLx=-0.5; p.aLz=0.1; p.aRz=-0.1; }
-      if(dist<(c.lethal?28:9)&&!e.called&&G.state==='play'&&!P.dead&&!P.mounted){ e.called=true; bark(c.who.split(' ').pop(),c.key==='persian'?'Гей, скіфе! Злізь з коня й увійди в коло, якщо не боїшся.':c.key==='spar'?'Аргісе! Візьми дерев\'яний меч, перевіримо твою руку.':'Гей, Аргісе! Поборемось на кулаках? Хто вилетить з кола, той програв.',4); }
+      if(dist<(c.lethal?28:9)&&!e.called&&G.state==='play'&&!P.dead&&!P.mounted){ e.called=true; bark(c.who.split(' ').pop(),c.key==='persian'?LINE('melee-souls.npc.03'):c.key==='spar'?LINE('melee-souls.npc.04'):LINE('melee-souls.npc.05'),4); }
       if(dist>14) e.called=false;
       { const bx=e.home.x-e.pos.x, bz=e.home.z-e.pos.z, bl=Math.hypot(bx,bz); if(bl>0.6){ mvx=bx/bl; mvz=bz/bl; sp=2.2; } } ring(false); break;
     case 'yield': p.lL=-1.5; p.lR=-0.2; p.by=-0.45; p.ux=0.4; p.aRx=-2.6; p.aLx=-0.3; e.facing=turnTo(e.facing,toA,2*dt); if(e.t>3){ foeReset(e); } ring(false); break;

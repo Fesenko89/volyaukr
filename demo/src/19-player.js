@@ -38,7 +38,7 @@ function updatePlayer(dt){
     if(P.fearCalm>0){ P.fearCalm-=dt; gain=0; }
     if(gain>0) P.fear=Math.min(100,P.fear+gain*dt); else P.fear=Math.max(0,P.fear-(P.fearCalm>0?30:14)*(1+P.will/60)*dt);
     if(P.fear>=100&&P.rearT<=0&&P.boltT<=0){ P.rearT=1.0; P.fear=60; P.speed*=0.15; sfx.neigh(); toast('Кінь стає дибки!',true); if(P.drawing){P.drawing=false;aimLine.visible=false;}
-      if(!G.fearHint){ G.fearHint=true; bark('Аргіс','Тихо, тихо! Кінь боїться вогню й натовпу.',3.2); } }
+      if(!G.fearHint){ G.fearHint=true; bark('Аргіс',LINE('player.arhis.01'),3.2); } }
     combatPose(p,dt);
   }
   finishRide(p,dt,ox,oz);

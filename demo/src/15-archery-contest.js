@@ -55,11 +55,11 @@ function startOffer(){
   if(ar){ ar.talking=true; G.talk={e:ar}; }
   P.drawing=false; aimLine.visible=false; sfx.horn();
   lines([
-    ['Лучник','Гей! Хто це влучає в мою мішень? Аргіс?',2.8],
-    ['Лучник','Позмагаймося. Три кола: нерухома мішень, опудало на мотузці і в\'язанки, що летять у небо.',5],
-    ['Лучник','Набереш '+WIN_PTS+' очок з '+MAX_PTS+', і віддам тобі свої найкращі стріли. Стріляєш пішки, з рубежу.',4.4],
-    ['Лучник','І дивись на червону стрічку біля мішені: вітер сьогодні примхливий.',3.4],
-    ['Аргіс','Давай. Тільки не плач потім.',2.6]
+    ['Лучник',LINE('archery-contest.luchnyk.01'),2.8],
+    ['Лучник',LINE('archery-contest.luchnyk.02'),5],
+    ['Лучник',LINE('archery-contest.luchnyk.03',WIN_PTS,MAX_PTS),4.4],
+    ['Лучник',LINE('archery-contest.luchnyk.04'),3.4],
+    ['Аргіс',LINE('archery-contest.arhis.01'),2.6]
   ],()=>{ if(ar) ar.talking=false; G.talk=null; A.state='ready'; A.round=0; A.pts=0; CT.ring.visible=true; contestCrowd(true); banner('Змагання лучників','Стань у золоте коло',2.6); trialUI(); });
 }
 function startRound(n){
@@ -73,15 +73,15 @@ function addPts(n,x,y,z,label){ const A=G.arch; A.pts+=n; floatText(x,y,z,'+'+n+
 function endRound(){
   const A=G.arch;
   if(A.round<3){ A.state='between'; A.t=A.round===2?4.5:2.2; banner('Коло '+A.round+' завершено','Очки: '+A.pts,2);
-    if(A.round===2){ (G.kids||[]).forEach((k,i)=>{ const sp=throwSpot(i); k.watchPos={x:sp.x,z:sp.z}; k.watchFace=Math.atan2(CT.line.x-sp.x,CT.line.z-sp.z); }); bark('Лучник','Діти, несіть солому! Зараз побачимо, який він швидкий.',3.2); }
+    if(A.round===2){ (G.kids||[]).forEach((k,i)=>{ const sp=throwSpot(i); k.watchPos={x:sp.x,z:sp.z}; k.watchFace=Math.atan2(CT.line.x-sp.x,CT.line.z-sp.z); }); bark('Лучник',LINE('archery-contest.luchnyk.05'),3.2); }
     trialUI(); return; }
   CT.ring.visible=false; contestCrowd(false);
   if(A.pts>=WIN_PTS){ A.state='done'; P.arrowLvl=2; MAXA+=6; P.arrows=MAXA; sfx.will(); cheer(true);
     banner('Перемога!','Очки: '+A.pts+' з '+MAX_PTS,3);
     toast('Стріли II: тригранні наконечники, сагайдак +6 (тепер '+MAXA+')');
-    lines([['Лучник','Оце рука! Бери мої стріли з тригранними бронзовими наконечниками. Летять далі й прошивають наскрізь.',5.5],['Аргіс','Дякую, брате. Перси їх запам\'ятають.',3]]);
+    lines([['Лучник',LINE('archery-contest.luchnyk.06'),5.5],['Аргіс',LINE('archery-contest.arhis.02'),3]]);
   } else { A.state='lost'; banner('Майже','Очки: '+A.pts+' з '+WIN_PTS,2.6);
-    lines([['Лучник','Рука ще тремтить. Захочеш реваншу, приходь до мене.',3.6]]); }
+    lines([['Лучник',LINE('archery-contest.luchnyk.07'),3.6]]); }
   trialUI();
 }
 function onTargetHit(p,d){
@@ -133,14 +133,14 @@ function updateTrial(dt){
   if(CT.ribbon){ const w=['count','round'].includes(A.state)?A.wind:Math.sin(G.clock*0.3)*0.3; const base=Math.atan2(CT.perp.x,CT.perp.z)-Math.PI/2;
     CT.ribbon.rotation.y=(w>=0?base:base+Math.PI)+Math.sin(G.clock*7)*0.12*(0.4+Math.abs(w)); CT.ribbon.rotation.z=-(1-Math.min(1,Math.abs(w)))*0.9+Math.sin(G.clock*9)*0.06; }
   for(const b of CT.bundles){ if(!b.live) continue; b.vy-=9.8*dt; b.x+=b.vx*dt; b.y+=b.vy*dt; b.z+=b.vz*dt; b.m.position.set(b.x,b.y,b.z); b.m.rotation.x+=dt*4; if(b.y<groundH(b.x,b.z)+0.3){ b.live=false; b.m.visible=false; } }
-  if(A.state==='ready'){ if(inRing()) startRound(1); else if(Math.hypot(P.pos.x-CT.line.x,P.pos.z-CT.line.z)>60){ A.state='lost'; CT.ring.visible=false; contestCrowd(false); bark('Лучник','Втік? Ну, як знаєш.',3); } }
+  if(A.state==='ready'){ if(inRing()) startRound(1); else if(Math.hypot(P.pos.x-CT.line.x,P.pos.z-CT.line.z)>60){ A.state='lost'; CT.ring.visible=false; contestCrowd(false); bark('Лучник',LINE('archery-contest.luchnyk.08'),3); } }
   else if(A.state==='count'){ A.t-=dt; if(A.t<=0){ A.state='round'; A.t=ROUNDS[A.round].arrows&&A.round===2?15:99; floatText(CT.line.x,P.pos.y+2.6,CT.line.z,'Стріляй!','info'); } }
   else if(A.state==='round'){
     A.t-=dt; A.tt+=dt;
     if(A.round===3&&A.thrown<BUNDLES){ const side=[0,1,1,0,1][A.thrown]; const kids=G.kids||[]; const kid=kids[side]; const sp=throwSpot(side);
       const ready=kid&&Math.hypot(kid.pos.x-kid.watchPos.x,kid.pos.z-kid.watchPos.z)<0.8;
       if(!A.pend&&A.tt>1.0+A.thrown*2.1&&(ready||!kid)){ if(kid){ kid.throwT=0.75; A.pend={kid,s:sp.s,at:A.tt+0.45}; } else { A.thrown++; throwBundle(); } }
-      if(A.pend&&A.tt>=A.pend.at){ throwBundleFrom(A.pend.kid,A.pend.s); A.pend=null; A.thrown++; bark('Діти',['Лови!','Тримай!','Ось тобі!','Стріляй!','Остання!'][A.thrown-1]||'Лови!',1.4); } }
+      if(A.pend&&A.tt>=A.pend.at){ throwBundleFrom(A.pend.kid,A.pend.s); A.pend=null; A.thrown++; bark('Діти',['Лови!','Тримай!','Ось тобі!','Стріляй!','Остання!'][A.thrown-1]||LINE('archery-contest.dity.01'),1.4); } }
     const inflight=projectiles.some(q=>q.mini), bundlesLive=CT.bundles.some(b=>b.live);
     const done = A.round===3 ? (A.thrown>=BUNDLES&&!bundlesLive&&!inflight&&(A.arrows===0||A.tt>12)) : ((A.arrows===0&&!inflight)||A.t<=0);
     if(done){ A.doneT=(A.doneT||0)+dt; if(A.doneT>0.7){ A.doneT=0; endRound(); } }

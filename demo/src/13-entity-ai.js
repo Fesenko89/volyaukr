@@ -45,7 +45,7 @@ function updateEnt(e,dt){
           e.state='idle'; e.cd=rand(2.4,3.6); } }
       break;}
     case 'forager':{
-      if(e.state==='idle'){ e.facing+=Math.sin(G.clock*0.5+e.phase)*dt*0.5; p.ux=0.6; p.aRx=-1.2+Math.sin(G.clock*4+e.phase)*0.4; if(dist<17&&pOk){ e.state='flee'; bark('Аргіс','Фуражири! Без них перси залишаться без сіна й зерна.',3); } }
+      if(e.state==='idle'){ e.facing+=Math.sin(G.clock*0.5+e.phase)*dt*0.5; p.ux=0.6; p.aRx=-1.2+Math.sin(G.clock*4+e.phase)*0.4; if(dist<17&&pOk){ e.state='flee'; bark('Аргіс',LINE('entity-ai.arhis.01'),3); } }
       else if(e.state==='flee'){ const fx=PCAMP.x-e.pos.x, fz=PCAMP.z-e.pos.z, fl=Math.hypot(fx,fz)||1; mvx=fx/fl; mvz=fz/fl; sp=5.2; e.facing=Math.atan2(mvx,mvz);
         if(fl<14){ e.dead=true; removeEnt(e); return; } }
       break;}
@@ -117,7 +117,7 @@ function updateEnt(e,dt){
         else if(e.state==='suspect'){ e.facing=turnTo(e.facing,toA,2*dt); if(e.t>3&&G.sus<0.45) e.state='patrol'; }
         const R0=P.mounted?21:13, ang=Math.abs(angDiff(e.facing,toA));
         if(pOk&&dist<R0&&ang<0.95){ const k=(1-dist/R0)*(P.mounted?1.7:1)*(P.speed>4.5?1.6:P.speed<0.6?0.45:1); G.sus=Math.min(1,G.sus+dt*(0.35+1.5*k));
-          if(G.sus>0.55&&e.state!=='suspect'){ e.state='suspect'; e.t=0; bark('Вартовий','Хто там?..',1.8); } }
+          if(G.sus>0.55&&e.state!=='suspect'){ e.state='suspect'; e.t=0; bark('Вартовий',LINE('entity-ai.vartovyi.01'),1.8); } }
         if(pOk&&dist<1.6) G.sus=1;
       } else { e.facing=turnTo(e.facing,toA,4*dt); if(dist>1.8&&pOk){ mvx=dx/dist; mvz=dz/dist; sp=3.4; } else if(pOk&&e.cd<=0){ e.cd=1.3; p.aRx=-2.4; noise(0.1,700,1800,1.2,0.15); hurtPlayer(9,10,e.pos.x,e.pos.z,{src:e}); } }
       break;}

@@ -281,26 +281,26 @@ function goldProp(kind){ const g=new T3.Group(); const add=(geo,x,y,z,rx,ry,rz)=
   g.scale.multiplyScalar(1.1); scene.add(g); return g; }
 const LEGENDS=[
  {title:'Таргітай і золоті дари',props:['plough','yoke','axe','cup'],at:3,lines:[
-  ['Старий Ойор','Сідай ближче, Аргісе. Розкажу, звідки пішов наш рід.',3.6],
-  ['Старий Ойор','Колись цей степ був пусткою. Першим тут народився Таргітай, син Неба і дочки Ріки.',4.8],
-  ['Старий Ойор','Мав він трьох синів: Ліпоксая, Арпоксая і наймолодшого Колаксая.',4.2],
-  ['Старий Ойор','Одного дня з неба впали золоті речі: плуг з ярмом, сокира й чаша.',4.4],
-  ['Старий Ойор','Підійшов старший, і золото спалахнуло вогнем. Підійшов середній, і знову полум\'я.',4.8],
-  ['Старий Ойор','А коли наблизився Колаксай, вогонь згас. Він забрав дари, і брати віддали йому царство.',5],
-  ['Старий Ойор','Плуг і ярмо, щоб годувати рід. Сокира, щоб боронити. Чаша, щоб шанувати богів.',4.8],
-  ['Аргіс','Плуг, сокира й чаша... Усе, за що ми воюємо.',3.2]]},
+  ['Старий Ойор',LINE('living-world.staryi-oior.01'),3.6],
+  ['Старий Ойор',LINE('living-world.staryi-oior.02'),4.8],
+  ['Старий Ойор',LINE('living-world.staryi-oior.03'),4.2],
+  ['Старий Ойор',LINE('living-world.staryi-oior.04'),4.4],
+  ['Старий Ойор',LINE('living-world.staryi-oior.05'),4.8],
+  ['Старий Ойор',LINE('living-world.staryi-oior.06'),5],
+  ['Старий Ойор',LINE('living-world.staryi-oior.07'),4.8],
+  ['Аргіс',LINE('living-world.arhis.01'),3.2]]},
  {title:'Змієнога діва',props:['bow','belt'],at:3,lines:[
-  ['Старий Ойор','Інші кажуть інакше. Колись сюди забрів чужий герой, що гнав чарівних биків.',4.6],
-  ['Старий Ойор','Уночі в нього зникли коні. Він знайшов їх у печері діви: до пояса жінка, нижче змія.',5],
-  ['Старий Ойор','Вона повернула коней, але взяла з нього слово лишитися. Народилося в них троє синів.',4.8],
-  ['Старий Ойор','Ідучи, герой лишив їй лук і пояс із золотою чашею: хто натягне лук і підпережеться, той царюватиме.',5.4],
-  ['Старий Ойор','Старші не змогли. А наймолодший, Скіф, натягнув лук. Від нього і пішли скіфи.',4.6],
-  ['Старий Ойор','Тому кожен із нас носить на поясі чашу. Пам\'ятай, звідки твоя сила.',4]]},
+  ['Старий Ойор',LINE('living-world.staryi-oior.08'),4.6],
+  ['Старий Ойор',LINE('living-world.staryi-oior.09'),5],
+  ['Старий Ойор',LINE('living-world.staryi-oior.10'),4.8],
+  ['Старий Ойор',LINE('living-world.staryi-oior.11'),5.4],
+  ['Старий Ойор',LINE('living-world.staryi-oior.12'),4.6],
+  ['Старий Ойор',LINE('living-world.staryi-oior.13'),4]]},
  {title:'Могили батьків',props:[],at:1,lines:[
-  ['Старий Ойор','А тепер не казка. Перський цар шле нашому цареві гінців: «Чому тікаєш? Бийся або корись».',5.2],
-  ['Старий Ойор','Наш цар відповів: «Я ні від кого не тікаю. У нас нема міст і нив, які ви могли б спалити».',5],
-  ['Старий Ойор','«Але є в нас могили батьків. Знайдіть їх і спробуйте зруйнувати. Тоді побачите, як ми б\'ємося».',5.2],
-  ['Аргіс','Курган предків... Я не дам його осквернити.',3]]}];
+  ['Старий Ойор',LINE('living-world.staryi-oior.14'),5.2],
+  ['Старий Ойор',LINE('living-world.staryi-oior.15'),5],
+  ['Старий Ойор',LINE('living-world.staryi-oior.16'),5.2],
+  ['Аргіс',LINE('living-world.arhis.02'),3]]}];
 function legendCine(){ const st=G.storyteller; const a=Math.atan2(st.pos.x-CAMP.x,st.pos.z-CAMP.z)+0.9;
   G.cine={t:0,dur:99,pos:new V(CAMP.x+Math.sin(a)*7,groundH(CAMP.x,CAMP.z)+2.6,CAMP.z+Math.cos(a)*7),look:new V(CAMP.x,groundH(CAMP.x,CAMP.z)+2.2,CAMP.z)}; }
 function tellLegend(){ if(LEG.busy||LEG.n>=LEGENDS.length) return; const L=LEGENDS[LEG.n]; LEG.busy=true; LEG.t=0; LEG.kind=L; P.speed=0; if(P.drawing){P.drawing=false;aimLine.visible=false;}
@@ -321,15 +321,15 @@ const OATH={busy:false,cup:null};
 function bloodOath(){ if(OATH.busy||G.oath) return; OATH.busy=true; P.speed=0; const al=CC(-2,11), y=groundH(al.x,al.z);
   OATH.cup=goldProp('cup'); OATH.cup.scale.setScalar(1.3); OATH.cup.position.set(al.x,y+1.15,al.z);
   G.cine={t:0,dur:99,pos:new V(al.x+3.4,y+2.4,al.z-3.2),look:new V(al.x,y+1.1,al.z)}; G.talk={e:G.squad[0]||G.storyteller};
-  lines([['Табіт','Перш ніж рушати, Аргісе, поклянімося, як клялися наші батьки.',3.8],
-    ['Табіт','Вино в чашу, і в нього по краплі нашої крові.',3.2],
-    ['Табіт','Тепер занурюємо в чашу акінак, стріли, сокиру й списа. І промовляємо слова.',4.4],
-    ['Аргіс','Твоя кров тепер моя кров. Твій ворог мій ворог.',3.4],
-    ['Табіт','Поки дихаю, спину твою прикриваю. П\'ємо.',3.2]],()=>{ OATH.busy=false; G.oath=true; G.cine=null; G.talk=null; if(OATH.cup){ scene.remove(OATH.cup); OATH.cup=null; } addWill(8,'побратався з Табітом'); setOpt('oath','done'); toast('Побратимство: страх приходить повільніше'); }); }
+  lines([['Табіт',LINE('living-world.tabit.01'),3.8],
+    ['Табіт',LINE('living-world.tabit.02'),3.2],
+    ['Табіт',LINE('living-world.tabit.03'),4.4],
+    ['Аргіс',LINE('living-world.arhis.03'),3.4],
+    ['Табіт',LINE('living-world.tabit.04'),3.2]],()=>{ OATH.busy=false; G.oath=true; G.cine=null; G.talk=null; if(OATH.cup){ scene.remove(OATH.cup); OATH.cup=null; } addWill(8,'побратався з Табітом'); setOpt('oath','done'); toast('Побратимство: страх приходить повільніше'); }); }
 FEAT.oathUpdate=function(dt){ if(!OATH.busy||!OATH.cup) return; const c=OATH.cup.position; if(Math.random()<dt*12) sparks.emit(c.x+rand(-0.2,0.2),c.y+0.4,c.z+rand(-0.2,0.2),rand(-0.3,0.3),rand(0.6,1.4),rand(-0.3,0.3),rand(0.5,0.9),0.9,0.12,0.08,-0.4); OATH.cup.rotation.y+=dt*0.4; };
 FEAT.inter=function(list){
   const st=G.storyteller; if(st&&!LEG.busy&&LEG.n<LEGENDS.length&&!G.talk&&!G.cine&&['camp','mount','free'].includes(G.phase)&&G.race.state==='none') list.push({x:st.pos.x,z:st.pos.z,r:4.2,label:'Послухати легенду: '+LEGENDS[LEG.n].title.toLowerCase(),go:tellLegend});
-  if(G.phase==='mount'&&!G.oath&&!OATH.busy&&G.squad.length&&!P.mounted){ const al=CC(-2,11); if(!G.oathOpt){ G.oathOpt=true; addOpt('oath','Поклянися на крові з Табітом біля жертовника'); bark('Табіт','Аргісе! Перед дорогою поклянімося на крові, біля жертовника.',3.6); }
+  if(G.phase==='mount'&&!G.oath&&!OATH.busy&&G.squad.length&&!P.mounted){ const al=CC(-2,11); if(!G.oathOpt){ G.oathOpt=true; addOpt('oath','Поклянися на крові з Табітом біля жертовника'); bark('Табіт',LINE('living-world.tabit.05'),3.6); }
     if(dP(al)<4.2) list.push({x:P.pos.x,z:P.pos.z,r:1,label:'Скласти клятву побратимства',go:bloodOath}); }
   if(!D.on&&!P.mounted&&!G.night&&G.race.state==='none') for(const k in DUELS){ const c=DUELS[k], e=c.foe; if(!e||e.dead||e.cstate!=='wait') continue; const r=c.arena.R+2.5; if(dP(c.arena)>r) continue;
     const lab=c.train?'Тренування таймінгу':k==='veteran'?(c.won?'Виклик+ '+Math.min(5,c.won)+': Савмак':'Бій зі старим Савмаком'):k==='amazon'?(c.won?'Виклик+ '+Math.min(5,c.won)+': Аміта':'Випробування Аміти'):(c.won&&k!=='persian')?(k==='spar'?'Виклик+ '+Math.min(5,c.won)+': наставник':'Виклик+ '+Math.min(5,c.won)+': Тавр'):k==='persian'?(c.lost?'Знову кинути виклик Аршамі':'Прийняти виклик на двобій'):k==='spar'?(c.won?'Ще раз на дерев\'яних мечах':'Навчальний бій з наставником'):(c.won?'Ще раз поборотися з Тавром':'Кулачний бій з Тавром');

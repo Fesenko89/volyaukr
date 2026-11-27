@@ -10,7 +10,7 @@ function toast(text,red){ const d=document.createElement('div'); d.className='to
 let bannerTimer=0;
 function banner(title,sub,dur){ ui.banner.querySelector('b').textContent=title; ui.banner.querySelector('span').textContent=sub||''; ui.banner.classList.add('on'); bannerTimer=dur||3; }
 let sayQ=[], sayTimer=0, sayDone=null;
-function sayShow(who,text,dur){ ui.say.innerHTML=''; const em=document.createElement('em'); em.textContent=who; ui.say.appendChild(em); ui.say.appendChild(document.createTextNode(text)); ui.say.classList.add('on'); sayTimer=dur||Math.max(3,text.length*0.06); FEAT.voice(who,text,sayTimer); }
+function sayShow(who,text,dur){ ui.say.innerHTML=''; const em=document.createElement('em'); em.textContent=nameOf(who); ui.say.appendChild(em); ui.say.appendChild(document.createTextNode(text)); ui.say.classList.add('on'); sayTimer=dur||Math.max(3,text.length*0.06); FEAT.voice(who,text,sayTimer); }
 function lines(arr,done){ if(sayDone){ const d=sayDone; sayDone=null; try{ d(); }catch(err){} } sayQ=arr.slice(); sayDone=done||null; const f=sayQ.shift(); sayShow(f[0],f[1],f[2]); }
 function bark(who,text,dur){ if(sayQ.length||sayDone) return; sayShow(who,text,dur); }
 function updateSay(dt){ if(G.talk&&G.talk.until&&G.time>G.talk.until+0.5){ if(G.talk.e) G.talk.e.talking=false; G.talk=null; } if(G.talk&&!G.talk.until&&G.state==='play'&&sayTimer<=0&&!sayQ.length&&!sayDone&&G.phase!=='talk'){ G.talkIdle=(G.talkIdle||0)+dt; if(G.talkIdle>0.8){ if(G.talk.e) G.talk.e.talking=false; G.talk=null; G.talkIdle=0; } } else G.talkIdle=0;

@@ -155,13 +155,13 @@ function giftsScene(done){ if(GIFTS.on) return; GIFTS.on=true; G.night=false; G.
   banner('Світанок','Табір Дарія, кілька днів по тому',3.2);
   GIFTS.wait=()=>{ GIFTS.step=1;
     G.cine.pos.set(tx+fx*6.5-3.5,y+2.2,tz+fz*6.5+2.5); G.cine.look.set(tx+fx*3.6,y+0.6,tz+fz*3.6);
-    lines([['Вісник Іданфірса','Цар скіфів Іданфірс шле тобі дари, Дарію.',3.4],['Вісник Іданфірса','Мені звелено віддати їх і негайно повернутися. Що вони значать, розгадайте самі, якщо ви мудрі.',5],
-      ['Дарій','Миша живе в землі й їсть те саме, що людина. Жаба живе у воді. Птах подібний до коня, а стріли... Вони віддають нам свою зброю.',6],
-      ['Дарій','Скіфи віддають мені землю і воду. Вони підкоряються.',3.8]],()=>{
+    lines([['Вісник Іданфірса',LINE('settings-save.visnyk-idanfirsa.01'),3.4],['Вісник Іданфірса',LINE('settings-save.visnyk-idanfirsa.02'),5],
+      ['Дарій',LINE('settings-save.darii.01'),6],
+      ['Дарій',LINE('settings-save.darii.02'),3.8]],()=>{
       her.herald.state='out'; G.cine.pos.set(tx+fx*4-4,y+2.0,tz+fz*4+1.5); G.cine.look.set(tx+fx*0.8+2.0,y+1.5,tz+fz*0.8);
-      lines([['Гобрій','Ні, царю. Я розумію їх інакше.',3],['Гобрій','Якщо ви, перси, не станете птахами й не полетите в небо, або мишами й не сховаєтеся в землю, або жабами й не пострибаєте в озера,',6.4],['Гобрій','то не повернетеся назад, уражені оцими стрілами.',4.2]],()=>{
+      lines([['Гобрій',LINE('settings-save.hobrii.01'),3],['Гобрій',LINE('settings-save.hobrii.02'),6.4],['Гобрій',LINE('settings-save.hobrii.03'),4.2]],()=>{
         G.cine.pos.set(tx+fx*14,y+9,tz+fz*14+8); G.cine.look.set(tx,y+1,tz);
-        lines([['Літопис','Незабаром Дарій уночі покинув табір, залишивши хворих і слабких, і повернув до Дунаю.',5]],()=>{ for(const e of GIFTS.cast) try{ removeEnt(e); }catch(err){} scene.remove(GIFTS.horse.root); scene.remove(gp.g); G.cine=null; GIFTS.on=false; GIFTS.done=true; obstacles.push({x:tx,z:tz,r:3.2}); G.phase='end'; done(); }); }); }); }; }
+        lines([['Літопис',LINE('settings-save.litopys.01'),5]],()=>{ for(const e of GIFTS.cast) try{ removeEnt(e); }catch(err){} scene.remove(GIFTS.horse.root); scene.remove(gp.g); G.cine=null; GIFTS.on=false; GIFTS.done=true; obstacles.push({x:tx,z:tz,r:3.2}); G.phase='end'; done(); }); }); }); }; }
 FJOBS.herald=(e,p,dt)=>{ const Hd=e.herald;
   if(Hd.state==='lay'){ Hd.t+=dt; p.ux=0.6; p.aLx=-1.2; p.aRx=-1.2; p.by=-0.25; if(Hd.t>1.4){ Hd.state='wait'; GIFTS.gp.g.visible=true; if(GIFTS.wait){ const w=GIFTS.wait; GIFTS.wait=null; w(); } } return null; }
   if(Hd.state==='wait'){ e.facing=turnTo(e.facing,Math.atan2(PCAMP.x-e.pos.x,PCAMP.z-30-e.pos.z),3*dt); return null; }

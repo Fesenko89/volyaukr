@@ -8,6 +8,11 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const TAU=Math.PI*2;
+// spoken lines live in dialogue/<lang>.json, loaded by boot before the world is built: LINE('id', ...args) fills {0}, {1}...
+const DLG=window.VOLYA_DLG||{names:{},lines:{}};
+function LINE(id,...a){ const t=DLG.lines&&DLG.lines[id]; if(typeof t!=='string'){ console.warn('dialogue: no line',id); return '…'; }
+  return a.length?t.replace(/\{(\d+)\}/g,(m,i)=>a[+i]!==undefined?String(a[+i]):m):t; }
+const nameOf=who=>(DLG.names&&DLG.names[who])||who;
 function angDiff(a,b){let d=(b-a)%TAU; if(d>Math.PI)d-=TAU; if(d<-Math.PI)d+=TAU; return d;}
 function turnTo(cur,target,rate){return cur+clamp(angDiff(cur,target),-rate,rate);}
 function smooth(e0,e1,x){const t=clamp((x-e0)/(e1-e0),0,1);return t*t*(3-2*t);}
@@ -909,7 +914,7 @@ function toast(text,red){ const d=document.createElement('div'); d.className='to
 let bannerTimer=0;
 function banner(title,sub,dur){ ui.banner.querySelector('b').textContent=title; ui.banner.querySelector('span').textContent=sub||''; ui.banner.classList.add('on'); bannerTimer=dur||3; }
 let sayQ=[], sayTimer=0, sayDone=null;
-function sayShow(who,text,dur){ ui.say.innerHTML=''; const em=document.createElement('em'); em.textContent=who; ui.say.appendChild(em); ui.say.appendChild(document.createTextNode(text)); ui.say.classList.add('on'); sayTimer=dur||Math.max(3,text.length*0.06); FEAT.voice(who,text,sayTimer); }
+function sayShow(who,text,dur){ ui.say.innerHTML=''; const em=document.createElement('em'); em.textContent=nameOf(who); ui.say.appendChild(em); ui.say.appendChild(document.createTextNode(text)); ui.say.classList.add('on'); sayTimer=dur||Math.max(3,text.length*0.06); FEAT.voice(who,text,sayTimer); }
 function lines(arr,done){ if(sayDone){ const d=sayDone; sayDone=null; try{ d(); }catch(err){} } sayQ=arr.slice(); sayDone=done||null; const f=sayQ.shift(); sayShow(f[0],f[1],f[2]); }
 function bark(who,text,dur){ if(sayQ.length||sayDone) return; sayShow(who,text,dur); }
 function updateSay(dt){ if(G.talk&&G.talk.until&&G.time>G.talk.until+0.5){ if(G.talk.e) G.talk.e.talking=false; G.talk=null; } if(G.talk&&!G.talk.until&&G.state==='play'&&sayTimer<=0&&!sayQ.length&&!sayDone&&G.phase!=='talk'){ G.talkIdle=(G.talkIdle||0)+dt; if(G.talkIdle>0.8){ if(G.talk.e) G.talk.e.talking=false; G.talk=null; G.talkIdle=0; } } else G.talkIdle=0;
@@ -1750,7 +1755,7 @@ function damageEnt(e,dmg,fx,fz,src,proj){
   if(e.champ){ FEAT.champHit(e,dmg,fx,fz,src,proj); return; }
   const hy=e.pos.y+(e.kind==='rider'?2.9:2.2);
   if(e.kind==='spear'){ const sm=FEAT.shieldCheck(e,fx,fz,src,proj); if(sm!==0.2) dmg*=sm; else { dmg*=0.2; floatText(e.pos.x,hy+0.4,e.pos.z,'Щит','block'); sfx.block(); sparkBurst(e.pos.x+Math.sin(e.facing)*0.6,e.pos.y+1.3,e.pos.z+Math.cos(e.facing)*0.6,6,0.9,0.9,1,3);
-    if(src==='player'&&!G.shieldHint){ G.shieldHint=true; bark('Аргіс','Щити тримають удар спереду. Треба зайти збоку.',3.5);} } }
+    if(src==='player'&&!G.shieldHint){ G.shieldHint=true; bark('Аргіс',LINE('projectiles-combat.arhis.01'),3.5);} } }
   dmg=FEAT.dmgMod(e,dmg,fx,fz,src,proj); dmg=Math.round(dmg);
   e.hp-=dmg; if(src==='player') FEAT.onDeal(dmg); e.flash=1; e.hurtShown=true;
   if(dmg>=4){ sparkBurst(e.pos.x,hy-0.6,e.pos.z,8,1,0.75,0.35,4); floatText(e.pos.x,hy,e.pos.z,String(dmg),(proj&&proj.heavy)||dmg>=28?'heavy':''); }
@@ -1796,9 +1801,9 @@ function startHerdEvent(){
   for(let i=0;i<3;i++){ const r=mkEnt('rider',18+i*3,-60,0,{hostile:true,hp:40}); r.state='hunt'; herdRiders.push(r); }
   G.herdStart={x:-8,z:-26};
   addOpt('herd','Прикрий пастухів від вершників');
-  lines([['Аргіс','Перські вершники женуться за нашими пастухами!',3]]);
+  lines([['Аргіс',LINE('projectiles-combat.arhis.02'),3]]);
 }
-function herdAggro(){ if(G.herd!=='active'||G.herdAggro) return; G.herdAggro=true; herdT=0; for(const r of herdRiders) if(!r.dead){ r.state='chase'; } bark('Пастух','Аргіс тут! Женіть стадо на північ!',3); }
+function herdAggro(){ if(G.herd!=='active'||G.herdAggro) return; G.herdAggro=true; herdT=0; for(const r of herdRiders) if(!r.dead){ r.state='chase'; } bark('Пастух',LINE('projectiles-combat.pastukh.01'),3); }
 function updateHerd(dt){
   if(G.herd!=='active') return;
   herdT+=dt;
@@ -1809,14 +1814,14 @@ function updateHerd(dt){
   const lead=herders[0];
   const moved=lead?Math.hypot(lead.pos.x-G.herdStart.x,lead.pos.z-G.herdStart.z):0;
   if((G.herdAggro&&(herdT>9||moved>62)) || herdRiders.every(r=>r.dead)){
-    G.herd='saved'; setOpt('herd','done'); addWill(20,'прикрив пастухів'); bark('Пастух','Дякуємо, Аргісе! Стадо вціліло.',3.5);
+    G.herd='saved'; setOpt('herd','done'); addWill(20,'прикрив пастухів'); bark('Пастух',LINE('projectiles-combat.pastukh.02'),3.5);
     for(const r of herdRiders) if(!r.dead&&r.state==='hunt') r.state='return';
     return;
   }
   if(!G.herdAggro){
     for(const r of herdRiders){ if(r.dead) continue; for(const h of herders){ if(Math.hypot(r.pos.x-h.pos.x,r.pos.z-h.pos.z)<3){
       G.herd='lost'; setOpt('herd','fail'); hitRes('food',-8); R.food=Math.min(100,R.food); toast('Стадо дісталося персам',true);
-      bark('Аргіс','Не встиг. Стадо пішло до персів.',3.5);
+      bark('Аргіс',LINE('projectiles-combat.arhis.03'),3.5);
       herders.forEach(x=>x.state='caught'); herdRiders.forEach(x=>{ if(!x.dead) x.state='return'; });
       cattleList.forEach(c=>{ c.lost=true; });
       return; } } }
@@ -1874,7 +1879,7 @@ function updateEnt(e,dt){
           e.state='idle'; e.cd=rand(2.4,3.6); } }
       break;}
     case 'forager':{
-      if(e.state==='idle'){ e.facing+=Math.sin(G.clock*0.5+e.phase)*dt*0.5; p.ux=0.6; p.aRx=-1.2+Math.sin(G.clock*4+e.phase)*0.4; if(dist<17&&pOk){ e.state='flee'; bark('Аргіс','Фуражири! Без них перси залишаться без сіна й зерна.',3); } }
+      if(e.state==='idle'){ e.facing+=Math.sin(G.clock*0.5+e.phase)*dt*0.5; p.ux=0.6; p.aRx=-1.2+Math.sin(G.clock*4+e.phase)*0.4; if(dist<17&&pOk){ e.state='flee'; bark('Аргіс',LINE('entity-ai.arhis.01'),3); } }
       else if(e.state==='flee'){ const fx=PCAMP.x-e.pos.x, fz=PCAMP.z-e.pos.z, fl=Math.hypot(fx,fz)||1; mvx=fx/fl; mvz=fz/fl; sp=5.2; e.facing=Math.atan2(mvx,mvz);
         if(fl<14){ e.dead=true; removeEnt(e); return; } }
       break;}
@@ -1946,7 +1951,7 @@ function updateEnt(e,dt){
         else if(e.state==='suspect'){ e.facing=turnTo(e.facing,toA,2*dt); if(e.t>3&&G.sus<0.45) e.state='patrol'; }
         const R0=P.mounted?21:13, ang=Math.abs(angDiff(e.facing,toA));
         if(pOk&&dist<R0&&ang<0.95){ const k=(1-dist/R0)*(P.mounted?1.7:1)*(P.speed>4.5?1.6:P.speed<0.6?0.45:1); G.sus=Math.min(1,G.sus+dt*(0.35+1.5*k));
-          if(G.sus>0.55&&e.state!=='suspect'){ e.state='suspect'; e.t=0; bark('Вартовий','Хто там?..',1.8); } }
+          if(G.sus>0.55&&e.state!=='suspect'){ e.state='suspect'; e.t=0; bark('Вартовий',LINE('entity-ai.vartovyi.01'),1.8); } }
         if(pOk&&dist<1.6) G.sus=1;
       } else { e.facing=turnTo(e.facing,toA,4*dt); if(dist>1.8&&pOk){ mvx=dx/dist; mvz=dz/dist; sp=3.4; } else if(pOk&&e.cd<=0){ e.cd=1.3; p.aRx=-2.4; noise(0.1,700,1800,1.2,0.15); hurtPlayer(9,10,e.pos.x,e.pos.z,{src:e}); } }
       break;}
@@ -2199,11 +2204,11 @@ function startOffer(){
   if(ar){ ar.talking=true; G.talk={e:ar}; }
   P.drawing=false; aimLine.visible=false; sfx.horn();
   lines([
-    ['Лучник','Гей! Хто це влучає в мою мішень? Аргіс?',2.8],
-    ['Лучник','Позмагаймося. Три кола: нерухома мішень, опудало на мотузці і в\'язанки, що летять у небо.',5],
-    ['Лучник','Набереш '+WIN_PTS+' очок з '+MAX_PTS+', і віддам тобі свої найкращі стріли. Стріляєш пішки, з рубежу.',4.4],
-    ['Лучник','І дивись на червону стрічку біля мішені: вітер сьогодні примхливий.',3.4],
-    ['Аргіс','Давай. Тільки не плач потім.',2.6]
+    ['Лучник',LINE('archery-contest.luchnyk.01'),2.8],
+    ['Лучник',LINE('archery-contest.luchnyk.02'),5],
+    ['Лучник',LINE('archery-contest.luchnyk.03',WIN_PTS,MAX_PTS),4.4],
+    ['Лучник',LINE('archery-contest.luchnyk.04'),3.4],
+    ['Аргіс',LINE('archery-contest.arhis.01'),2.6]
   ],()=>{ if(ar) ar.talking=false; G.talk=null; A.state='ready'; A.round=0; A.pts=0; CT.ring.visible=true; contestCrowd(true); banner('Змагання лучників','Стань у золоте коло',2.6); trialUI(); });
 }
 function startRound(n){
@@ -2217,15 +2222,15 @@ function addPts(n,x,y,z,label){ const A=G.arch; A.pts+=n; floatText(x,y,z,'+'+n+
 function endRound(){
   const A=G.arch;
   if(A.round<3){ A.state='between'; A.t=A.round===2?4.5:2.2; banner('Коло '+A.round+' завершено','Очки: '+A.pts,2);
-    if(A.round===2){ (G.kids||[]).forEach((k,i)=>{ const sp=throwSpot(i); k.watchPos={x:sp.x,z:sp.z}; k.watchFace=Math.atan2(CT.line.x-sp.x,CT.line.z-sp.z); }); bark('Лучник','Діти, несіть солому! Зараз побачимо, який він швидкий.',3.2); }
+    if(A.round===2){ (G.kids||[]).forEach((k,i)=>{ const sp=throwSpot(i); k.watchPos={x:sp.x,z:sp.z}; k.watchFace=Math.atan2(CT.line.x-sp.x,CT.line.z-sp.z); }); bark('Лучник',LINE('archery-contest.luchnyk.05'),3.2); }
     trialUI(); return; }
   CT.ring.visible=false; contestCrowd(false);
   if(A.pts>=WIN_PTS){ A.state='done'; P.arrowLvl=2; MAXA+=6; P.arrows=MAXA; sfx.will(); cheer(true);
     banner('Перемога!','Очки: '+A.pts+' з '+MAX_PTS,3);
     toast('Стріли II: тригранні наконечники, сагайдак +6 (тепер '+MAXA+')');
-    lines([['Лучник','Оце рука! Бери мої стріли з тригранними бронзовими наконечниками. Летять далі й прошивають наскрізь.',5.5],['Аргіс','Дякую, брате. Перси їх запам\'ятають.',3]]);
+    lines([['Лучник',LINE('archery-contest.luchnyk.06'),5.5],['Аргіс',LINE('archery-contest.arhis.02'),3]]);
   } else { A.state='lost'; banner('Майже','Очки: '+A.pts+' з '+WIN_PTS,2.6);
-    lines([['Лучник','Рука ще тремтить. Захочеш реваншу, приходь до мене.',3.6]]); }
+    lines([['Лучник',LINE('archery-contest.luchnyk.07'),3.6]]); }
   trialUI();
 }
 function onTargetHit(p,d){
@@ -2277,14 +2282,14 @@ function updateTrial(dt){
   if(CT.ribbon){ const w=['count','round'].includes(A.state)?A.wind:Math.sin(G.clock*0.3)*0.3; const base=Math.atan2(CT.perp.x,CT.perp.z)-Math.PI/2;
     CT.ribbon.rotation.y=(w>=0?base:base+Math.PI)+Math.sin(G.clock*7)*0.12*(0.4+Math.abs(w)); CT.ribbon.rotation.z=-(1-Math.min(1,Math.abs(w)))*0.9+Math.sin(G.clock*9)*0.06; }
   for(const b of CT.bundles){ if(!b.live) continue; b.vy-=9.8*dt; b.x+=b.vx*dt; b.y+=b.vy*dt; b.z+=b.vz*dt; b.m.position.set(b.x,b.y,b.z); b.m.rotation.x+=dt*4; if(b.y<groundH(b.x,b.z)+0.3){ b.live=false; b.m.visible=false; } }
-  if(A.state==='ready'){ if(inRing()) startRound(1); else if(Math.hypot(P.pos.x-CT.line.x,P.pos.z-CT.line.z)>60){ A.state='lost'; CT.ring.visible=false; contestCrowd(false); bark('Лучник','Втік? Ну, як знаєш.',3); } }
+  if(A.state==='ready'){ if(inRing()) startRound(1); else if(Math.hypot(P.pos.x-CT.line.x,P.pos.z-CT.line.z)>60){ A.state='lost'; CT.ring.visible=false; contestCrowd(false); bark('Лучник',LINE('archery-contest.luchnyk.08'),3); } }
   else if(A.state==='count'){ A.t-=dt; if(A.t<=0){ A.state='round'; A.t=ROUNDS[A.round].arrows&&A.round===2?15:99; floatText(CT.line.x,P.pos.y+2.6,CT.line.z,'Стріляй!','info'); } }
   else if(A.state==='round'){
     A.t-=dt; A.tt+=dt;
     if(A.round===3&&A.thrown<BUNDLES){ const side=[0,1,1,0,1][A.thrown]; const kids=G.kids||[]; const kid=kids[side]; const sp=throwSpot(side);
       const ready=kid&&Math.hypot(kid.pos.x-kid.watchPos.x,kid.pos.z-kid.watchPos.z)<0.8;
       if(!A.pend&&A.tt>1.0+A.thrown*2.1&&(ready||!kid)){ if(kid){ kid.throwT=0.75; A.pend={kid,s:sp.s,at:A.tt+0.45}; } else { A.thrown++; throwBundle(); } }
-      if(A.pend&&A.tt>=A.pend.at){ throwBundleFrom(A.pend.kid,A.pend.s); A.pend=null; A.thrown++; bark('Діти',['Лови!','Тримай!','Ось тобі!','Стріляй!','Остання!'][A.thrown-1]||'Лови!',1.4); } }
+      if(A.pend&&A.tt>=A.pend.at){ throwBundleFrom(A.pend.kid,A.pend.s); A.pend=null; A.thrown++; bark('Діти',['Лови!','Тримай!','Ось тобі!','Стріляй!','Остання!'][A.thrown-1]||LINE('archery-contest.dity.01'),1.4); } }
     const inflight=projectiles.some(q=>q.mini), bundlesLive=CT.bundles.some(b=>b.live);
     const done = A.round===3 ? (A.thrown>=BUNDLES&&!bundlesLive&&!inflight&&(A.arrows===0||A.tt>12)) : ((A.arrows===0&&!inflight)||A.t<=0);
     if(done){ A.doneT=(A.doneT||0)+dt; if(A.doneT>0.7){ A.doneT=0; endRound(); } }
@@ -2322,7 +2327,7 @@ function interactables(){
   const list=[];
   if(G.phase==='camp'&&G.race.state==='none') list.push({x:elder.pos.x,z:elder.pos.z,r:5,label:'Говорити з батьком',go:talkElder});
   else if(elder&&!elder.dead&&!G.talk&&!sayDone&&G.phase!=='talk'&&!elder.talking) list.push({x:elder.pos.x,z:elder.pos.z,r:4.2,label:'Говорити: Спаргапіс',go:()=>{ const L=ELDER_LATER[G.phase]||ELDER_LATER.free; elder.line=L[0]; elder.reply=L[1]; elder.who='Спаргапіс'; startTalk(elder); }});
-  if(G.arch.state==='lost'&&G.archer&&!P.mounted) list.push({x:G.archer.pos.x,z:G.archer.pos.z,r:4.8,label:'Позмагатися з лучником ще раз',go:()=>{ G.arch.state='ready'; G.arch.pts=0; CT.ring.visible=true; contestCrowd(true); bark('Лучник','Реванш? Ставай у коло.',2.8); trialUI(); }});
+  if(G.arch.state==='lost'&&G.archer&&!P.mounted) list.push({x:G.archer.pos.x,z:G.archer.pos.z,r:4.8,label:'Позмагатися з лучником ще раз',go:()=>{ G.arch.state='ready'; G.arch.pts=0; CT.ring.visible=true; contestCrowd(true); bark('Лучник',LINE('objectives.luchnyk.01'),2.8); trialUI(); }});
   if(G.phase==='scout') list.push({x:LOOK.x,z:LOOK.z,r:8,label:'Оглянути степ з кургану',go:scoutReveal});
   if(G.phase==='raid'||G.phase==='retreat'){ for(const w of pWagons) if(!w.burned && G.phase==='raid') list.push({x:w.x,z:w.z,r:4.6,label:'Підпалити віз',go:()=>burnWagon(w)}); }
   if(!G.well && ['raid','retreat','ambush','prisoner'].includes(G.phase)) list.push({x:WELL.x,z:WELL.z,r:4.5,label:'Засипати криницю',hold:2.2,go:fillWell});
@@ -2365,11 +2370,11 @@ function startTalk(e){
 function talkElder(){
   G.phase='talk'; G.talk={e:elder}; setObjective('Слухай батька',null);
   lines([
-    ['Спаргапіс','Аргісе. Вісники кажуть: перси перейшли Дунай. Їх більше, ніж трави в степу.',4.5],
-    ['Спаргапіс','Ми не станемо з ними на прямий бій. Їдь на південь, за ріку, до кургану предків. Звідти побачиш їхню колону.',4.8],
-    ['Спаргапіс','Хліб, вода і коні. Забери в них це, і вони підуть самі.',4],
-    ['Спаргапіс','Візьми з собою Борта, Аршака, Табіта й Токсаріса. Вони чекають біля твого коня.',4],
-    ['Аргіс','Зроблю. Ведіть рід на північ.',2.5]
+    ['Спаргапіс',LINE('objectives.sparhapis.01'),4.5],
+    ['Спаргапіс',LINE('objectives.sparhapis.02'),4.8],
+    ['Спаргапіс',LINE('objectives.sparhapis.03'),4],
+    ['Спаргапіс',LINE('objectives.sparhapis.04'),4],
+    ['Аргіс',LINE('objectives.arhis.01'),2.5]
   ],()=>{ G.talk=null; G.phase='mount'; spawnSquad(); setObjective(isTouch?'Сідай на коня: кнопка коня':'Сідай на коня: клавіша R',HS.pos); toast(isTouch?'Кнопка коня: сісти в сідло або покликати коня':'R: сісти на коня або свистом покликати його'); toast('У таборі ще є кому допомогти: шукай знак «!»'); });
 }
 function scoutReveal(){
@@ -2379,9 +2384,9 @@ function scoutReveal(){
   G.squad.forEach((e,k)=>{ e.pos.set(LOOK.x+12+k*3,0,LOOK.z+16+k*2); e.speed=0; });
   P.speed=0;
   lines([
-    ['Аргіс','Ось вони. Стали на привал біля старого шляху. Обоз у колі возів.',3.6],
-    ['Аргіс','Попереду стіна щитів. Щити дивляться на північ, отже бити треба збоку.',3.6]
-  ].concat(G.warned?[['Табіт','Дозор таки доніс. Дивись: варти вдвічі більше.',3.6]]:[]),()=>{
+    ['Аргіс',LINE('objectives.arhis.02'),3.6],
+    ['Аргіс',LINE('objectives.arhis.03'),3.6]
+  ].concat(G.warned?[['Табіт',LINE('objectives.tabit.01'),3.6]]:[]),()=>{
     G.cine=null; ui.army.hidden=false; G.phase='raid'; G.checkpoint={x:LOOK.x+6,z:LOOK.z-12};
     banner('Обоз Дарія','Хліб, вода і коні',3);
     setObjective('Підпали перський обоз: 0 / 4',{x:PCAMP.x,z:PCAMP.z});
@@ -2403,12 +2408,12 @@ function fillWell(){
   G.well=true; setOpt('well','done'); hitRes('water',35);
   G.wellWater.material.color.set('#5a3b24');
   addWill(10,'пожертвував криницею');
-  bark('Аргіс','Ця криниця поїла й наших коней. Тепер вона не дасть води нікому.',4);
+  bark('Аргіс',LINE('objectives.arhis.04'),4);
 }
 function startRetreat(){
   G.phase='retreat'; G.pursuit=true; G.checkpoint={x:-40,z:-30};
   banner('Перси женуться','Заведи погоню в балку',3);
-  lines([['Аргіс','Обоз горить. Тепер вони кинуться за мною. Веду їх у балку, до лісу.',3.8]]);
+  lines([['Аргіс',LINE('objectives.arhis.05'),3.8]]);
   setObjective('Заведи погоню в балку',{x:RAVINE.x,z:RAVINE.z});
   for(const e of ents) if(e.kind==='rider'&&!e.dead){ e.pursuer=true; e.state='chase'; }
   for(let i=0;i<2;i++){ const r=mkEnt('rider',PCAMP.x-14+i*3,PCAMP.z+4,0,{hostile:true,hp:40,camp:true,coat:'#2a2018',cloth:'#b8443a'}); r.pursuer=true; r.state='chase'; }
@@ -2418,9 +2423,9 @@ function startAmbush(){
   const n=clamp(1+Math.floor(P.will/25),1,4); G.hunters=n;
   const spots=[[-70,-30],[-92,-60],[-60,-56],[-96,-36]];
   for(let i=0;i<n;i++) mkEnt('hunter',spots[i][0],spots[i][1],0,{look:SCY[i]});
-  if(n>=3) lines([['Мисливець','Увесь рід мисливців з тобою, Аргісе! Бий, ми прикриємо!',3.5]]);
-  else if(n===2) lines([['Мисливець','Нас двоє. Більше ніхто не наважився.',3.2]]);
-  else lines([['Мисливець','Більше ніхто не пішов за тобою. Тримайся.',3.2]]);
+  if(n>=3) lines([['Мисливець',LINE('objectives.myslyvets.01'),3.5]]);
+  else if(n===2) lines([['Мисливець',LINE('objectives.myslyvets.02'),3.2]]);
+  else lines([['Мисливець',LINE('objectives.myslyvets.03'),3.2]]);
   toast('У засідці мисливців: '+n);
   setObjective('Розбий переслідувачів',null);
 }
@@ -2434,7 +2439,7 @@ function updatePhases(dt){
     if(G.phase==='ambush' && left.length<=1 && left.length>0){ left.forEach(e=>{ e.state='flee'; e.flee=true; }); }
     if(left.length===0 || (G.phase==='ambush'&&left.every(e=>e.state==='flee'))){
       G.phase='prisoner'; G.pursuit=false;
-      lines([['Аргіс','Вони тікають. Хай розкажуть своєму цареві про степ.',3.4]]);
+      lines([['Аргіс',LINE('objectives.arhis.06'),3.4]]);
       const px=RAVINE.x+6, pz=RAVINE.z+4;
       prisoner=mkEnt('prisoner',px,pz,rand(0,TAU),{look:Object.assign({},PERS_LOOK,{tunic:'#8a7a5a',hat:'wrap',hatC:'#e6dcc4',beard:null})});
       setObjective('У балці лишився поранений перс',{x:px,z:pz});
@@ -2460,9 +2465,9 @@ function choose(c){
   if(G.state!=='choice') return;
   if(c===2 && P.will<50) return;
   ui.choice.hidden=true; G.state='play'; G.choice=c; G.talk.until=G.time+3.5; canvas.focus(); lockMouse();
-  if(c===0){ lines([['Аргіс','Одним ворогом менше.',2.6]]); if(prisoner){ killEnt(prisoner); } }
-  else if(c===1){ addWill(15,'відпустив полоненого'); lines([['Аргіс','Іди. Тут тобі нічого не знайти, крім смерті.',3.2]]); if(prisoner){ prisoner.kind='herder'; prisoner.state='run'; prisoner.runTo=PCAMP; } }
-  else { addWill(25,'відпустив із посланням'); hitRes('morale',15); lines([['Аргіс','Іди до свого царя. Скажи йому: степ бачить кожен ваш крок.',3.8]]); if(prisoner){ prisoner.kind='herder'; prisoner.state='run'; prisoner.runTo=PCAMP; } }
+  if(c===0){ lines([['Аргіс',LINE('objectives.arhis.07'),2.6]]); if(prisoner){ killEnt(prisoner); } }
+  else if(c===1){ addWill(15,'відпустив полоненого'); lines([['Аргіс',LINE('objectives.arhis.08'),3.2]]); if(prisoner){ prisoner.kind='herder'; prisoner.state='run'; prisoner.runTo=PCAMP; } }
+  else { addWill(25,'відпустив із посланням'); hitRes('morale',15); lines([['Аргіс',LINE('objectives.arhis.09'),3.8]]); if(prisoner){ prisoner.kind='herder'; prisoner.state='run'; prisoner.runTo=PCAMP; } }
   G.phase='dusk'; setObjective('Повертайся до кургану, до загону',{x:RV.x,z:RV.z}); G.nightT=7;
 }
 
@@ -2496,21 +2501,21 @@ function startRefugees(){
   J.ref='active';
   for(let i=0;i<4;i++){ const x=REFUGE.x+82+i*3, z=REFUGE.z-26+i*4; const r=mkEnt('rider',x,z,-1.6,{hostile:true,hp:40,free:true,refRider:true,coat:'#2a2018',cloth:'#b8443a'}); r.state='hunt'; r.huntList=refugees; refRiders.push(r); }
   addOpt('ref','Захисти біженців від перського роз\'їзду');
-  lines([['Біженка','Рятуйте! Перси женуться за нами!',2.8],['Табіт','Роз\'їзд іде прямо на возик! Аргісе, вдаримо збоку!',3.4]]);
+  lines([['Біженка',LINE('long-road.bizhenka.01'),2.8],['Табіт',LINE('long-road.tabit.01'),3.4]]);
 }
 function refAggro(){ if(J.ref!=='active'||J.refAggro) return; J.refAggro=true; for(const r of refRiders) if(!r.dead&&r.state==='hunt') r.state='chase'; }
 function updateRefugees(dt){
   if(J.ref!=='active') return;
   if(!J.refAggro) for(const r of refRiders) if(!r.dead&&dP(r.pos)<24) refAggro();
   if(!J.refAggro) for(const r of refRiders){ if(r.dead) continue; for(const f of refugees) if(Math.hypot(r.pos.x-f.pos.x,r.pos.z-f.pos.z)<2.8){
-    J.ref='lost'; setOpt('ref','fail'); toast('Перси захопили біженців',true); bark('Аргіс','Не встиг... Їх поженуть у полон.',3.4);
+    J.ref='lost'; setOpt('ref','fail'); toast('Перси захопили біженців',true); bark('Аргіс',LINE('long-road.arhis.01'),3.4);
     refugees.forEach(x=>x.state='caught'); refRiders.forEach(x=>{ if(!x.dead) x.state='return'; });
     setTimeout(()=>{ refugees.forEach(x=>{ if(!x.dead) removeEnt(x); }); },3000); return; } }
   const alive=refRiders.filter(r=>!r.dead&&r.state!=='flee');
   if(J.refAggro&&alive.length===1){ alive[0].state='flee'; alive[0].flee=true; }
   if(alive.length===0||(J.refAggro&&alive.length<=1&&alive.every(r=>r.state==='flee'))){
     J.ref='saved'; setOpt('ref','done'); addWill(15,'захистив біженців'); P.arrows=MAXA; G.checkpoint={x:REFUGE.x,z:REFUGE.z-8};
-    lines([['Біженка','Хай береже тебе Табіті, воїне!',3],['Старий біженець','Перси стали табором біля старого шляху, за кривою балкою. Їх тьма-тьменна.',4.4],['Аргіс','Йдіть на північ, за ріку, до нашого табору. Там вас приймуть.',3.6]]);
+    lines([['Біженка',LINE('long-road.bizhenka.02'),3],['Старий біженець',LINE('long-road.staryi-bizhenets.01'),4.4],['Аргіс',LINE('long-road.arhis.02'),3.6]]);
     refugees.forEach(f=>{ f.state='run'; f.runTo=CAMP; });
   }
 }
@@ -2524,10 +2529,10 @@ function updateDozor(dt){
   if(J.dozorDone) return;
   for(const e of dozor){ if(e.dead) continue;
     if(e.state==='patrol'&&G.phase==='scout'&&dP(e.pos)<46) e.state='warn';
-    if(e.state==='warn'&&!J.dozorWarn){ J.dozorWarn=true; addOpt('dozor','Не дай дозору дістатися перського табору'); bark('Табіт','Дозор нас помітив! Не дай їм дістатися табору!',3.4); }
+    if(e.state==='warn'&&!J.dozorWarn){ J.dozorWarn=true; addOpt('dozor','Не дай дозору дістатися перського табору'); bark('Табіт',LINE('long-road.tabit.02'),3.4); }
     if(e.state==='warn'&&(Math.hypot(e.pos.x-PCAMP.x,e.pos.z-PCAMP.z)<40||dP(e.pos)>170)){ G.warned=true; J.dozorDone=true; setOpt('dozor','fail'); toast('Дозор доніс про вас у перський табір',true); dozor.forEach(x=>{ if(!x.dead) removeEnt(x); }); return; } }
   if(dozor.every(e=>e.dead)){ J.dozorDone=true; if(J.dozorWarn){ setOpt('dozor','done'); } else addOpt('dozor','Не дай дозору дістатися перського табору'), setOpt('dozor','done');
-    addWill(10,'перехопив дозор'); bark('Борт','Дозор мовчатиме. Перси нічого не знатимуть.',3.4); }
+    addWill(10,'перехопив дозор'); bark('Борт',LINE('long-road.bort.01'),3.4); }
 }
 /* --- a herd of wild tarpans --- */
 const tarp={horses:[],c:new V(TARP.x,0,TARP.z),heading:rand(0,TAU),speed:0,panic:0,rideT:0,turn:0};
@@ -2555,8 +2560,8 @@ function updateTarpans(dt){
     h.H.root.position.set(h.pos.x,groundH(h.pos.x,h.pos.z),h.pos.z); h.H.root.rotation.y=h.facing; animHorse(h.H,dt,h.speed,h.speed<0.4);
     if(h.speed>9){ h.dust=(h.dust||0)+dt*h.speed*0.35; if(h.dust>1){ h.dust=0; hoofDust(h.pos,h.facing,h.speed); } } }
   if(G.state==='play'&&!J.tarpDone&&P.mounted&&d<22&&P.speed>8&&tarp.panic>0){ tarp.rideT+=dt;
-    if(!tarp.cheer&&tarp.rideT>1.2){ tarp.cheer=true; bark('Аршак','Так! Тримайся поруч із табуном!',2.4); }
-    if(tarp.rideT>4){ J.tarpDone=true; if(!J.tarpSeen) addOpt('tarp','Проскач разом із табуном тарпанів'); setOpt('tarp','done'); addWill(6,'скакав із тарпанами'); bark('Аргіс','Вільні, як степ. Як і ми.',3); } }
+    if(!tarp.cheer&&tarp.rideT>1.2){ tarp.cheer=true; bark('Аршак',LINE('long-road.arshak.01'),2.4); }
+    if(tarp.rideT>4){ J.tarpDone=true; if(!J.tarpSeen) addOpt('tarp','Проскач разом із табуном тарпанів'); setOpt('tarp','done'); addWill(6,'скакав із тарпанами'); bark('Аргіс',LINE('long-road.arhis.03'),3); } }
 }
 /* --- saigas east of the camp, for the cook's cauldron --- */
 const saigas=[];
@@ -2579,7 +2584,7 @@ function killSaiga(s){ s.dead=true; s.deadT=0; sfx.kill(); G.q.saigaN++; const n
   floatText(s.pos.x,s.pos.y+1.6,s.pos.z,'Сайгак '+n+' / 2','info');
   if(G.q.saiga==='active'){ optText('saiga','Вполюй двох сайгаків на сході ('+n+'/2)'); if(G.q.saigaN>=2) saigaReady(); }
   for(const o of saigas) if(!o.dead) o.flee=4; }
-function saigaReady(){ G.q.saiga='ret'; setOpt('saiga','done'); addOpt('saiga2','Віднеси здобич до казана'); sideTarget=G.cook; bark('Аргіс','Досить. Тепер до казана.',2.6); }
+function saigaReady(){ G.q.saiga='ret'; setOpt('saiga','done'); addOpt('saiga2','Віднеси здобич до казана'); sideTarget=G.cook; bark('Аргіс',LINE('long-road.arhis.04'),2.6); }
 function updateSaigas(dt){
   for(const s of saigas){
     if(Math.hypot(s.pos.x-camera.position.x,s.pos.z-camera.position.z)>190){ s.g.visible=false; continue; } s.g.visible=true;
@@ -2601,7 +2606,7 @@ function updateSaigas(dt){
 let lostKid=null;
 function buildLostKid(){ lostKid=mkEnt('kid',LOSTK.x,LOSTK.z,1.2,{look:SCY[1],scale:0.55,job:'lost',who:'Скілак'}); sheep(LOSTK.x+2.5,LOSTK.z+1.5,'#e8e0cc'); }
 function kidFound(){ G.q.kid='found'; lostKid.job='follow'; sideTarget=G.mother; optText('kid','Поверни Скілака матері');
-  lines([['Скілак','Аргісе! Ягнятко втекло, а я заблукав...',3.2],['Аргіс','Не бійся. Поїхали додому, мати чекає.',3]]); }
+  lines([['Скілак',LINE('long-road.skilak.01'),3.2],['Аргіс',LINE('long-road.arhis.05'),3]]); }
 function updateLostKid(dt){
   if(!lostKid||G.q.kid!=='found') return;
   const k=lostKid;
@@ -2611,7 +2616,7 @@ function updateLostKid(dt){
   if(dP(G.mother.pos)<9){
     if(k.riding){ scene.add(k.h.root); k.riding=false; k.h.riding=false; k.h.legL.rotation.z=0; k.h.legR.rotation.z=0; k.pos.set(G.mother.pos.x+1.2,0,G.mother.pos.z+0.8); }
     k.job=null; k.baseFacing=0; G.q.kid='done'; setOpt('kid','done'); sideTarget=null; G.amulet=true;
-    lines([['Мати','Скілаку! Синочку!',2.2],['Мати','Аргісе, візьми цей оберіг. Він беріг мого батька в бою, тепер берегтиме тебе.',4.4]],()=>{ toast('Оберіг матері: страх наростає повільніше'); });
+    lines([['Мати',LINE('long-road.maty.01'),2.2],['Мати',LINE('long-road.maty.02'),4.4]],()=>{ toast('Оберіг матері: страх наростає повільніше'); });
     addWill(8,'повернув дитину');
   }
 }
@@ -2628,44 +2633,44 @@ function plaqueCount(){ return PLAQUES.filter(p=>p.taken).length; }
 function takePlaque(p){ p.taken=true; scene.remove(p.g); sfx.will(); const n=plaqueCount();
   floatText(p.x,p.y+1.6,p.z,'Золота бляшка '+n+' / 3','info');
   if(G.q.bard==='active'){ optText('bard','Тайне: знайди три золоті бляшки співця ('+n+'/3)'); if(n>=3){ setOpt('bard','done'); addOpt('bard2','Тайне: віднеси золото сліпому співцеві'); } }
-  else if(n===1) bark('Аргіс','Золота бляшка з оленем... Чия вона?',3); }
+  else if(n===1) bark('Аргіс',LINE('long-road.arhis.06'),3); }
 function updatePlaques(dt){ for(const p of PLAQUES){ if(p.taken) continue; const k=0.7+0.3*Math.sin(G.clock*3+p.i); p.gl.material.opacity=k; p.g.rotation.y+=dt*0.8; } }
 function questBard(){ const e=G.bard, q=G.q;
-  if(q.bard==='done'){ bark('Сліпий співець','Пісня про тебе вже летить степом, Аргісе.',3.2); return; }
-  if(q.bard==='active'&&plaqueCount()<3){ bark('Сліпий співець','Бляшок ще бракує. Одна в кибитці край табору, одна біля кам\'яного предка, одна на броді.',4.6); return; }
-  if(plaqueCount()>=3){ questTalk(e,[['Сліпий співець','Я чую, як дзвенить золото у твоїх руках... Ти знайшов їх усі!',3.8],['Сліпий співець','Тепер мій горит знову співає. А я складу пісню про Аргіса, сина степу.',4.4],['Аргіс','Співай, діду. Хай її почують і наші діти.',3]],()=>{
+  if(q.bard==='done'){ bark('Сліпий співець',LINE('long-road.slipyi-spivets.01'),3.2); return; }
+  if(q.bard==='active'&&plaqueCount()<3){ bark('Сліпий співець',LINE('long-road.slipyi-spivets.02'),4.6); return; }
+  if(plaqueCount()>=3){ questTalk(e,[['Сліпий співець',LINE('long-road.slipyi-spivets.03'),3.8],['Сліпий співець',LINE('long-road.slipyi-spivets.04'),4.4],['Аргіс',LINE('long-road.arhis.07'),3]],()=>{
       q.bard='done'; setOpt('bard2','done'); G.song=true; addWill(12,'повернув золото співцеві'); toast('Пісня про Аргіса: рід вірить у тебе'); R.morale=Math.min(100,R.morale+10); }); return; }
-  questTalk(e,[['Сліпий співець','Сідай, воїне. Чуєш, як потріскує вогонь? Колись так само дзвеніло золото, що впало з неба.',4.8],
-    ['Сліпий співець','Плуг, ярмо, сокира й чаша. Старші брати хотіли взяти їх, а золото палало. Лише молодший, Колаксай, підняв його.',5.4],
-    ['Сліпий співець','Мій горит мав три золоті бляшки з оленями. Я їх розгубив, коли ще бачив. Одна в кибитці край табору, одна біля кам\'яного предка над шляхом, одна на броді.',6],
-    ['Аргіс','Я знайду їх, діду.',2.4]],()=>{ q.bard='active'; const n=plaqueCount(); addOpt('bard','Тайне: знайди три золоті бляшки співця ('+n+'/3)'); if(n>=3){ setOpt('bard','done'); addOpt('bard2','Тайне: віднеси золото сліпому співцеві'); } toast('Знайдено тайне завдання'); });
+  questTalk(e,[['Сліпий співець',LINE('long-road.slipyi-spivets.05'),4.8],
+    ['Сліпий співець',LINE('long-road.slipyi-spivets.06'),5.4],
+    ['Сліпий співець',LINE('long-road.slipyi-spivets.07'),6],
+    ['Аргіс',LINE('long-road.arhis.08'),2.4]],()=>{ q.bard='active'; const n=plaqueCount(); addOpt('bard','Тайне: знайди три золоті бляшки співця ('+n+'/3)'); if(n>=3){ setOpt('bard','done'); addOpt('bard2','Тайне: віднеси золото сліпому співцеві'); } toast('Знайдено тайне завдання'); });
 }
 /* --- camp quest givers --- */
 function questTalk(e,arr,done){ G.talk={e}; e.talking=true; P.speed=0; if(P.drawing){P.drawing=false;aimLine.visible=false;} lines(arr,()=>{ e.talking=false; G.talk=null; if(done) done(); }); }
 function questSaiga(){ const e=G.cook, q=G.q;
-  if(q.saiga==='none') questTalk(e,[['Жінка біля казана','Аргісе, рід іде в далеку дорогу, а в казані сама вода.',3.6],['Жінка біля казана','На сході, за отарою, пасуться сайгаки. Принеси двох, і я нагодую всіх, хто піде з тобою.',4.6],['Аргіс','Принесу. Сайгак швидкий, але стріла швидша.',3]],()=>{
+  if(q.saiga==='none') questTalk(e,[['Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.01'),3.6],['Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.02'),4.6],['Аргіс',LINE('long-road.arhis.09'),3]],()=>{
     q.saiga='active'; addOpt('saiga','Вполюй двох сайгаків на сході ('+Math.min(2,q.saigaN)+'/2)'); sideTarget=SAIGA; if(q.saigaN>=2) saigaReady(); });
-  else if(q.saiga==='active') bark('Жінка біля казана','Сайгаки пасуться на сході, за отарою. Вони полохливі: стріляй здалеку.',4);
-  else if(q.saiga==='ret') questTalk(e,[['Жінка біля казана','Оце здобич! Сьогодні загін піде в похід ситим.',3.2],['Жінка біля казана','Тримай сагайдак мого батька. Він вміщає більше стріл, ніж твій.',4]],()=>{
+  else if(q.saiga==='active') bark('Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.03'),4);
+  else if(q.saiga==='ret') questTalk(e,[['Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.04'),3.2],['Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.05'),4]],()=>{
     q.saiga='done'; setOpt('saiga2','done'); sideTarget=null; MAXA+=6; P.arrows=MAXA; addWill(6,'нагодував рід'); toast('Сагайдак +6: тепер '+MAXA+' стріл'); });
-  else bark('Жінка біля казана','Казан повний. Дякую тобі, Аргісе.',3);
+  else bark('Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.06'),3);
 }
 function questKid(){ const e=G.mother, q=G.q;
-  if(q.kid==='none') questTalk(e,[['Мати','Мій Скілак побіг за ягням у степ, на захід. Досі не повернувся.',4],['Мати','Там каміння й вовки. Знайди його, Аргісе, благаю.',3.6],['Аргіс','Знайду. Не плач.',2.2]],()=>{ q.kid='active'; addOpt('kid','Знайди Скілака в степу на заході'); sideTarget=lostKid; });
-  else if(q.kid==='active') bark('Мати','Він десь на заході, біля сірого каміння...',3.2);
-  else if(q.kid==='found') bark('Мати','Веди його сюди, швидше!',2.4);
-  else bark('Мати','Хай береже тебе Табіті, Аргісе.',2.8);
+  if(q.kid==='none') questTalk(e,[['Мати',LINE('long-road.maty.03'),4],['Мати',LINE('long-road.maty.04'),3.6],['Аргіс',LINE('long-road.arhis.10'),2.2]],()=>{ q.kid='active'; addOpt('kid','Знайди Скілака в степу на заході'); sideTarget=lostKid; });
+  else if(q.kid==='active') bark('Мати',LINE('long-road.maty.05'),3.2);
+  else if(q.kid==='found') bark('Мати',LINE('long-road.maty.06'),2.4);
+  else bark('Мати',LINE('long-road.maty.07'),2.8);
 }
 let seerRods=[];
 function questSeer(){ const e=G.seer, q=G.q;
-  if(q.seer==='done'){ bark('Віщунка','Прутики вже сказали своє. Іди, Аргісе.',3); return; }
+  if(q.seer==='done'){ bark('Віщунка',LINE('long-road.vishchunka.01'),3); return; }
   q.seer='busy';
   const f=G.seerFire; for(let i=0;i<3;i++){ const r=new T3.Mesh(new T3.CylinderGeometry(0.02,0.02,0.9,4),mat('#a89a5a')); const x=f.x+(i-1)*0.35+0.6, z=f.z+0.9; r.position.set(x,floorAt(x,z)+0.03,z); r.rotation.set(Math.PI/2,0,rand(-0.3,0.3)); scene.add(r); seerRods.push(r); }
-  questTalk(e,[['Віщунка','Сідай, Аргісе. Табіті бачить тебе в кожному вогні.',3.6],
-    ['Віщунка','Один прутик — дорога. Другий — вогонь. Третій... ріка.',4],
-    ['Віщунка','Ти перейдеш ріку двічі. Вдруге — не сам. Кінь боїться вогню, а людина — самої себе.',4.8],
-    ['Аргіс','Що мені робити, коли стане страшно?',2.8],
-    ['Віщунка','Дихай. І згадай, за кого ти б\'єшся. Тоді страх стане вітром.',4]],()=>{
+  questTalk(e,[['Віщунка',LINE('long-road.vishchunka.02'),3.6],
+    ['Віщунка',LINE('long-road.vishchunka.03'),4],
+    ['Віщунка',LINE('long-road.vishchunka.04'),4.8],
+    ['Аргіс',LINE('long-road.arhis.11'),2.8],
+    ['Віщунка',LINE('long-road.vishchunka.05'),4]],()=>{
     q.seer='done'; G.blessed=true; addWill(6,'вислухав віщунку'); toast('Благословення Табіті: кінь менше боїться'); });
 }
 /* --- horse race around the camp --- */
@@ -2702,11 +2707,11 @@ function hurdleCross(ox,oz,nx2,nz2,air){ for(const h of HURDLES){ const s0=(ox-h
     const lat=(nx2-h.x)*h.ux+(nz2-h.z)*h.uz; if(Math.abs(lat)>h.half) continue; return air?'over':'hit'; } return null; }
 const raceRing=makeRing('#ff8a3a',0.9);
 function questRace(){ const e=G.racers[0];
-  if(['wait','count','run'].includes(G.race.state)){ bark('Колаксай','Ставай на лінію старту, біля двох віх на півдні!',3); return; }
-  if(G.q.race==='done'){ bark('Колаксай','Ти переміг чесно. Наступної весни я тебе обжену!',3.2); return; }
-  if(G.phase!=='camp'){ bark('Колаксай','Скачки почекають. Тебе кличе похід, Аргісе. Повернешся, тоді й позмагаємось.',3.6); return; }
-  questTalk(e,[['Колаксай',G.q.race==='lost'?'Реванш? Добре! Та сама траса.':'Аргісе! Кажуть, твій кінь найшвидший у роду. Перевіримо?',3.4],
-    ['Колаксай','Траса довга: через увесь степ на нашому березі, схід і захід від табору. Тримайся віх з червоними стрічками.',5],['Колаксай','Колоди поперек шляху перестрибуй, бо кінь спіткнеться. Хто перший повернеться до старту, той і переміг.',4.4],['Аргіс','Свисну коня і стаю на лінію.',2.4]],raceSetup);
+  if(['wait','count','run'].includes(G.race.state)){ bark('Колаксай',LINE('long-road.kolaksai.01'),3); return; }
+  if(G.q.race==='done'){ bark('Колаксай',LINE('long-road.kolaksai.02'),3.2); return; }
+  if(G.phase!=='camp'){ bark('Колаксай',LINE('long-road.kolaksai.03'),3.6); return; }
+  questTalk(e,[['Колаксай',G.q.race==='lost'?LINE('long-road.kolaksai.04'):LINE('long-road.kolaksai.05'),3.4],
+    ['Колаксай',LINE('long-road.kolaksai.06'),5],['Колаксай',LINE('long-road.kolaksai.07'),4.4],['Аргіс',LINE('long-road.arhis.12'),2.4]],raceSetup);
 }
 function raceSetup(){
   G.race={state:'wait',prev:[ui.objMain.textContent,objTarget],pi:0,t:0};
@@ -2722,8 +2727,8 @@ function raceEnd(win){
   G.racers.forEach(e=>{ e.mode='hold'; e.hold=e.home; e.holdFace=Math.PI*0.85; setTimeout(()=>{ if(e.mode==='hold') e.mode='idle'; },15000); });
   if(win===null) return;
   if(win){ G.q.race='done'; G.horseLvl=2; addOpt('race','Перемогти в скачках з перешкодами'); setOpt('race','done'); addWill(5,'переміг у скачках'); toast('Кінь II: галоп триває довше');
-    lines([['Колаксай','Твій кінь летить, як стріла! Визнаю, Аргісе.',3.4]]); }
-  else { G.q.race='lost'; lines([['Колаксай','Ха! Сьогодні мій кінь швидший. Захочеш реваншу, знаєш, де мене знайти.',4]]); }
+    lines([['Колаксай',LINE('long-road.kolaksai.08'),3.4]]); }
+  else { G.q.race='lost'; lines([['Колаксай',LINE('long-road.kolaksai.09'),4]]); }
 }
 function updateRace(dt){
   const R0=G.race; if(R0.state==='none') return;
@@ -2740,26 +2745,26 @@ function updateRace(dt){
     setObjective(R0.pi<RACE_POSTS.length?'Скачки: ворота '+(R0.pi+1)+' з '+RACE_POSTS.length:'Скачки: до фінішу!',nt);
     let other=false; for(const e of G.racers){ if(e.ri>RACE_POSTS.length&&!e.fin){ e.fin=R0.t; } if(e.fin) other=true; }
     if(R0.pi>RACE_POSTS.length){ G.racers.forEach(e=>e.fin=0); raceEnd(!other); return; }
-    if(other&&!R0.warned){ R0.warned=true; bark('Колаксай','Я перший! Ну ж бо, Аргісе, доганяй!',2.6); }
+    if(other&&!R0.warned){ R0.warned=true; bark('Колаксай',LINE('long-road.kolaksai.10'),2.6); }
     if(other&&!R0.otherT) R0.otherT=R0.t;
     if(other&&R0.t-R0.otherT>40){ G.racers.forEach(e=>e.fin=0); raceEnd(false); } }
 }
 /* --- ancestors' shrine, the ford --- */
 function honorShrine(){ J.shrineDone=true; if(!J.shrineSeen) addOpt('shrine','Вшануй предків на кургані біля шляху'); setOpt('shrine','done'); P.hp=100; P.arrows=MAXA; addWill(6,'вшанував предків');
-  lines([['Аргіс','Діди й прадіди, ви тримали цей степ до мене. Дайте сили втримати його й мені.',4.4],[G.squad.length?'Аршак':'Аргіс',G.squad.length?'Чуєш? Вітер стих. Предки слухають.':'Вітер стих. Предки слухають.',3]]); }
-function drinkHorse(){ P.stamina=100; P.tired=false; sfx.dig(); if(!J.drunk){ J.drunk=true; if(!J.ford) addOpt('drink','Напої коня біля броду'); setOpt('drink','done'); toast('Кінь напився: сили повні'); bark('Табіт','Добре. Тепер до самого кургану без зупинок.',3); } }
+  lines([['Аргіс',LINE('long-road.arhis.13'),4.4],[G.squad.length?'Аршак':'Аргіс',G.squad.length?'Чуєш? Вітер стих. Предки слухають.':'Вітер стих. Предки слухають.',3]]); }
+function drinkHorse(){ P.stamina=100; P.tired=false; sfx.dig(); if(!J.drunk){ J.drunk=true; if(!J.ford) addOpt('drink','Напої коня біля броду'); setOpt('drink','done'); toast('Кінь напився: сили повні'); bark('Табіт',LINE('long-road.tabit.03'),3); } }
 /* --- journey triggers --- */
 function updateJourney(dt){
   const sq=G.squad.length>0;
   if(G.phase==='scout'){
-    if(!J.leave&&dP(CAMP)>50){ J.leave=true; G.checkpoint={x:CAMP.x,z:CAMP.z-46}; if(sq) lines([['Табіт','Курган предків за рікою, на півдні. Коні свіжі, до вечора дійдемо.',4],['Борт','Тримайся стежки, Аргісе. Вона виведе до броду.',3.4],['Токсаріс','Кожен наконечник я перевірив сам. Не підведуть.',3.2]]); }
-    if(!J.shrineSeen&&dP(SHRINE)<80){ J.shrineSeen=true; addOpt('shrine','Вшануй предків на кургані біля шляху'); if(sq) bark('Аршак','Глянь, святилище предків. Старі кажуть: хто вклониться тут, тому стріла летить пряміше.',4.4); }
-    if(!J.ford&&P.pos.z>FORD.z&&P.pos.z-riverZ(P.pos.x)<45){ J.ford=true; addOpt('drink','Напої коня біля броду'); if(sq) bark('Табіт','Брід попереду. Напоїмо коней: далі до самих персів води не буде.',4); }
-    if(!J.crossed&&P.pos.z<riverZ(P.pos.x)-14){ J.crossed=true; G.checkpoint={x:FORD.x,z:FORD.z-24}; if(sq) bark('Борт','Все. Далі земля їхня. Поки ми її не відберемо.',3.6); }
+    if(!J.leave&&dP(CAMP)>50){ J.leave=true; G.checkpoint={x:CAMP.x,z:CAMP.z-46}; if(sq) lines([['Табіт',LINE('long-road.tabit.04'),4],['Борт',LINE('long-road.bort.02'),3.4],['Токсаріс',LINE('long-road.toksaris.01'),3.2]]); }
+    if(!J.shrineSeen&&dP(SHRINE)<80){ J.shrineSeen=true; addOpt('shrine','Вшануй предків на кургані біля шляху'); if(sq) bark('Аршак',LINE('long-road.arshak.02'),4.4); }
+    if(!J.ford&&P.pos.z>FORD.z&&P.pos.z-riverZ(P.pos.x)<45){ J.ford=true; addOpt('drink','Напої коня біля броду'); if(sq) bark('Табіт',LINE('long-road.tabit.05'),4); }
+    if(!J.crossed&&P.pos.z<riverZ(P.pos.x)-14){ J.crossed=true; G.checkpoint={x:FORD.x,z:FORD.z-24}; if(sq) bark('Борт',LINE('long-road.bort.03'),3.6); }
     if(!J.ref&&dP(REFUGE)<80) startRefugees();
-    if(!J.tarpSeen&&dP(tarp.c)<75){ J.tarpSeen=true; addOpt('tarp','Проскач разом із табуном тарпанів'); if(sq) bark('Аршак','Тарпани! Дикий табун. Проскач поруч, якщо не боїшся.',3.6); }
-    if(!J.dozorSeen){ for(const e of dozor) if(!e.dead&&dP(e.pos)<95){ J.dozorSeen=true; if(sq&&e.state==='patrol') bark('Табіт','Вершники на пагорбі. Перський дозор! Підберися тихо або бий швидко.',4.2); break; } }
-    if(J.crossed&&!J.lookLine&&dP(LOOK)<90){ J.lookLine=true; G.checkpoint={x:LOOK.x+10,z:LOOK.z+30}; bark('Аргіс','Ось і курган предків. Звідти буде видно весь степ.',3.4); }
+    if(!J.tarpSeen&&dP(tarp.c)<75){ J.tarpSeen=true; addOpt('tarp','Проскач разом із табуном тарпанів'); if(sq) bark('Аршак',LINE('long-road.arshak.03'),3.6); }
+    if(!J.dozorSeen){ for(const e of dozor) if(!e.dead&&dP(e.pos)<95){ J.dozorSeen=true; if(sq&&e.state==='patrol') bark('Табіт',LINE('long-road.tabit.06'),4.2); break; } }
+    if(J.crossed&&!J.lookLine&&dP(LOOK)<90){ J.lookLine=true; G.checkpoint={x:LOOK.x+10,z:LOOK.z+30}; bark('Аргіс',LINE('long-road.arhis.14'),3.4); }
   }
   updateRefugees(dt); updateDozor(dt);
 }
@@ -2845,19 +2850,19 @@ function startNight(){
     fadeEl.style.opacity=0; susEl.hidden=false;
     banner('Глава II · Ніч','Перські коні на прив\'язі',4);
     setObjective('Підкрадися до перських коней',PL); addOpt('n_silent','Не підніми тривоги');
-    lines([['Табіт','Перси думають, що ми втекли. А біля їхнього табору стоїть табун на прив\'язі.',4.2],['Аргіс','Без коней перс не воїн. Чекайте тут. Піду пішки, так тихіше.',3.8],['Борт','Стережися вартових із смолоскипами й собак. Вартового бий ззаду, тоді не крикне.',4.4]]);
+    lines([['Табіт',LINE('night-raid.tabit.01'),4.2],['Аргіс',LINE('night-raid.arhis.01'),3.8],['Борт',LINE('night-raid.bort.01'),4.4]]);
   },1300);
 }
-function nightAlarm(){ if(NIGHT.alarmed) return; NIGHT.alarmed=true; G.sus=1; raiseAlarm(); setOpt('n_silent','fail'); bark('Вартовий','Тривога! Скіфи біля коней!',3);
+function nightAlarm(){ if(NIGHT.alarmed) return; NIGHT.alarmed=true; G.sus=1; raiseAlarm(); setOpt('n_silent','fail'); bark('Вартовий',LINE('night-raid.vartovyi.01'),3);
   for(let i=0;i<4;i++){ const r=mkEnt('rider',PCAMP.x-20+i*3,PCAMP.z-14,-1.5,{hostile:true,hp:40,free:true,coat:'#2a2018',cloth:'#b8443a'}); r.state='chase'; r.pursuer=true; } }
 function silentKill(e){ e.hp=0; e.silent=true; killEnt(e); NIGHT.silent=(NIGHT.silent||0)+1; floatText(e.pos.x,e.pos.y+2.4,e.pos.z,'Тихо','info'); }
 function cutTether(){ NIGHT.cut=true; NIGHT.horses.forEach(h=>h.state='free'); sfx.dig(); toast('Прив\'язь перерізано');
-  setObjective(P.mounted?'Жени табун до кургану':'Свисни коня (R) і жени табун до кургану',RV); bark('Аргіс','Тихо, коники, тихо... За мною.',2.8); }
+  setObjective(P.mounted?'Жени табун до кургану':'Свисни коня (R) і жени табун до кургану',RV); bark('Аргіс',LINE('night-raid.arhis.02'),2.8); }
 function updateNight(dt){
   if(!G.night||NIGHT.done) return;
   G.sus=Math.max(0,G.sus-dt*0.12);
   // dogs smell a rider or a running man from far, a creeping one only up close
-  for(const d of NIGHT.dogs){ const dd=Math.hypot(d.pos.x-P.pos.x,d.pos.z-P.pos.z), R0=(P.mounted||P.speed>4.5)?16:6; if(dd<R0&&!P.dead){ G.sus=Math.min(1,G.sus+dt*0.55); NIGHT.barkT-=dt; d.lie=false; if(NIGHT.barkT<=0){ NIGHT.barkT=0.6; noise(0.12,500,1400,2,0.18); } if(!NIGHT.dogWarn){ NIGHT.dogWarn=true; bark('Аргіс','Собаки! Тихіше, пішки й повільно.',2.8); } } else d.lie=true; }
+  for(const d of NIGHT.dogs){ const dd=Math.hypot(d.pos.x-P.pos.x,d.pos.z-P.pos.z), R0=(P.mounted||P.speed>4.5)?16:6; if(dd<R0&&!P.dead){ G.sus=Math.min(1,G.sus+dt*0.55); NIGHT.barkT-=dt; d.lie=false; if(NIGHT.barkT<=0){ NIGHT.barkT=0.6; noise(0.12,500,1400,2,0.18); } if(!NIGHT.dogWarn){ NIGHT.dogWarn=true; bark('Аргіс',LINE('night-raid.arhis.03'),2.8); } } else d.lie=true; }
   if(G.alarm&&!NIGHT.alarmed) nightAlarm();
   if(G.sus>=0.98&&!NIGHT.alarmed) nightAlarm(); // the meter decays a hair every frame, so a strict 1 was never reached
   susEl.hidden=NIGHT.alarmed||NIGHT.cut&&dP(PL)>60; const bar=susEl.lastChild.firstChild; bar.style.width=(G.sus*100).toFixed(0)+'%'; bar.style.background=G.sus>0.6?'#d8452c':'#e0b04a';
@@ -2873,11 +2878,11 @@ function updateNight(dt){
     h.H.root.position.set(h.pos.x,groundH(h.pos.x,h.pos.z),h.pos.z); h.H.root.rotation.y=h.facing; animHorse(h.H,dt,h.speed,h.state==='tied');
     if(h.speed>9){ h.dust=(h.dust||0)+dt*h.speed*0.3; if(h.dust>1){ h.dust=0; hoofDust(h.pos,h.facing,h.speed); } } }
   if(NIGHT.cut&&P.mounted&&dP(RV)<24){ const n=NIGHT.horses.filter(h=>h.state==='free'&&Math.hypot(h.pos.x-P.pos.x,h.pos.z-P.pos.z)<45).length; if(n>0) finishNight(n); }
-  if(!NIGHT.cut&&P.mounted&&dP(PL)<45&&!NIGHT.mountWarn){ NIGHT.mountWarn=true; bark('Аргіс','Верхи мене почують. Далі пішки.',2.6); }
+  if(!NIGHT.cut&&P.mounted&&dP(PL)<45&&!NIGHT.mountWarn){ NIGHT.mountWarn=true; bark('Аргіс',LINE('night-raid.arhis.04'),2.6); }
 }
 function finishNight(n){
   NIGHT.done=true; G.nightDone=true; G.nightHorses=n; susEl.hidden=true; hitRes('horses',n*5); addWill(6+n*2,'вивів перських коней'); if(!NIGHT.alarmed){ setOpt('n_silent','done'); addWill(10,'жодної тривоги'); }
-  lines([['Табіт','Аргісе! Скільки їх... '+n+' коней!',3],['Борт','Тепер у Дарія на '+n+' вершників менше. Степ сміється.',3.6],['Аргіс','Женемо їх до роду. На світанку будемо вдома.',3.4]]);
+  lines([['Табіт',LINE('night-raid.tabit.02',n),3],['Борт',LINE('night-raid.bort.02',n),3.6],['Аргіс',LINE('night-raid.arhis.05'),3.4]]);
   G.phase='end'; setObjective('Місію виконано',null); G.endT=8; }
 /* ================= Player update ================= */
 const ARENA_R=165;
@@ -2919,7 +2924,7 @@ function updatePlayer(dt){
     if(P.fearCalm>0){ P.fearCalm-=dt; gain=0; }
     if(gain>0) P.fear=Math.min(100,P.fear+gain*dt); else P.fear=Math.max(0,P.fear-(P.fearCalm>0?30:14)*(1+P.will/60)*dt);
     if(P.fear>=100&&P.rearT<=0&&P.boltT<=0){ P.rearT=1.0; P.fear=60; P.speed*=0.15; sfx.neigh(); toast('Кінь стає дибки!',true); if(P.drawing){P.drawing=false;aimLine.visible=false;}
-      if(!G.fearHint){ G.fearHint=true; bark('Аргіс','Тихо, тихо! Кінь боїться вогню й натовпу.',3.2); } }
+      if(!G.fearHint){ G.fearHint=true; bark('Аргіс',LINE('player.arhis.01'),3.2); } }
     combatPose(p,dt);
   }
   finishRide(p,dt,ox,oz);
@@ -3228,7 +3233,7 @@ $('#startBtn').addEventListener('click',()=>{
   if(started){ return; } started=true;
   G.state='play'; showOnly(null); hud.hidden=false; $('#touch').hidden=!isTouch; $('#keyhint').hidden=isTouch;
   setObjective('Поговори з батьком, старійшиною Спаргапісом, у його кибитці',{x:elder.pos.x,z:elder.pos.z});
-  lines([['Аргіс','Звідусіль дим. Наші палять пасовища, щоб чужинцю не лишилось трави.',4]]);
+  lines([['Аргіс',LINE('camera-hud-flow.arhis.01'),4]]);
   canvas.focus();
 });
 function restartAll(){ unlockMouse(); try{ location.reload(); }catch(err){} setTimeout(()=>{ try{ location.href=location.href.split('#')[0]; }catch(err){} },600); }
@@ -3643,26 +3648,26 @@ function goldProp(kind){ const g=new T3.Group(); const add=(geo,x,y,z,rx,ry,rz)=
   g.scale.multiplyScalar(1.1); scene.add(g); return g; }
 const LEGENDS=[
  {title:'Таргітай і золоті дари',props:['plough','yoke','axe','cup'],at:3,lines:[
-  ['Старий Ойор','Сідай ближче, Аргісе. Розкажу, звідки пішов наш рід.',3.6],
-  ['Старий Ойор','Колись цей степ був пусткою. Першим тут народився Таргітай, син Неба і дочки Ріки.',4.8],
-  ['Старий Ойор','Мав він трьох синів: Ліпоксая, Арпоксая і наймолодшого Колаксая.',4.2],
-  ['Старий Ойор','Одного дня з неба впали золоті речі: плуг з ярмом, сокира й чаша.',4.4],
-  ['Старий Ойор','Підійшов старший, і золото спалахнуло вогнем. Підійшов середній, і знову полум\'я.',4.8],
-  ['Старий Ойор','А коли наблизився Колаксай, вогонь згас. Він забрав дари, і брати віддали йому царство.',5],
-  ['Старий Ойор','Плуг і ярмо, щоб годувати рід. Сокира, щоб боронити. Чаша, щоб шанувати богів.',4.8],
-  ['Аргіс','Плуг, сокира й чаша... Усе, за що ми воюємо.',3.2]]},
+  ['Старий Ойор',LINE('living-world.staryi-oior.01'),3.6],
+  ['Старий Ойор',LINE('living-world.staryi-oior.02'),4.8],
+  ['Старий Ойор',LINE('living-world.staryi-oior.03'),4.2],
+  ['Старий Ойор',LINE('living-world.staryi-oior.04'),4.4],
+  ['Старий Ойор',LINE('living-world.staryi-oior.05'),4.8],
+  ['Старий Ойор',LINE('living-world.staryi-oior.06'),5],
+  ['Старий Ойор',LINE('living-world.staryi-oior.07'),4.8],
+  ['Аргіс',LINE('living-world.arhis.01'),3.2]]},
  {title:'Змієнога діва',props:['bow','belt'],at:3,lines:[
-  ['Старий Ойор','Інші кажуть інакше. Колись сюди забрів чужий герой, що гнав чарівних биків.',4.6],
-  ['Старий Ойор','Уночі в нього зникли коні. Він знайшов їх у печері діви: до пояса жінка, нижче змія.',5],
-  ['Старий Ойор','Вона повернула коней, але взяла з нього слово лишитися. Народилося в них троє синів.',4.8],
-  ['Старий Ойор','Ідучи, герой лишив їй лук і пояс із золотою чашею: хто натягне лук і підпережеться, той царюватиме.',5.4],
-  ['Старий Ойор','Старші не змогли. А наймолодший, Скіф, натягнув лук. Від нього і пішли скіфи.',4.6],
-  ['Старий Ойор','Тому кожен із нас носить на поясі чашу. Пам\'ятай, звідки твоя сила.',4]]},
+  ['Старий Ойор',LINE('living-world.staryi-oior.08'),4.6],
+  ['Старий Ойор',LINE('living-world.staryi-oior.09'),5],
+  ['Старий Ойор',LINE('living-world.staryi-oior.10'),4.8],
+  ['Старий Ойор',LINE('living-world.staryi-oior.11'),5.4],
+  ['Старий Ойор',LINE('living-world.staryi-oior.12'),4.6],
+  ['Старий Ойор',LINE('living-world.staryi-oior.13'),4]]},
  {title:'Могили батьків',props:[],at:1,lines:[
-  ['Старий Ойор','А тепер не казка. Перський цар шле нашому цареві гінців: «Чому тікаєш? Бийся або корись».',5.2],
-  ['Старий Ойор','Наш цар відповів: «Я ні від кого не тікаю. У нас нема міст і нив, які ви могли б спалити».',5],
-  ['Старий Ойор','«Але є в нас могили батьків. Знайдіть їх і спробуйте зруйнувати. Тоді побачите, як ми б\'ємося».',5.2],
-  ['Аргіс','Курган предків... Я не дам його осквернити.',3]]}];
+  ['Старий Ойор',LINE('living-world.staryi-oior.14'),5.2],
+  ['Старий Ойор',LINE('living-world.staryi-oior.15'),5],
+  ['Старий Ойор',LINE('living-world.staryi-oior.16'),5.2],
+  ['Аргіс',LINE('living-world.arhis.02'),3]]}];
 function legendCine(){ const st=G.storyteller; const a=Math.atan2(st.pos.x-CAMP.x,st.pos.z-CAMP.z)+0.9;
   G.cine={t:0,dur:99,pos:new V(CAMP.x+Math.sin(a)*7,groundH(CAMP.x,CAMP.z)+2.6,CAMP.z+Math.cos(a)*7),look:new V(CAMP.x,groundH(CAMP.x,CAMP.z)+2.2,CAMP.z)}; }
 function tellLegend(){ if(LEG.busy||LEG.n>=LEGENDS.length) return; const L=LEGENDS[LEG.n]; LEG.busy=true; LEG.t=0; LEG.kind=L; P.speed=0; if(P.drawing){P.drawing=false;aimLine.visible=false;}
@@ -3683,15 +3688,15 @@ const OATH={busy:false,cup:null};
 function bloodOath(){ if(OATH.busy||G.oath) return; OATH.busy=true; P.speed=0; const al=CC(-2,11), y=groundH(al.x,al.z);
   OATH.cup=goldProp('cup'); OATH.cup.scale.setScalar(1.3); OATH.cup.position.set(al.x,y+1.15,al.z);
   G.cine={t:0,dur:99,pos:new V(al.x+3.4,y+2.4,al.z-3.2),look:new V(al.x,y+1.1,al.z)}; G.talk={e:G.squad[0]||G.storyteller};
-  lines([['Табіт','Перш ніж рушати, Аргісе, поклянімося, як клялися наші батьки.',3.8],
-    ['Табіт','Вино в чашу, і в нього по краплі нашої крові.',3.2],
-    ['Табіт','Тепер занурюємо в чашу акінак, стріли, сокиру й списа. І промовляємо слова.',4.4],
-    ['Аргіс','Твоя кров тепер моя кров. Твій ворог мій ворог.',3.4],
-    ['Табіт','Поки дихаю, спину твою прикриваю. П\'ємо.',3.2]],()=>{ OATH.busy=false; G.oath=true; G.cine=null; G.talk=null; if(OATH.cup){ scene.remove(OATH.cup); OATH.cup=null; } addWill(8,'побратався з Табітом'); setOpt('oath','done'); toast('Побратимство: страх приходить повільніше'); }); }
+  lines([['Табіт',LINE('living-world.tabit.01'),3.8],
+    ['Табіт',LINE('living-world.tabit.02'),3.2],
+    ['Табіт',LINE('living-world.tabit.03'),4.4],
+    ['Аргіс',LINE('living-world.arhis.03'),3.4],
+    ['Табіт',LINE('living-world.tabit.04'),3.2]],()=>{ OATH.busy=false; G.oath=true; G.cine=null; G.talk=null; if(OATH.cup){ scene.remove(OATH.cup); OATH.cup=null; } addWill(8,'побратався з Табітом'); setOpt('oath','done'); toast('Побратимство: страх приходить повільніше'); }); }
 FEAT.oathUpdate=function(dt){ if(!OATH.busy||!OATH.cup) return; const c=OATH.cup.position; if(Math.random()<dt*12) sparks.emit(c.x+rand(-0.2,0.2),c.y+0.4,c.z+rand(-0.2,0.2),rand(-0.3,0.3),rand(0.6,1.4),rand(-0.3,0.3),rand(0.5,0.9),0.9,0.12,0.08,-0.4); OATH.cup.rotation.y+=dt*0.4; };
 FEAT.inter=function(list){
   const st=G.storyteller; if(st&&!LEG.busy&&LEG.n<LEGENDS.length&&!G.talk&&!G.cine&&['camp','mount','free'].includes(G.phase)&&G.race.state==='none') list.push({x:st.pos.x,z:st.pos.z,r:4.2,label:'Послухати легенду: '+LEGENDS[LEG.n].title.toLowerCase(),go:tellLegend});
-  if(G.phase==='mount'&&!G.oath&&!OATH.busy&&G.squad.length&&!P.mounted){ const al=CC(-2,11); if(!G.oathOpt){ G.oathOpt=true; addOpt('oath','Поклянися на крові з Табітом біля жертовника'); bark('Табіт','Аргісе! Перед дорогою поклянімося на крові, біля жертовника.',3.6); }
+  if(G.phase==='mount'&&!G.oath&&!OATH.busy&&G.squad.length&&!P.mounted){ const al=CC(-2,11); if(!G.oathOpt){ G.oathOpt=true; addOpt('oath','Поклянися на крові з Табітом біля жертовника'); bark('Табіт',LINE('living-world.tabit.05'),3.6); }
     if(dP(al)<4.2) list.push({x:P.pos.x,z:P.pos.z,r:1,label:'Скласти клятву побратимства',go:bloodOath}); }
   if(!D.on&&!P.mounted&&!G.night&&G.race.state==='none') for(const k in DUELS){ const c=DUELS[k], e=c.foe; if(!e||e.dead||e.cstate!=='wait') continue; const r=c.arena.R+2.5; if(dP(c.arena)>r) continue;
     const lab=c.train?'Тренування таймінгу':k==='veteran'?(c.won?'Виклик+ '+Math.min(5,c.won)+': Савмак':'Бій зі старим Савмаком'):k==='amazon'?(c.won?'Виклик+ '+Math.min(5,c.won)+': Аміта':'Випробування Аміти'):(c.won&&k!=='persian')?(k==='spar'?'Виклик+ '+Math.min(5,c.won)+': наставник':'Виклик+ '+Math.min(5,c.won)+': Тавр'):k==='persian'?(c.lost?'Знову кинути виклик Аршамі':'Прийняти виклик на двобій'):k==='spar'?(c.won?'Ще раз на дерев\'яних мечах':'Навчальний бій з наставником'):(c.won?'Ще раз поборотися з Тавром':'Кулачний бій з Тавром');
@@ -3915,25 +3920,25 @@ const DUELS={
     table:[null,[['thrust',0.45],['combo',0.35],['bash',0.2]],[['thrust',0.22],['combo',0.28],['bash',0.15],['sweep',0.15],['feint',0.2]],[['combo',0.3],['sweep',0.2],['feint',0.2],['bash',0.15],['thrust',0.15]]],
     far:ph=>ph>=2&&Math.random()<0.55?'javelin':'charge', sand:true, finisher:'Нищівний удар', want:[0,3.6,3.2,3.2],
     hint:'ЛКМ удар · затисни: важкий · ПКМ блок, вчасно: парирування · C ухил · Пробіл стрибок · E добити',
-    intro:[['Аршама','Скіф! Ви кусаєте, як степові мухи, і тікаєте. Стань і бийся, як воїн.',4],['Аргіс','Я стою. Підходь.',2]],
-    p2:['Аршама відкидає щит','Тепер швидший. Остерігайся обманних випадів і замаху навколо: стрибай',['Аршама','Досить! Без щита я вб\'ю тебе швидше.',3]],
-    p3:['Лють безсмертного','Він кидає пісок в очі й б\'є без зупину',['Аршама','Я не впаду перед пастухом!',2.8]]},
+    intro:[['Аршама',LINE('melee-souls.arshama.01'),4],['Аргіс',LINE('melee-souls.arhis.01'),2]],
+    p2:['Аршама відкидає щит','Тепер швидший. Остерігайся обманних випадів і замаху навколо: стрибай',['Аршама',LINE('melee-souls.arshama.02'),3]],
+    p3:['Лють безсмертного','Він кидає пісок в очі й б\'є без зупину',['Аршама',LINE('melee-souls.arshama.03'),2.8]]},
   spar:{key:'spar',lethal:false,arena:{x:CAMP.x-28,z:CAMP.z-84,R:8.6},who:'Наставник Скопасій',title:'Скопасій, наставник мечників',weapon:'wood',hp:220,dmg:0.6,A:A_PERS,shield:true,
     phases:['','Урок I · щит і меч','Урок II · без щита: обманні випади й замах','Урок III · бій без правил'],spd:[0,0.95,1.15,1.3],
     table:[null,[['thrust',0.45],['combo',0.35],['bash',0.2]],[['thrust',0.22],['combo',0.28],['bash',0.15],['sweep',0.15],['feint',0.2]],[['combo',0.3],['sweep',0.2],['feint',0.2],['bash',0.15],['thrust',0.15]]],
     far:ph=>ph>=2&&Math.random()<0.4?'javelin':'charge', sand:true, finisher:'Точний удар', want:[0,3.4,3.1,3.0],
     hint:'ЛКМ удар · затисни: важкий · ПКМ блок, вчасно: парирування · C ухил · Пробіл стрибок · E добити',
-    intro:[['Скопасій','Дерев\'яний меч не вбиває, Аргісе, але синці лишає. Покажи, чого навчився.',4],['Аргіс','Не жалій мене, наставнику.',2.4]],
-    p2:['Урок другий','Наставник відкладає щит: стережися обманних випадів і замаху, стрибай',['Скопасій','Добре. Тепер без щита, як у справжньому бою.',3]],
-    p3:['Урок третій','Ворог не грає чесно. Пильнуй пісок',['Скопасій','А тепер як перс, коли програє!',2.6]]},
+    intro:[['Скопасій',LINE('melee-souls.skopasii.01'),4],['Аргіс',LINE('melee-souls.arhis.02'),2.4]],
+    p2:['Урок другий','Наставник відкладає щит: стережися обманних випадів і замаху, стрибай',['Скопасій',LINE('melee-souls.skopasii.02'),3]],
+    p3:['Урок третій','Ворог не грає чесно. Пильнуй пісок',['Скопасій',LINE('melee-souls.skopasii.03'),2.6]]},
   fist:{key:'fist',lethal:false,ringOut:true,arena:{x:CAMP.x-56,z:CAMP.z-78,R:7.2},who:'Борець Тавр',title:'Тавр, найдужчий у роді',weapon:'fists',hp:200,dmg:1,A:A_FIST,shield:false,
     phases:['','Сутичка I · розминка','Сутичка II · Тавр розлютився: захвати','Сутичка III · останні сили'],spd:[0,1,1.15,1.3],
     table:[null,[['thrust',0.45],['combo',0.3],['bash',0.25]],[['thrust',0.25],['combo',0.25],['bash',0.15],['grab',0.2],['feint',0.15]],[['combo',0.3],['grab',0.25],['feint',0.2],['bash',0.15],['thrust',0.1]]],
     far:()=> 'charge', sand:false, finisher:'Кидок', want:[0,2.3,2.1,2.0],
     hint:'ЛКМ удар · затисни: розмашистий · ПКМ блок, вчасно: зустрічний · C ухил · E кидок · виштовхни його з кола!',
-    intro:[['Тавр','Без мечів, без луків. Хто вилетить з кола або впаде, той і програв.',4],['Аргіс','Тоді тримайся на ногах, Тавре.',2.4]],
-    p2:['Тавр розлютився','Тепер хапає: синє коло, ухиляйся, бо кине',['Тавр','Ну все, жарти скінчились!',2.4]],
-    p3:['Останні сили','Він тисне до краю кола. Тримайся центру',['Тавр','Я ще стою!',2]]}
+    intro:[['Тавр',LINE('melee-souls.tavr.01'),4],['Аргіс',LINE('melee-souls.arhis.03'),2.4]],
+    p2:['Тавр розлютився','Тепер хапає: синє коло, ухиляйся, бо кине',['Тавр',LINE('melee-souls.tavr.02'),2.4]],
+    p3:['Останні сили','Він тисне до краю кола. Тримайся центру',['Тавр',LINE('melee-souls.tavr.03'),2]]}
 };
 // HUD
 const duelHud=(()=>{ const d=document.createElement('div'); d.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(520px,86vw);pointer-events:none;z-index:7;font:600 13px/1.2 system-ui,sans-serif;color:#f2e6cc;text-shadow:0 1px 3px #000;text-align:center';
@@ -4001,9 +4006,9 @@ DUELS.amazon={key:'amazon',lethal:false,arena:{x:CAMP.x+86,z:CAMP.z+50,R:8.8},wh
   table:[null,[['thrust',0.3],['combo',0.4],['charge',0.15],['sweep',0.15]],[['combo',0.3],['feint',0.2],['sweep',0.15],['charge',0.15],['thrust',0.2]],[['combo',0.35],['sweep',0.2],['feint',0.2],['charge',0.25]]],
   far:ph=>ph>=2&&Math.random()<0.5?'knives':'charge', sand:false, finisher:'Удар у серце', want:[0,2.9,2.7,2.6],
   hint:'ЛКМ удар · затисни: важкий · ПКМ блок, вчасно: парирування · C ухил · Пробіл стрибок · Tab ціль · X кумис',
-  intro:[['Аміта','Савроматки йдуть за тими, хто сильніший за нас. Покажи, що ти такий, скіфе.',4.2],['Аргіс','Покажу. Але без образ, вождине.',2.6]],
-  p2:['Ножі й ривки','Аміта кидає ножі здалеку й робить ривки: ухиляйся вбік',['Аміта','Добре! Тепер не стій на місці.',2.6]],
-  p3:['Танець вітру','Серії по п\'ять ударів, ривки й замахи',['Аміта','Тепер побачиш, як танцюють наші матері!',3]]};
+  intro:[['Аміта',LINE('melee-souls.amita.01'),4.2],['Аргіс',LINE('melee-souls.arhis.04'),2.6]],
+  p2:['Ножі й ривки','Аміта кидає ножі здалеку й робить ривки: ухиляйся вбік',['Аміта',LINE('melee-souls.amita.02'),2.6]],
+  p3:['Танець вітру','Серії по п\'ять ударів, ривки й замахи',['Аміта',LINE('melee-souls.amita.03'),3]]};
 DUELS.train={key:'train',train:true,lethal:false,arena:{x:CAMP.x-8,z:CAMP.z-102,R:5.6},who:'Учень Савлак',title:'Учень Савлак, спаринг-партнер',weapon:'wood',hp:999,dmg:1,A:A_PERS,shield:false,
   label:'ТРЕНУВАННЯ',phases:['','','',''],spd:[0,1,1,1],table:[null,[],[],[]],far:()=> 'thrust',want:[0,3.2,3.2,3.2],finisher:'Удар',hint:''};
 const TRAIN_NAMES={thrust:'випад (червоне): блок у останню мить',combo:'серія (помаранчеве): блок кожного удару',bash:'удар щитом (фіолетове): ухил',sweep:'замах навколо (блакитне): стрибок',feint:'обманний випад: не поспішай з блоком',charge:'розгін (жовте): ухил убік'};
@@ -4059,16 +4064,16 @@ FEAT.duelLose=function(why){ const c=D.cfg, e=D.foe; if(c.train){ P.hp=100; trai
     const bf=c.bonfire; if(bf){ P.pos.set(bf.x+2,0,bf.z+1.5); } P.flask=P.flaskMax; P.fst=100; P.rally=0; P.exh=false; toast(why||(c.key==='persian'?'Поразка. Аргіс отямився біля вогнища':'Програв. Аргіс відпочив біля вогнища: можна ще раз'),c.key==='persian'); },1800);
   if(c.key==='persian') addWill(-3,'програв двобій'); };
 function duelWin(e){ const c=e.dcfg; c.won=(c.won||0)+1; duelEnd(); D.beat={t:2.4,max:2.4,kind:'win',side:1}; D.winCam=e; G.slow=1.4; crowd(c.key==='persian'?'groan':'cheer');
-  if(c.key==='persian'){ G.duel='won'; G.champBlade=true; addWill(15,'переміг безсмертного'); hitRes('morale',10); banner('Безсмертний упав','Акінак Аршами тепер твій: удари сильніші',4); setTimeout(()=>bark('Аргіс','Безсмертний... А впав, як усі.',3),1500);
+  if(c.key==='persian'){ G.duel='won'; G.champBlade=true; addWill(15,'переміг безсмертного'); hitRes('morale',10); banner('Безсмертний упав','Акінак Аршами тепер твій: удари сильніші',4); setTimeout(()=>bark('Аргіс',LINE('melee-souls.arhis.05'),3),1500);
     for(const s of c.spect) s.job='flee'; setTimeout(()=>{ for(const s of c.spect) removeEnt(s); c.spect=[]; },9000); return; }
   e.cstate='yield'; e.t=0; e.hostile=false; P.hp=100;
   if(D.ng){ c.ngBest=Math.max(c.ngBest||0,D.ng); addWill(4,'Виклик+ '+D.ng); banner('Виклик+ '+D.ng+' пройдено',c.who+' визнає твою силу. Наступний виклик буде ще важчим',4); return; }
-  if(c.key==='veteran'){ setOpt('vet','done'); P.flaskMax=4; P.flask=4; addWill(8,'вистояв проти старого Савмака'); banner('Шрам ветерана','Савмак віддав тобі свою флягу: тепер чотири ковтки кумису',4.5); lines([['Савмак','Добре. Ти чекав, коли я засапаюсь, і бив. Візьми мою флягу, мені вона вже не знадобиться.',4.6]]); return; }
-  if(c.key==='amazon'){ G.sauro=true; addWill(10,'здобув повагу савроматок'); banner('Савроматки з вами','Аміта визнала Аргіса: її вершниці підуть з родом проти персів',4.5); lines([['Аміта','Ти б\'єшся, як наші матері. Мої вершниці підуть з тобою, скіфе.',4.2]]); return; }
+  if(c.key==='veteran'){ setOpt('vet','done'); P.flaskMax=4; P.flask=4; addWill(8,'вистояв проти старого Савмака'); banner('Шрам ветерана','Савмак віддав тобі свою флягу: тепер чотири ковтки кумису',4.5); lines([['Савмак',LINE('melee-souls.savmak.01'),4.6]]); return; }
+  if(c.key==='amazon'){ G.sauro=true; addWill(10,'здобув повагу савроматок'); banner('Савроматки з вами','Аміта визнала Аргіса: її вершниці підуть з родом проти персів',4.5); lines([['Аміта',LINE('melee-souls.amita.04'),4.2]]); return; }
   if(c.key==='spar'){ if(c.won===1){ G.trained=true; addWill(6,'переміг наставника'); banner('Наставник задоволений','Парирувати легше, сили в бою відновлюються швидше',4); }
-    lines([['Скопасій',c.won===1?'Ось тепер я спокійний. Іди, і хай перс побачить, чого вчать у нашому роду.':'Знову моя спина в пилу. Досить, Аргісе, бережи сили для персів.',4.2]]); }
+    lines([['Скопасій',c.won===1?LINE('melee-souls.skopasii.04'):LINE('melee-souls.skopasii.05'),4.2]]); }
   else { if(c.won===1){ G.fistWin=true; addWill(5,'поборов Тавра'); banner('Тавр визнає силу','Аргіс найдужчий у роді: менше шкоди від ударів',4); }
-    lines([['Тавр',c.won===1?'Ох... Рука в тебе важка, Аргісе. Визнаю, ти дужчий.':'Ще раз мене кинув! Ну, бережи цю силу для персів.',3.8]]); } }
+    lines([['Тавр',c.won===1?LINE('melee-souls.tavr.04'):LINE('melee-souls.tavr.05'),3.8]]); } }
 FEAT.onKill=function(e){ if(e.champ&&e.dcfg&&e.dcfg.key==='persian'){ duelWin(e); const r=e.dcfg.ring; setTimeout(()=>scene.remove(r),20000); } };
 
 function foeDown(e,dmg){ const c=e.dcfg; if(c.train){ return false; } e.hp-=dmg; if(e.hp>0) return false; e.hp=0; if(c.lethal) killEnt(e); else duelWin(e); return true; }
@@ -4090,7 +4095,7 @@ FEAT.champHit=function(e,dmg,fx,fz,src,proj){
     if(heavy&&curWeap().shieldBreak){ post=60; dmg*=0.6; floatText(e.pos.x,hy+0.4,e.pos.z,'Сагаріс трощить щит','heavy'); }
     else if(heavy){ post=30; dmg*=0.25; sparkBurst(e.pos.x+Math.sin(e.facing)*0.6,e.pos.y+1.3,e.pos.z+Math.cos(e.facing)*0.6,14,1,0.8,0.4,5); floatText(e.pos.x,hy,e.pos.z,'Щит тріщить','block'); G.shake=Math.max(G.shake,0.35); D.blockedRow=0; }
     else { dmg=0; post=3; D.blockedRow++; sfx.block(); sparkBurst(e.pos.x+Math.sin(e.facing)*0.6,e.pos.y+1.3,e.pos.z+Math.cos(e.facing)*0.6,6,0.9,0.9,1,3); floatText(e.pos.x,hy,e.pos.z,'Щит','block'); P.fst=Math.max(0,P.fst-6);
-      if(D.blockedRow>=3&&e.cstate!=='atk'){ D.blockedRow=0; startAtk(e,'bash',0.5); bark(c.who.split(' ').pop(),c.key==='persian'?'Б\'єш у щит, як у бубон!':'У щит бити марно, Аргісе! Шукай відкриття.',2.4); } } }
+      if(D.blockedRow>=3&&e.cstate!=='atk'){ D.blockedRow=0; startAtk(e,'bash',0.5); bark(c.who.split(' ').pop(),c.key==='persian'?LINE('melee-souls.npc.01'):LINE('melee-souls.npc.02'),2.4); } } }
   else if(!open){
     if(!heavy&&Math.random()<(c.weapon==='fists'?(D.phase===1?0.3:0.45):(D.phase===3?0.55:D.phase===2?0.4:0.2))+(P.stance===1?0.15:0)&&e.cstate!=='atk'){ dmg=0; post=4; sfx.block(); floatText(e.pos.x,hy,e.pos.z,c.weapon==='fists'?'Закрився':'Відбив','block'); if(Math.random()<0.5) startAtk(e,'thrust',0.6); }
     else post=heavy?20:7; }
@@ -4173,7 +4178,7 @@ FEAT.champ=function(e,dt){
   if(c.weapon==='fists'){ p.aRx=-1.3; p.aLx=-1.4; p.aLz=0.3; p.aRz=-0.3; }
   switch(e.cstate){
     case 'wait': if(dist<12) e.facing=turnTo(e.facing,toA,2*dt); if(c.weapon!=='fists') p.aLx=-0.9; else { p.aRx=-0.5; p.aLx=-0.5; p.aLz=0.1; p.aRz=-0.1; }
-      if(dist<(c.lethal?28:9)&&!e.called&&G.state==='play'&&!P.dead&&!P.mounted){ e.called=true; bark(c.who.split(' ').pop(),c.key==='persian'?'Гей, скіфе! Злізь з коня й увійди в коло, якщо не боїшся.':c.key==='spar'?'Аргісе! Візьми дерев\'яний меч, перевіримо твою руку.':'Гей, Аргісе! Поборемось на кулаках? Хто вилетить з кола, той програв.',4); }
+      if(dist<(c.lethal?28:9)&&!e.called&&G.state==='play'&&!P.dead&&!P.mounted){ e.called=true; bark(c.who.split(' ').pop(),c.key==='persian'?LINE('melee-souls.npc.03'):c.key==='spar'?LINE('melee-souls.npc.04'):LINE('melee-souls.npc.05'),4); }
       if(dist>14) e.called=false;
       { const bx=e.home.x-e.pos.x, bz=e.home.z-e.pos.z, bl=Math.hypot(bx,bz); if(bl>0.6){ mvx=bx/bl; mvz=bz/bl; sp=2.2; } } ring(false); break;
     case 'yield': p.lL=-1.5; p.lR=-0.2; p.by=-0.45; p.ux=0.4; p.aRx=-2.6; p.aLx=-0.3; e.facing=turnTo(e.facing,toA,2*dt); if(e.t>3){ foeReset(e); } ring(false); break;
@@ -4353,15 +4358,15 @@ DUELS.veteran={key:'veteran',lethal:false,arena:{x:CAMP.x-90,z:CAMP.z+14,R:8.4},
   table:[null,[['thrust',0.35],['combo',0.3],['feint',0.2],['bash',0.15]],[['thrust',0.2],['combo',0.25],['feint',0.2],['sweep',0.2],['bash',0.15]],[['combo',0.3],['sweep',0.2],['feint',0.2],['bash',0.15],['thrust',0.15]]],
   far:ph=>'charge', sand:false, finisher:'Удар учня', want:[0,3.4,3.2,3.0],
   hint:'ЛКМ удар · затисни: важкий · ПКМ блок, вчасно: парирування · C ухил · Пробіл стрибок · бий, коли він задихається',
-  intro:[['Савмак','Мої кістки старі, а рука ще пам\'ятає кіммерійців. Нападай, Аргісе, але думай.',4.2],['Аргіс','Покажи, діду, як вони билися.',2.4]],
-  p2:['Кіммерійська наука','Старий згадав молодість: замахи навколо й обманні випади',['Савмак','Ха! Отак ми їх гнали за гори!',2.8]],
-  p3:['Останній урок','Він більше не береже сили',['Савмак','Останній урок, хлопче. Не змарнуй.',2.8]]};
+  intro:[['Савмак',LINE('duel-anim-camera.savmak.01'),4.2],['Аргіс',LINE('duel-anim-camera.arhis.01'),2.4]],
+  p2:['Кіммерійська наука','Старий згадав молодість: замахи навколо й обманні випади',['Савмак',LINE('duel-anim-camera.savmak.02'),2.8]],
+  p3:['Останній урок','Він більше не береже сили',['Савмак',LINE('duel-anim-camera.savmak.03'),2.8]]};
 LOSE_LINES.veteran=['Бачиш? Ти б\'єш, коли хочеш, а треба, коли можна. Чекай, поки я засапаюсь.','Старий лис ще кусається. Не лізь під мій меч наосліп.'];
 const VET={npc:null,talks:0,inTalk:false,offered:false};
 VET.npc=campNPC.find(e=>e&&e.who==='Старий воїн')||null;
 function vetOffer(how){ if(VET.offered||!VET.npc) return; VET.offered=true; G.vetFound=true;
-  lines([['Старий воїн',how==='blow'?'Ого! Махаєш акінаком біля старого, як біля опудала? Руку маєш. А чи маєш голову?':'Ти втретє сідаєш біля мене, хлопче. Не історій ти хочеш. Ти хочеш знати, як б\'ються по-справжньому.',4.4],
-    ['Старий воїн','Мене звати Савмак. Ходімо за західний віз. Там і побачимо, чого ти вартий.',3.6]]);
+  lines([['Старий воїн',how==='blow'?LINE('duel-anim-camera.staryi-voin.01'):LINE('duel-anim-camera.staryi-voin.02'),4.4],
+    ['Старий воїн',LINE('duel-anim-camera.staryi-voin.03'),3.6]]);
   addOpt('vet','Прийми виклик старого Савмака'); }
 function vetGo(){ const c=DUELS.veteran; if(D.on) return;
   if(!c.foe){ const e=spawnFoe(c,{tunic:'#7a6a5a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#a89a80',belt:'#6a4426',beard:'#c8c0b0'},{}); e.hostile=false; e.h.handR.add(weaponSword('#b8bcc0','#8a6a42')); c.spect=[]; c.bonfire={x:c.arena.x+12,z:c.arena.z}; addFire(c.bonfire.x,c.bonfire.z,0.35,{pit:true});
@@ -5095,9 +5100,9 @@ DUELS.pair={key:'pair',pair:true,lethal:false,arena:{x:CAMP.x-44,z:CAMP.z-116,R:
   table:[null,[['thrust',0.5],['combo',0.3],['bash',0.2]],[['thrust',0.35],['combo',0.35],['feint',0.15],['bash',0.15]],[['combo',0.4],['thrust',0.3],['feint',0.15],['charge',0.15]]],
   far:()=> 'charge',sand:false,finisher:'Точний удар',want:[0,3.6,3.3,3.1],
   hint:'ЛКМ удар · ПКМ блок, вчасно: парирування · C відскок, 2×C перекат · G щит · обходь їх, щоб не стояти між двома',
-  intro:[['Ольбій','Наставник каже, тебе одного мало. Перевіримо удвох!',3.4],['Аргіс','Тоді не заважайте один одному.',2.4]],
-  p2:['Учні розлютились','Вони атакують частіше: не давай себе оточити',['Мадак','Разом, Ольбію! З двох боків!',2.6]],
-  p3:['Останній натиск','Обидва йдуть до кінця',['Ольбій','Ще трохи, він втомився!',2.4]]};
+  intro:[['Ольбій',LINE('duel-polish.olbii.01'),3.4],['Аргіс',LINE('duel-polish.arhis.01'),2.4]],
+  p2:['Учні розлютились','Вони атакують частіше: не давай себе оточити',['Мадак',LINE('duel-polish.madak.01'),2.6]],
+  p3:['Останній натиск','Обидва йдуть до кінця',['Ольбій',LINE('duel-polish.olbii.02'),2.4]]};
 LOSE_LINES.pair=['Двоє завжди сильніші за одного, Аргісе. Ставай так, щоб ми заважали один одному.','Ти дивився на одного, а бив тебе другий!'];
 (function pairFoes(){ const c=DUELS.pair, A=c.arena;
   const e1=spawnFoe(c,{tunic:'#5a6a3a',pants:'#3a3028',skin:'#d9a27a',hat:'wrap',hatC:'#8a6a42',belt:'#6a4426'},{}); e1.hostile=false; e1.who='Ольбій'; e1.h.handR.add(woodSword()); e1.home={x:A.x-1.3,z:A.z}; e1.pos.set(A.x-1.3,e1.pos.y,A.z);
@@ -5949,13 +5954,13 @@ function giftsScene(done){ if(GIFTS.on) return; GIFTS.on=true; G.night=false; G.
   banner('Світанок','Табір Дарія, кілька днів по тому',3.2);
   GIFTS.wait=()=>{ GIFTS.step=1;
     G.cine.pos.set(tx+fx*6.5-3.5,y+2.2,tz+fz*6.5+2.5); G.cine.look.set(tx+fx*3.6,y+0.6,tz+fz*3.6);
-    lines([['Вісник Іданфірса','Цар скіфів Іданфірс шле тобі дари, Дарію.',3.4],['Вісник Іданфірса','Мені звелено віддати їх і негайно повернутися. Що вони значать, розгадайте самі, якщо ви мудрі.',5],
-      ['Дарій','Миша живе в землі й їсть те саме, що людина. Жаба живе у воді. Птах подібний до коня, а стріли... Вони віддають нам свою зброю.',6],
-      ['Дарій','Скіфи віддають мені землю і воду. Вони підкоряються.',3.8]],()=>{
+    lines([['Вісник Іданфірса',LINE('settings-save.visnyk-idanfirsa.01'),3.4],['Вісник Іданфірса',LINE('settings-save.visnyk-idanfirsa.02'),5],
+      ['Дарій',LINE('settings-save.darii.01'),6],
+      ['Дарій',LINE('settings-save.darii.02'),3.8]],()=>{
       her.herald.state='out'; G.cine.pos.set(tx+fx*4-4,y+2.0,tz+fz*4+1.5); G.cine.look.set(tx+fx*0.8+2.0,y+1.5,tz+fz*0.8);
-      lines([['Гобрій','Ні, царю. Я розумію їх інакше.',3],['Гобрій','Якщо ви, перси, не станете птахами й не полетите в небо, або мишами й не сховаєтеся в землю, або жабами й не пострибаєте в озера,',6.4],['Гобрій','то не повернетеся назад, уражені оцими стрілами.',4.2]],()=>{
+      lines([['Гобрій',LINE('settings-save.hobrii.01'),3],['Гобрій',LINE('settings-save.hobrii.02'),6.4],['Гобрій',LINE('settings-save.hobrii.03'),4.2]],()=>{
         G.cine.pos.set(tx+fx*14,y+9,tz+fz*14+8); G.cine.look.set(tx,y+1,tz);
-        lines([['Літопис','Незабаром Дарій уночі покинув табір, залишивши хворих і слабких, і повернув до Дунаю.',5]],()=>{ for(const e of GIFTS.cast) try{ removeEnt(e); }catch(err){} scene.remove(GIFTS.horse.root); scene.remove(gp.g); G.cine=null; GIFTS.on=false; GIFTS.done=true; obstacles.push({x:tx,z:tz,r:3.2}); G.phase='end'; done(); }); }); }); }; }
+        lines([['Літопис',LINE('settings-save.litopys.01'),5]],()=>{ for(const e of GIFTS.cast) try{ removeEnt(e); }catch(err){} scene.remove(GIFTS.horse.root); scene.remove(gp.g); G.cine=null; GIFTS.on=false; GIFTS.done=true; obstacles.push({x:tx,z:tz,r:3.2}); G.phase='end'; done(); }); }); }); }; }
 FJOBS.herald=(e,p,dt)=>{ const Hd=e.herald;
   if(Hd.state==='lay'){ Hd.t+=dt; p.ux=0.6; p.aLx=-1.2; p.aRx=-1.2; p.by=-0.25; if(Hd.t>1.4){ Hd.state='wait'; GIFTS.gp.g.visible=true; if(GIFTS.wait){ const w=GIFTS.wait; GIFTS.wait=null; w(); } } return null; }
   if(Hd.state==='wait'){ e.facing=turnTo(e.facing,Math.atan2(PCAMP.x-e.pos.x,PCAMP.z-30-e.pos.z),3*dt); return null; }
@@ -7406,9 +7411,13 @@ window.VOLYA_BOOT=function boot(){
     requestAnimationFrame(()=>requestAnimationFrame(run)); setTimeout(run,150); };
   if(!window.THREE||!THREE.GLTFLoader||!THREE.SkeletonUtils){ start(null); return; }
   const L=new THREE.GLTFLoader(), out={}; let n=0, started=false;
+  // dialogue language: ?lang=en (remembered), otherwise the last choice, otherwise Ukrainian; a missing file falls back to uk.json
+  let lang='uk'; try{ const q=new URLSearchParams(location.search).get('lang'); if(q&&/^[a-z]{2,3}$/.test(q)){ lang=q; localStorage.setItem('volya_lang',q); } else lang=localStorage.getItem('volya_lang')||'uk'; }catch(err){}
+  const getDlg=l=>fetch('dialogue/'+l+'.json').then(r=>r.ok?r.json():Promise.reject(new Error('dialogue/'+l+'.json: '+r.status)));
+  const dlg=getDlg(lang).catch(err=>{ if(lang==='uk') throw err; console.warn(err); return getDlg('uk'); }).then(d=>{ window.VOLYA_DLG=d; if(d.lang) document.documentElement.lang=d.lang; });
   const keys=['char','horse','cat','dog','sheep','rock','cow','pineA','pineB','grassS','grassT','path','archeryTarget','stoneHammer','hazel','gooseberry'];
   const prog=new Array(keys.length).fill(0);
-  const done=()=>{ if(++n<keys.length||started) return; started=true; start(out.char&&out.horse?out:null); };
+  const done=()=>{ if(++n<keys.length||started) return; started=true; dlg.then(()=>start(out.char&&out.horse?out:null),failed); };
   keys.forEach((k,i)=>{ L.load('models/'+k+'.glb',
     g=>{ out[k]=g; prog[i]=1; LD.models(prog); done(); },
     e=>{ if(e&&e.total){ prog[i]=Math.min(0.99,e.loaded/e.total); LD.models(prog); } },

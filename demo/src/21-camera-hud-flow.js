@@ -131,7 +131,7 @@ $('#startBtn').addEventListener('click',()=>{
   if(started){ return; } started=true;
   G.state='play'; showOnly(null); hud.hidden=false; $('#touch').hidden=!isTouch; $('#keyhint').hidden=isTouch;
   setObjective('Поговори з батьком, старійшиною Спаргапісом, у його кибитці',{x:elder.pos.x,z:elder.pos.z});
-  lines([['Аргіс','Звідусіль дим. Наші палять пасовища, щоб чужинцю не лишилось трави.',4]]);
+  lines([['Аргіс',LINE('camera-hud-flow.arhis.01'),4]]);
   canvas.focus();
 });
 function restartAll(){ unlockMouse(); try{ location.reload(); }catch(err){} setTimeout(()=>{ try{ location.href=location.href.split('#')[0]; }catch(err){} },600); }

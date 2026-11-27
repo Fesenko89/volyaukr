@@ -13,7 +13,7 @@ function interactables(){
   const list=[];
   if(G.phase==='camp'&&G.race.state==='none') list.push({x:elder.pos.x,z:elder.pos.z,r:5,label:'Говорити з батьком',go:talkElder});
   else if(elder&&!elder.dead&&!G.talk&&!sayDone&&G.phase!=='talk'&&!elder.talking) list.push({x:elder.pos.x,z:elder.pos.z,r:4.2,label:'Говорити: Спаргапіс',go:()=>{ const L=ELDER_LATER[G.phase]||ELDER_LATER.free; elder.line=L[0]; elder.reply=L[1]; elder.who='Спаргапіс'; startTalk(elder); }});
-  if(G.arch.state==='lost'&&G.archer&&!P.mounted) list.push({x:G.archer.pos.x,z:G.archer.pos.z,r:4.8,label:'Позмагатися з лучником ще раз',go:()=>{ G.arch.state='ready'; G.arch.pts=0; CT.ring.visible=true; contestCrowd(true); bark('Лучник','Реванш? Ставай у коло.',2.8); trialUI(); }});
+  if(G.arch.state==='lost'&&G.archer&&!P.mounted) list.push({x:G.archer.pos.x,z:G.archer.pos.z,r:4.8,label:'Позмагатися з лучником ще раз',go:()=>{ G.arch.state='ready'; G.arch.pts=0; CT.ring.visible=true; contestCrowd(true); bark('Лучник',LINE('objectives.luchnyk.01'),2.8); trialUI(); }});
   if(G.phase==='scout') list.push({x:LOOK.x,z:LOOK.z,r:8,label:'Оглянути степ з кургану',go:scoutReveal});
   if(G.phase==='raid'||G.phase==='retreat'){ for(const w of pWagons) if(!w.burned && G.phase==='raid') list.push({x:w.x,z:w.z,r:4.6,label:'Підпалити віз',go:()=>burnWagon(w)}); }
   if(!G.well && ['raid','retreat','ambush','prisoner'].includes(G.phase)) list.push({x:WELL.x,z:WELL.z,r:4.5,label:'Засипати криницю',hold:2.2,go:fillWell});
@@ -56,11 +56,11 @@ function startTalk(e){
 function talkElder(){
   G.phase='talk'; G.talk={e:elder}; setObjective('Слухай батька',null);
   lines([
-    ['Спаргапіс','Аргісе. Вісники кажуть: перси перейшли Дунай. Їх більше, ніж трави в степу.',4.5],
-    ['Спаргапіс','Ми не станемо з ними на прямий бій. Їдь на південь, за ріку, до кургану предків. Звідти побачиш їхню колону.',4.8],
-    ['Спаргапіс','Хліб, вода і коні. Забери в них це, і вони підуть самі.',4],
-    ['Спаргапіс','Візьми з собою Борта, Аршака, Табіта й Токсаріса. Вони чекають біля твого коня.',4],
-    ['Аргіс','Зроблю. Ведіть рід на північ.',2.5]
+    ['Спаргапіс',LINE('objectives.sparhapis.01'),4.5],
+    ['Спаргапіс',LINE('objectives.sparhapis.02'),4.8],
+    ['Спаргапіс',LINE('objectives.sparhapis.03'),4],
+    ['Спаргапіс',LINE('objectives.sparhapis.04'),4],
+    ['Аргіс',LINE('objectives.arhis.01'),2.5]
   ],()=>{ G.talk=null; G.phase='mount'; spawnSquad(); setObjective(isTouch?'Сідай на коня: кнопка коня':'Сідай на коня: клавіша R',HS.pos); toast(isTouch?'Кнопка коня: сісти в сідло або покликати коня':'R: сісти на коня або свистом покликати його'); toast('У таборі ще є кому допомогти: шукай знак «!»'); });
 }
 function scoutReveal(){
@@ -70,9 +70,9 @@ function scoutReveal(){
   G.squad.forEach((e,k)=>{ e.pos.set(LOOK.x+12+k*3,0,LOOK.z+16+k*2); e.speed=0; });
   P.speed=0;
   lines([
-    ['Аргіс','Ось вони. Стали на привал біля старого шляху. Обоз у колі возів.',3.6],
-    ['Аргіс','Попереду стіна щитів. Щити дивляться на північ, отже бити треба збоку.',3.6]
-  ].concat(G.warned?[['Табіт','Дозор таки доніс. Дивись: варти вдвічі більше.',3.6]]:[]),()=>{
+    ['Аргіс',LINE('objectives.arhis.02'),3.6],
+    ['Аргіс',LINE('objectives.arhis.03'),3.6]
+  ].concat(G.warned?[['Табіт',LINE('objectives.tabit.01'),3.6]]:[]),()=>{
     G.cine=null; ui.army.hidden=false; G.phase='raid'; G.checkpoint={x:LOOK.x+6,z:LOOK.z-12};
     banner('Обоз Дарія','Хліб, вода і коні',3);
     setObjective('Підпали перський обоз: 0 / 4',{x:PCAMP.x,z:PCAMP.z});
@@ -94,12 +94,12 @@ function fillWell(){
   G.well=true; setOpt('well','done'); hitRes('water',35);
   G.wellWater.material.color.set('#5a3b24');
   addWill(10,'пожертвував криницею');
-  bark('Аргіс','Ця криниця поїла й наших коней. Тепер вона не дасть води нікому.',4);
+  bark('Аргіс',LINE('objectives.arhis.04'),4);
 }
 function startRetreat(){
   G.phase='retreat'; G.pursuit=true; G.checkpoint={x:-40,z:-30};
   banner('Перси женуться','Заведи погоню в балку',3);
-  lines([['Аргіс','Обоз горить. Тепер вони кинуться за мною. Веду їх у балку, до лісу.',3.8]]);
+  lines([['Аргіс',LINE('objectives.arhis.05'),3.8]]);
   setObjective('Заведи погоню в балку',{x:RAVINE.x,z:RAVINE.z});
   for(const e of ents) if(e.kind==='rider'&&!e.dead){ e.pursuer=true; e.state='chase'; }
   for(let i=0;i<2;i++){ const r=mkEnt('rider',PCAMP.x-14+i*3,PCAMP.z+4,0,{hostile:true,hp:40,camp:true,coat:'#2a2018',cloth:'#b8443a'}); r.pursuer=true; r.state='chase'; }
@@ -109,9 +109,9 @@ function startAmbush(){
   const n=clamp(1+Math.floor(P.will/25),1,4); G.hunters=n;
   const spots=[[-70,-30],[-92,-60],[-60,-56],[-96,-36]];
   for(let i=0;i<n;i++) mkEnt('hunter',spots[i][0],spots[i][1],0,{look:SCY[i]});
-  if(n>=3) lines([['Мисливець','Увесь рід мисливців з тобою, Аргісе! Бий, ми прикриємо!',3.5]]);
-  else if(n===2) lines([['Мисливець','Нас двоє. Більше ніхто не наважився.',3.2]]);
-  else lines([['Мисливець','Більше ніхто не пішов за тобою. Тримайся.',3.2]]);
+  if(n>=3) lines([['Мисливець',LINE('objectives.myslyvets.01'),3.5]]);
+  else if(n===2) lines([['Мисливець',LINE('objectives.myslyvets.02'),3.2]]);
+  else lines([['Мисливець',LINE('objectives.myslyvets.03'),3.2]]);
   toast('У засідці мисливців: '+n);
   setObjective('Розбий переслідувачів',null);
 }
@@ -125,7 +125,7 @@ function updatePhases(dt){
     if(G.phase==='ambush' && left.length<=1 && left.length>0){ left.forEach(e=>{ e.state='flee'; e.flee=true; }); }
     if(left.length===0 || (G.phase==='ambush'&&left.every(e=>e.state==='flee'))){
       G.phase='prisoner'; G.pursuit=false;
-      lines([['Аргіс','Вони тікають. Хай розкажуть своєму цареві про степ.',3.4]]);
+      lines([['Аргіс',LINE('objectives.arhis.06'),3.4]]);
       const px=RAVINE.x+6, pz=RAVINE.z+4;
       prisoner=mkEnt('prisoner',px,pz,rand(0,TAU),{look:Object.assign({},PERS_LOOK,{tunic:'#8a7a5a',hat:'wrap',hatC:'#e6dcc4',beard:null})});
       setObjective('У балці лишився поранений перс',{x:px,z:pz});
@@ -151,9 +151,9 @@ function choose(c){
   if(G.state!=='choice') return;
   if(c===2 && P.will<50) return;
   ui.choice.hidden=true; G.state='play'; G.choice=c; G.talk.until=G.time+3.5; canvas.focus(); lockMouse();
-  if(c===0){ lines([['Аргіс','Одним ворогом менше.',2.6]]); if(prisoner){ killEnt(prisoner); } }
-  else if(c===1){ addWill(15,'відпустив полоненого'); lines([['Аргіс','Іди. Тут тобі нічого не знайти, крім смерті.',3.2]]); if(prisoner){ prisoner.kind='herder'; prisoner.state='run'; prisoner.runTo=PCAMP; } }
-  else { addWill(25,'відпустив із посланням'); hitRes('morale',15); lines([['Аргіс','Іди до свого царя. Скажи йому: степ бачить кожен ваш крок.',3.8]]); if(prisoner){ prisoner.kind='herder'; prisoner.state='run'; prisoner.runTo=PCAMP; } }
+  if(c===0){ lines([['Аргіс',LINE('objectives.arhis.07'),2.6]]); if(prisoner){ killEnt(prisoner); } }
+  else if(c===1){ addWill(15,'відпустив полоненого'); lines([['Аргіс',LINE('objectives.arhis.08'),3.2]]); if(prisoner){ prisoner.kind='herder'; prisoner.state='run'; prisoner.runTo=PCAMP; } }
+  else { addWill(25,'відпустив із посланням'); hitRes('morale',15); lines([['Аргіс',LINE('objectives.arhis.09'),3.8]]); if(prisoner){ prisoner.kind='herder'; prisoner.state='run'; prisoner.runTo=PCAMP; } }
   G.phase='dusk'; setObjective('Повертайся до кургану, до загону',{x:RV.x,z:RV.z}); G.nightT=7;
 }
 
