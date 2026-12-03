@@ -22,7 +22,7 @@ function mkEnt(kind,x,z,facing,o){
   }
   if(e.hostile){ e.bar=document.createElement('div'); e.bar.className='ebar'; e.bar.innerHTML='<i></i>'; e.bar.hidden=true; fxLayer.appendChild(e.bar);
     e.ind=document.createElement('div'); e.ind.className='ind'; e.ind.hidden=true; fxLayer.appendChild(e.ind); }
-  if(kind==='spear'||kind==='archer'||kind==='rider') e.ring=makeRing('#ff3a22',0.8);
+  if(kind==='spear'||kind==='archer'||kind==='rider'||kind==='sentry'||kind==='officer') e.ring=makeRing('#ff3a22',0.8);
   if(o.tool==='hammer'){ const hm=new T3.Group(); const hd=new T3.Mesh(new T3.CylinderGeometry(0.025,0.03,0.5,6),mat('#5a3e26')); hd.position.y=-0.18; hm.add(hd);
     const hh=new T3.Mesh(new T3.BoxGeometry(0.2,0.1,0.1),new T3.MeshStandardMaterial({color:'#4a4a4e',metalness:0.7,roughness:0.4})); hh.position.y=-0.42; hm.add(hh); hm.traverse(m=>{if(m.isMesh)m.castShadow=true;}); e.h.handR.add(hm); }
   if(o.jug){ const j=new T3.Mesh(new T3.CylinderGeometry(0.12,0.2,0.45,8),mat('#a8643a')); j.position.set(0,-0.15,0); e.h.handL.add(j); }
@@ -32,7 +32,7 @@ function mkEnt(kind,x,z,facing,o){
 }
 function removeEnt(e){ scene.remove(e.root); if(e.ring) scene.remove(e.ring); if(e.bar) e.bar.remove(); if(e.ind) e.ind.remove(); const i=ents.indexOf(e); if(i>=0) ents.splice(i,1); }
 const hostiles=()=>ents.filter(e=>e.hostile&&!e.dead);
-const combatants=()=>ents.filter(e=>e.hostile&&!e.dead&&(e.kind==='rider'||e.kind==='spear'||e.kind==='archer'));
+const combatants=()=>ents.filter(e=>e.hostile&&!e.dead&&(e.kind==='rider'||e.kind==='spear'||e.kind==='archer'||e.kind==='officer'));
 
 /* --- Scythian camp --- */
 const campNPC=[];

@@ -101,7 +101,7 @@ function updateEnt(e,dt){
       if(e.speed>8&&waterDepth(e.pos.x,e.pos.z)<0){ e.dustT=(e.dustT||0)+dt*e.speed*0.5; if(e.dustT>1){ e.dustT=0; hoofDust(e.pos,e.facing,e.speed); } }
       // the squad shoots at Persians who are already fighting
       if(e.mode==='follow'&&pOk&&e.cd<=0){ let best=null,bd=34;
-        for(const t of ents){ if(!t.hostile||t.dead) continue; const ok=(t.kind==='rider'&&['chase','hunt','windup','pass','warn','flee'].includes(t.state))||((t.kind==='spear'||t.kind==='archer')&&G.alarm)||(t.kind==='forager'&&t.state==='flee'); if(!ok) continue;
+        for(const t of ents){ if(!t.hostile||t.dead) continue; const ok=(t.kind==='rider'&&['chase','hunt','windup','pass','warn','flee'].includes(t.state))||((t.kind==='spear'||t.kind==='archer'||t.kind==='officer')&&G.alarm)||(t.kind==='forager'&&t.state==='flee'); if(!ok) continue;
           const dd=Math.hypot(t.pos.x-e.pos.x,t.pos.z-e.pos.z); if(dd<bd){bd=dd;best=t;} }
         if(best){ const tt=bd/30, sp2=best.kind==='rider'?(best.speed||0):0, txx=best.pos.x+Math.sin(best.facing)*sp2*tt, tzz=best.pos.z+Math.cos(best.facing)*sp2*tt, ax=txx-e.pos.x, az=tzz-e.pos.z, al=Math.hypot(ax,az)||1;
           spawnArrow('ally',e.pos.x+ax/al,e.pos.y+2.4,e.pos.z+az/al,ax/al,az/al,30,best.kind==='spear'?14:11,{any:true}); tone('triangle',300,140,0.12,0.06); e.shootT=0.5; e.cd=rand(2.0,3.2); }
@@ -119,7 +119,10 @@ function updateEnt(e,dt){
         if(pOk&&dist<R0&&ang<0.95){ const k=(1-dist/R0)*(P.mounted?1.7:1)*(P.speed>4.5?1.6:P.speed<0.6?0.45:1); G.sus=Math.min(1,G.sus+dt*(0.35+1.5*k));
           if(G.sus>0.55&&e.state!=='suspect'){ e.state='suspect'; e.t=0; bark('Вартовий',LINE('entity-ai.vartovyi.01'),1.8); } }
         if(pOk&&dist<1.6) G.sus=1;
-      } else { e.facing=turnTo(e.facing,toA,4*dt); if(dist>1.8&&pOk){ mvx=dx/dist; mvz=dz/dist; sp=3.4; } else if(pOk&&e.cd<=0){ e.cd=1.3; p.aRx=-2.4; noise(0.1,700,1800,1.2,0.15); hurtPlayer(9,10,e.pos.x,e.pos.z,{src:e}); } }
+      } else { e.facing=turnTo(e.facing,toA,4*dt);
+        if(e.state==='windup'){ const k=clamp(e.t/0.5,0,1); p.aRx=lerp(-0.4,-2.6,k); if(e.ring){ e.ring.visible=true; e.ring.scale.setScalar(3*(0.5+0.5*k)); e.ring.material.opacity=0.35+0.6*k; }
+          if(e.t>=0.5){ e.state='hunt'; e.cd=1.3; if(e.ring) e.ring.visible=false; noise(0.1,700,1800,1.2,0.15); if(pOk&&dist<2.6&&Math.abs(angDiff(e.facing,toA))<1.0) hurtPlayer(9,10,e.pos.x,e.pos.z,{src:e}); } }
+        else if(dist>1.8&&pOk){ mvx=dx/dist; mvz=dz/dist; sp=3.4; } else if(pOk&&e.cd<=0){ e.state='windup'; e.t=0; } }
       break;}
     case 'herder':{
       if(e.state==='run'){ const tg=e.runTo||CAMP; const fx=tg.x-e.pos.x, fz=tg.z-e.pos.z, fl=Math.hypot(fx,fz)||1; if(fl>12){ mvx=fx/fl; mvz=fz/fl; sp=4.6; e.facing=Math.atan2(mvx,mvz); } }
@@ -199,7 +202,7 @@ function pushOut(o,r,foot){
   for(const ob of obstacles){ if(foot&&ob.np) continue; const dx=o.x-ob.x, dz=o.z-ob.z, d=Math.hypot(dx,dz), m=ob.r+r; if(d<m&&d>0.001){ o.x+=dx/d*(m-d); o.z+=dz/d*(m-d); } }
 }
 function separate(){
-  const list=ents.filter(e=>!e.dead&&!e.riding&&(e.kind==='rider'||e.kind==='scy'||e.kind==='sentry'||e.kind==='spear'||e.kind==='archer'||e.kind==='forager'||e.kind==='herder'));
+  const list=ents.filter(e=>!e.dead&&!e.riding&&(e.kind==='rider'||e.kind==='scy'||e.kind==='sentry'||e.kind==='spear'||e.kind==='archer'||e.kind==='officer'||e.kind==='forager'||e.kind==='herder'));
   for(let i=0;i<list.length;i++){ const a=list[i];
     for(let j=i+1;j<list.length;j++){ const b=list[j]; const dx=b.pos.x-a.pos.x, dz=b.pos.z-a.pos.z, d=Math.hypot(dx,dz), m=a.radius+b.radius;
       if(d<m&&d>0.0001){ const push=(m-d)/2; a.pos.x-=dx/d*push; a.pos.z-=dz/d*push; b.pos.x+=dx/d*push; b.pos.z+=dz/d*push; } }

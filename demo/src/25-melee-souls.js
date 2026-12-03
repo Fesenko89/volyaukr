@@ -72,7 +72,7 @@ FEAT.drink=function(){ if(G.state!=='play'||P.dead||P.mounted||P.drinkT>0||P.str
   P.flask--; P.drinkT=1.05; P.gulped=false; P.block=false; P.charging=false; noise(0.25,600,300,2,0.06); };
 function restAt(b){ const near=ents.some(e=>e.hostile&&!e.dead&&Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z)<30&&!e.champ); if(near){ toast('Вороги поруч: не до відпочинку',true); return; }
   fadeEl.style.opacity=1; setTimeout(()=>{ fadeEl.style.opacity=0; P.hp=100; P.flask=P.flaskMax; P.fst=100; P.exh=false; P.rally=0; G.checkpoint={x:b.x+2,z:b.z+1.5}; toast('Аргіс перепочив біля вогнища: кумис і сили відновлено'); },700); }
-const RESTS=()=>{ const L=[{x:CAMP.x,z:CAMP.z},DUELS.spar.bonfire,DUELS.amazon.bonfire]; if(G.champ&&!G.champ.dead) L.push(DUELS.persian.bonfire); return L; };
+const RESTS=()=>{ const L=[{x:CAMP.x,z:CAMP.z},DUELS.spar.bonfire,DUELS.amazon.bonfire].concat(FEAT.extraRests||[]); if(G.champ&&!G.champ.dead) L.push(DUELS.persian.bonfire); return L; };
 function toggleLock(){ if(G.state!=='play'||P.mounted) return; if(P.lock){ P.lock=null; return; }
   let best=null,bs=1e9; for(const e of ents){ if(!e.hostile||e.dead) continue; const d=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z); if(d>24) continue; const a=Math.abs(angDiff(CAM.yaw,Math.atan2(e.pos.x-P.pos.x,e.pos.z-P.pos.z))); const sc=d+a*8; if(sc<bs){ bs=sc; best=e; } }
   P.lock=best; if(!best) floatText(P.pos.x,P.pos.y+2.8,P.pos.z,'Нема цілі','block'); else tone('sine',900,1200,0.06,0.05); }
@@ -87,7 +87,7 @@ function critHit(e,kind,heavy){ const c=e.dcfg; const base=kind==='riposte'?0.14
   if(foeDown(e,dmg)) return; e.cstate='recover'; e.t=0; e.rec=0.9; e.atk=null; if(e.ring) e.ring.visible=false;
   if(before>e.maxHp*0.6&&e.hp<=e.maxHp*0.6) toPhase(e,2); else if(before>e.maxHp*0.25&&e.hp<=e.maxHp*0.25) toPhase(e,3); else checkBreak(e); }
 // inputs
-FEAT.blockDown=function(){ if(G.state!=='play'||P.dead||P.mounted||!(G.duelOn||NET.on)||P.drinkT>0) return; if(P.strikeT>=0&&P.strikeT/(P.strikeDur||0.35)<0.6) return; if(P.exh){ floatText(P.pos.x,P.pos.y+2.8,P.pos.z,'Видихся','block'); return; } if(!P.block){ P.block=true; P.blockT=0; FEAT.trainLate('block'); } };
+FEAT.blockDown=function(){ if(G.state!=='play'||P.dead||P.mounted||!(G.duelOn||NET.on||FEAT.fieldGuard)||P.drinkT>0) return; if(P.strikeT>=0&&P.strikeT/(P.strikeDur||0.35)<0.6) return; if(P.exh){ floatText(P.pos.x,P.pos.y+2.8,P.pos.z,'Видихся','block'); return; } if(!P.block){ P.block=true; P.blockT=0; FEAT.trainLate('block'); } };
 FEAT.blockUp=function(){ P.block=false; };
 FEAT.dodge=function(){ if(G.state!=='play'||P.dead||P.mounted||P.dodgeCd>0||P.air||G.cine||(G.talk&&!G.talk.until)||P.drinkT>0) return;
   if(P.strikeT>=0){ const k=P.strikeT/(P.strikeDur||0.35); if(k<0.55){ return; } P.strikeT=-1; } // committed until the blow lands
@@ -157,6 +157,7 @@ FEAT.blockHit=function(dmg,fx,fz,o){ o=o||{}; if(G.duelOn&&P.hp-dmg<=0&&!(P.bloc
   const sx=P.pos.x+Math.sin(P.heading)*0.6, sz=P.pos.z+Math.cos(P.heading)*0.6;
   if(P.blockT<0.25&&o.src&&!o.src.dead&&!o.arrow){ const e=o.src; e.stun=o.src.champ?1.3:1.6; e.state='idle'; e.cstate=e.champ?'stun':e.cstate; if(e.ring) e.ring.visible=false;
     G.hitstop=0.12; G.slow=0.45; floatText(P.pos.x,P.pos.y+3.2,P.pos.z,'Парирування!','heavy'); sparkBurst(sx,P.pos.y+1.3,sz,16,1,0.85,0.4,5); tone('square',1400,700,0.12,0.12); shout(140,'a',0.2,0.07); addFear(-6); return true; }
+  if(!G.duelOn&&!NET.on){ const cost=Math.round(dmg*0.9*(STANCE[P.stance].blockCost||1)); if(!dSpend(cost)){ P.block=false; P.guardT=0.6; floatText(P.pos.x,P.pos.y+3,P.pos.z,'Захист пробито','hurt'); sfx.block(); G.shake=Math.max(G.shake,0.5); return false; } }
   sparkBurst(sx,P.pos.y+1.3,sz,8,0.9,0.9,1,3); sfx.block(); floatText(P.pos.x,P.pos.y+3,P.pos.z,'Блок','block'); P.speed=0; P.pos.x-=Math.sin(a)*0.25; P.pos.z-=Math.cos(a)*0.25; return true; };
 // damage dealt to enemies: shields, guard breaks, stun, arrow series
 const COMBO={n:0,t:-9};
