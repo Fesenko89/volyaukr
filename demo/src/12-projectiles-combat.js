@@ -59,7 +59,7 @@ function damageEnt(e,dmg,fx,fz,src,proj){
   const l=Math.hypot(e.pos.x-fx,e.pos.z-fz)||1; e.kb.x+=(e.pos.x-fx)/l*2.5; e.kb.z+=(e.pos.z-fz)/l*2.5;
   if(e.kind==='forager'){ e.state='flee'; }
   if(e.kind==='rider'&&(e.state==='idle'||e.state==='return')) e.state='chase';
-  if(e.state==='windup'&&e.kind!=='spear'){ e.state='idle'; if(e.ring) e.ring.visible=false; }
+  if(e.state==='windup'&&e.kind!=='spear'&&e.kind!=='officer'){ e.state='idle'; if(e.ring) e.ring.visible=false; }
 }
 function killEnt(e){
   e.dead=true; e.deadT=0; if(e.ring) e.ring.visible=false; if(e.bar) e.bar.hidden=true; if(e.ind) e.ind.hidden=true;
