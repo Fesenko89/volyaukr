@@ -2058,7 +2058,7 @@ function pushOut(o,r,foot){
 function separate(){
   const list=ents.filter(e=>!e.dead&&!e.riding&&(e.kind==='rider'||e.kind==='scy'||e.kind==='sentry'||e.kind==='spear'||e.kind==='archer'||e.kind==='officer'||e.kind==='forager'||e.kind==='herder'));
   for(let i=0;i<list.length;i++){ const a=list[i];
-    for(let j=i+1;j<list.length;j++){ const b=list[j]; const dx=b.pos.x-a.pos.x, dz=b.pos.z-a.pos.z, d=Math.hypot(dx,dz), m=a.radius+b.radius;
+    for(let j=i+1;j<list.length;j++){ const b=list[j]; const dx=b.pos.x-a.pos.x, dz=b.pos.z-a.pos.z, m=a.radius+b.radius; if(dx>=m||dx<=-m||dz>=m||dz<=-m) continue; const d=Math.hypot(dx,dz);
       if(d<m&&d>0.0001){ const push=(m-d)/2; a.pos.x-=dx/d*push; a.pos.z-=dz/d*push; b.pos.x+=dx/d*push; b.pos.z+=dz/d*push; } }
     if(a.hostile && !P.dead){ const dx=a.pos.x-P.pos.x, dz=a.pos.z-P.pos.z, d=Math.hypot(dx,dz), m=a.radius+1.1;
       if(d<m&&d>0.0001){ const k=a.kind==='spear'?0.15:0.6; a.pos.x+=dx/d*(m-d)*k; a.pos.z+=dz/d*(m-d)*k; P.pos.x-=dx/d*(m-d)*(1-k); P.pos.z-=dz/d*(m-d)*(1-k);
@@ -6411,7 +6411,8 @@ function bakeHorse(H){ if(!H||!H.skel||H._baked||H===P.H||!H.model) return; H._b
 const BAKE_Q=[];
 for(const e of ents){ BAKE_Q.push(e); }
 { const _mk34=mkEnt; mkEnt=function(kind,x,z,facing,o){ const e=_mk34(kind,x,z,facing,o); BAKE_Q.push(e); return e; }; }
-function bakeTick(){ let n=0; while(BAKE_Q.length&&n<12){ const e=BAKE_Q.shift(); n++; if(!e||e.dead||!e.root||!e.root.parent) continue; bakeChar(e); if(e.H) bakeHorse(e.H); } }
+// a few people per frame, as many as fit in the frame's budget (at least one), so the first seconds do not stutter
+function bakeTick(end){ let n=0; while(BAKE_Q.length&&n<12&&(n<1||performance.now()<end)){ const e=BAKE_Q.shift(); n++; if(!e||e.dead||!e.root||!e.root.parent) continue; bakeChar(e); if(e.H) bakeHorse(e.H); } }
 
 // ---------- props: groups and loose meshes standing still are merged by look ----------
 function dietRefs(){ const keep=new Set(), seen=new Set();
@@ -6422,28 +6423,34 @@ function dietRefs(){ const keep=new Set(), seen=new Set();
     grazers:()=>grazers,NARROWS:()=>NARROWS,stuckArrows:()=>stuckArrows,MIST:()=>MIST,CLOUDS:()=>CLOUDS,FACE:()=>FACE,LMGR:()=>LMGR,FIRE_LIGHTS:()=>FIRE_LIGHTS,VET:()=>VET,FALC:()=>FALC,NET:()=>NET,TRIZNA:()=>TRIZNA};
   for(const k in roots){ try{ visit(roots[k](),0); }catch(err){} }
   return keep; }
-function dietMergeProps(){ const entRoots=new Set(ents.map(e=>e.root)), keep=dietRefs(); const hold=o=>{ let p=o; while(p&&p!==scene){ if(keep.has(p)||entRoots.has(p)) return true; p=p.parent; } return false; };
-  let merged=0; const loose=new Map(), CELL=28;
+// runs as a job a few milliseconds per frame: merging all ~300 prop groups at once froze the game for most of a second
+// at the start and again after every change of phase
+function* dietMergeJob(){ const entRoots=new Set(ents.map(e=>e.root)), keep=dietRefs();
+  const loose=new Map(), CELL=28;
   const holdIn=o=>{ let p=o.parent; while(p&&p!==scene){ if(keep.has(p)||entRoots.has(p)) return true; p=p.parent; } return false; };
-  for(const c of scene.children.slice()){ if(entRoots.has(c)||c===camera||!c.visible||holdIn(c)) continue; if(c.isMesh&&keep.has(c)) continue;
+  for(const c of scene.children.slice()){ if(c.parent!==scene||entRoots.has(c)||c===camera||!c.visible||holdIn(c)) continue; if(c.isMesh&&keep.has(c)) continue;
     if(c.isMesh){ if(c.isSkinnedMesh||c.isInstancedMesh||c.children.length||c.renderOrder) continue; const m=c.material; if(!m||Array.isArray(m)||m.map||m.transparent||!m.isMeshStandardMaterial) continue; const g=c.geometry; if(!g.boundingSphere) g.computeBoundingSphere(); if(!g.boundingSphere||g.boundingSphere.radius*Math.max(c.scale.x,c.scale.y,c.scale.z)>6) continue;
       const k=Math.floor(c.position.x/CELL)+','+Math.floor(c.position.z/CELL); (loose.get(k)||loose.set(k,[]).get(k)).push(c); continue; }
-    if(c.isGroup||c.type==='Object3D'){ let bad=false; c.traverse(o=>{ if(o.isSkinnedMesh||o.isInstancedMesh) bad=true; }); if(bad) continue; merged+=mergeStatic(c,o=>o!==c&&keep.has(o)); } }
-  for(const arr of loose.values()){ if(arr.length<3) continue; const g=new T3.Group(); scene.add(g); for(const o of arr){ scene.remove(o); g.add(o); } const n=mergeStatic(g); if(!n){ for(const o of arr.slice()){ g.remove(o); scene.add(o); } scene.remove(g); } else merged+=n; }
-  return merged; }
+    if(c.isGroup||c.type==='Object3D'){ let bad=false; c.traverse(o=>{ if(o.isSkinnedMesh||o.isInstancedMesh) bad=true; }); if(bad) continue; DIET.mergedN=(DIET.mergedN||0)+mergeStatic(c,o=>o!==c&&keep.has(o)); yield; } }
+  for(const arr0 of loose.values()){ const arr=arr0.filter(o=>o.parent===scene); if(arr.length<3) continue; const g=new T3.Group(); scene.add(g); for(const o of arr){ scene.remove(o); g.add(o); } const n=mergeStatic(g); if(!n){ for(const o of arr.slice()){ g.remove(o); scene.add(o); } scene.remove(g); } else DIET.mergedN=(DIET.mergedN||0)+n; yield; }
+  DIET.scanT=0; }
 
 // ---------- nothing is drawn beyond the haze; small things only close by; small things cast no shadow ----------
 const _ds=new T3.Sphere();
-function dietScan(){ const entRoots=new Set(ents.map(e=>e.root)), have=DIET.set||(DIET.set=new WeakSet());
+function* dietScanJob(){ const entRoots=new Set(ents.map(e=>e.root)), have=DIET.set||(DIET.set=new WeakSet());
   // landmarks (wagons, tents, kibitkas) are drawn out to the haze at any quality: the convoy has to be seen from the kurgan
-  const walk=(o,inEnt,mark)=>{ if(entRoots.has(o)) inEnt=true; if(o.userData&&o.userData.landmark) mark=true; if(o===camera) return;
+  // a slice of the scene per step (the whole scene in one go cost a frame every four seconds)
+  const stack=[[scene,false,false]]; let k=0;
+  while(stack.length){ const it=stack.pop(), o=it[0]; let inEnt=it[1], mark=it[2]; if(++k%300===0) yield;
+    if(entRoots.has(o)) inEnt=true; if(o.userData&&o.userData.landmark) mark=true; if(o===camera) continue;
     if(o.isInstancedMesh&&o.userData.chunkR&&!have.has(o)){ have.add(o); DIET.list.push({o,r:o.userData.chunkR,haze:true}); }
     if(inEnt&&o.isMesh&&!o.isSkinnedMesh&&!o.isInstancedMesh&&!have.has(o)&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position){ const g=o.geometry, tri=(g.index?g.index.count:g.attributes.position.count)/3; if(!g.boundingSphere) g.computeBoundingSphere(); o.updateMatrixWorld(); const rr=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis();
       if(rr<0.3){ o.userData._cs0=false; o.castShadow=false; } if(rr<1.5){ have.add(o); DIET.list.push({o,r:rr,ent:true}); } }
     if(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!inEnt&&!have.has(o)&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position){ have.add(o); const g=o.geometry; if(!g.boundingSphere) g.computeBoundingSphere();
       if(g.boundingSphere&&isFinite(g.boundingSphere.radius)){ o.updateMatrixWorld(); const r=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis(); if(r<0.45&&o.castShadow){ o.castShadow=false; } if(r<40) DIET.list.push(mark?{o,r,haze:true}:{o,r}); } }
-    for(const c of o.children) walk(c,inEnt,mark); };
-  walk(scene,false,false); }
+    for(let i=o.children.length-1;i>=0;i--) stack.push([o.children[i],inEnt,mark]); } }
+// advance a job until the frame's budget is spent; at least one step, so a job always moves on
+function dietRun(k,end){ const it=DIET[k]; if(!it) return; try{ do{ if(it.next().done){ DIET[k]=null; return; } }while(performance.now()<end); }catch(err){ console.warn(k,err); DIET[k]=null; } }
 function dietCull(){ const L=DIET.list; if(!L.length) return; const cp=camera.position, fogFar=(scene.fog&&scene.fog.far)||300, n=Math.min(L.length,600);
   for(let k=0;k<n;k++){ if(DIET.i>=L.length) DIET.i=0; const it=L[DIET.i], o=it.o;
     if(!o.parent){ L[DIET.i]=L[L.length-1]; L.pop(); continue; } DIET.i++;
@@ -6503,10 +6510,13 @@ rimChar(P.h); for(const e of ents) if(e.h) rimChar(e.h);
 { const _mk34b=mkEnt; mkEnt=function(kind,x,z,facing,o){ const e=_mk34b(kind,x,z,facing,o); if(e&&e.h) rimChar(e.h); return e; }; }
 DIET.boot=0;
 { const _p34=FEAT.post; FEAT.post=function(real){ _p34(real);
-    if(BAKE_Q.length){ bakeTick(); for(const e of ents) if(e.h&&e.h._baked&&!e.h._rimB){ e.h._rimB=true; rimChar(e.h); } }
+    // background work shares a budget of a few milliseconds per frame: baking people, merging props, scanning the scene
+    const end=performance.now()+(DIET.jobMs||4);
+    if(BAKE_Q.length){ bakeTick(end); for(const e of ents) if(e.h&&e.h._baked&&!e.h._rimB){ e.h._rimB=true; rimChar(e.h); } }
     DIET.boot+=real; const tag=G.state+'|'+G.phase; if(tag!==DIET.tag){ DIET.tag=tag; DIET.mergeAt=DIET.boot+(DIET.merged?3:2.5); }
-    if(DIET.mergeAt&&DIET.boot>=DIET.mergeAt){ DIET.mergeAt=0; DIET.merged=true; try{ DIET.mergedN=(DIET.mergedN||0)+dietMergeProps(); }catch(err){ console.warn('merge props',err); } DIET.scanT=0; }
-    DIET.scanT-=real; if(DIET.scanT<=0){ DIET.scanT=4; try{ dietScan(); }catch(err){} }
+    if(DIET.mergeAt&&DIET.boot>=DIET.mergeAt){ DIET.mergeAt=0; DIET.merged=true; DIET.mergeJob=dietMergeJob(); }
+    if(DIET.mergeJob) dietRun('mergeJob',end);
+    else { DIET.scanT-=real; if(DIET.scanT<=0&&!DIET.scanJob){ DIET.scanT=4; DIET.scanJob=dietScanJob(); } if(DIET.scanJob) dietRun('scanJob',end); }
     dietCull(); DIET.shT=(DIET.shT||0)-real; if(DIET.shT<=0){ DIET.shT=0.5; dietShadows(); }
     rimTick(); gradeTick(); edgeTick(real); }; }
 dietApply();
