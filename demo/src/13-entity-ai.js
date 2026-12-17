@@ -204,7 +204,7 @@ function pushOut(o,r,foot){
 function separate(){
   const list=ents.filter(e=>!e.dead&&!e.riding&&(e.kind==='rider'||e.kind==='scy'||e.kind==='sentry'||e.kind==='spear'||e.kind==='archer'||e.kind==='officer'||e.kind==='forager'||e.kind==='herder'));
   for(let i=0;i<list.length;i++){ const a=list[i];
-    for(let j=i+1;j<list.length;j++){ const b=list[j]; const dx=b.pos.x-a.pos.x, dz=b.pos.z-a.pos.z, d=Math.hypot(dx,dz), m=a.radius+b.radius;
+    for(let j=i+1;j<list.length;j++){ const b=list[j]; const dx=b.pos.x-a.pos.x, dz=b.pos.z-a.pos.z, m=a.radius+b.radius; if(dx>=m||dx<=-m||dz>=m||dz<=-m) continue; const d=Math.hypot(dx,dz);
       if(d<m&&d>0.0001){ const push=(m-d)/2; a.pos.x-=dx/d*push; a.pos.z-=dz/d*push; b.pos.x+=dx/d*push; b.pos.z+=dz/d*push; } }
     if(a.hostile && !P.dead){ const dx=a.pos.x-P.pos.x, dz=a.pos.z-P.pos.z, d=Math.hypot(dx,dz), m=a.radius+1.1;
       if(d<m&&d>0.0001){ const k=a.kind==='spear'?0.15:0.6; a.pos.x+=dx/d*(m-d)*k; a.pos.z+=dz/d*(m-d)*k; P.pos.x-=dx/d*(m-d)*(1-k); P.pos.z-=dz/d*(m-d)*(1-k);

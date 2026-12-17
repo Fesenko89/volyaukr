@@ -3,10 +3,13 @@ rimChar(P.h); for(const e of ents) if(e.h) rimChar(e.h);
 { const _mk34b=mkEnt; mkEnt=function(kind,x,z,facing,o){ const e=_mk34b(kind,x,z,facing,o); if(e&&e.h) rimChar(e.h); return e; }; }
 DIET.boot=0;
 { const _p34=FEAT.post; FEAT.post=function(real){ _p34(real);
-    if(BAKE_Q.length){ bakeTick(); for(const e of ents) if(e.h&&e.h._baked&&!e.h._rimB){ e.h._rimB=true; rimChar(e.h); } }
+    // background work shares a budget of a few milliseconds per frame: baking people, merging props, scanning the scene
+    const end=performance.now()+(DIET.jobMs||4);
+    if(BAKE_Q.length){ bakeTick(end); for(const e of ents) if(e.h&&e.h._baked&&!e.h._rimB){ e.h._rimB=true; rimChar(e.h); } }
     DIET.boot+=real; const tag=G.state+'|'+G.phase; if(tag!==DIET.tag){ DIET.tag=tag; DIET.mergeAt=DIET.boot+(DIET.merged?3:2.5); }
-    if(DIET.mergeAt&&DIET.boot>=DIET.mergeAt){ DIET.mergeAt=0; DIET.merged=true; try{ DIET.mergedN=(DIET.mergedN||0)+dietMergeProps(); }catch(err){ console.warn('merge props',err); } DIET.scanT=0; }
-    DIET.scanT-=real; if(DIET.scanT<=0){ DIET.scanT=4; try{ dietScan(); }catch(err){} }
+    if(DIET.mergeAt&&DIET.boot>=DIET.mergeAt){ DIET.mergeAt=0; DIET.merged=true; DIET.mergeJob=dietMergeJob(); }
+    if(DIET.mergeJob) dietRun('mergeJob',end);
+    else { DIET.scanT-=real; if(DIET.scanT<=0&&!DIET.scanJob){ DIET.scanT=4; DIET.scanJob=dietScanJob(); } if(DIET.scanJob) dietRun('scanJob',end); }
     dietCull(); DIET.shT=(DIET.shT||0)-real; if(DIET.shT<=0){ DIET.shT=0.5; dietShadows(); }
     rimTick(); gradeTick(); edgeTick(real); }; }
 dietApply();

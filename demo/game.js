@@ -2058,7 +2058,7 @@ function pushOut(o,r,foot){
 function separate(){
   const list=ents.filter(e=>!e.dead&&!e.riding&&(e.kind==='rider'||e.kind==='scy'||e.kind==='sentry'||e.kind==='spear'||e.kind==='archer'||e.kind==='officer'||e.kind==='forager'||e.kind==='herder'));
   for(let i=0;i<list.length;i++){ const a=list[i];
-    for(let j=i+1;j<list.length;j++){ const b=list[j]; const dx=b.pos.x-a.pos.x, dz=b.pos.z-a.pos.z, d=Math.hypot(dx,dz), m=a.radius+b.radius;
+    for(let j=i+1;j<list.length;j++){ const b=list[j]; const dx=b.pos.x-a.pos.x, dz=b.pos.z-a.pos.z, m=a.radius+b.radius; if(dx>=m||dx<=-m||dz>=m||dz<=-m) continue; const d=Math.hypot(dx,dz);
       if(d<m&&d>0.0001){ const push=(m-d)/2; a.pos.x-=dx/d*push; a.pos.z-=dz/d*push; b.pos.x+=dx/d*push; b.pos.z+=dz/d*push; } }
     if(a.hostile && !P.dead){ const dx=a.pos.x-P.pos.x, dz=a.pos.z-P.pos.z, d=Math.hypot(dx,dz), m=a.radius+1.1;
       if(d<m&&d>0.0001){ const k=a.kind==='spear'?0.15:0.6; a.pos.x+=dx/d*(m-d)*k; a.pos.z+=dz/d*(m-d)*k; P.pos.x-=dx/d*(m-d)*(1-k); P.pos.z-=dz/d*(m-d)*(1-k);
@@ -2332,7 +2332,7 @@ function doStrikeHit(){
     if(e.hp>0 && (e.kind!=='spear'||e.noShield) && !e.champ){ const kb=P.heavyNow?8:4; e.kb.x+=Math.sin(P.heading)*kb; e.kb.z+=Math.cos(P.heading)*kb; } } }
   if(any&&P.heavyNow){ G.hitstop=0.1; G.shake=Math.max(G.shake,0.45); }
   P.heavyNow=false;
-  if(any){ G.hitstop=0.05; G.shake=Math.max(G.shake,0.25); sfx.hit(); if(P.speed>12) floatText(P.pos.x,P.pos.y+3.4,P.pos.z,'Удар з розгону','info'); }
+  if(any){ G.hitstop=Math.max(G.hitstop,0.05); G.shake=Math.max(G.shake,0.25); sfx.hit(); if(P.speed>12) floatText(P.pos.x,P.pos.y+3.4,P.pos.z,'Удар з розгону','info'); }
 }
 
 /* ================= Interactions & objectives ================= */
@@ -6411,7 +6411,8 @@ function bakeHorse(H){ if(!H||!H.skel||H._baked||H===P.H||!H.model) return; H._b
 const BAKE_Q=[];
 for(const e of ents){ BAKE_Q.push(e); }
 { const _mk34=mkEnt; mkEnt=function(kind,x,z,facing,o){ const e=_mk34(kind,x,z,facing,o); BAKE_Q.push(e); return e; }; }
-function bakeTick(){ let n=0; while(BAKE_Q.length&&n<12){ const e=BAKE_Q.shift(); n++; if(!e||e.dead||!e.root||!e.root.parent) continue; bakeChar(e); if(e.H) bakeHorse(e.H); } }
+// a few people per frame, as many as fit in the frame's budget (at least one), so the first seconds do not stutter
+function bakeTick(end){ let n=0; while(BAKE_Q.length&&n<12&&(n<1||performance.now()<end)){ const e=BAKE_Q.shift(); n++; if(!e||e.dead||!e.root||!e.root.parent) continue; bakeChar(e); if(e.H) bakeHorse(e.H); } }
 
 // ---------- props: groups and loose meshes standing still are merged by look ----------
 function dietRefs(){ const keep=new Set(), seen=new Set();
@@ -6422,28 +6423,34 @@ function dietRefs(){ const keep=new Set(), seen=new Set();
     grazers:()=>grazers,NARROWS:()=>NARROWS,stuckArrows:()=>stuckArrows,MIST:()=>MIST,CLOUDS:()=>CLOUDS,FACE:()=>FACE,LMGR:()=>LMGR,FIRE_LIGHTS:()=>FIRE_LIGHTS,VET:()=>VET,FALC:()=>FALC,NET:()=>NET,TRIZNA:()=>TRIZNA};
   for(const k in roots){ try{ visit(roots[k](),0); }catch(err){} }
   return keep; }
-function dietMergeProps(){ const entRoots=new Set(ents.map(e=>e.root)), keep=dietRefs(); const hold=o=>{ let p=o; while(p&&p!==scene){ if(keep.has(p)||entRoots.has(p)) return true; p=p.parent; } return false; };
-  let merged=0; const loose=new Map(), CELL=28;
+// runs as a job a few milliseconds per frame: merging all ~300 prop groups at once froze the game for most of a second
+// at the start and again after every change of phase
+function* dietMergeJob(){ const entRoots=new Set(ents.map(e=>e.root)), keep=dietRefs();
+  const loose=new Map(), CELL=28;
   const holdIn=o=>{ let p=o.parent; while(p&&p!==scene){ if(keep.has(p)||entRoots.has(p)) return true; p=p.parent; } return false; };
-  for(const c of scene.children.slice()){ if(entRoots.has(c)||c===camera||!c.visible||holdIn(c)) continue; if(c.isMesh&&keep.has(c)) continue;
+  for(const c of scene.children.slice()){ if(c.parent!==scene||entRoots.has(c)||c===camera||!c.visible||holdIn(c)) continue; if(c.isMesh&&keep.has(c)) continue;
     if(c.isMesh){ if(c.isSkinnedMesh||c.isInstancedMesh||c.children.length||c.renderOrder) continue; const m=c.material; if(!m||Array.isArray(m)||m.map||m.transparent||!m.isMeshStandardMaterial) continue; const g=c.geometry; if(!g.boundingSphere) g.computeBoundingSphere(); if(!g.boundingSphere||g.boundingSphere.radius*Math.max(c.scale.x,c.scale.y,c.scale.z)>6) continue;
       const k=Math.floor(c.position.x/CELL)+','+Math.floor(c.position.z/CELL); (loose.get(k)||loose.set(k,[]).get(k)).push(c); continue; }
-    if(c.isGroup||c.type==='Object3D'){ let bad=false; c.traverse(o=>{ if(o.isSkinnedMesh||o.isInstancedMesh) bad=true; }); if(bad) continue; merged+=mergeStatic(c,o=>o!==c&&keep.has(o)); } }
-  for(const arr of loose.values()){ if(arr.length<3) continue; const g=new T3.Group(); scene.add(g); for(const o of arr){ scene.remove(o); g.add(o); } const n=mergeStatic(g); if(!n){ for(const o of arr.slice()){ g.remove(o); scene.add(o); } scene.remove(g); } else merged+=n; }
-  return merged; }
+    if(c.isGroup||c.type==='Object3D'){ let bad=false; c.traverse(o=>{ if(o.isSkinnedMesh||o.isInstancedMesh) bad=true; }); if(bad) continue; DIET.mergedN=(DIET.mergedN||0)+mergeStatic(c,o=>o!==c&&keep.has(o)); yield; } }
+  for(const arr0 of loose.values()){ const arr=arr0.filter(o=>o.parent===scene); if(arr.length<3) continue; const g=new T3.Group(); scene.add(g); for(const o of arr){ scene.remove(o); g.add(o); } const n=mergeStatic(g); if(!n){ for(const o of arr.slice()){ g.remove(o); scene.add(o); } scene.remove(g); } else DIET.mergedN=(DIET.mergedN||0)+n; yield; }
+  DIET.scanT=0; }
 
 // ---------- nothing is drawn beyond the haze; small things only close by; small things cast no shadow ----------
 const _ds=new T3.Sphere();
-function dietScan(){ const entRoots=new Set(ents.map(e=>e.root)), have=DIET.set||(DIET.set=new WeakSet());
+function* dietScanJob(){ const entRoots=new Set(ents.map(e=>e.root)), have=DIET.set||(DIET.set=new WeakSet());
   // landmarks (wagons, tents, kibitkas) are drawn out to the haze at any quality: the convoy has to be seen from the kurgan
-  const walk=(o,inEnt,mark)=>{ if(entRoots.has(o)) inEnt=true; if(o.userData&&o.userData.landmark) mark=true; if(o===camera) return;
+  // a slice of the scene per step (the whole scene in one go cost a frame every four seconds)
+  const stack=[[scene,false,false]]; let k=0;
+  while(stack.length){ const it=stack.pop(), o=it[0]; let inEnt=it[1], mark=it[2]; if(++k%300===0) yield;
+    if(entRoots.has(o)) inEnt=true; if(o.userData&&o.userData.landmark) mark=true; if(o===camera) continue;
     if(o.isInstancedMesh&&o.userData.chunkR&&!have.has(o)){ have.add(o); DIET.list.push({o,r:o.userData.chunkR,haze:true}); }
     if(inEnt&&o.isMesh&&!o.isSkinnedMesh&&!o.isInstancedMesh&&!have.has(o)&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position){ const g=o.geometry, tri=(g.index?g.index.count:g.attributes.position.count)/3; if(!g.boundingSphere) g.computeBoundingSphere(); o.updateMatrixWorld(); const rr=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis();
       if(rr<0.3){ o.userData._cs0=false; o.castShadow=false; } if(rr<1.5){ have.add(o); DIET.list.push({o,r:rr,ent:true}); } }
     if(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!inEnt&&!have.has(o)&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position){ have.add(o); const g=o.geometry; if(!g.boundingSphere) g.computeBoundingSphere();
       if(g.boundingSphere&&isFinite(g.boundingSphere.radius)){ o.updateMatrixWorld(); const r=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis(); if(r<0.45&&o.castShadow){ o.castShadow=false; } if(r<40) DIET.list.push(mark?{o,r,haze:true}:{o,r}); } }
-    for(const c of o.children) walk(c,inEnt,mark); };
-  walk(scene,false,false); }
+    for(let i=o.children.length-1;i>=0;i--) stack.push([o.children[i],inEnt,mark]); } }
+// advance a job until the frame's budget is spent; at least one step, so a job always moves on
+function dietRun(k,end){ const it=DIET[k]; if(!it) return; try{ do{ if(it.next().done){ DIET[k]=null; return; } }while(performance.now()<end); }catch(err){ console.warn(k,err); DIET[k]=null; } }
 function dietCull(){ const L=DIET.list; if(!L.length) return; const cp=camera.position, fogFar=(scene.fog&&scene.fog.far)||300, n=Math.min(L.length,600);
   for(let k=0;k<n;k++){ if(DIET.i>=L.length) DIET.i=0; const it=L[DIET.i], o=it.o;
     if(!o.parent){ L[DIET.i]=L[L.length-1]; L.pop(); continue; } DIET.i++;
@@ -6503,10 +6510,13 @@ rimChar(P.h); for(const e of ents) if(e.h) rimChar(e.h);
 { const _mk34b=mkEnt; mkEnt=function(kind,x,z,facing,o){ const e=_mk34b(kind,x,z,facing,o); if(e&&e.h) rimChar(e.h); return e; }; }
 DIET.boot=0;
 { const _p34=FEAT.post; FEAT.post=function(real){ _p34(real);
-    if(BAKE_Q.length){ bakeTick(); for(const e of ents) if(e.h&&e.h._baked&&!e.h._rimB){ e.h._rimB=true; rimChar(e.h); } }
+    // background work shares a budget of a few milliseconds per frame: baking people, merging props, scanning the scene
+    const end=performance.now()+(DIET.jobMs||4);
+    if(BAKE_Q.length){ bakeTick(end); for(const e of ents) if(e.h&&e.h._baked&&!e.h._rimB){ e.h._rimB=true; rimChar(e.h); } }
     DIET.boot+=real; const tag=G.state+'|'+G.phase; if(tag!==DIET.tag){ DIET.tag=tag; DIET.mergeAt=DIET.boot+(DIET.merged?3:2.5); }
-    if(DIET.mergeAt&&DIET.boot>=DIET.mergeAt){ DIET.mergeAt=0; DIET.merged=true; try{ DIET.mergedN=(DIET.mergedN||0)+dietMergeProps(); }catch(err){ console.warn('merge props',err); } DIET.scanT=0; }
-    DIET.scanT-=real; if(DIET.scanT<=0){ DIET.scanT=4; try{ dietScan(); }catch(err){} }
+    if(DIET.mergeAt&&DIET.boot>=DIET.mergeAt){ DIET.mergeAt=0; DIET.merged=true; DIET.mergeJob=dietMergeJob(); }
+    if(DIET.mergeJob) dietRun('mergeJob',end);
+    else { DIET.scanT-=real; if(DIET.scanT<=0&&!DIET.scanJob){ DIET.scanT=4; DIET.scanJob=dietScanJob(); } if(DIET.scanJob) dietRun('scanJob',end); }
     dietCull(); DIET.shT=(DIET.shT||0)-real; if(DIET.shT<=0){ DIET.shT=0.5; dietShadows(); }
     rimTick(); gradeTick(); edgeTick(real); }; }
 dietApply();
@@ -7595,6 +7605,107 @@ function fieldTick(dt){
       if(!G.dogHint){ G.dogHint=true; bark('Аргіс',LINE('field-combat.arhis.04'),3.2); } } }
 }
 { const _fu=FEAT.update; FEAT.update=function(dt,real){ _fu(dt,real); fieldTick(dt); }; }
+/* ======================================================================
+   36. COMBAT FLOW: fair fights in the field and controls that forgive a press made a moment early
+   - attack tokens: no more than two foes swing at Argis at once (one when he is badly hurt), the rest keep their distance
+   - a blow wound up off screen shows at the screen's edge, purple when it cannot be blocked
+   - a dodge or a block pressed while a blow is still committed is remembered and happens as soon as it can
+   - a dodge through a blow at the last moment: stamina back, a breath of slow time and a stronger counter
+   - when the locked-on foe falls, the lock moves to the next one close by
+   ====================================================================== */
+const CF={max:2, near:9, t:-1, n:0, pdT:-9, pdShown:false};
+const CF_MELEE={spear:1,sentry:1,officer:1};
+const cfFight=()=>G.state==='play'&&!P.dead&&!P.mounted&&!G.duelOn&&!NET.on;
+const cfSwinging=e=>e.state==='windup'||e.state==='strike';
+
+// ---------- attack tokens ----------
+// counted once per frame; a foe that starts its wind-up during the frame takes a token at once
+function cfBusy(){ if(CF.t===G.time) return CF.n; CF.t=G.time; let n=0;
+  for(const e of ents){ if(!e.hostile||e.dead||!CF_MELEE[e.kind]||!cfSwinging(e)) continue; if(Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z)<CF.near) n++; }
+  CF.n=n; return n; }
+{ const _ue=updateEnt; updateEnt=function(e,dt){
+    const gate=e&&CF_MELEE[e.kind]&&e.hostile&&!e.dead&&!e.down&&!(e.stun>0)&&cfFight()&&!cfSwinging(e)&&Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z)<CF.near;
+    if(gate){ const max=P.hp<35?1:CF.max; if(cfBusy()>=max&&e.cd<0.25) e.cd=0.25+Math.random()*0.35; }
+    const was=e&&e.state; const r=_ue(e,dt);
+    if(gate&&was!=='windup'&&e.state==='windup'){ cfBusy(); CF.n++; }
+    return r; }; }
+
+// ---------- off-screen wind-ups at the screen's edge ----------
+{ const st=document.createElement('style');
+  st.textContent='.ind.atk{border-bottom-color:#ff3a22;border-left-width:11px;border-right-width:11px;border-bottom-width:20px;margin:-10px 0 0 -11px;animation:cfPulse .22s ease-in-out infinite alternate}'+
+    '.ind.atk.unb{border-bottom-color:#b050ff}@keyframes cfPulse{from{opacity:.55}to{opacity:1}}';
+  document.head.appendChild(st); }
+{ const _hud=updateHUD; updateHUD=function(){ _hud();
+    for(const e of ents){ if(!e.ind) continue; const atk=e.hostile&&!e.dead&&e.state==='windup'&&(CF_MELEE[e.kind]||e.kind==='rider')&&Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z)<12;
+      if(!atk){ if(e.ind.classList.contains('atk')) e.ind.classList.remove('atk','unb'); continue; }
+      const s=toScreen(e.pos.x,e.pos.y+(e.kind==='rider'?3.4:2.7),e.pos.z), on=s.z<1&&s.nx>-1&&s.nx<1&&s.ny>-1&&s.ny<1;
+      if(on){ if(e.ind.classList.contains('atk')){ e.ind.classList.remove('atk','unb'); e.ind.hidden=true; } continue; }
+      const q=edgePoint(s); e.ind.hidden=false; e.ind.classList.add('atk'); e.ind.classList.toggle('unb',e.kind==='officer'&&e.atk==='heavy');
+      e.ind.style.left=q.x+'px'; e.ind.style.top=q.y+'px'; e.ind.style.transform='rotate('+q.rot+'rad)'; } }; }
+
+// ---------- input buffer: dodge and block ----------
+{ const _dg=FEAT.dodge; FEAT.dodge=function(){ const a0=P.dodgeAt, q0=P.qsAt; const r=_dg.apply(this,arguments);
+    const done=P.dodgeAt!==a0||P.qsAt!==q0;
+    // remember a press that came while a blow was still committed or the last roll had not finished
+    P.dodgeBuf=(!done&&!P.cfRetry&&G.state==='play'&&!P.dead&&!P.mounted&&(P.strikeT>=0||P.dodgeCd>0||(P.qsCd||0)>0||P.hitStun>0))?G.clock:0;
+    return r; }; }
+{ const _bd=FEAT.blockDown; FEAT.blockDown=function(){ const r=_bd.apply(this,arguments);
+    P.blkPend=!P.block&&!P.cfRetry&&P.strikeT>=0&&!P.mounted&&!P.exh&&(G.duelOn||NET.on||FEAT.fieldGuard);
+    return r; }; }
+function cfRetry(fn){ P.cfRetry=true; try{ fn(); }finally{ P.cfRetry=false; } }
+function cfBufferTick(){
+  if(P.dodgeBuf){ const k=P.strikeT>=0?P.strikeT/(P.strikeDur||0.35):1;
+    if(G.clock-P.dodgeBuf>0.3||P.dead||P.mounted||G.state!=='play') P.dodgeBuf=0;
+    else if(k>=0.55&&P.dodgeCd<=0&&!((P.qsCd||0)>0)&&!(P.hitStun>0)){ P.dodgeBuf=0; cfRetry(()=>FEAT.dodge()); } }
+  if(P.blkPend){ const k=P.strikeT>=0?P.strikeT/(P.strikeDur||0.35):1;
+    if(!P.blockHeld||P.dead||P.mounted||G.state!=='play') P.blkPend=false;
+    else if(k>=0.6){ P.blkPend=false; cfRetry(()=>FEAT.blockDown()); } } }
+
+// ---------- a dodge at the last moment ----------
+{ const _hp=hurtPlayer; hurtPlayer=function(dmg,fear,fx,fz,o){
+    if(P.iframes>0&&o&&o.src&&!o.arrow&&cfFight()&&G.endT<0&&G.clock-(P.dodgeAt||-9)<0.45&&G.clock-CF.pdT>0.8){
+      CF.pdT=G.clock; CF.pdShown=false; P.fst=Math.min(100,P.fst+20); if(P.exh&&P.fst>=30) P.exh=false;
+      G.slow=Math.max(G.slow,0.35); floatText(P.pos.x,P.pos.y+3.1,P.pos.z,'Вчасний ухил','heavy'); tone('sine',760,1180,0.14,0.06);
+      for(let i=0;i<8;i++) sparks.emit(P.pos.x+rand(-0.4,0.4),P.pos.y+rand(0.6,1.8),P.pos.z+rand(-0.4,0.4),rand(-1,1),rand(0.4,1.2),rand(-1,1),0.35,1,0.9,0.6,0);
+      if(!G.pdHint){ G.pdHint=true; toast('Вчасний ухил: сили повертаються, а наступний удар протягом секунди б\'є сильніше'); } }
+    return _hp.apply(this,arguments); }; }
+{ const _sm=FEAT.strikeMul; FEAT.strikeMul=function(){ let m=_sm.apply(this,arguments);
+    if(cfFight()&&G.clock-CF.pdT<1.0){ m*=1.3; if(!CF.pdShown){ CF.pdShown=true; floatText(P.pos.x,P.pos.y+3.4,P.pos.z,'Контрудар','heavy'); } }
+    return m; }; }
+
+// ---------- the lock moves on when its foe falls ----------
+{ const _cu=FEAT.coreUpdate; FEAT.coreUpdate=function(dt,real){ const prev=P.lock; _cu(dt,real);
+    if(prev&&prev.dead&&!P.lock&&!P.mounted&&!D.on&&G.state==='play'){ let best=null,bs=1e9;
+      for(const e of ents){ if(!e.hostile||e.dead||e===prev) continue; const d=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z); if(d>12) continue;
+        const s=d+Math.abs(angDiff(P.heading,Math.atan2(e.pos.x-P.pos.x,e.pos.z-P.pos.z)))*4; if(s<bs){ bs=s; best=e; } }
+      if(best){ P.lock=best; tone('sine',900,1200,0.06,0.04); } } }; }
+
+{ const _fu=FEAT.update; FEAT.update=function(dt,real){ _fu(dt,real); cfBufferTick(); }; }
+/* ======================================================================
+   37. VISUAL POLISH: a cleaner picture, small dust, a clock that does not sit on the buttons
+   ====================================================================== */
+
+// ---------- grading: the final pass lifted the shadows by 7 % and brightened everything again on top,
+// so the darkest pixel of a sunny scene sat at a third of white and the steppe looked washed out ----------
+if(FIN){ const m=FIN.material; let fs=m.fragmentShader;
+  fs=fs.replace('c=c+(0.07-c*0.07)*(1.-smoothstep(0.,0.35,l));','c=c+(0.025-c*0.025)*(1.-smoothstep(0.,0.35,l));')
+       .replace('c=pow(c,vec3(0.94))*1.04;','c=pow(c,vec3(0.98))*1.02;')
+       .replace('c=mix(vec3(l),c,uSat);','c=mix(vec3(l),c,uSat*1.03);');
+  if(fs!==m.fragmentShader){ m.fragmentShader=fs; m.needsUpdate=true; } }
+
+// ---------- ground dust: its own small particles ----------
+// rolls, steps, falls and hooves used the chimney smoke, whose every puff is 6.5 m wide: near the camera a dodge
+// became a flat wall of dust that hid Argis. Short-lived puffs close to the ground now go to a 2 m system.
+const dust=PSys(isTouch?260:420,2.0,false,0.34);
+{ const _emit=smoke.emit; smoke.emit=function(x,y,z,vx,vy,vz,life){
+    if(life<=2.2&&y-groundH(x,z)<1.6) return dust.emit.apply(dust,arguments);
+    return _emit.apply(this,arguments); }; }
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); dust.update(real); }; }
+
+// ---------- the time of day sits beside the sound and pause buttons instead of on top of them ----------
+{ const corner=document.querySelector('#hud .corner'); if(corner&&clockEl){
+    const st=document.createElement('style'); st.textContent='#hud .corner .clock{align-self:center;padding:0 4px;font:600 12px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-shadow:0 1px 3px #000}#hud .corner .clock:empty{display:none}';
+    document.head.appendChild(st); clockEl.removeAttribute('style'); clockEl.className='clock'; corner.insertBefore(clockEl,corner.firstChild); } }
 requestAnimationFrame(frame);
 
 }
