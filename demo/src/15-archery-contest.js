@@ -160,6 +160,6 @@ function doStrikeHit(){
     if(e.hp>0 && (e.kind!=='spear'||e.noShield) && !e.champ){ const kb=P.heavyNow?8:4; e.kb.x+=Math.sin(P.heading)*kb; e.kb.z+=Math.cos(P.heading)*kb; } } }
   if(any&&P.heavyNow){ G.hitstop=0.1; G.shake=Math.max(G.shake,0.45); }
   P.heavyNow=false;
-  if(any){ G.hitstop=0.05; G.shake=Math.max(G.shake,0.25); sfx.hit(); if(P.speed>12) floatText(P.pos.x,P.pos.y+3.4,P.pos.z,'Удар з розгону','info'); }
+  if(any){ G.hitstop=Math.max(G.hitstop,0.05); G.shake=Math.max(G.shake,0.25); sfx.hit(); if(P.speed>12) floatText(P.pos.x,P.pos.y+3.4,P.pos.z,'Удар з розгону','info'); }
 }
 
