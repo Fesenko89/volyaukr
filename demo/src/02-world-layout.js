@@ -27,7 +27,8 @@ function groundH0(x,z){
   const rd=segDist(x,z,RAV_A,RAV_B); if(rd<9){ const c=Math.cos(rd/9*Math.PI/2); h-=4.5*c*c; }
   const vd=Math.abs(z-riverZ(x));
   if(vd<26){ const near=1-smooth(8,26,vd); h=lerp(h,0.45+h*0.25,near);
-    const fk=1-smooth(6,16,Math.abs(x-FORD.x)), bed=lerp(-2.1,-0.85,fk), w=1-smooth(3.5,12,vd); h=lerp(h,bed,w); }
+    const fk=1-smooth(7,15,Math.abs(x-FORD.x)), bed=lerp(-2.1,-0.85,fk), w=1-smooth(3.5,12,vd); h=lerp(h,bed,w);
+    h-=1.7*(1-fk)*(1-smooth(2.5,8.5,vd)); }
   const ex=Math.max(0,Math.abs(x)-222)/18, ez=Math.max(0,Math.max(-232-z,z-548))/10; h*=1-clamp(Math.max(ex,ez),0,1);
   return h;
 }
