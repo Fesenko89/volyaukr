@@ -52,7 +52,7 @@ function calmTick(real){ const on=SETS.calm&&!NET.on; if(document.body.classList
   calmVis('flask',peek||dng&&!P.mounted||P.flask<P.flaskMax&&P.hp<60); calmVis('spirit',peek||dng&&!P.mounted);
   calmVis('mates',peek||dng||G.squad.some(e=>e.ord==='down'||e.hpS<70)); calmVis('orders',peek||isTouch);
   /* the names of side places are read only up close or on request; a hurt rider is always marked */
-  const N=sideUI.length; for(let i=0;i<N;i++){ const u=sideUI[i], s=u.mk.lastChild, m=/(\d+) м$/.exec(s.textContent||''), keep=peek||/поранений|полоні/.test(s.textContent)||(m&&+m[1]<28); s.style.display=keep?'':'none'; u.ar.style.opacity=peek||/поранений|полоні/.test(u.ar.title)?1:0; }
+  const N=sideUI.length; for(let i=0;i<N;i++){ const u=sideUI[i], s=u.mk.lastChild, m=/(\d+) м$/.exec(s.textContent||''), keep=peek||/^Клеон/.test(s.textContent)||/поранений|полоні/.test(s.textContent)||(m&&+m[1]<28); s.style.display=keep?'':'none'; u.ar.style.opacity=peek||/поранений|полоні|Клеон/.test(u.ar.title)?1:0; }
   if(!CALM.hinted&&G.state==='play'&&!G.talk&&G.time>12){ CALM.hinted=true; toast(isTouch?'Торкнись завдання вгорі, щоб побачити все':'Тримай Z: завдання, Воля, загін і стан персів'); } }
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); calmTick(real); }; }
 { const n=setEl.querySelector('[data-k="names"]'); if(n){ const l=n.closest('label'), c=l.cloneNode(true); c.firstChild.textContent='Чистий екран (все за Z)'; c.querySelector('input').dataset.k='calm'; l.after(c); } }
