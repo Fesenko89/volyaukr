@@ -1,0 +1,31 @@
+# Звук: автори й ліцензії
+
+## Wildfire Games, гра 0 A.D.
+
+- Автор: **Wildfire Games**, http://www.wildfiregames.com/
+- Ліцензія: Creative Commons Attribution-ShareAlike 3.0, http://creativecommons.org/licenses/by-sa/3.0/
+- Джерело: https://github.com/0ad/0ad, `binaries/data/mods/public/audio`
+
+Музика (`music/`), перекодована й вирівняна за гучністю:
+
+| Файл | Композиція |
+|---|---|
+| `steppe.mp3` | Harsh Lands, Rugged People |
+| `dusk.mp3` | Land Between Rivers |
+| `stealth.mp3` | Calm Before the Storm |
+| `battle.mp3` | Taiko 1 |
+
+Звуки: усі `sfx/loop-*.mp3` і більшість `sfx/bank.mp3` (мечі, щити, луки, стріли, удари, голоси, кроки, копита, коні, худоба, грім, вітер, ріг, вогонь). Їх обрізано, вирівняно за гучністю й зведено в один файл.
+
+Файли `sfx/bank.mp3`, `sfx/loop-*.mp3` і чотири композиції вище поширюються за тією самою ліцензією CC BY-SA 3.0.
+
+## CC0 (суспільне надбання)
+
+- Kenney (https://kenney.nl), Impact Sounds і RPG Audio: удари кулаком, глухі удари, скрип, тканина, ніж.
+- 100 CC0 wood/metal SFX і 40 CC0 water/splash/slime SFX: молот, рубання, сплески.
+- Micro Pack, Organic Wooshes: помахи зброї.
+- Узято через https://github.com/Robj1925/free-sfx-library
+
+## Як зібрати наново
+
+`python3 -I tools/sound/build_sounds.py <0ad> <free-sfx-library> <теки Kenney>`

@@ -51,7 +51,8 @@ function heatWagon(w,t){ if(w.burned||w.heatT>0) return; w.heatT=t; floatText(w.
 function fireArrowTick(dt){
   for(let i=projectiles.length-1;i>=0;i--){ const p=projectiles[i]; if(!p.fire) continue; const q=p.g.position;
     for(let k=0;k<2;k++) sparks.emit(q.x+rand(-0.06,0.06),q.y+rand(-0.06,0.06),q.z+rand(-0.06,0.06),rand(-0.4,0.4),rand(0.2,1),rand(-0.4,0.4),0.4,1,0.55,0.15,0);
-    for(const w of pWagons){ if(w.burned||Math.hypot(w.x-q.x,w.z-q.z)>2.7||q.y>groundH(w.x,w.z)+4.4) continue; heatWagon(w,2.2); scene.remove(p.g); projectiles.splice(i,1); break; } }
+    if(!p.v3) q.y+=(groundH(q.x,q.z)+1.9-q.y)*Math.min(1,dt*3); /* a flat shot from the saddle or a hill comes down to the wagons instead of passing over */
+    for(const w of pWagons){ if(w.burned||Math.hypot(w.x-q.x,w.z-q.z)>2.7||(p.v3&&q.y>groundH(w.x,w.z)+4.4)) continue; heatWagon(w,2.2); scene.remove(p.g); projectiles.splice(i,1); break; } }
   for(const w of pWagons) if(w.heatT>0){ w.heatT-=dt; if(Math.random()<dt*30) sparks.emit(w.x+rand(-1,1),groundH(w.x,w.z)+rand(1,2.6),w.z+rand(-1,1),rand(-0.5,0.5),rand(0.8,2),rand(-0.5,0.5),0.6,1,0.5,0.12,0);
     if(w.heatT<=0&&!w.burned&&G.phase==='raid') burnWagon(w); } }
 
