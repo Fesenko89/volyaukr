@@ -11,7 +11,7 @@ FEAT.update=function(dt,real){
 FEAT.post=function(real){ FEAT.coreHud(); if(FEAT.polish) FEAT.polish(G.state==='play'?real*(G.slow>0?0.4:1):0,real); FEAT.weather(real); FEAT.sound(real); FEAT.flowers(camera.position.x,camera.position.z); if(G.state!=='play'){ focusEl.hidden=true; focusVeil.style.opacity=0; } };
 FEAT.legacy=function(L){
   if(G.oath) L.push('Аргіс і Табіт побраталися на крові біля жертовника.');
-  if(DUELS.veteran.won) L.push('Старий Савмак передав Аргісу кіммерійську науку і свою флягу.');
+  if(DUELS.veteran.won) L.push('Старий Савмак передав Аргісу свою бойову науку і свою флягу.');
   if(DUELS.spar.won) L.push('Аргіс переміг наставника Скопасія на дерев\'яних мечах.');
   if(DUELS.fist.won) L.push('У кулачному бою Аргіс поборов силача Тавра.');
   if(G.duel==='won') L.push('Аргіс переміг у двобої безсмертного Аршаму й забрав його акінак.'); else if(G.champGone) L.push('Виклик безсмертного Аршами лишився без відповіді.');

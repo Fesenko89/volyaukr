@@ -10,11 +10,10 @@ function makeOx(col){ const g=new T3.Group(), c=new T3.Color(col);
     const model=T3.SkeletonUtils.clone(COW_SK.scene); model.scale.multiplyScalar(COW_SK.k*1.2); g.add(model); const mats=[];
     recolor(model,mats,{White:c,Black:c.clone().multiplyScalar(0.62),Pink:c.clone().multiplyScalar(0.45)});
     const mixer=new T3.AnimationMixer(model), play=makePlayer(mixer,COW_SK.clips); play('Idle',0); mixer.update(rand(0,2)); g.updateMatrixWorld(true);
-    const hd=findBone(model,'Head'), hp=findBone(model,'Hips')||findBone(model,'root'), nb=findBone(model,'Neck'), sb=findBone(model,'Shoulders');
+    const hd=findBone(model,'Head'), hp=findBone(model,'Hips')||findBone(model,'root'), nb=findBone(model,'Neck');
     if(hd&&hp){ const a=new V(), b=new V(); hd.getWorldPosition(a); hp.getWorldPosition(b); model.rotation.y=-Math.atan2(a.x-b.x,a.z-b.z); g.updateMatrixWorld(true); }
-    model.scale.x*=1.12; g.updateMatrixWorld(true);
+    model.scale.x*=1.06; g.updateMatrixWorld(true);
     let neck=null; if(nb){ const Wi=new T3.Quaternion(); nb.getWorldQuaternion(Wi); neck={b:nb,Wi,WiInv:Wi.clone().invert(),q:new T3.Quaternion(),ang:0}; }
-    if(sb){ const h=holderOn(model,sb,g); const hm=new T3.Mesh(new T3.SphereGeometry(0.22,10,7),mats.find(m=>m.name==='White')||mat(col)); hm.scale.set(1.25,0.75,1.5); hm.position.set(0,0.2,0.05); hm.castShadow=true; h.add(hm); }
     const mkB=b=>{ if(!b) return null; const Wi=new T3.Quaternion(); b.getWorldQuaternion(Wi); return {b,Wi,WiInv:Wi.clone().invert(),q0:b.quaternion.clone()}; };
     const tail=[1,2,3,4].map(i=>mkB(findBone(model,'Tail'+i))).filter(Boolean), head=mkB(hd), body=mkB(findBone(model,'Body')||findBone(model,'Torso'));
     if(neck) neck.q0=nb.quaternion.clone(); const drv=tail.concat([head,body,neck]).filter(Boolean);
@@ -104,9 +103,9 @@ let roundT=0;
 function dailyRound(dt){ roundT-=dt; if(roundT>0) return; roundT=1.0; const part=dayPart(G.dayT), night=part==='night', eve=part==='evening', inCamp=['camp','talk','mount','free'].includes(G.phase)||G.state!=='play';
   for(const e of campNPC){ if(!e||e.dead||!e.root) continue;
     const away=Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>38;
-    if(!keepAwake(e)){ const want=night&&inCamp; if(want!==!!e.asleep&&away){ e.asleep=want; if(!want) e.root.visible=true; } }
+    if(!keepAwake(e)&&!e.vil){ const want=night&&inCamp; if(want!==!!e.asleep&&away){ e.asleep=want; if(!want) e.root.visible=true; } }
     // in the evening the work stops: people sit down where they are, turned to the nearest fire
-    if(!keepAwake(e)&&e.job&&WORK_JOBS.includes(e.job)&&eve&&!e._dayJob&&away&&!insideYurt(e.pos,e.pos.y+0.5)&&e.job!=='feltRoll'&&e.job!=='feltWater'){ e._dayJob=e.job; e.job='sit'; e.baseFacing=Math.atan2(CAMP.x-e.pos.x,CAMP.z-e.pos.z); }
+    if(!keepAwake(e)&&!e.vil&&e.job&&WORK_JOBS.includes(e.job)&&eve&&!e._dayJob&&away&&!insideYurt(e.pos,e.pos.y+0.5)&&e.job!=='feltRoll'&&e.job!=='feltWater'){ e._dayJob=e.job; e.job='sit'; e.baseFacing=Math.atan2(CAMP.x-e.pos.x,CAMP.z-e.pos.z); }
     else if(e._dayJob&&!eve&&away){ e.job=e._dayJob; e._dayJob=null; } }
   for(const e of SENTRY){ const lit=night||(part==='evening'&&G.dayT>0.76)||part==='dawn'; e.torch.visible=lit; setGlow(e.tLight,lit?1.6:0); } }
 // ---------- sounds of the camp: all synthesised (oscillators, filtered noise, vowel formants), nothing recorded ----------
@@ -283,7 +282,7 @@ const _post24=FEAT.post; FEAT.post=function(real){ _post24(real);
 const _round23=dailyRound;
 dailyRound=function(dt){ const raining=WX.storm>0.35; if(!raining){ _round23(dt); return; } roundT-=dt; if(roundT>0) return; roundT=1.0;
   const inCamp=['camp','talk','mount','free'].includes(G.phase);
-  for(const e of campNPC){ if(!e||e.dead||!e.root||keepAwake(e)) continue; const away=Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>38; if(away&&inCamp&&!e.asleep) e.asleep=true; } };
+  for(const e of campNPC){ if(!e||e.dead||!e.root||e.vil||keepAwake(e)) continue; const away=Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>38; if(away&&inCamp&&!e.asleep) e.asleep=true; } };
 FEAT.RAIN=RAIN; FEAT.HS=HS;
 
 /* ======================================================================

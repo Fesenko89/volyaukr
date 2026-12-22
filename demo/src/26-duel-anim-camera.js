@@ -107,9 +107,9 @@ const A_VET={
   feint: {col:'#ff3a22',sign:'Блок',wind:0.45,dmg:13,range:3.4,arc:0.9,rec:0.8,unb:true,pose:'thrust'},
   sweep: {col:'#2ad8ff',sign:'Стрибай',wind:0.8,dmg:14,range:3.9,arc:9,rec:1.2,unb:true,jump:true,pose:'sweep'},
   charge:{col:'#ffd030',sign:'Убік',wind:0.5,dmg:14,range:1.9,arc:9,rec:1.3,push:2,pose:'charge'}};
-DUELS.veteran={key:'veteran',lethal:false,arena:{x:CAMP.x-90,z:CAMP.z+14,R:8.4},who:'Савмак',title:'Савмак, старий воїн кіммерійських походів',weapon:'akinak',hp:260,dmg:1,A:A_VET,shield:false,
+DUELS.veteran={key:'veteran',lethal:false,arena:{x:CAMP.x-90,z:CAMP.z+14,R:8.4},who:'Савмак',title:'Савмак, старий воїн гірських походів на таврів',weapon:'akinak',hp:260,dmg:1,A:A_VET,shield:false,
   counter:[0,0.3,0.38,0.45],fatigue:3,label:'СТАРИЙ ВОЇН',bannerT:'Урок старого воїна',bannerS:'Він відбиває необачні удари й контратакує. Але після кожних трьох атак задихається: тоді бий',
-  phases:['','Фаза I · старий лис: не бий наосліп','Фаза II · кіммерійська наука: замахи й обманки','Фаза III · останній урок'],spd:[0,0.95,1.05,1.2],
+  phases:['','Фаза I · старий лис: не бий наосліп','Фаза II · гірська наука: замахи й обманки','Фаза III · останній урок'],spd:[0,0.95,1.05,1.2],
   table:[null,[['thrust',0.35],['combo',0.3],['feint',0.2],['bash',0.15]],[['thrust',0.2],['combo',0.25],['feint',0.2],['sweep',0.2],['bash',0.15]],[['combo',0.3],['sweep',0.2],['feint',0.2],['bash',0.15],['thrust',0.15]]],
   far:ph=>'charge', sand:false, finisher:'Удар учня', want:[0,3.4,3.2,3.0],
   hint:'ЛКМ удар · затисни: важкий · ПКМ блок, вчасно: парирування · C ухил · Пробіл стрибок · бий, коли він задихається',

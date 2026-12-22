@@ -488,6 +488,7 @@ function addFire(x,z,scale,opts){
 SCORCH.forEach(s=>addFire(s[0],s[1],1.3,{}));
 // lost boy's spot: a few rocks and a bush on the western steppe
 { const st=mat('#8f887b'), rk=ROCK_GEO||new T3.DodecahedronGeometry(1,0); for(let i=0;i<5;i++){ const x=LOSTK.x+rand(-4,4), z=LOSTK.z+rand(-4,4); const r=new T3.Mesh(rk,st); r.scale.set(rand(0.6,1.3),rand(0.4,0.9),rand(0.6,1.2)); r.position.set(x,groundH(x,z),z); r.castShadow=true; scene.add(r); } }
+const EMBER_N={v:0};   // 0 by day, 1 at night: sparks are rare, and rarer still in the sun
 function updateFires(dt,time){
   embers.update(dt); FIRE_T.value=time; FIRE_WIND.value.set(WIND_DIR.x,WIND_DIR.z).multiplyScalar(0.45+0.6*(STORM_U?STORM_U.value:0)); logMat.emissiveIntensity=0.55+0.25*Math.sin(time*3.1)+0.12*Math.sin(time*11.3);
   for(const f of fires){
@@ -495,8 +496,8 @@ function updateFires(dt,time){
     if(f.light) setGlow(f.light,Math.min(1,(G.time-f.born)/0.6)*(1.9+0.6*Math.sin(time*13+f.x)+0.4*Math.sin(time*29)));
     const cd=Math.hypot(f.x-camera.position.x,f.z-camera.position.z); if(cd>140) continue; const near=cd<60, gust=1+0.6*Math.max(0,Math.sin(time*0.37+f.x*0.1))+0.3*Math.sin(time*1.7);
     if(f.ember){ f.ember.material.opacity=0.7+0.2*Math.sin(time*2.3+f.z)+0.1*Math.sin(time*7.7+f.x); f.ember.rotation.y+=dt*0.02; }
-    f.acc+=dt*(near?12:5)*f.scale; while(f.acc>1){f.acc--; const w=rand(0.6,1.6)*gust; embers.emit(f.x+rand(-1.0,1.0)*f.scale,f.y+rand(0.4,1.8)*f.scale,f.z+rand(-1.0,1.0)*f.scale,WIND_DIR.x*w+rand(-0.5,0.5),rand(1.6,3.6),WIND_DIR.z*w+rand(-0.5,0.5),rand(0.5,1.3),1,rand(0.45,0.7),0.15,-0.25);}
-    if(near&&Math.random()<dt*0.9*f.scale){ for(let i=0;i<8;i++) embers.emit(f.x,f.y+0.4*f.scale,f.z,rand(-1.5,1.5)+WIND_DIR.x*gust,rand(3,6),rand(-1.5,1.5)+WIND_DIR.z*gust,rand(0.4,0.9),1,0.75,0.3,-0.3); }
+    f.acc+=dt*(near?1.6+2.2*EMBER_N.v:0.5+EMBER_N.v)*f.scale; while(f.acc>1){f.acc--; const w=rand(0.6,1.6)*gust; embers.emit(f.x+rand(-1.0,1.0)*f.scale,f.y+rand(0.4,1.8)*f.scale,f.z+rand(-1.0,1.0)*f.scale,WIND_DIR.x*w+rand(-0.5,0.5),rand(1.6,3.6),WIND_DIR.z*w+rand(-0.5,0.5),rand(0.5,1.3),1,rand(0.45,0.7),0.15,-0.25);}
+    if(near&&Math.random()<dt*(0.10+0.22*EMBER_N.v)*f.scale){ for(let i=0;i<4;i++) embers.emit(f.x,f.y+0.4*f.scale,f.z,rand(-1.5,1.5)+WIND_DIR.x*gust,rand(3,6),rand(-1.5,1.5)+WIND_DIR.z*gust,rand(0.4,0.9),1,0.75,0.3,-0.3); }
     if(f.smoke&&cd>75){ f.sacc+=dt*(near?2.6:1.2)*f.scale; while(f.sacc>1){f.sacc--; const w=rand(1.2,2.4)*gust; smoke.emit(f.x+rand(-0.6,0.6),f.y+2.2*f.scale,f.z+rand(-0.6,0.6),WIND_DIR.x*w+rand(-0.3,0.3),rand(1.4,2.4),WIND_DIR.z*w+rand(-0.3,0.3),rand(5,8.5),0.19,0.15,0.13,0);} }
   }
 }
@@ -734,11 +735,17 @@ function weaponSword(color,guard){
   const bl=new T3.Mesh(akinakGeo(),new T3.MeshStandardMaterial({color,metalness:0.45,roughness:0.28,flatShading:true})); g.add(bl);
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); return g;
 }
-function weaponSpear(len,tip,pome){
-  const g=new T3.Group(); g.userData.shaft='z';
-  if(pome){ const pm=new T3.MeshStandardMaterial({color:pome,metalness:0.85,roughness:0.28}); const b=new T3.Mesh(new T3.SphereGeometry(0.07,8,6),pm); b.scale.set(1,1,0.9); b.position.z=len*0.22-len/2-0.05; g.add(b); const cr=new T3.Mesh(new T3.CylinderGeometry(0.03,0.045,0.06,6).rotateX(Math.PI/2),pm); cr.position.z=b.position.z-0.08; g.add(cr); }
-  const sh=new T3.Mesh(new T3.CylinderGeometry(0.035,0.035,len,5),mat('#6b4a2a')); sh.rotation.x=Math.PI/2; sh.position.z=len*0.22; g.add(sh);
-  const tp=new T3.Mesh(new T3.ConeGeometry(0.08,0.36,4),new T3.MeshStandardMaterial({color:tip,metalness:0.6,roughness:0.35,flatShading:true})); tp.rotation.x=Math.PI/2; tp.position.z=len*0.72+0.16; g.add(tp);
+// a light spear about as long as a man is tall: an ash shaft a thumb thick, a slim leaf of iron on a socket, a spike (or a Persian apple) at the butt
+const SPEAR_K=0.80;
+const spearLeaf=(()=>{ let g=null; return ()=>{ if(g) return g; const R=[[0,0.0125,0.0125],[0.09,0.0115,0.0115],[0.125,0.024,0.007],[0.165,0.030,0.008],[0.23,0.020,0.007],[0.30,0.001,0.001]], P0=[], I=[]; for(const [z,w,t] of R) for(let a=0;a<8;a++){ const f=a/8*TAU; P0.push(Math.cos(f)*w*(z>0.1&&a%4===0?1.12:1),Math.sin(f)*t,z); }
+  for(let r=0;r<R.length-1;r++) for(let a=0;a<8;a++){ const q=r*8+a, n=r*8+(a+1)%8; I.push(q,n,q+8,n,n+8,q+8); } g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setIndex(I); g=g.toNonIndexed(); g.computeVertexNormals(); return g; }; })();
+function weaponSpear(len,tip,pome){ len*=SPEAR_K;
+  const g=new T3.Group(); g.userData.shaft='z'; const z0=len*0.22-len/2, z1=len*0.72, iron=new T3.MeshStandardMaterial({color:tip,metalness:0.6,roughness:0.42});
+  const sh=new T3.Mesh(new T3.CylinderGeometry(0.0115,0.0145,len,8),mat('#7a5836')); sh.rotation.x=Math.PI/2; sh.position.z=len*0.22; g.add(sh);
+  const tp=new T3.Mesh(spearLeaf(),iron); tp.position.z=z1-0.05; g.add(tp);
+  if(pome){ const pm=new T3.MeshStandardMaterial({color:pome,metalness:0.85,roughness:0.28}), b=new T3.Mesh(new T3.SphereGeometry(0.028,10,8),pm); b.position.z=z0-0.02; g.add(b); }
+  else { const b=new T3.Mesh(new T3.ConeGeometry(0.013,0.09,8),iron); b.rotation.x=-Math.PI/2; b.position.z=z0-0.04; g.add(b); }
+  const bd=new T3.Mesh(new T3.CylinderGeometry(0.0145,0.015,0.05,8),mat('#4a2a1a')); bd.rotation.x=Math.PI/2; bd.position.z=z1-0.075; g.add(bd);
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); return g;
 }
 /* the Scythian bow: short, built of wood, horn and sinew. The grip lies deep, the shoulders bulge away from the archer, the ears turn forward again.
@@ -756,7 +763,7 @@ let BOW_M=null, BOW_STR=null;
 function bowMat(){ if(!BOW_M){ BOW_M=new T3.MeshStandardMaterial({vertexColors:true,roughness:0.5}); BOW_M.userData.grain=0; } return BOW_M; }
 function weaponBow(color){ const g=new T3.Group(), b=new T3.Mesh(bowGeo(color),bowMat()); b.castShadow=true; g.add(b); if(!BOW_STR) BOW_STR=[new T3.CylinderGeometry(0.0022,0.0022,1,4).translate(0,0.5,0),new T3.MeshStandardMaterial({color:'#e4d8ba',roughness:0.8})]; g.userData.str=[1,-1].map(()=>{ const s=new T3.Mesh(BOW_STR[0],BOW_STR[1]); g.add(s); return s; }); g.userData.limbs=b; bowPull(g,0); return g; }
 /* d: 0 at rest, 1 fully drawn; returns how far behind the grip the fingers hold the string */
-const _bpA=new V(0,1,0), _bpD=new V(); function bowPull(g,d){ const U=g.userData, sy=1+0.45*d, sz=1-0.1*d; U.limbs.scale.set(1,sy,sz); const ty=BOW_T[0]*sy, tz=BOW_T[1]*sz, y=lerp(BOW_T[0],0.6,d); U.str.forEach((s,i)=>{ const z=i?-tz:tz; s.position.set(0,ty,z); _bpD.set(0,y-ty,-z); const l=_bpD.length(); s.quaternion.setFromUnitVectors(_bpA,_bpD.multiplyScalar(1/l)); s.scale.set(1,l,1); }); return y; }
+const _bpA=new V(0,1,0), _bpD=new V(); function bowPull(g,d,full){ const U=g.userData, sy=1+0.45*d, sz=1-0.1*d; U.limbs.scale.set(1,sy,sz); const ty=BOW_T[0]*sy, tz=BOW_T[1]*sz, y=lerp(BOW_T[0],full||0.6,d); U.str.forEach((s,i)=>{ const z=i?-tz:tz; s.position.set(0,ty,z); _bpD.set(0,y-ty,d*(U.kz||0)-z); const l=_bpD.length(); s.quaternion.setFromUnitVectors(_bpA,_bpD.multiplyScalar(1/l)); s.scale.set(1,l,1); }); return y; }
 let WICKER_TEX=null;
 function shield(color,wicker){
   if(wicker&&!WICKER_TEX) WICKER_TEX=canvasTex(64,128,(c,w,h)=>{ c.fillStyle='#8a6a3a'; c.fillRect(0,0,w,h); for(let y=0;y<h;y+=4){ for(let x=0;x<w;x+=8){ const o=((y/4)|0)%2?4:0; c.fillStyle=((x+o)/8|0)%2?'#a8844a':'#6e5230'; c.fillRect(x+o,y,7,3); } } c.fillStyle='rgba(40,25,10,0.5)'; for(let x=4;x<w;x+=8) c.fillRect(x,0,1.5,h); c.strokeStyle='#4a2e18'; c.lineWidth=5; c.strokeRect(2,2,w-4,h-4); });
@@ -1053,12 +1060,19 @@ function weave(sh){ sh.fragmentShader=sh.fragmentShader.replace('#include <color
     else if(pid<6.5) k=0.45*((1.0-smoothstep(0.12,0.12+e,c.x))+(1.0-smoothstep(0.12,0.12+e,c.y)));
     else { float n=texture2D(map,vMapUv*vec2(2.6,0.45)).g+texture2D(map,vMapUv*vec2(5.3,0.9)+0.3).g; k=0.0; diffuseColor.rgb*=clamp(1.0+(n-1.68)*2.4,0.45,1.7); }
     diffuseColor.rgb=mix(diffuseColor.rgb,s,k*(1.0-smoothstep(0.35,0.9,aa))+0.25*step(pid,6.5)*smoothstep(0.35,0.9,aa)*step(0.5,pid)*0.6); } }`); }
+const HAIRY=/^(hair|buzz|buns)/, SCALPS=new Map();
+function scalpOf(sk,hr){ const key=sk.uuid+hr.uuid; let r=SCALPS.get(key); if(r) return r; r=[]; const p=sk.geometry.attributes.position, h=hr.geometry.attributes.position, G3=new Map(), c=0.02, id=(x,y,z)=>x*1e6+y*1e3+z; let y0=9; for(let i=0;i<h.count;i++){ const x=h.getX(i),y=h.getY(i),z=h.getZ(i), k=id(Math.floor(x/c)+100,Math.floor(y/c)+100,Math.floor(z/c)+100); y0=Math.min(y0,y); let a=G3.get(k); if(!a) G3.set(k,a=[]); a.push(x,y,z); }
+  for(let i=0;i<p.count;i++){ const x=p.getX(i),y=p.getY(i),z=p.getZ(i); if(y<y0-c) continue; let d=1; const X=Math.floor(x/c)+100,Y=Math.floor(y/c)+100,Z=Math.floor(z/c)+100; for(let a=-1;a<2;a++) for(let b=-1;b<2;b++) for(let e=-1;e<2;e++){ const L=G3.get(id(X+a,Y+b,Z+e)); if(L) for(let q=0;q<L.length;q+=3) d=Math.min(d,Math.hypot(L[q]-x,L[q+1]-y,L[q+2]-z)); } if(d<c) r.push([i,1-smooth(0.012,c,d)]); }
+  SCALPS.set(key,r); return r; }
 function personGeo(cfg,far){ const {f,L}=personParts(cfg), key=(far?'far ':'')+(f?'f':'m')+L.map(q=>q[0]+q[1].getHexString()+q[2]).join('|'); let r=PERSON_CACHE.get(key); if(r) return r;
   const src=PEOPLE[f?'f':'m'], use=L.filter(q=>src[q[0]+(far?'__lo':'')]).map(q=>[src[q[0]+(far?'__lo':'')],q[1],q[2]]).sort((a,b)=>(a[0].material===PEOPLE.cloth?0:1)-(b[0].material===PEOPLE.cloth?0:1)); const long=L.some(q=>q[0]==='caftan_long'||f&&q[0]==='caftan'); let nv=0,ni=0,cut=0; for(const [o] of use){ const g=o.geometry; nv+=g.attributes.position.count; ni+=g.index.count; if(o.material===PEOPLE.cloth) cut=ni; }
   const A={position:new Float32Array(nv*3),normal:new Int8Array(nv*4),uv:new Float32Array(nv*2),color:new Uint8Array(nv*4),skinIndex:new Uint8Array(nv*4),skinWeight:new Uint8Array(nv*4)}, idx=new Uint16Array(ni); let v=0,i=0;
   for(const [o,c,pat] of use){ const g=o.geometry, a=g.attributes, n=a.position.count; for(let k=0;k<n;k++){ const w=v+k; A.position[w*3]=a.position.getX(k); A.position[w*3+1]=a.position.getY(k); A.position[w*3+2]=a.position.getZ(k); A.normal[w*4]=a.normal.getX(k)*127; A.normal[w*4+1]=a.normal.getY(k)*127; A.normal[w*4+2]=a.normal.getZ(k)*127; A.uv[w*2]=a.uv.getX(k); A.uv[w*2+1]=a.uv.getY(k);
       const s=a.color?a.color.getX(k):1; A.color[w*4]=Math.min(1,c.r*s)*255; A.color[w*4+1]=Math.min(1,c.g*s)*255; A.color[w*4+2]=Math.min(1,c.b*s)*255; A.color[w*4+3]=255-pat*10; for(let q=0;q<4;q++){ A.skinIndex[w*4+q]=a.skinIndex.getComponent(k,q); A.skinWeight[w*4+q]=Math.round(a.skinWeight.getComponent(k,q)*255); } }
     for(let k=0;k<g.index.count;k++) idx[i++]=g.index.getX(k)+v; 
+    /* the locks stand a little off the head, and the scalp under them has the colour of the hair: before that bare skin showed through */
+    if(HAIRY.test(o.name)) for(let k=0;k<n;k++) for(let q=0;q<3;q++) A.position[(v+k)*3+q]+=A.normal[(v+k)*4+q]/127*0.005;
+    const hs=/^skin/.test(o.name)&&use.find(q=>HAIRY.test(q[0].name)); if(hs){ const W=scalpOf(o,hs[0]), hc=hs[1]; for(const [k,t] of W){ const w=v+k; for(let q=0;q<3;q++) A.position[w*3+q]-=A.normal[w*4+q]/127*0.007*t; const C=[hc.r,hc.g,hc.b]; for(let q=0;q<3;q++) A.color[w*4+q]=lerp(A.color[w*4+q],Math.min(255,C[q]*150),t); } }
     /* under a long dress the leg is drawn thin: its cloth hangs on a few straight folds, and a full knee or calf came out through them at every step */
     if(long&&/^(trousers|leather|trim)/.test(o.name)) for(let k=0;k<n;k++){ const w=(v+k)*3, x=A.position[w], y=A.position[w+1], z=A.position[w+2], ax=x>0?0.111:-0.111, az=lerp(-0.075,-0.03,clamp((y-0.07)/0.46,0,1)); if(y<0.15||y>0.62||Math.hypot(x-ax,z-az)>0.13) continue; const t=1-0.62*smooth(0.15,0.31,y); A.position[w]=ax+(x-ax)*t; A.position[w+2]=az+(z-az)*t; }
     v+=n; }
@@ -1093,8 +1107,10 @@ const horseShine=(k,pw)=>`#include <lights_fragment_end>
   #if NUM_DIR_LIGHTS>0
   { vec3 L=directionalLights[0].direction, H=normalize(L+normalize(vViewPosition)); float nl=max(dot(normal,L),0.0), lit=clamp(reflectedLight.directDiffuse.g/(diffuseColor.g*directionalLights[0].color.g*nl*0.3183+1e-4),0.0,1.0); reflectedLight.directDiffuse+=directionalLights[0].color*nl*lit*pow(max(dot(normal,H),0.0),${pw})*(${k}); }
   #endif`;
-function horseCoat(coat,mane){ const c=new T3.Color(coat), g=c.r*0.3+c.g*0.59+c.b*0.11, hsl=c.getHSL({h:0,s:0,l:0},T3.SRGBColorSpace), pale=smooth(0.45,0.7,hsl.l); c.lerp(new T3.Color(g,g,g),0.12).multiplyScalar(0.82);
-  const m=new T3.MeshStandardMaterial({color:c,roughness:0.95,name:'coat'}), U={uFur:FUR,uMane:{value:new T3.Color(mane)},uPts:{value:pale>0.5&&hsl.s<0.3?0.25:0.88},uDap:{value:hsl.s<0.3&&hsl.l>0.3?0.55:0.22}}; m.userData.mane=U.uMane;
+/* no hair is paper-white in the sun of the steppe: pale coats are held at a dusty cream, pale manes at a warm grey */
+const hairTone=(hex,top)=>{ const c=new T3.Color(hex), l=c.r*0.3+c.g*0.59+c.b*0.11; if(l>top*0.6){ const t=top*(1-0.4*Math.exp(-(l-top*0.6)/(top*0.4))); c.multiplyScalar(t/l); c.g*=0.965; c.b*=0.86; } return c; };
+function horseCoat(coat,mane){ const c=hairTone(coat,0.27), g=c.r*0.3+c.g*0.59+c.b*0.11, hsl=c.getHSL({h:0,s:0,l:0},T3.SRGBColorSpace), pale=smooth(0.45,0.7,hsl.l); c.lerp(new T3.Color(g,g,g),0.12).multiplyScalar(0.82);
+  const m=new T3.MeshStandardMaterial({color:c,roughness:0.95,name:'coat'}), U={uFur:FUR,uMane:{value:hairTone(mane,0.13)},uPts:{value:pale>0.5&&hsl.s<0.3?0.25:0.88},uDap:{value:hsl.s<0.3&&hsl.l>0.3?0.55:0.22}}; m.userData.mane=U.uMane;
   m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); sh.uniforms.uHL=HORSE_LIFT; sh.vertexShader=HORSE_VS+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vZ=_zone; vHU=uv;');
     sh.fragmentShader='uniform float uHL; uniform sampler2D uFur; uniform vec3 uMane; uniform float uPts,uDap; varying vec4 vZ; varying vec2 vHU; float hSh=0.0;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       { float id=floor(vZ.a*8.0+0.5); vec3 f=texture2D(uFur,vHU*vec2(1.5,2.2)).rgb, c=diffuseColor.rgb; float dap=texture2D(uFur,vHU*0.6).b-0.5;
@@ -1102,7 +1118,7 @@ function horseCoat(coat,mane){ const c=new T3.Color(coat), g=c.r*0.3+c.g*0.59+c.
         else if(id<1.5) c=uMane*(0.35+0.9*f.r); else if(id<2.5){ c=mix(vec3(0.060,0.048,0.036),vec3(0.13,0.10,0.07),f.b); hSh=0.8; } else { c=vec3(0.012,0.007,0.005); hSh=6.0; }
         diffuseColor.rgb=c*mix(0.42,1.0,vZ.b); }`).replace('#include <lights_fragment_end>',horseShine('(diffuseColor.rgb*0.5+0.02)*hSh','14.0')); };
   m.customProgramCacheKey=()=>'horse|coat'; m.defines=Object.assign({},m.defines,{USE_UV:''}); return m; }
-function horseHair(mane){ const m=new T3.MeshStandardMaterial({color:new T3.Color(mane),roughness:0.95,side:T3.DoubleSide,alphaTest:0.42,name:'mane'}), U={uFur:FUR,uWindT:WIND_T};
+function horseHair(mane){ const m=new T3.MeshStandardMaterial({color:hairTone(mane,0.13),roughness:0.95,side:T3.DoubleSide,alphaTest:0.42,name:'mane'}), U={uFur:FUR,uWindT:WIND_T};
   m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); sh.uniforms.uHL=HORSE_LIFT; sh.vertexShader='uniform float uWindT;\n'+HORSE_VS+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       vZ=_zone; vHU=uv; { float w=_zone.r*_zone.r, a=uWindT*2.1+position.y*240.0+position.z*90.0; transformed.x+=(sin(a)+0.5*sin(a*2.3+1.0))*0.00075*w; transformed.y+=(0.6+0.5*sin(a*0.7))*0.0009*w; }`);
     sh.fragmentShader='uniform float uHL; uniform sampler2D uFur; varying vec4 vZ; varying vec2 vHU;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -1139,6 +1155,27 @@ if(HORSE2) makeHorseSK=function(coat,mane,cloth){
 if(HORSE2){ const _an=animHorse, _sr=seatRider; seatRider=function(h,Hs){ Hs.saddled=true; return _sr(h,Hs); };
   animHorse=function(Hs,dt,speed,grazing){ _an(Hs,dt,speed,grazing); const Q=Hs.Q; if(!Q) return; const d=Math.hypot(Hs.root.matrixWorld.elements[12]-camera.position.x,Hs.root.matrixWorld.elements[14]-camera.position.z), L=typeof QUAL==='undefined'?2:QUAL.level, u=QUAL.mode==='ultra'?1.6:1;
     const g=d<(Hs===P.H?26:[20,15,10,6,4][L])*u?HORSE2.body.geometry:HORSE2.bodyLo.geometry; if(Q.body.geometry!==g) Q.body.geometry=g; Q.hair.visible=d<[90,70,50,36,26][L]*u; Q.tack.visible=Hs.saddled&&d<[80,60,45,34,26][L]*u; }; }
+/* ================= Cattle and sheep: models/cow.glb and models/sheep.glb as rebuilt by tools/look/beasts.py =================
+   One hornless breed (Herodotus IV.29) in dun, red and dark coats; sheep with a coat of locks. The coat is painted by the shader from the
+   zones stored in the model (dark points, a pale belly and muzzle ring, hollows) over the same fur picture as the horses. */
+const HIDES=[];
+const wether=(hex,top)=>{ const c=new T3.Color(hex), l=c.r*0.3+c.g*0.59+c.b*0.11; if(l>top) c.multiplyScalar(top/l); return c; };
+function hideMat(coat,skin,kind){ const m=new T3.MeshStandardMaterial({color:coat,roughness:0.97,metalness:0,name:'hide'}), U={uFur:FUR,uSkin:{value:skin},uSeed:{value:Math.random()*9},uWool:{value:kind==='sheep'?1:0},uPatch:{value:kind==='cow'?0.5+0.5*Math.random():0.35}};
+  m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); sh.uniforms.uHL=HORSE_LIFT; sh.vertexShader=HORSE_VS+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vZ=_zone; vHU=uv;');
+    sh.fragmentShader='uniform float uHL,uSeed,uWool,uPatch; uniform sampler2D uFur; uniform vec3 uSkin; varying vec4 vZ; varying vec2 vHU; float hSh=0.0;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      { float id=floor(vZ.a*8.0+0.5); vec3 f=texture2D(uFur,vHU*vec2(1.7,2.4)).rgb, c=diffuseColor.rgb; float big=texture2D(uFur,vHU*0.13+uSeed).b-0.5, mid=texture2D(uFur,vHU*0.6+uSeed).b-0.5;
+        if(uWool>0.5){ vec3 w=texture2D(uFur,vHU*vec2(2.6,1.3)+uSeed).rgb; float k=smoothstep(0.02,0.11,vZ.a); vec3 wool=c*(0.62+0.42*w.r+0.25*mid+0.5*(w.b-0.5)); wool=mix(wool,wool*vec3(0.72,0.60,0.46),clamp(1.15-vZ.b*1.25,0.0,0.75)); c=id>2.5?vec3(0.012,0.008,0.006):mix(uSkin*(0.6+0.7*f.r),wool,k); hSh=id>2.5?6.0:0.25*(1.0-k); }
+        else if(id<0.5||id>4.5){ float lum=dot(c,vec3(0.3,0.59,0.11)); c*=1.0+big*uPatch*1.5+mid*0.35; c=mix(c,vec3(1.10,0.98,0.80)*(lum*1.25+0.05),vZ.g*0.62); c=mix(c,uSkin,vZ.r*0.85); if(id>4.5) c=mix(c,vec3(0.035,0.028,0.027),0.85); c*=0.66+0.62*f.r; hSh=id>4.5?0.25:0.25+0.6*f.r; }
+        else if(id<2.5){ c=mix(vec3(0.045,0.037,0.030),vec3(0.10,0.08,0.06),f.b); hSh=0.12; } else { c=vec3(0.012,0.007,0.005); hSh=6.0; }
+        diffuseColor.rgb=c*mix(0.40,1.0,vZ.b); }`).replace('#include <lights_fragment_end>',horseShine('(diffuseColor.rgb*0.4+0.012)*hSh','13.0')); };
+  m.customProgramCacheKey=()=>'beast|hide'; m.defines=Object.assign({},m.defines,{USE_UV:''}); return m; }
+{ const _rc=recolor; recolor=function(model,mats,col){ const Q={}; model.traverse(o=>{ if(o.isSkinnedMesh&&o.geometry.attributes._zone&&/^body(Lo)?$/.test(o.name)) Q[o.name]=o; }); if(!Q.body||!Q.bodyLo||!('White' in col)) return _rc(model,mats,col);
+    const sheepy=!('Pink' in col), ox=!sheepy&&!(typeof col.White==='string'), coat=wether(sheepy||ox?col.White:col.Black,sheepy?0.36:0.22); if(!sheepy){ const g=coat.r*0.3+coat.g*0.59+coat.b*0.11; coat.r=lerp(coat.r,g,0.1); coat.g=lerp(coat.g,g,0.1); coat.b=lerp(coat.b,g,0.1); }
+    const skin=sheepy?new T3.Color('#54443a'):coat.clone().multiplyScalar(0.22), m=hideMat(coat,skin,sheepy?'sheep':ox?'ox':'cow'); m.name='White'; mats.push(m); Q.bodyLo.parent.remove(Q.bodyLo); const b=Q.body; b.material=m; b.castShadow=true; b.receiveShadow=true; b.userData._keepSh=true; b.frustumCulled=true;
+    for(const g of [b.geometry,Q.bodyLo.geometry]) if(!g._bsBig){ g.computeBoundingSphere(); g.boundingSphere.radius*=1.6; g._bsBig=true; }
+    HIDES.push({b,hi:b.geometry,lo:Q.bodyLo.geometry,far:sheepy?11:16}); b.geometry=Q.bodyLo.geometry; }; }
+let hideN=0;
+function hidesLod(){ if(!HIDES.length) return; for(let i=0;i<4;i++){ const h=HIDES[hideN++%HIDES.length]; h.b.getWorldPosition(_wp); const d=_wp.distanceTo(camera.position), g=d<h.far*(h.b.geometry===h.hi?1.15:1)?h.hi:h.lo; if(h.b.geometry!==g) h.b.geometry=g; } }
 /* ================= Audio ================= */
 let AC=null, master=null, muted=false, wind=null, MSENS=1, MUSVOL=1, SFXVOL=1;
 function ac(){ if(AC) return AC; try{ AC=new (window.AudioContext||window.webkitAudioContext)(); master=AC.createGain(); master.gain.value=0.7*SFXVOL; master.connect(AC.destination);
@@ -2048,7 +2085,7 @@ function buildCamp(){
     { const fw=yWorld(SY,0,0.4); G.seerFire={x:fw.x,z:fw.z,y:SY.top}; } }
   // elders' fire on the west side
   { const ef=C(-15,-1); addFire(ef.x,ef.z,0.3,{pit:true});
-    npc('npc',C(-15,1.4),Math.PI,{tunic:'#7a6a5a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#a89a80',belt:'#6a4426',beard:'#c8c0b0'},{job:'sit',who:'Старий воїн',line:'Я бачив, як мій батько гнав кіммерійців. Тепер твоя черга, Аргісе.',reply:'Я пам\'ятаю твої історії, діду.'});
+    npc('npc',C(-15,1.4),Math.PI,{tunic:'#7a6a5a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#a89a80',belt:'#6a4426',beard:'#c8c0b0'},{job:'sit',who:'Старий воїн',line:'Я бачив, як мій батько гнав таврів у гори. Тепер твоя черга, Аргісе.',reply:'Я пам\'ятаю твої історії, діду.'});
     npc('npc',C(-17.3,-2.2),0.9,{tunic:'#5a4a3a',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#5a4a3a',belt:'#2a1d14',beard:'#d8d2c4'},{job:'sit'}); }
   // the worried mother
   G.mother=npc('npc',C(-6,-15),0.4,{tunic:'#7a3a4a',pants:'#5a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#e8dcc0',belt:'#c9a227'},{who:'Мати',line:'Аргісе, допоможи! Мій син пропав.',quest:questKid});
@@ -2301,7 +2338,7 @@ function updateEnt(e,dt){
       const active=(G.alarm||dist<26)&&pOk;
       if(active&&!G.alarm&&dist<26) raiseAlarm();
       if(e.state==='idle'){ e.facing=turnTo(e.facing,active?toA:e.baseFacing,3*dt); if(active && dist<36 && e.cd<=0){ e.state='aim'; e.t=0; } }
-      else if(e.state==='aim'){ e.facing=turnTo(e.facing,toA,5*dt); p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35; p.uy=-0.95; p.hy=0.9; e.aim=e.facing; e.aimD=e.t*1.3;
+      else if(e.state==='aim'){ e.facing=turnTo(e.facing,toA,5*dt); p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35; archerTurn(p,0,false); e.aim=e.facing; e.aimD=e.t*1.3;
         if(e.t>=1.0){ const tt=dist/26; const tx=P.pos.x+P.vx*tt*0.8, tz=P.pos.z+P.vz*tt*0.8; const ax=tx-e.pos.x, az=tz-e.pos.z, al=Math.hypot(ax,az)||1;
           spawnArrow('enemy',e.pos.x+ax/al*0.8,e.pos.y+1.6,e.pos.z+az/al*0.8,ax/al,az/al,26,9); tone('triangle',260,120,0.15,0.1);
           e.state='idle'; e.cd=rand(2.4,3.6); } }
@@ -2369,7 +2406,7 @@ function updateEnt(e,dt){
         if(best){ const tt=bd/30, sp2=best.kind==='rider'?(best.speed||0):0, txx=best.pos.x+Math.sin(best.facing)*sp2*tt, tzz=best.pos.z+Math.cos(best.facing)*sp2*tt, ax=txx-e.pos.x, az=tzz-e.pos.z, al=Math.hypot(ax,az)||1;
           spawnArrow('ally',e.pos.x+ax/al,e.pos.y+2.4,e.pos.z+az/al,ax/al,az/al,30,best.kind==='spear'?14:11,{any:true}); tone('triangle',300,140,0.12,0.06); e.shootT=0.5; e.shootA=Math.atan2(ax,az); e.cd=rand(2.0,3.2); }
         else e.cd=0.4; }
-      if(e.shootT>0||e.shootA!==undefined&&e.ord==='volley'&&e.cd<0.8){ const loosed=e.shootT>0; e.shootT-=dt; p.aLx=-1.57; p.aRx=loosed?-1.0:-1.45; p.aRz=-0.35; e.aim=e.shootA; e.aimD=loosed?0:1-e.cd/0.8; p.uy=clamp(angDiff(e.facing,e.shootA)-0.95,-2.4,2.4); p.hy=0.9; }
+      if(e.shootT>0||e.shootA!==undefined&&e.ord==='volley'&&e.cd<0.8){ const loosed=e.shootT>0; e.shootT-=dt; p.aLx=-1.57; p.aRx=loosed?-1.0:-1.45; p.aRz=-0.35; e.aim=e.shootA; e.aimD=loosed?0:1-e.cd/0.8; archerTurn(p,angDiff(e.facing,e.shootA),true); }
       sp=0; mvx=0; mvz=0;
       break;}
     case 'sentry':{
@@ -2378,10 +2415,10 @@ function updateEnt(e,dt){
         if(e.state==='patrol'){ const w=e.wps[e.wi], fx=w.x-e.pos.x, fz=w.z-e.pos.z, fl=Math.hypot(fx,fz); if(fl<0.8){ e.wi=(e.wi+1)%e.wps.length; e.state='look'; e.t=0; } else { mvx=fx/fl; mvz=fz/fl; sp=1.3; e.facing=turnTo(e.facing,Math.atan2(fx,fz),3*dt); } }
         else if(e.state==='look'){ e.facing+=Math.sin(e.t*1.3)*dt*1.1; if(e.t>3.2) e.state='patrol'; }
         else if(e.state==='suspect'){ e.facing=turnTo(e.facing,toA,2*dt); if(e.t>3&&G.sus<0.45) e.state='patrol'; }
-        const R0=P.mounted?21:13, ang=Math.abs(angDiff(e.facing,toA));
-        if(pOk&&dist<R0&&ang<0.95){ const k=(1-dist/R0)*(P.mounted?1.7:1)*(P.speed>4.5?1.6:P.speed<0.6?0.45:1); G.sus=Math.min(1,G.sus+dt*(0.35+1.5*k));
+        const R0=P.mounted?21:P.sneak?7.5:13, ang=Math.abs(angDiff(e.facing,toA));
+        if(pOk&&dist<R0&&ang<0.95){ const k=(1-dist/R0)*(P.mounted?1.7:1)*(P.speed>4.5?1.6:P.speed<0.6?0.45:1)*(P.sneak?0.55:1); G.sus=Math.min(1,G.sus+dt*(0.35+1.5*k));
           if(G.sus>0.55&&e.state!=='suspect'){ e.state='suspect'; e.t=0; bark('Вартовий',LINE('entity-ai.vartovyi.01'),1.8); } }
-        if(pOk&&dist<1.6) G.sus=1;
+        if(pOk&&dist<(P.sneak&&ang>1.6?0.9:1.6)) G.sus=1;
       } else { e.facing=turnTo(e.facing,toA,4*dt);
         if(e.state==='windup'){ const k=clamp(e.t/0.5,0,1); p.aRx=lerp(-0.4,-2.6,k); if(e.ring){ e.ring.visible=true; e.ring.scale.setScalar(3*(0.5+0.5*k)); e.ring.material.opacity=0.35+0.6*k; }
           if(e.t>=0.5){ e.state='hunt'; e.cd=1.3; if(e.ring) e.ring.visible=false; noise(0.1,700,1800,1.2,0.15); if(pOk&&dist<2.6&&Math.abs(angDiff(e.facing,toA))<1.0) hurtPlayer(9,10,e.pos.x,e.pos.z,{src:e}); } }
@@ -2392,7 +2429,7 @@ function updateEnt(e,dt){
       else if(e.state==='caught'){ p.aLx=-2.8; p.aRx=-2.8; }
       break;}
     case 'hunter':{
-      e.facing=turnTo(e.facing,toA,3*dt); p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35; p.uy=-0.95; p.hy=0.9; e.aim=e.facing; e.aimD=clamp(1.2-e.cd,0,1);
+      e.facing=turnTo(e.facing,toA,3*dt); p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35; archerTurn(p,0,false); e.aim=e.facing; e.aimD=clamp(1.2-e.cd,0,1);
       if(e.cd<=0){ let best=null,bd=40; for(const r of ents){ if(r.kind!=='rider'||r.dead||!r.pursuer) continue; const d=Math.hypot(r.pos.x-e.pos.x,r.pos.z-e.pos.z); if(d<bd){bd=d;best=r;} }
         if(best){ const tt=bd/30, tx=best.pos.x+Math.sin(best.facing)*best.speed*tt, tz=best.pos.z+Math.cos(best.facing)*best.speed*tt, ax=tx-e.pos.x, az=tz-e.pos.z, al=Math.hypot(ax,az)||1;
           e.facing=Math.atan2(ax,az); spawnArrow('ally',e.pos.x+ax/al,e.pos.y+1.6,e.pos.z+az/al,ax/al,az/al,30,16); }
@@ -2423,7 +2460,7 @@ function updateEnt(e,dt){
         if(fl>1){ mvx=fx/fl; mvz=fz/fl; sp=Math.min(fl*1.8,7.5); e.facing=turnTo(e.facing,Math.atan2(fx,fz),6*dt); } }
       else if(job==='lost'){ p.lL=-1.45; p.lR=-1.35; p.by=-0.52; p.ux=0.5; p.aLx=-2.2; p.aRx=-2.2; }
       else if(job==='archery'){ const tg=e.target, c=(ck*0.3)%1; e.facing=Math.atan2(tg.x-e.pos.x,tg.z-e.pos.z);
-        if(c<0.55){ p.aLx=-1.57; p.aRx=-1.45; p.aRz=0.35; p.uy=-0.95; p.hy=0.9; e.aim=e.facing; e.aimD=c<0.5?c/0.4:0; }
+        if(c<0.55){ p.aLx=-1.57; p.aRx=-1.45; p.aRz=0.35; archerTurn(p,0,false); e.aim=e.facing; e.aimD=c<0.5?c/0.4:0; }
         if(c>=0.5&&!e.shot){ e.shot=true; const ax=tg.x-e.pos.x, az=tg.z-e.pos.z, al=Math.hypot(ax,az); spawnArrow('ally',e.pos.x+ax/al,e.pos.y+1.35,e.pos.z+az/al,ax/al,az/al,32,0,{life:(al-1.62)/32,stick:true,harmless:true,stickY:groundH(tg.x,tg.z)+1.3+rand(-0.3,0.3)}); }
         if(c<0.4) e.shot=false; }
       else if(job&&FEAT.job(job,e,p,dt,ck,dist)){}
@@ -3289,7 +3326,7 @@ function updateNight(dt){
   if(!G.night||NIGHT.done) return;
   G.sus=Math.max(0,G.sus-dt*0.12);
   // dogs smell a rider or a running man from far, a creeping one only up close
-  for(const d of NIGHT.dogs){ const dd=Math.hypot(d.pos.x-P.pos.x,d.pos.z-P.pos.z), R0=(P.mounted||P.speed>4.5)?16:6; if(dd<R0&&!P.dead){ G.sus=Math.min(1,G.sus+dt*0.55); NIGHT.barkT-=dt; d.lie=false; if(NIGHT.barkT<=0){ NIGHT.barkT=0.6; noise(0.12,500,1400,2,0.18); } if(!NIGHT.dogWarn){ NIGHT.dogWarn=true; bark('Аргіс',LINE('night-raid.arhis.03'),2.8); } } else d.lie=true; }
+  for(const d of NIGHT.dogs){ const dd=Math.hypot(d.pos.x-P.pos.x,d.pos.z-P.pos.z), R0=(P.mounted||P.speed>4.5)?16:P.sneak?3:6; if(dd<R0&&!P.dead){ G.sus=Math.min(1,G.sus+dt*0.55); NIGHT.barkT-=dt; d.lie=false; if(NIGHT.barkT<=0){ NIGHT.barkT=0.6; noise(0.12,500,1400,2,0.18); } if(!NIGHT.dogWarn){ NIGHT.dogWarn=true; bark('Аргіс',LINE('night-raid.arhis.03'),2.8); } } else d.lie=true; }
   if(G.alarm&&!NIGHT.alarmed) nightAlarm();
   if(G.sus>=0.98&&!NIGHT.alarmed) nightAlarm(); // the meter decays a hair every frame, so a strict 1 was never reached
   susEl.hidden=NIGHT.alarmed||NIGHT.cut&&dP(PL)>60; const bar=susEl.lastChild.firstChild; bar.style.width=(G.sus*100).toFixed(0)+'%'; bar.style.background=G.sus>0.6?'#d8452c':'#e0b04a';
@@ -3356,12 +3393,14 @@ function updatePlayer(dt){
   }
   finishRide(p,dt,ox,oz);
 }
+// an archer turns with the hips as well, not only at the waist; in the saddle the hips stay with the horse
+function archerTurn(p,rel,ride){ const b=ride?0:-0.62; p.bry=b; p.uy=clamp(rel-(ride?1.1:1.32)-b,-2.8,2.8); p.hy=ride?1.0:1.2; }
 function combatPose(p,dt){
     // bow
     if(P.drawing){ P.drawT+=dt; P.aimAng=aimAngle(); const k=clamp(P.drawT/drawFull(),0,1);
       aimLine.visible=!fpMode(); aimLine.position.set(P.pos.x,P.pos.y+0.08,P.pos.z); aimLine.rotation.y=P.aimAng; aimLine.scale.set(1+k*1.5,1,8+k*14); aimLine.material.opacity=0.25+0.5*k;
-      const rel=angDiff(P.heading,P.aimAng); p.uy=clamp(rel-0.95,-2.8,2.8); p.hy=0.9; p.aLx=-1.57; p.aRx=-1.45; p.aRz=0.35; }   // an archer stands side on: the left shoulder looks at the target, the head over it
-    else if(P.shootPose>0){ P.shootPose-=dt; const rel=angDiff(P.heading,P.lastAim||P.heading); p.uy=clamp(rel-0.95,-2.8,2.8); p.hy=0.9; p.aLx=-1.57; p.aRx=-1.0; }
+      const rel=angDiff(P.heading,P.aimAng); archerTurn(p,rel,P.mounted); p.aLx=-1.57; p.aRx=-1.45; p.aRz=0.35; }   // an archer stands side on: the left shoulder looks at the target, the head over it
+    else if(P.shootPose>0){ P.shootPose-=dt; const rel=angDiff(P.heading,P.lastAim||P.heading); archerTurn(p,rel,P.mounted); p.aLx=-1.57; p.aRx=-1.0; }
     // strike
     if(P.strikeT>=0){ P.strikeT+=dt; const k=P.strikeT/(P.strikeDur||0.35); p.uy=(P.strikeSide||-1)*-0.9; p.aRx=k<0.35?lerp(-0.5,-2.6,k/0.35):lerp(-2.6,-0.4,clamp((k-0.35)/0.3,0,1)); p.aRz=-0.6; FEAT.strikePose(p,k);
       if(!P.struck&&k>=(P.hitK||0.38)){ P.struck=true; doStrikeHit(); } if(k>=1) P.strikeT=-1; }
@@ -4787,9 +4826,9 @@ const A_VET={
   feint: {col:'#ff3a22',sign:'Блок',wind:0.45,dmg:13,range:3.4,arc:0.9,rec:0.8,unb:true,pose:'thrust'},
   sweep: {col:'#2ad8ff',sign:'Стрибай',wind:0.8,dmg:14,range:3.9,arc:9,rec:1.2,unb:true,jump:true,pose:'sweep'},
   charge:{col:'#ffd030',sign:'Убік',wind:0.5,dmg:14,range:1.9,arc:9,rec:1.3,push:2,pose:'charge'}};
-DUELS.veteran={key:'veteran',lethal:false,arena:{x:CAMP.x-90,z:CAMP.z+14,R:8.4},who:'Савмак',title:'Савмак, старий воїн кіммерійських походів',weapon:'akinak',hp:260,dmg:1,A:A_VET,shield:false,
+DUELS.veteran={key:'veteran',lethal:false,arena:{x:CAMP.x-90,z:CAMP.z+14,R:8.4},who:'Савмак',title:'Савмак, старий воїн гірських походів на таврів',weapon:'akinak',hp:260,dmg:1,A:A_VET,shield:false,
   counter:[0,0.3,0.38,0.45],fatigue:3,label:'СТАРИЙ ВОЇН',bannerT:'Урок старого воїна',bannerS:'Він відбиває необачні удари й контратакує. Але після кожних трьох атак задихається: тоді бий',
-  phases:['','Фаза I · старий лис: не бий наосліп','Фаза II · кіммерійська наука: замахи й обманки','Фаза III · останній урок'],spd:[0,0.95,1.05,1.2],
+  phases:['','Фаза I · старий лис: не бий наосліп','Фаза II · гірська наука: замахи й обманки','Фаза III · останній урок'],spd:[0,0.95,1.05,1.2],
   table:[null,[['thrust',0.35],['combo',0.3],['feint',0.2],['bash',0.15]],[['thrust',0.2],['combo',0.25],['feint',0.2],['sweep',0.2],['bash',0.15]],[['combo',0.3],['sweep',0.2],['feint',0.2],['bash',0.15],['thrust',0.15]]],
   far:ph=>'charge', sand:false, finisher:'Удар учня', want:[0,3.4,3.2,3.0],
   hint:'ЛКМ удар · затисни: важкий · ПКМ блок, вчасно: парирування · C ухил · Пробіл стрибок · бий, коли він задихається',
@@ -4835,7 +4874,7 @@ FEAT.update=function(dt,real){
 FEAT.post=function(real){ FEAT.coreHud(); if(FEAT.polish) FEAT.polish(G.state==='play'?real*(G.slow>0?0.4:1):0,real); FEAT.weather(real); FEAT.sound(real); FEAT.flowers(camera.position.x,camera.position.z); if(G.state!=='play'){ focusEl.hidden=true; focusVeil.style.opacity=0; } };
 FEAT.legacy=function(L){
   if(G.oath) L.push('Аргіс і Табіт побраталися на крові біля жертовника.');
-  if(DUELS.veteran.won) L.push('Старий Савмак передав Аргісу кіммерійську науку і свою флягу.');
+  if(DUELS.veteran.won) L.push('Старий Савмак передав Аргісу свою бойову науку і свою флягу.');
   if(DUELS.spar.won) L.push('Аргіс переміг наставника Скопасія на дерев\'яних мечах.');
   if(DUELS.fist.won) L.push('У кулачному бою Аргіс поборов силача Тавра.');
   if(G.duel==='won') L.push('Аргіс переміг у двобої безсмертного Аршаму й забрав його акінак.'); else if(G.champGone) L.push('Виклик безсмертного Аршами лишився без відповіді.');
@@ -4903,7 +4942,7 @@ const _tc=new T3.Color(), _t1=new V(), _t2=new V();
 const heroTrail=Trail('#fff2d8'), foeTrail=Trail('#ffd2a0');
 FEAT.swingArc=function(){ };   // replaced by the blade trail
 function heroBlade(){ const k=curWeapKey(); const o=k==='sagaris'?P.axe:k==='spear'?P.spear:k==='wood'?P.wood:k==='fists'?null:P.sword; if(!o) return null;
-  const tip=k==='spear'?[0,0,1.95]:k==='sagaris'?[0.24,-0.68,0]:[0,-0.72,0], base=k==='spear'?[0,0,1.3]:k==='sagaris'?[0,-0.42,0]:[0,-0.14,0]; return {o,tip,base}; }
+  const tip=k==='spear'?[0,0,1.55]:k==='sagaris'?[0.24,-0.68,0]:[0,-0.72,0], base=k==='spear'?[0,0,1.05]:k==='sagaris'?[0,-0.42,0]:[0,-0.14,0]; return {o,tip,base}; }
 function foeBlade(e){ if(!e||!e.h||e.dcfg.weapon==='fists') return null; if(!e._wpn){ const ch=e.h.handR.children; e._wpn=ch[ch.length-1]||null; } if(!e._wpn) return null;
   return e.dcfg.key==='persian'?{o:e._wpn,tip:[0,0,2.2],base:[0,0,1.5]}:{o:e._wpn,tip:[0,-0.72,0],base:[0,-0.14,0]}; }
 function trailTick(){ const hb=heroBlade(); let on=false;
@@ -5692,11 +5731,10 @@ function makeOx(col){ const g=new T3.Group(), c=new T3.Color(col);
     const model=T3.SkeletonUtils.clone(COW_SK.scene); model.scale.multiplyScalar(COW_SK.k*1.2); g.add(model); const mats=[];
     recolor(model,mats,{White:c,Black:c.clone().multiplyScalar(0.62),Pink:c.clone().multiplyScalar(0.45)});
     const mixer=new T3.AnimationMixer(model), play=makePlayer(mixer,COW_SK.clips); play('Idle',0); mixer.update(rand(0,2)); g.updateMatrixWorld(true);
-    const hd=findBone(model,'Head'), hp=findBone(model,'Hips')||findBone(model,'root'), nb=findBone(model,'Neck'), sb=findBone(model,'Shoulders');
+    const hd=findBone(model,'Head'), hp=findBone(model,'Hips')||findBone(model,'root'), nb=findBone(model,'Neck');
     if(hd&&hp){ const a=new V(), b=new V(); hd.getWorldPosition(a); hp.getWorldPosition(b); model.rotation.y=-Math.atan2(a.x-b.x,a.z-b.z); g.updateMatrixWorld(true); }
-    model.scale.x*=1.12; g.updateMatrixWorld(true);
+    model.scale.x*=1.06; g.updateMatrixWorld(true);
     let neck=null; if(nb){ const Wi=new T3.Quaternion(); nb.getWorldQuaternion(Wi); neck={b:nb,Wi,WiInv:Wi.clone().invert(),q:new T3.Quaternion(),ang:0}; }
-    if(sb){ const h=holderOn(model,sb,g); const hm=new T3.Mesh(new T3.SphereGeometry(0.22,10,7),mats.find(m=>m.name==='White')||mat(col)); hm.scale.set(1.25,0.75,1.5); hm.position.set(0,0.2,0.05); hm.castShadow=true; h.add(hm); }
     const mkB=b=>{ if(!b) return null; const Wi=new T3.Quaternion(); b.getWorldQuaternion(Wi); return {b,Wi,WiInv:Wi.clone().invert(),q0:b.quaternion.clone()}; };
     const tail=[1,2,3,4].map(i=>mkB(findBone(model,'Tail'+i))).filter(Boolean), head=mkB(hd), body=mkB(findBone(model,'Body')||findBone(model,'Torso'));
     if(neck) neck.q0=nb.quaternion.clone(); const drv=tail.concat([head,body,neck]).filter(Boolean);
@@ -5786,9 +5824,9 @@ let roundT=0;
 function dailyRound(dt){ roundT-=dt; if(roundT>0) return; roundT=1.0; const part=dayPart(G.dayT), night=part==='night', eve=part==='evening', inCamp=['camp','talk','mount','free'].includes(G.phase)||G.state!=='play';
   for(const e of campNPC){ if(!e||e.dead||!e.root) continue;
     const away=Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>38;
-    if(!keepAwake(e)){ const want=night&&inCamp; if(want!==!!e.asleep&&away){ e.asleep=want; if(!want) e.root.visible=true; } }
+    if(!keepAwake(e)&&!e.vil){ const want=night&&inCamp; if(want!==!!e.asleep&&away){ e.asleep=want; if(!want) e.root.visible=true; } }
     // in the evening the work stops: people sit down where they are, turned to the nearest fire
-    if(!keepAwake(e)&&e.job&&WORK_JOBS.includes(e.job)&&eve&&!e._dayJob&&away&&!insideYurt(e.pos,e.pos.y+0.5)&&e.job!=='feltRoll'&&e.job!=='feltWater'){ e._dayJob=e.job; e.job='sit'; e.baseFacing=Math.atan2(CAMP.x-e.pos.x,CAMP.z-e.pos.z); }
+    if(!keepAwake(e)&&!e.vil&&e.job&&WORK_JOBS.includes(e.job)&&eve&&!e._dayJob&&away&&!insideYurt(e.pos,e.pos.y+0.5)&&e.job!=='feltRoll'&&e.job!=='feltWater'){ e._dayJob=e.job; e.job='sit'; e.baseFacing=Math.atan2(CAMP.x-e.pos.x,CAMP.z-e.pos.z); }
     else if(e._dayJob&&!eve&&away){ e.job=e._dayJob; e._dayJob=null; } }
   for(const e of SENTRY){ const lit=night||(part==='evening'&&G.dayT>0.76)||part==='dawn'; e.torch.visible=lit; setGlow(e.tLight,lit?1.6:0); } }
 // ---------- sounds of the camp: all synthesised (oscillators, filtered noise, vowel formants), nothing recorded ----------
@@ -5965,7 +6003,7 @@ const _post24=FEAT.post; FEAT.post=function(real){ _post24(real);
 const _round23=dailyRound;
 dailyRound=function(dt){ const raining=WX.storm>0.35; if(!raining){ _round23(dt); return; } roundT-=dt; if(roundT>0) return; roundT=1.0;
   const inCamp=['camp','talk','mount','free'].includes(G.phase);
-  for(const e of campNPC){ if(!e||e.dead||!e.root||keepAwake(e)) continue; const away=Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>38; if(away&&inCamp&&!e.asleep) e.asleep=true; } };
+  for(const e of campNPC){ if(!e||e.dead||!e.root||e.vil||keepAwake(e)) continue; const away=Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>38; if(away&&inCamp&&!e.asleep) e.asleep=true; } };
 FEAT.RAIN=RAIN; FEAT.HS=HS;
 
 /* ======================================================================
@@ -8019,7 +8057,7 @@ function fieldTick(dt){
   if(RELIC.g){ RELIC.g.material.opacity=0.24+0.1*Math.sin(G.clock*3); if(!P.dead&&Math.hypot(P.pos.x-RELIC.x,P.pos.z-RELIC.z)<2.4) relicTake(); }
   // the guard dogs of the night raid wake when someone comes close, bark and raise the sentries' suspicion
   if(G.night&&!NIGHT.alarmed&&NIGHT.dogs) for(const d of NIGHT.dogs){ d.barkCd=(d.barkCd||0)-dt;
-    const dd=Math.hypot(d.pos.x-P.pos.x,d.pos.z-P.pos.z), R=P.mounted?11:5.5;
+    const dd=Math.hypot(d.pos.x-P.pos.x,d.pos.z-P.pos.z), R=P.mounted?11:P.sneak?2.8:5.5;
     if(dd<R&&d.barkCd<=0){ d.barkCd=3; d.lie=false; d.barkT=1.0; d.chase=2.5; G.sus=Math.min(1,G.sus+(d.woke?0.25:0.3)); d.woke=true;
       floatText(d.pos.x,groundH(d.pos.x,d.pos.z)+1.4,d.pos.z,'Гав!','hurt'); noise(0.09,420,900,1.4,0.22); setTimeout(()=>noise(0.08,400,850,1.4,0.18),180);
       if(!G.dogHint){ G.dogHint=true; bark('Аргіс',LINE('field-combat.arhis.04'),3.2); } } }
@@ -8278,7 +8316,7 @@ const whoPos=n=>{ for(const e of ents) if(e.who===n&&e.pos&&!e.dead) return e.po
 const arenaPos=k=>DUELS[k]&&DUELS[k].arena;
 const WORLD=[
  {id:'range',n:'стрільбище',k:['стрільб','мішен','лучник','лучни','=лук','стріля','змаганн лучн'],d:'Стрільбище на північ від табору, за кругом возів. Там Лучник б\'є по мішенях з ранку до ночі, а на свято лучники змагаються.',pos:()=>G.archer?G.archer.pos:CC(46,88)},
- {id:'smith',n:'коваль',k:['коваль','ковал','кузн','ковад'],d:'Коваль кує наконечники біля свого горна, біля самого середнього вогнища.',pos:()=>whoPos('Коваль')||CC(8,6)},
+ {id:'smith',n:'коваль',k:['коваль','ковал','кузн','ковад'],d:'Коваль відливає бронзові наконечники й кує акінаки біля свого горна, біля самого середнього вогнища.',pos:()=>whoPos('Коваль')||CC(8,6)},
  {id:'cook',n:'казан',k:['казан','кухар','їжа','їжу','=їсти','юшк','поїсти','жінк біля казан'],d:'Казан біля середнього вогнища, там жінка куховарить на весь рід. Вона, до речі, шукала тебе зі справою.',pos:()=>G.cook?G.cook.pos:CC(-7,7)},
  {id:'elder',n:'юрта Спаргапіса',k:['спаргап','батьк','=батько','старійшин','вожд','=тато','велик юрт'],d:'Спаргапіс, твій батько і старійшина роду. Його велика юрта в серці табору.',pos:()=>elder?elder.pos:CAMP},
  {id:'wife',n:'дружина Спаргапіса',k:['дружин спаргап','=мама','=матір','=мати','=мамо'],d:'Дружина Спаргапіса порається біля юрти старійшини. Каже, що він не спав усю ніч.',pos:()=>whoPos('Дружина Спаргапіса')},
@@ -10099,7 +10137,7 @@ const OS={on:false,hid:[],m:[],drops:[],T:new V(),q:[new T3.Quaternion(),new T3.
 const osK=(k,a,b)=>smooth(a,b,k), osUp=(k,a,b,c,d)=>Math.min(smooth(a,b,k),1-smooth(c,d,k));
 // lead a hand to a point (world); dir: where the blade in the fist should look; w: how much of it
 function osHand(h,side,T,o){ const w=o.w===undefined?1:o.w; if(w<0.01) return; const B=h.ikB[side], hd=side==='L'?h.handL:h.handR, yaw=o.yaw!==undefined?o.yaw:h.root.rotation.y, sg=side==='L'?1:-1; for(let i=0;i<3;i++) OS.q[i].copy(B[i].quaternion); if(!h.wristQ) h.wristQ={}; if(!h.wristQ[side]) h.wristQ[side]=B[2].quaternion.clone();
-  const pole=new V(Math.cos(yaw)*sg*(o.out===undefined?0.55:o.out)-Math.sin(yaw)*0.25,-1,-Math.sin(yaw)*sg*(o.out===undefined?0.55:o.out)-Math.cos(yaw)*0.25), W=new V(), G=new V(), t=T.clone(); h.root.updateMatrixWorld(true);
+  const pole=o.pole?o.pole.clone():new V(Math.cos(yaw)*sg*(o.out===undefined?0.55:o.out)-Math.sin(yaw)*0.25,-1,-Math.sin(yaw)*sg*(o.out===undefined?0.55:o.out)-Math.cos(yaw)*0.25), W=new V(), G=new V(), t=T.clone(); h.root.updateMatrixWorld(true);
   for(let i=0;i<3;i++){ ik2(B[0],B[1],B[2],t,pole,1); if(o.dir){ const q=hd.getWorldQuaternion(new T3.Quaternion()), d=new V(0,-1,0).applyQuaternion(q); ikRot(B[2],d,o.dir.clone().normalize()); } B[2].updateMatrixWorld(true); hd.getWorldPosition(G); W.copy(T).sub(G); t.add(W); }
   for(let i=0;i<3;i++) B[i].quaternion.copy(OS.q[i].slerp(B[i].quaternion,w)); B[0].updateMatrixWorld(true); }
 function osActor(e,x,z,f,from){ const h=makeHumanoid(Object.assign({},e.h.cfg||{})); scene.add(h.root); h.root.traverse(q=>{ if(q.isMesh) q.castShadow=true; }); e.h.root.visible=false; const a={e,h,x,z,f,from,p:basePose(),R:null,L:null,u:0}; h.root.position.set(from[0],floorAt(from[0],from[1]),from[1]); return a; }
@@ -10159,30 +10197,36 @@ const POTS=campNPC.filter(e=>e&&e.potM&&e.h&&e.h.real&&e.h.ikB); for(const e of 
 /* ======================================================================
    60. ARGIS'S BOW: the string follows the fingers, the arrow lies on it, the right hand really holds it; the same bow looks out of the gorytos.
    ====================================================================== */
-const PBOW={d:0,w:0,dy:-0.02,T:new V(),F:new V(),A:new V(),X:new V(),Y:new V(),Z:new V(),M:new T3.Matrix4(),q:new T3.Quaternion(),q2:new T3.Quaternion(),q3:new T3.Quaternion()};
+const PBOW={d:0,w:0,dy:-0.02,T:new V(),F:new V(),A:new V(),P:new V(),S:new V(),X:new V(),Y:new V(),Z:new V(),M:new T3.Matrix4(),q:new T3.Quaternion(),q2:new T3.Quaternion(),q3:new T3.Quaternion()};
 { const red=mat('#8e2f22'), ew=mat('#e8dcc0'); P.nock.clear(); const A=(geo,m,z,rx)=>{ const o=new T3.Mesh(geo,m); o.position.z=z; if(rx) o.rotation.x=rx; P.nock.add(o); return o; };
   /* an arrow 0.8 m long: the tail at z=0, the bronze three-bladed head at the front */
   A(new T3.CylinderGeometry(0.0048,0.0048,0.78,6).rotateX(Math.PI/2),mat('#c9a878'),0.39); A(new T3.ConeGeometry(0.0125,0.05,3).rotateX(Math.PI/2),new T3.MeshStandardMaterial({color:'#a8792c',metalness:0.8,roughness:0.4}),0.8);
   for(let i=0;i<3;i++){ const f=A(new T3.PlaneGeometry(0.02,0.1).rotateX(Math.PI/2).translate(0.013,0,0),i?ew:red,0.09); f.material=f.material.clone(); f.material.side=T3.DoubleSide; f.rotation.z=i*TAU/3; } P.nock.position.set(0.012,0.15,0); P.nock.rotation.set(Math.PI/2,0,0); }
 if(P.h.hero&&P.stowBow){ const g=bowGeo('#6e4426',true).clone().applyMatrix4(new T3.Matrix4().makeBasis(new V(0,0,1),new V(-1,0,0),new V(0,1,0))); g.scale(0.85,0.85,0.85); g.translate(0.02,0,0); P.stowBow.geometry=g; P.stowBow.material=bowMat(); }
 P.bow.userData.limbs.geometry=bowGeo('#6e4426');
-// an archer's arms: the left holds the bow at the target, the arrow and the string follow; wl: how far the arm has risen
-function bowArm(h,bow,aim,wl){
-  /* the string comes to the right corner of the mouth; the left hand is as far before it as the bow is drawn, so no arm has to pass through the chest */
-  const F=PBOW.F.set(Math.sin(aim),0,Math.cos(aim)), A=h.headH.getWorldPosition(PBOW.A), k=h.root.scale.x||1; A.addScaledVector(F,0.07*k); A.x-=Math.cos(aim)*0.055*k; A.z+=Math.sin(aim)*0.055*k; A.y+=PBOW.dy*k;
-  PBOW.T.copy(A).addScaledVector(F,0.60*k);  osHand(h,'L',PBOW.T,{w:wl,out:0.7,yaw:aim});
-  /* the bow stands almost upright, the arrow looks at the target; the wrist and the forearm share the turn */
-  const Y=PBOW.Y.copy(F).negate(), Z=PBOW.Z.set(-Math.cos(aim)*0.16,1,Math.sin(aim)*0.16).normalize(), X=PBOW.X.crossVectors(Y,Z).normalize(); Z.crossVectors(X,Y); PBOW.M.makeBasis(X,Y,Z); PBOW.q.setFromRotationMatrix(PBOW.M); bow.getWorldQuaternion(PBOW.q2); PBOW.q.multiply(PBOW.q2.invert()); 
-  const B=h.ikB.L[2]; B.getWorldQuaternion(PBOW.q2); PBOW.q2.premultiply(PBOW.q); B.parent.getWorldQuaternion(PBOW.q3).invert(); B.quaternion.slerp(PBOW.q3.multiply(PBOW.q2),wl); B.updateMatrixWorld(true); }
-function bowString(h,bow,aim,y,d){ PBOW.T.set(0,y+0.015,0); bow.localToWorld(PBOW.T); osHand(h,'R',PBOW.T,{w:smooth(0.0,0.25,d+0.12),out:1.9,yaw:aim}); }
-{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(!P.bow.visible) { PBOW.d=0; PBOW.w=0; return; } const h=P.h, want=P.drawing?smooth(0,1,clamp(P.drawT||0,0,1)):0; PBOW.d=want>PBOW.d?lerp(PBOW.d,want,1-Math.exp(-18*real)):P.drawing?want:lerp(PBOW.d,0,1-Math.exp(-60*real)); const y=bowPull(P.bow,PBOW.d); P.nock.position.y=y;
+/* the grip lies in the closed fingers, not in the back of the hand; the arrow rests on the fist, at the left side of the bow */
+const GRIP_AT=new V(-0.026,-0.024,0), ARROW_Z=0.058; P.bow.position.copy(GRIP_AT); P.bow.userData.kz=ARROW_Z; P.nock.position.z=ARROW_Z; P.nock.position.x=0.018;
+// an archer's arms: the left is stretched almost straight at the target, the arrow and the string follow; wl: how far the arm has risen. Returns how far behind the grip the corner of the mouth is
+function bowArm(h,bow,aim,wl){ const k=h.root.scale.x||1, sx=Math.sin(aim), cz=Math.cos(aim), F=PBOW.F.set(sx,0,cz), A=h.headH.getWorldPosition(PBOW.A), B=h.ikB.L;
+  A.addScaledVector(F,0.06*k); A.x-=cz*0.05*k; A.z+=sx*0.05*k; A.y+=PBOW.dy*k;
+  const S=B[0].getWorldPosition(PBOW.S), E=B[1].getWorldPosition(PBOW.X), W=B[2].getWorldPosition(PBOW.Y), G=h.handL.getWorldPosition(PBOW.Z), R=(S.distanceTo(E)+E.distanceTo(W))*0.965+W.distanceTo(G)*0.9;
+  /* the point on the line of the arrow that a stretched arm just reaches */
+  S.subVectors(A,S); const p=S.dot(F), q=p*p-S.lengthSq()+R*R, t=q>0?-p+Math.sqrt(q):0.5*k; PBOW.T.copy(A).addScaledVector(F,clamp(t,0.45*k,0.80*k));
+  osHand(h,'L',PBOW.T,{w:wl,pole:PBOW.P.set(cz,-0.75,-sx)});
+  /* the bow stands almost upright, the arrow looks at the target; the wrist takes the rest of the turn */
+  const Y=PBOW.Y.copy(F).negate(), Z=PBOW.Z.set(-cz*0.16,1,sx*0.16).normalize(), X=PBOW.X.crossVectors(Y,Z).normalize(); Z.crossVectors(X,Y); PBOW.M.makeBasis(X,Y,Z); PBOW.q.setFromRotationMatrix(PBOW.M); bow.getWorldQuaternion(PBOW.q2); PBOW.q.multiply(PBOW.q2.invert());
+  B[2].getWorldQuaternion(PBOW.q2); PBOW.q2.premultiply(PBOW.q); B[2].parent.getWorldQuaternion(PBOW.q3).invert(); B[2].quaternion.slerp(PBOW.q3.multiply(PBOW.q2),wl); B[2].updateMatrixWorld(true);
+  return clamp(bow.worldToLocal(PBOW.S.copy(A)).y,0.4,0.85); }
+// the right hand on the string, its elbow behind it in line with the arrow
+function bowString(h,bow,aim,y,d){ const sx=Math.sin(aim), cz=Math.cos(aim); PBOW.T.set(0,y+0.015,ARROW_Z); bow.localToWorld(PBOW.T); osHand(h,'R',PBOW.T,{w:smooth(0.0,0.25,d+0.12),pole:PBOW.P.set(-sx-cz*0.35,-0.12,-cz+sx*0.35)}); }
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(!P.bow.visible) { PBOW.d=0; PBOW.w=0; return; } const h=P.h, want=P.drawing?smooth(0,1,clamp(P.drawT||0,0,1)):0; PBOW.d=want>PBOW.d?lerp(PBOW.d,want,1-Math.exp(-18*real)):P.drawing?want:lerp(PBOW.d,0,1-Math.exp(-60*real)); let y=bowPull(P.bow,PBOW.d,PBOW.full); P.nock.position.y=y;
     if(!(P.drawing||P.shootPose>0)||!h.ikB||P.dead) return; h.root.updateMatrixWorld(true); const aim=P.drawing?P.aimAng:P.lastAim; if(!Number.isFinite(aim)) return;
-    PBOW.w=Math.min(1,(PBOW.w||0)+real*9); bowArm(h,P.bow,aim,PBOW.w); if(P.drawing) bowString(h,P.bow,aim,y,PBOW.d); }; }
+    PBOW.w=Math.min(1,(PBOW.w||0)+real*9); PBOW.full=bowArm(h,P.bow,aim,PBOW.w); if(P.drawing){ y=bowPull(P.bow,PBOW.d,PBOW.full); P.nock.position.y=y; } if(P.drawing) bowString(h,P.bow,aim,y,PBOW.d); }; }
 /* every other archer: the AI only says whom the arrow is for (e.aim) and how far the string is back (e.aimD), the arms are the same as Argis's. At rest the bow hangs beside the skirt, not in it */
 { const AR_G=new T3.CylinderGeometry(0.0045,0.0045,0.74,5).translate(0,-0.37,0), AR_M=new T3.MeshStandardMaterial({color:'#b89560',roughness:0.8}), T=new V(), Q=new T3.Quaternion(), S=new V();
   const one=(e,real)=>{ const h=e.h, aim=e.aim, d1=e.aimD; e.aim=undefined; if(e.dead||e.asleep||!h||!h.ikB||!h.root.visible||e===P||Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>45) return; let b=e.bowG; if(b===undefined) b=e.bowG=h.handL.children.find(o=>o.userData.limbs)||null; if(!b||!b.visible) return;
-    if(!b.userData.rest){ b.userData.rest=b.quaternion.clone(); const a=b.userData.nock=new T3.Mesh(AR_G,AR_M); a.visible=false; b.add(a); } h.root.updateMatrixWorld(true); const N=b.userData.nock;
-    if(aim!==undefined){ e.bowW=Math.min(1,(e.bowW||0)+real*6); b.quaternion.copy(b.userData.rest); b.updateMatrixWorld(true); const d=clamp(d1,0,1)*e.bowW, y=bowPull(b,d); N.position.y=y; N.visible=d>0.1; bowArm(h,b,aim,e.bowW); bowString(h,b,aim,y,d1>0?Math.max(d,0.2):0); return; }
+    if(!b.userData.rest){ b.userData.rest=b.quaternion.clone(); const a=b.userData.nock=new T3.Mesh(AR_G,AR_M); a.visible=false; a.position.set(0.018,0,ARROW_Z); b.add(a); b.position.copy(GRIP_AT); b.userData.kz=ARROW_Z; } h.root.updateMatrixWorld(true); const N=b.userData.nock;
+    if(aim!==undefined){ e.bowW=Math.min(1,(e.bowW||0)+real*6); b.quaternion.copy(b.userData.rest); b.updateMatrixWorld(true); const d=clamp(d1,0,1)*e.bowW, full=bowArm(h,b,aim,e.bowW), y=bowPull(b,d,full); N.position.y=y; N.visible=d>0.1; bowString(h,b,aim,y,d1>0?Math.max(d,0.2):0); return; }
     if(e.bowW){ e.bowW=Math.max(0,e.bowW-real*5); bowPull(b,0); N.visible=false; }
     const ride=!!(h.riding||e.H), f=ride?e.facing:h.root.rotation.y, k=h.root.scale.x||1; h.handL.getWorldPosition(T); S.copy(T).sub(e.pos); const out=S.x*Math.cos(f)-S.z*Math.sin(f), add=(ride?0.56:0.40)*k-out; if((ride||S.y<1.15*k)&&add>0){ if(ride) T.y+=0.10; T.x+=Math.cos(f)*add; T.z-=Math.sin(f)*add; osHand(h,'L',T,{out:0.5,yaw:f}); }
     /* the limbs along the step, turned a little outward, the string up along the forearm */
@@ -10190,22 +10234,24 @@ function bowString(h,bow,aim,y,d){ PBOW.T.set(0,y+0.015,0); bow.localToWorld(PBO
   const _p=FEAT.post; FEAT.post=function(real){ _p(real); for(const e of ents) if(e.h) one(e,real); for(const e of campNPC) if(e&&e.pos&&e.job==='archery'&&!ents.includes(e)) one(e,real); }; }
 /* ---------- the same bow in the aiming view, held by Argis's own hands: his forearms are copied once out of the body, already closed on the grip and on the string ---------- */
 const FPV={ready:false};
-function fpArm(side,frame){ const h=P.h, inv=new T3.Matrix4().copy(frame.matrixWorld).invert(), M3=new T3.Matrix3(), out=[], v=new V(), a=new V(), sk=side==='L'?'_l':'_r'; h.root.traverse(o=>{ if(!o.isSkinnedMesh||!o.visible) return; const g=o.geometry, S=o.skeleton, B=S.bones, own=new Set(); const B2=h.ikB[side]; B.forEach((b,i)=>{ let q=b; while(q){ if(q===B2[1]){ own.add(i); break; } q=q.parent; } }); if(!own.size) return;
+function fpArm(side,frame){ const h=P.h, inv=new T3.Matrix4().copy(frame.matrixWorld).invert(), M3=new T3.Matrix3(), out=[], v=new V(), a=new V(), sk=side==='L'?'_l':'_r'; h.root.traverse(o=>{ if(!o.isSkinnedMesh||!o.visible) return; const g=o.geometry, S=o.skeleton, B=S.bones, own=new Set(); const B2=h.ikB[side]; B.forEach((b,i)=>{ let q=b; while(q){ if(q===B2[0]){ own.add(i); break; } q=q.parent; } }); if(!own.size) return;
     const SI=g.attributes.skinIndex, SW=g.attributes.skinWeight, n=g.attributes.position.count, keep=new Uint8Array(n); for(let i=0;i<n;i++){ let w=0; for(let k=0;k<4;k++) if(own.has(SI.getComponent(i,k))) w+=SW.getComponent(i,k); if(w>0.55) keep[i]=1; }
     const ix=g.index?g.index.array:null, N=ix?ix.length:n, P0=[], U=[], C=[], map=new Map(), I=[], groups=g.groups.length?g.groups:[{start:0,count:N,materialIndex:0}], mats=Array.isArray(o.material)?o.material:[o.material], G2=[];
     for(const gr of groups){ const s0=I.length; for(let t=gr.start;t<Math.min(N,gr.start+gr.count);t+=3){ const q=[0,1,2].map(k=>ix?ix[t+k]:t+k); if(!(keep[q[0]]&&keep[q[1]]&&keep[q[2]])) continue; for(const i of q){ let j=map.get(i); if(j===undefined){ j=map.size; map.set(i,j); v.fromBufferAttribute(g.attributes.position,i); o.applyBoneTransform(i,v); v.applyMatrix4(o.matrixWorld).applyMatrix4(inv); P0.push(v.x,v.y,v.z); if(g.attributes.uv) U.push(g.attributes.uv.getX(i),g.attributes.uv.getY(i)); if(g.attributes.color) C.push(g.attributes.color.getX(i),g.attributes.color.getY(i),g.attributes.color.getZ(i)); } I.push(j); } } if(I.length>s0) G2.push([s0,I.length-s0,gr.materialIndex||0]); }
     if(!I.length) return; const ng=new T3.BufferGeometry(); ng.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); if(U.length) ng.setAttribute('uv',new T3.Float32BufferAttribute(U,2)); if(C.length) ng.setAttribute('color',new T3.Float32BufferAttribute(C,3)); ng.setIndex(I); for(const q of G2) ng.addGroup(...q); ng.computeVertexNormals(); const m=new T3.Mesh(ng,Array.isArray(o.material)?mats:o.material); out.push(m); }); const g=new T3.Group(); g.add(...out); return g; }
 /* everything held in front of the eyes is drawn nearer than the world, but keeps its own depth */
 function fpNear(g){ g.traverse(o=>{ if(!o.isMesh) return; o.frustumCulled=false; o.castShadow=false; o.receiveShadow=false; o.renderOrder=990; o.onBeforeRender=r=>r.getContext().depthRange(0,0.012); o.onAfterRender=r=>r.getContext().depthRange(0,1); }); }
-function fpBuild(){ const h=P.h; if(!h.hero||!h.ikB) return; const was=h.root.visible; h.root.visible=true; h.root.updateMatrixWorld(true); h.root.traverse(o=>{ if(o.isSkinnedMesh) o.skeleton.update(); }); FPV.L=fpArm('L',P.bow); FPV.R=fpArm('R',h.handR); h.root.visible=was; VM.bow.visible=false;
-  const S=FPV.g=new T3.Group(), B=FPV.bow=weaponBow('#6e4426'); S.add(B); B.add(FPV.L); FPV.nock=P.nock.clone(); FPV.nock.visible=true; B.add(FPV.nock); FPV.hold=new T3.Group(); B.add(FPV.hold); FPV.hold.add(FPV.R); FPV.head=FPV.nock.children[1]; FPV.head.material=FPV.head.material.clone();
+function fpBuild(){ const h=P.h; if(!h.hero||!h.ikB) return; const was=h.root.visible; h.root.visible=true; h.root.updateMatrixWorld(true); h.root.traverse(o=>{ if(o.isSkinnedMesh) o.skeleton.update(); }); 
+  /* the arms are copied in the archer's own stance: the forearm comes to the grip from the shoulder, not from below along the limb */
+  const yaw=h.root.rotation.y, C=Math.cos(yaw), D=Math.sin(yaw), fr=new T3.Object3D(); bowArm(h,P.bow,yaw,1); const y0=bowPull(P.bow,0.64); PBOW.T.set(0,y0+0.015,ARROW_Z); P.bow.localToWorld(PBOW.T); osHand(h,'R',PBOW.T,{w:1,pole:PBOW.P.set(-D-C*0.30,-0.62,-C+D*0.30)}); h.root.updateMatrixWorld(true); h.root.traverse(o=>{ if(o.isSkinnedMesh) o.skeleton.update(); });
+  P.bow.matrixWorld.decompose(fr.position,fr.quaternion,fr.scale); h.handR.getWorldPosition(fr.position); fr.updateMatrixWorld(true); FPV.L=fpArm('L',P.bow); FPV.R=fpArm('R',fr); bowPull(P.bow,0); h.root.visible=was; VM.bow.visible=false;
+  const S=FPV.g=new T3.Group(), B=FPV.bow=weaponBow('#6e4426'); B.userData.kz=ARROW_Z; S.add(B); B.add(FPV.L); FPV.nock=P.nock.clone(); FPV.nock.visible=true; B.add(FPV.nock); FPV.hold=new T3.Group(); B.add(FPV.hold); FPV.hold.add(FPV.R); FPV.head=FPV.nock.children[1]; FPV.head.material=FPV.head.material.clone();
   B.quaternion.setFromRotationMatrix(new T3.Matrix4().makeBasis(new V(-1,0,0),new V(0,0,1),new V(0,1,0)));   // the limbs stand up, the string is on the side of the eye
-  FPV.R.quaternion.setFromRotationMatrix(new T3.Matrix4().makeBasis(new V(0,-1,0),new V(0,0,-1),new V(1,0,0)));
   fpNear(S); VM.g.add(S); FPV.ready=true; }
 { const _u=updateViewModel; updateViewModel=function(dt,k){ if(!FPV.ready&&!FPV.fail){ try{ fpBuild(); }catch(err){ console.warn('aiming view',err); } if(!FPV.ready) FPV.fail=true; } _u(dt,k); if(!FPV.ready) return;
     const f=Math.tan(camera.fov*Math.PI/360)/Math.tan(55*Math.PI/360), t=G.clock, s=(1-k*0.7)*0.006, step=P.speed>0.5?Math.abs(Math.sin(t*9))*0.01:0, e=smooth(0,1,k), rec=P.shootPose>0?Math.sin(clamp(P.shootPose*6,0,1)*Math.PI)*0.03:0;
     VM.g.scale.setScalar(1); VM.g.position.set((-0.13+Math.sin(t*1.3)*s)*f,(-0.2+Math.sin(t*2.1)*s-step)*f,-0.78+0.02*k-rec); VM.g.scale.set(f,f,1); FPV.g.rotation.set(0,0,lerp(0.42,0.2,e));
-    const y=bowPull(FPV.bow,e*0.64); FPV.nock.visible=P.drawing||((G.arch.arrows>0||P.arrows>0)&&P.shootPose<=0); FPV.nock.position.y=y; FPV.hold.visible=P.drawing; FPV.hold.position.set(0.012,y+0.045,0); FPV.head.material.color.set(P.arrowLvl===2?'#c98a3a':'#8d8f90'); }; }
+    const y=bowPull(FPV.bow,e*0.64); FPV.nock.visible=P.drawing||((G.arch.arrows>0||P.arrows>0)&&P.shootPose<=0); FPV.nock.position.y=y; FPV.hold.visible=P.drawing; FPV.hold.position.set(0,y+0.015,ARROW_Z); FPV.head.material.color.set(P.arrowLvl===2?'#c98a3a':'#8d8f90'); }; }
 /* ======================================================================
    61. WATER, WET GROUND AND FIRE
    Puddles are the ground itself: they fill the hollows of the trodden earth as it rains, with ragged banks, the sky in them and rings
@@ -10312,7 +10358,7 @@ const SPOT_G=new T3.PlaneGeometry(1,1).rotateX(-Math.PI/2);
 function hearthDress(f){ f.dressed=true; if(f.kind){ f.bed=hearthBed(f.kind,f.scale); f.bed.position.y=0.02; f.g.add(f.bed); } f.spot=new T3.Mesh(SPOT_G,SPOT_M); f.spot.scale.setScalar(9*Math.sqrt(f.scale)); f.spot.position.y=0.09; f.spot.renderOrder=1; f.spot.visible=false; f.g.add(f.spot); }
 for(const f of fires) hearthDress(f);
 const hfNear=[];
-function hearthsDraw(real){ const cx=camera.position.x, cz=camera.position.z, S=todSample(TOD.cur), n=S.night, A=HFL.a.array, B=HFL.b.array; let i=0; hfNear.length=0; HFL.m.uniforms.uNi.value=n; FIRE_GLOW.opacity=0.10+0.38*n; SPOT_M.opacity=0.34*n*(0.9+0.1*Math.sin(G.clock*9)); let best=null, bd=40; const pour=WF.uPour.value;
+function hearthsDraw(real){ const cx=camera.position.x, cz=camera.position.z, S=todSample(TOD.cur), n=S.night, A=HFL.a.array, B=HFL.b.array; let i=0; hfNear.length=0; HFL.m.uniforms.uNi.value=n; EMBER_N.v=n; FIRE_GLOW.opacity=0.02+0.42*n; SPOT_M.opacity=0.34*n*(0.9+0.1*Math.sin(G.clock*9)); let best=null, bd=40; const pour=WF.uPour.value;
   for(const f of fires){ if(!f.dressed) hearthDress(f); const p=f.g.position, d=Math.hypot(p.x-cx,p.z-cz); f.spot.visible=n>0.05&&d<90; if(d>240||!f.g.visible) continue; hfNear.push([d,f]); if(d<bd){ bd=d; best=f; } }
   hfNear.sort((a,b)=>b[0]-a[0]);
   for(const [d,f] of hfNear){ const p=f.g.position, s=f.scale, big=!f.kind, k=(big?6:d<45?4:2), grow=clamp((G.time-f.born)/1.2,0,1)*(1-0.45*pour*(f.kind?1:0.3)); for(let c=0;c<k&&i<HFL.N;c++){ const h1=Math.abs(Math.sin(f.x*12.98+c*78.2))%1, h2=Math.abs(Math.sin(f.z*39.4+c*17.7))%1, a=c*2.399+f.x, r=c?s*(big?0.95:0.30)*(0.6+0.4*h1):0;
@@ -10327,6 +10373,8 @@ function hearthsDraw(real){ const cx=camera.position.x, cz=camera.position.z, S=
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); WF.uTm.value=(WF.uTm.value+real)%4096; WF.uWet.value=RAIN.wet; WF.uPour.value=clamp((WX.storm-0.25)/0.35,0,1); WF.uDayK.value=1-0.92*todSample(TOD.cur).night; hearthsDraw(real); }; }
 /* the mirror is drawn last, when the frame is ready to be shown */
 if(composer){ const _r=composer.render.bind(composer); composer.render=function(d){ mirrorDraw(); return _r(d); }; }
+
+{ const _pb=FEAT.post; FEAT.post=function(real){ _pb(real); hidesLod(); }; }
 /* ======================================================================
    62. HANDS ON THINGS, NOT THROUGH THEM. A clip knows nothing of the thing it was made for, so palms went through the hide, the roll of felt
    and the rim of the cauldron. After the clip has posed a worker, each hand that has gone too deep is brought back to the surface.
@@ -10345,6 +10393,126 @@ const TOUCH=[];   // {e, fix(p: the hand, side) -> true when p was moved}
 }
 { const T=new V(), _p=FEAT.post; FEAT.post=function(real){ _p(real); for(const q of TOUCH){ const e=q.e, h=e.h; if(!h||!h.ikB||e.dead||e.asleep||!h.root.visible||e.talking&&q.job||Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>38) continue; if(q.job==='scrape'&&Math.hypot(e.pos.x-(CAMP.x-19),e.pos.z-(CAMP.z-13))>1.6) continue; h.root.updateMatrixWorld(true);
       for(const s of ['L','R']){ if(!h.ikB[s]) continue; (s==='L'?h.handL:h.handR).getWorldPosition(T); if(q.fix(T,s)) osHand(h,s,T,{out:q.out||0.9}); } } }; }
+/* ======================================================================
+   63. THE CAMP LIVES BY THE SUN. Everybody has a day of their own: work, then the fires or the rings, then sleep. The rings are open at
+   their own hours, and there people wrestle and fence whether the hero looks or not; the rest watch and wait for their turn, and he stands
+   in the same queue. After work the smith comes to the fist ring. At night all but the watch and a few old people go to the wagons.
+   ====================================================================== */
+const RINGS={ spar:{n:'навчальні бої',h:[[0.075,0.36],[0.62,0.82]],w:'wood',gap:1.5}, fist:{n:'кулачні бої',h:[[0.075,0.22],[0.54,0.85]],w:'fists',gap:1.12}, amazon:{n:'бої савроматок',h:[[0.075,0.42],[0.64,0.82]],w:'wood',gap:1.5} };
+const VIL={men:[],rings:{},turn:null,smith:null,t:0};
+const ringOpen=(k,t)=>RINGS[k].h.some(q=>t>=q[0]&&t<q[1]);
+const ringWhen=k=>RINGS[k].h.map(q=>q[1]<0.5?'зранку':'увечері').join(' і ');
+const vilOn=()=>!NET.on&&!G.night&&['camp','talk','mount','free'].includes(G.phase);
+const VGATES=[Math.PI,0,1.72];
+const inCampRing=p=>Math.hypot(p.x-CAMP.x,p.z-CAMP.z)<52;
+/* the way out of the ring of wagons goes through the nearest gate */
+function vilRoute(a,b){ const A=inCampRing(a), B=inCampRing(b), out=[]; if(A!==B){ const o=A?b:a, an=Math.atan2(o.x-CAMP.x,o.z-CAMP.z); let g=VGATES[0]; for(const q of VGATES) if(Math.abs(angDiff(q,an))<Math.abs(angDiff(g,an))) g=q; const at=r=>({x:CAMP.x+Math.sin(g)*r,z:CAMP.z+Math.cos(g)*r}); out.push(at(A?36:70),at(A?70:36)); } out.push({x:b.x,z:b.z}); return out; }
+const vilFar=p=>Math.hypot(p.x-camera.position.x,p.z-camera.position.z);
+function vilGo(m,to,then){ m.path=vilRoute(m.e.pos,to); m.then=then; m.e.job='errand'; if(vilFar(m.e.pos)>70&&vilFar(to)>42){ m.e.pos.x=to.x; m.e.pos.z=to.z; m.path.length=0; } }
+function vilHands(e,on){ const h=e.h; if(!h||!h.handR) return; for(const q of [h.handR,h.handL]) for(const o of q.children){ if(o===e.boutSword) continue; if(!on){ if(o._vil===undefined) o._vil=o.visible; o.visible=false; } else if(o._vil!==undefined){ o.visible=o._vil; o._vil=undefined; } } }
+FJOBS.errand=(e,p,dt)=>{ const m=e.vil; if(!m||!m.path) return null; const q=m.path[0]; if(!q){ const f=m.then; m.then=null; m.path=null; if(f) f(); return null; }
+  const fx=q.x-e.pos.x, fz=q.z-e.pos.z, l=Math.hypot(fx,fz); if(l<(m.path.length>1?1.6:0.25)){ m.path.shift(); return null; }
+  const sp=(e.kind==='kid'?1.9:1.55)*(e.scale||1)*(m.fast?1.5:1); e.facing=turnTo(e.facing,Math.atan2(fx,fz),4*dt); if(vilFar(e.pos)<60){ const x0=e.pos.x, z0=e.pos.z; pushOut(e.pos,0.35); const px=e.pos.x-x0, pz=e.pos.z-z0, pl=Math.hypot(px,pz); if(pl>1e-4){ const s=(px*fz-pz*fx)>0?-1:1; e.pos.x+=-pz/pl*s*sp*dt; e.pos.z+=px/pl*s*sp*dt; } }
+  e.phase+=dt*sp*2.4; walkInto(p,e.phase,1); return {mvx:fx/l,mvz:fz/l,sp:Math.min(sp,l/Math.max(dt,1e-3))}; };
+
+/* ---------- a ring and those who stand round it ---------- */
+function ringSetup(k){ const c=DUELS[k]; if(!c||!c.foe||!c.ring) return; const A=c.arena, R=VIL.rings[k]={k,c,A,cfg:RINGS[k],folk:[],pair:null,st:'idle',t:2,ang:rand(0,6),dir:0.2,n:0};
+  /* the master of the ring stands at its edge and judges */
+  const a=Math.atan2(CAMP.x-A.x,CAMP.z-A.z)+0.9; c.foe.home={x:A.x+Math.sin(a)*(A.R-0.7),z:A.z+Math.cos(a)*(A.R-0.7)}; c.foe.pos.set(c.foe.home.x,0,c.foe.home.z); c.foe.facing=a+Math.PI; }
+const vSpot=(R,i)=>{ const a=i/9*TAU+0.3; return {x:R.A.x+Math.sin(a)*(R.A.R+2.6),z:R.A.z+Math.cos(a)*(R.A.R+2.6)}; };
+function ringJoin(R,m){ if(R.folk.includes(m)) return; let i=0; while(R.folk.some(q=>q.slot===i)) i++; m.slot=i; m.ring=R; m.wait=G.clock; R.folk.push(m); }
+function ringLeave(m){ const R=m.ring; if(!R) return; R.folk.splice(R.folk.indexOf(m),1); if(R.pair&&R.pair.includes(m)){ for(const q of R.pair) if(q!==m) ringWatch(q); R.pair=null; R.st='idle'; R.t=3; } m.ring=null; if(m.e.boutSword) m.e.boutSword.visible=false; m.e.h.stance=false; }
+function ringWatch(m){ const R=m.ring, s=vSpot(R,m.slot); m.fast=false; if(m.e.boutSword) m.e.boutSword.visible=false; m.e.h.stance=false; m.e.arena=R.A; vilGo(m,s,()=>{ m.e.job='cheer'; m.e.arena=R.A; }); }
+const vilNoise=(R,kind)=>{ const d=vilFar(R.A); if(d>45||G.state!=='play') return; const v=1-d/45; if(kind==='wood') tone('square',760+rand(-90,90),420,0.06,0.05*v); else if(kind==='fist') noise(0.09,320,130,0.9,0.22*v); else noise(0.16,900,300,0.8,0.05*v); };
+function ringCrowd(R,kind){ for(const m of R.folk) if(m.e.job==='cheer'){ if(kind==='cheer') m.e.cheerT=rand(0.8,1.6); else m.e.groanT=rand(0.6,1.2); } if(vilFar(R.A)<45&&G.state==='play'){ ambient('laugh',R.A.x,R.A.z,45,kind==='cheer'?1:0.6); } }
+function ringTick(R,dt){ const open=vilOn()&&ringOpen(R.k,G.dayT), duel=D.on&&D.cfg&&D.cfg.arena===R.A; R.t-=dt; if(R.pair&&(duel||!open)){ for(const m of R.pair) ringWatch(m); R.pair=null; R.st='idle'; R.t=6; return; }
+  if(R.st==='idle'){ if(!open||duel||R.t>0||VIL.turn&&VIL.turn.R===R) return; const L=R.folk.filter(m=>m.e.job==='cheer'&&m.e.kind==='npc').sort((a,b)=>(a.last||0)-(b.last||0)); if(L.length<2) return; const sm=VIL.smith; if(R.k==='fist'&&L.includes(sm)&&(sm.last||-1e3)<G.clock-50){ L.splice(L.indexOf(sm),1); L.unshift(sm); }
+    R.pair=[L[0],L[1]]; R.st='enter'; R.t=14; R.ang=rand(0,6); R.pair.forEach((m,i)=>{ m.last=G.clock+i*0.01; m.side=i?-1:1; m.ready=false; m.act=null; vilHands(m.e,false); if(R.cfg.w==='wood'){ if(!m.e.boutSword){ m.e.boutSword=woodSword(); m.e.h.handR.add(m.e.boutSword); } m.e.boutSword.visible=true; } const g=R.cfg.gap*1.6*m.side; vilGo(m,{x:R.A.x+Math.sin(R.ang)*g,z:R.A.z+Math.cos(R.ang)*g},()=>{ m.e.job='bout'; m.ready=true; }); m.path=m.path.slice(-1); }); return; }
+  if(!R.pair) return; const [a,b]=R.pair;
+  if(R.st==='enter'){ if(a.ready&&b.ready||R.t<=0){ for(const m of R.pair) if(!m.ready){ m.e.job='bout'; m.ready=true; m.path=null; } R.st='bow'; R.t=1.4; } }
+  else if(R.st==='bow'){ if(R.t<=0){ R.st='fight'; R.t=rand(15,26); R.ex=0.8; R.pts=[0,0]; ringCrowd(R,'cheer'); } }
+  else if(R.st==='fight'){ R.ang+=dt*R.dir; if(Math.random()<dt*0.35||!R.dir) R.dir=rand(-0.5,0.5); R.ex-=dt;
+    if(R.ex<=0){ R.ex=rand(0.95,1.7); const i=Math.random()<0.5?0:1, m=R.pair[i], o=R.pair[1-i], w=R.cfg.w, dur=w==='wood'?0.85:0.62, hk=w==='wood'?0.45:0.42; m.act={k:'hit',t:0,dur}; m.e.h.sDir=['r','l','o','t'][(Math.random()*4)|0]; clipOn(m.e.h,w==='wood'?(Math.random()<0.5?'Dagger_Attack':'Dagger_Attack2'):'Punch',{dur,ts:cd(w==='wood'?'Dagger_Attack':'Punch')/dur}); if(m.e.h.clip) m.e.h.clip.keepBody=true;
+      const r=Math.random(); R.pend={t:dur*hk,o,m,i,res:r<0.5?'block':r<0.68?'dodge':'hit'}; if(R.pend.res!=='hit') o.act={k:R.pend.res,t:0,dur:dur+0.15}; }
+    if(R.pend&&(R.pend.t-=dt)<=0){ const q=R.pend; R.pend=null; if(q.res==='block') vilNoise(R,R.cfg.w==='wood'?'wood':'fist'); else if(q.res==='hit'){ vilNoise(R,'fist'); R.pts[q.i]++; clipOn(q.o.e.h,'RecieveHit',{dur:0.45,ts:cd('RecieveHit')/0.45}); q.o.push=0.35; if(Math.random()<0.6) ringCrowd(R,Math.random()<0.7?'cheer':'groan'); } else vilNoise(R,'air'); }
+    if(R.t<=0){ const w=R.pts[0]===R.pts[1]?(Math.random()<0.5?0:1):R.pts[0]>R.pts[1]?0:1; R.win=R.pair[w]; R.lose=R.pair[1-w]; R.st='end'; R.t=3.4; R.pend=null; R.win.act={k:'won',t:0,dur:9}; R.lose.act={k:'lost',t:0,dur:9}; clipOff(R.win.e.h); clipOff(R.lose.e.h); vilNoise(R,'fist'); ringCrowd(R,'cheer'); } }
+  else if(R.st==='end'&&R.t<=0){ for(const m of R.pair){ m.act=null; ringWatch(m); } R.pair=null; R.st='idle'; R.t=VIL.turn&&VIL.turn.R===R?0:rand(4,8); R.n++; if(VIL.turn&&VIL.turn.R===R&&!VIL.turn.ok){ VIL.turn.ok=true; banner('Твоя черга','Виходь у коло',2.6); } } }
+FJOBS.bout=(e,p,dt)=>{ const m=e.vil, R=m&&m.ring; if(!R||!R.pair) return null; const o=R.pair[0]===m?R.pair[1]:R.pair[0], fight=R.st==='fight', g=(fight?R.cfg.gap:R.cfg.gap*1.35)*0.5*m.side*(e.scale||1); m.push=Math.max(0,(m.push||0)-dt*0.9); const q=g+m.side*m.push, tx=R.A.x+Math.sin(R.ang)*q, tz=R.A.z+Math.cos(R.ang)*q;
+  e.facing=turnTo(e.facing,Math.atan2(o.e.pos.x-e.pos.x,o.e.pos.z-e.pos.z),7*dt); e.h.stance=fight; const A=m.act; if(A){ A.t+=dt; if(A.t>=A.dur) m.act=null; }
+  if(R.st==='bow'){ p.ux=0.32*Math.sin(clamp(1.4-R.t,0,1.2)/1.2*Math.PI); p.aRx=-0.5; }
+  else if(A&&A.k==='won'){ p.aLx=-2.75; p.aRx=-2.75; p.aLz=0.45; p.aRz=-0.45; p.by=Math.abs(Math.sin(G.clock*7))*0.05; }
+  else if(A&&A.k==='lost'){ kneelPose(p); p.ux=0.55; p.aLx=-0.7; p.aRx=-0.5; }
+  else if(fight){ const f=R.cfg.w==='fists'; if(A&&A.k==='block'){ p.aLx=f?-2.0:-1.5; p.aLz=-0.3; p.aRx=f?-2.0:-1.75; p.aRz=f?0.3:0.5; p.eL=f?-1.3:-0.6; p.eR=f?-1.3:-0.5; p.ux=0.12; } else if(A&&A.k==='dodge'){ const s=Math.sin(clamp(A.t/A.dur,0,1)*Math.PI); p.ux=0.3*s; p.uy=0.6*s*m.side; p.bz=-0.22*s; p.by=-0.1*s; } else if(f){ p.aLx=-1.15; p.aRx=-1.0; p.aLz=-0.12; p.aRz=0.12; p.eL=-1.35; p.eR=-1.5; p.ux=0.1; p.by=0.02*Math.sin(G.clock*6+m.side); } }
+  const fx=tx-e.pos.x, fz=tz-e.pos.z, l=Math.hypot(fx,fz); if(l<0.02) return null; const v=Math.min(l*5,A&&A.k==='lost'?0:1.8); return {mvx:fx/l,mvz:fz/l,sp:v}; };
+
+/* ---------- people and their day ---------- */
+const FIRESIDE=[]; { const F=(x,z,r,n,a0)=>{ for(let i=0;i<n;i++){ const a=a0+i/n*TAU; FIRESIDE.push({x:CAMP.x+x+Math.sin(a)*r,z:CAMP.z+z+Math.cos(a)*r,f:a+Math.PI,by:null}); } }; F(0,0,4.7,9,0.25); F(-15,-1,2.5,4,0.9); F(-14,-8,2.2,4,0.4); }
+const seatFor=m=>{ if(m.seat) return m.seat; let b=null, bd=1e9; for(const s of FIRESIDE){ if(s.by) continue; const d=Math.hypot(s.x-m.home.x,s.z-m.home.z)*rand(0.7,1.3); if(d<bd){ bd=d; b=s; } } if(b){ b.by=m; m.seat=b; } return b; };
+const seatFree=m=>{ if(m.seat){ m.seat.by=null; m.seat=null; } };
+const bedOf=e=>{ let b=null, bd=1e9; for(const w of CAMP_WAGONS){ const d=Math.hypot(w.x-e.pos.x,w.z-e.pos.z); if(d<bd){ bd=d; b=w; } } if(!b) return {x:e.pos.x,z:e.pos.z}; const k=Math.max(0.1,1-3.2/Math.max(1,Math.hypot(b.x-CAMP.x,b.z-CAMP.z))); return {x:CAMP.x+(b.x-CAMP.x)*k,z:CAMP.z+(b.z-CAMP.z)*k}; };
+function vilAdd(e,plan){ if(!e||e.vil) return null; const m={e,plan,home:{x:e.pos.x,z:e.pos.z,f:e.baseFacing!=null?e.baseFacing:e.facing,job:e.job},at:'work',sh:rand(-0.012,0.012)}; e.vil=m; VIL.men.push(m); return m; }
+/* where a person ought to be at this hour: 'work', 'fire', 'bed' or the name of a ring */
+function vilWhere(m){ const t=((G.dayT+m.sh)%1+1)%1; if(t<0.065||t>=0.86) return 'bed'; for(const q of m.plan) if(t>=q[0]&&t<q[1]){ const w=q[2]; if(RINGS[w]) return ringOpen(w,G.dayT)&&G.dayT>=RINGS[w].h[0][0]?w:'work'; return w; } return t>0.7?'fire':'work'; }
+function vilSet(m,w){ const e=m.e; if(e.asleep){ if(w==='bed') { m.at='bed'; return; } e.asleep=false; e.root.visible=true; const b=bedOf(e); if(vilFar(e.pos)<30){ e.pos.x=b.x; e.pos.z=b.z; } }
+  if(m.ring&&m.ring.k!==w) ringLeave(m); seatFree(m); m.at=w; m.fast=false; vilHands(e,w==='work'); 
+  if(w==='work') vilGo(m,m.home,()=>{ e.job=m.home.job; e.baseFacing=m.home.f; });
+  else if(w==='fire'){ const s=seatFor(m); if(!s){ m.at='work'; vilHands(e,true); if(e.job==='errand'||e.job==='cheer'||e.job==='bout') vilGo(m,m.home,()=>{ e.job=m.home.job; e.baseFacing=m.home.f; }); return; } vilGo(m,s,()=>{ e.job='sit'; e.baseFacing=s.f; }); }
+  else if(w==='bed') vilGo(m,bedOf(e),()=>{ e.asleep=true; e.job=m.home.job; });
+  else { const R=VIL.rings[w]; if(!R||R.folk.length>=9){ m.at='full'; if(m.home.job!==e.job) vilGo(m,m.home,()=>{ e.job=m.home.job; e.baseFacing=m.home.f; vilHands(e,true); }); return; } ringJoin(R,m); ringWatch(m); } }
+function vilTick(dt){ if(!vilOn()) return; const rain=WX.storm>0.35; VIL.t-=dt; if(VIL.t<=0){ VIL.t=0.5; const n=VIL.men.length; let moved=0; for(let i=0;i<n;i++){ const m=VIL.men[i], e=m.e; if(!e||e.dead||e.talking||e.quest&&m.at==='work') continue; if(m.ring&&m.ring.pair&&m.ring.pair.includes(m)) continue; const w=rain?'bed':vilWhere(m); if(w===m.at||m.at==='full'&&RINGS[w]) continue; if(moved++>2) break; vilSet(m,w); } }
+  for(const k in VIL.rings) ringTick(VIL.rings[k],dt);
+  const T=VIL.turn; if(T&&(dP(T.R.A)>T.R.A.R+9||D.on||!ringOpen(T.R.k,G.dayT))){ VIL.turn=null; }
+  const S=DUELS.smith; if(S&&VIL.smith){ const busy=D.on&&D.cfg===S; if(S.show&&!busy&&!(S.foe.cstate==='yield'&&S.foe.t<4)){ S.show=false; S.foe.asleep=true; const e=VIL.smith.e; e.asleep=false; e.root.visible=true; e.pos.x=S.foe.pos.x; e.pos.z=S.foe.pos.z; if(S.foe.cstate==='yield') foeReset(S.foe); if(VIL.smith.ring) ringWatch(VIL.smith); } } }
+{ const _post=FEAT.post; FEAT.post=function(real){ _post(real); if(G.state==='play') vilTick(Math.min(real,0.1)); for(const m of VIL.men) if(m.at!=='work'&&m.e.job!==m.home.job){ if(m.e.tongs) m.e.tongs.visible=false; } }; }
+
+(function settle(){ if(!campNPC.length) return; for(const k in RINGS) ringSetup(k);
+  const by=n=>campNPC.find(e=>e&&e.who===n), J=j=>campNPC.filter(e=>e&&e.job===j&&!e.who&&!e.quest&&!e.keeper);
+  VIL.smith=vilAdd(by('Коваль'),[[0.6,0.85,'fist']]);
+  vilAdd(by('Дроворуб'),[[0.12,0.2,'fist'],[0.66,0.8,'fist']]); vilAdd(by('Лимар'),[[0.6,0.74,'fist']]); vilAdd(by('Конюх'),[[0.12,0.24,'spar'],[0.68,0.8,'spar']]); vilAdd(by('Майстер стріл'),[[0.68,0.84,'fire']]);
+  J('spar').forEach((e,i)=>vilAdd(e,i%2?[[0.1,0.3,'spar'],[0.64,0.8,'fist']]:[[0.2,0.35,'spar'],[0.66,0.8,'spar']]));
+  for(const n of ['Доярка','Кожум\'ячка','Ткаля','Мірошниця','Стара Тамі','Жінка з глеком','Жінка з кізяками']) vilAdd(by(n),[[0.68,0.86,'fire']]); vilAdd(by('Мала ткаля'),[[0.3,0.4,'amazon'],[0.66,0.8,'amazon']]); vilAdd(by('Пряха'),[[0.7,0.86,'fire']]);
+  /* those who used to stand by the rings all day long: now they come for the open hours and spend the rest in the camp */
+  const day=[[-13.6,-5.2],[-16.2,-9.4],[7,16],[8.6,17.2],[6.2,18],[-20,14],[-18.6,15.4],[17,3],[18.2,1.6],[-4,24],[-5.4,25.2]]; let di=0;
+  for(const k of ['spar','fist','amazon']){ const c=DUELS[k], R=VIL.rings[k]; if(!R) continue; (c.spect||[]).forEach((e,i)=>{ let x,z,f,job; if(k==='amazon'){ const a=i/6*TAU; x=c.bonfire.x+Math.sin(a)*2.3; z=c.bonfire.z+Math.cos(a)*2.3; f=a+Math.PI; job='sit'; } else { const q=day[di++%day.length]; x=CAMP.x+q[0]; z=CAMP.z+q[1]; f=rand(0,TAU); job=di%3===0?'talkers':'sit'; const nx=day[(di-1)^1]; if(nx) f=Math.atan2(nx[0]-q[0],nx[1]-q[1]); }
+      const m=vilAdd(e,[[RINGS[k].h[0][0],RINGS[k].h[0][1]-0.02*(i%3),k],[RINGS[k].h[1][0]+0.012*(i%3),RINGS[k].h[1][1],k]]); if(!m) return; m.home={x,z,f,job:e.kind==='kid'?'sit':job}; if(k!=='amazon') campNPC.push(e); const w=vilWhere(m); if(w===k){ m.at=k; ringJoin(R,m); e.job='cheer'; const s=vSpot(R,m.slot); e.pos.x=s.x; e.pos.z=s.z; } else { m.at='work'; e.pos.x=x; e.pos.z=z; e.job=m.home.job; e.baseFacing=f; } }); }
+  /* the smith as an opponent: the same man, another body for the fight itself */
+  if(VIL.smith&&DUELS.fist){ const F=DUELS.fist, c=Object.assign({},F,{who:'Коваль',title:'Коваль, руки з заліза',hp:230,won:0,lost:0,intro:[['Коваль',LINE('village.koval.01'),3.6],['Аргіс',LINE('village.arhis.01'),2.2]],p2:['Коваль розігрівся','Б\'є рідко, зате важко. Не стій на місці',['Коваль',LINE('village.koval.02'),2.4]],p3:['Останній жар','Він видихається: бий після його замаху',['Коваль',LINE('village.koval.03'),2]]}); const e=mkEnt('npc',F.arena.x,F.arena.z,0,{hostile:true,hp:c.hp,champ:true,look:Object.assign({},VIL.smith.e.look||{},{who:undefined}),scale:1.08}); e.dcfg=c; e.home={x:F.arena.x,z:F.arena.z}; e.cstate='wait'; e.t=0; e.who='Коваль'; e.hostile=false; if(!e.ring) e.ring=makeRing('#ff3a22',0.8); e.ring.visible=false; c.foe=e; e.asleep=true; e.root.visible=false; c.show=false; Object.defineProperty(DUELS,'smith',{value:c,enumerable:false}); }
+})();
+FJOBS.talkers=(e,p,dt)=>{ e.facing=turnTo(e.facing,e.baseFacing,2*dt); p.uy=Math.sin(G.clock*0.5+e.phase)*0.2; return null; }; CJOB.talkers=e=>[Math.sin(G.clock*0.23+e.phase0*4)>0?'Talk':'Fold'];
+function smithFight(){ const c=DUELS.smith, s=VIL.smith; c.show=true; c.foe.asleep=false; c.foe.root.visible=true; s.e.asleep=true; s.e.root.visible=false; VIL.turn=null; startDuel(c); }
+{ const _w=duelWin; duelWin=function(e){ const c=e.dcfg; if(c!==DUELS.smith) return _w(e); const F=DUELS.fist, won=F.won, fw=G.fistWin; c.won=(c.won||0)+1; duelEnd(); D.beat={t:2.4,max:2.4,kind:'win',side:1}; D.winCam=e; G.slow=1.4; crowd('cheer'); e.cstate='yield'; e.t=0; e.hostile=false; P.hp=100; if(c.won===1){ P.arrows=MAXA; addWill(4,'поборов коваля'); banner('Коваль тисне руку','Він підгострив твої стріли: сагайдак повний',4); } lines([['Коваль',LINE('village.koval.04'),3.6]]); F.won=won; G.fistWin=fw; }; }
+/* what the hero may do by a ring: fight at once, stand in the queue or learn the hours */
+{ const _i=FEAT.inter; FEAT.inter=function(list){ const n0=list.length; _i(list); if(!vilOn()||D.on||dayPart(G.dayT)==='night'&&!Object.keys(VIL.rings).length) return;
+    for(const k in VIL.rings){ const R=VIL.rings[k], i=list.findIndex((q,j)=>j>=n0&&q.x===R.A.x&&q.z===R.A.z&&q.r===R.A.R+2.5); if(i<0) continue; const it=list[i], open=ringOpen(k,G.dayT), T=VIL.turn;
+      if(!open){ it.label='Коло порожнє: '+R.cfg.n+' '+ringWhen(k); it.go=()=>toast('Тут б\'ються '+ringWhen(k)+'. Дочекатися можна біля вогнища'); }
+      else if(R.pair&&!(T&&T.R===R)){ it.label='Стати в чергу'; it.go=()=>{ VIL.turn={R,ok:false}; toast('Ти в черзі: спершу доб\'ються ці двоє'); if(R.st==='fight') R.t=Math.min(R.t,9); }; }
+      else if(T&&T.R===R&&!T.ok){ it.label='Ти наступний: дивись і чекай'; it.go=()=>{}; }
+      else { const go=it.go; it.go=()=>{ VIL.turn=null; go(); }; const sm=VIL.smith; if(k==='fist'&&sm&&sm.ring===R&&DUELS.smith) list.splice(i,0,{x:sm.e.pos.x,z:sm.e.pos.z,r:3.2,label:'Кулачний бій із ковалем',go:smithFight}); } } }; }
+/* the ring master sleeps too */
+{ const _r=dailyRound; dailyRound=function(dt){ const c=roundT-dt<=0; _r(dt); if(!c||NET.on) return; for(const k in VIL.rings){ const e=VIL.rings[k].c.foe; if(!e||D.on||e.cstate!=='wait') continue; const n=vilOn()&&dayPart(G.dayT)==='night'; if(n!==!!e.asleep&&vilFar(e.pos)>30){ e.asleep=n; e.root.visible=!n; } } }; }
+
+/* ---------- seats: a felt mat and a stuffed cushion (such were found in the barrows of Pazyryk), nobody sits on bare ground ---------- */
+const SEATS=(()=>{ const N=64, felt=(base,a,b)=>canvasTex(256,256,(c,w,h)=>{ c.fillStyle=base; c.fillRect(0,0,w,h); c.strokeStyle=a; c.lineWidth=14; c.strokeRect(18,18,w-36,h-36); c.strokeStyle=b; c.lineWidth=5; c.strokeRect(34,34,w-68,h-68); c.translate(w/2,h/2); for(let i=0;i<4;i++){ c.rotate(Math.PI/2); c.strokeStyle=i%2?a:b; c.lineWidth=11; c.lineCap='round'; c.beginPath(); c.moveTo(0,-8); c.bezierCurveTo(10,-60,58,-66,54,-34); c.bezierCurveTo(50,-14,26,-22,34,-38); c.stroke(); } c.setTransform(1,0,0,1,0,0); for(let i=0;i<5000;i++){ c.fillStyle='rgba('+(Math.random()<0.5?'20,12,8':'240,225,200')+','+rand(0.02,0.09).toFixed(3)+')'; c.fillRect(Math.random()*w,Math.random()*h,rand(1,5),1); } });
+  const cg=new T3.SphereGeometry(1,20,12), p=cg.attributes.position, uv=cg.attributes.uv, S=(v,k)=>Math.sign(v)*Math.pow(Math.abs(v),k); for(let i=0;i<p.count;i++){ const x=S(p.getX(i),0.55)*0.27, z=S(p.getZ(i),0.55)*0.27, y=S(p.getY(i),0.7)*0.062; p.setXYZ(i,x*(1+0.03*Math.sin(z*40)),y+0.062-0.018*Math.exp(-(x*x+z*z)/0.02)*(y>0?1:0),z*(1+0.03*Math.sin(x*37))); uv.setXY(i,0.5+x/0.62,0.5+z/0.62); } cg.computeVertexNormals();
+  const mg=new T3.CylinderGeometry(0.62,0.64,0.022,22,1).translate(0,0.011,0), q=mg.attributes.position, u2=mg.attributes.uv; for(let i=0;i<q.count;i++){ const x=q.getX(i), z=q.getZ(i), r=1+0.05*Math.sin(Math.atan2(z,x)*3+1)+0.03*Math.sin(Math.atan2(z,x)*7); q.setX(i,x*r*1.05); q.setZ(i,z*r*0.92); u2.setXY(i,0.5+x*0.7,0.5+z*0.7); }
+  const mk=(g,t,n)=>{ const o=new T3.InstancedMesh(g,new T3.MeshStandardMaterial({map:t,roughness:1}),n); o.instanceMatrix.setUsage(T3.DynamicDrawUsage); o.castShadow=n===N; o.receiveShadow=true; o.frustumCulled=false; const z=new T3.Matrix4().makeScale(0,0,0), w=new T3.Color(1,1,1); for(let i=0;i<n;i++){ o.setMatrixAt(i,z); o.setColorAt(i,w); } scene.add(o); return o; };
+  return {N,c:mk(cg,felt('#8a3a2a','#d8b06a','#e8d8b4'),N),m:mk(mg,hideTex(),N),n:0,t:0}; })();
+const SEAT_COL=['#ffffff','#b8c4d8','#d8c098','#a8b890','#e0a890'];
+{ const M=new T3.Matrix4(), Q=new T3.Quaternion(), U=new V(0,1,0), Pp=new V(), Sc=new V(); let si=0;
+  const seatStep=()=>{ for(let k=0;k<10;k++){ const L=campNPC, e=L[si++%Math.max(1,L.length)]; if(!e||!e.h||!e.pos) continue; const nm=e.h.clip&&e.h.clip.camp?e.h.clip.name:'', sit=/^C_Sit/.test(nm)&&!e.asleep; if(!sit){ if(e._lift){ e.jy=0; e._lift=0; } continue; }
+      if(e.seatI===undefined){ if(SEATS.n>=SEATS.N) continue; e.seatI=SEATS.n++; const c=new T3.Color(SEAT_COL[e.seatI%5]); SEATS.c.setColorAt(e.seatI,c); SEATS.c.instanceColor.needsUpdate=true; }
+      const s=e.scale||1; e._lift=0.085*s; e.jy=e._lift; const id=e.pos.x.toFixed(1)+e.pos.z.toFixed(1); if(e.seatAt===id) continue; e.seatAt=id; Q.setFromAxisAngle(U,e.facing+(e.seatI%3-1)*0.12); const y=floorAt(e.pos.x,e.pos.z), bx=-Math.sin(e.facing)*0.05, bz=-Math.cos(e.facing)*0.05; M.compose(Pp.set(e.pos.x+bx,y+0.012,e.pos.z+bz),Q,Sc.set(s,s,s)); SEATS.c.setMatrixAt(e.seatI,M); M.compose(Pp.set(e.pos.x-bx*3,y+0.004,e.pos.z-bz*3),Q,Sc.set(s,1,s)); SEATS.m.setMatrixAt(e.seatI,M); SEATS.c.instanceMatrix.needsUpdate=SEATS.m.instanceMatrix.needsUpdate=true; } };
+  const _p=FEAT.post; FEAT.post=function(real){ _p(real); seatStep(); }; }
+
+/* ---------- walking bent low: B on the keyboard ---------- */
+P.sneak=false; let sneakK=0;
+function setSneak(on){ if(on&&(P.mounted||P.dead||D.on||P.air||waterDepth(P.pos.x,P.pos.z)>0.5)) on=false; if(P.sneak===on) return; P.sneak=on; if(on&&!P.sneakTold){ P.sneakTold=true; toast('Крок тихий і низький: вартові й собаки помічають пізніше. B або біг — випростатись'); } sneakBtn.textContent=on?'Встати':'Присісти'; }
+const sneakBtn=document.createElement('button'); sneakBtn.type='button'; sneakBtn.textContent='Присісти'; sneakBtn.style.cssText='position:fixed;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(178px + env(safe-area-inset-bottom,0px));z-index:6;padding:9px 12px;border-radius:10px;border:1px solid rgba(240,200,120,.45);background:rgba(24,16,10,.62);color:#f2e6cc;font:600 13px system-ui,sans-serif'; sneakBtn.hidden=true; sneakBtn.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); setSneak(!P.sneak); }); document.body.appendChild(sneakBtn);
+window.addEventListener('keydown',e=>{ if(e.code==='KeyB'&&!e.repeat&&G.state==='play'&&!(typeof LORE!=='undefined'&&LORE.open)&&!(typeof FIST!=='undefined'&&FIST.on)) setSneak(!P.sneak); });
+{ const _fm=FEAT.footMove; FEAT.footMove=function(t,dt,run){ const r=_fm(t,dt,run); if(P.sneak&&(run&&t>0||P.air||D.on||P.mounted||P.strikeT>=0)) setSneak(false); sneakK=lerp(sneakK,P.sneak?1:0,Math.min(1,dt*7)); return P.sneak?Math.min(r,1.75):r; };
+  const _ip=FEAT.idlePose; FEAT.idlePose=function(h,p){ _ip(h,p); if(h!==P.h||P.mounted){ if(P.mounted) sneakK=0; return; } if(sneakK<0.02) return; const a=0.86*sneakK, L=0.43*(h.root.scale.x||1), l0=p.lL||0, r0=p.lR||0; p.by=(p.by||0)-2*L*(1-Math.cos(a)); p.lL=l0-a-0.18*sneakK; p.lR=r0-a-0.18*sneakK; p.kL=(p.kL||0)+2*a-(p.lL<-0.5&&l0>=-0.5?1.2:0); p.kR=(p.kR||0)+2*a-(p.lR<-0.5&&r0>=-0.5?1.2:0); p.ux=(p.ux||0)+0.42*sneakK; p.bz=(p.bz||0)-0.06*sneakK; p.hx=(p.hx||0)-0.3*sneakK; };
+  const _uc=updateCamera; updateCamera=function(dt){ _uc(dt); if(sneakK>0.02&&!P.mounted&&!G.cine){ camera.position.y-=0.34*sneakK; camera.updateMatrixWorld(true); } };
+  const _p=FEAT.post; FEAT.post=function(real){ _p(real); const show=isTouch&&G.state==='play'&&!P.mounted&&!D.on; if(sneakBtn.hidden===show) sneakBtn.hidden=!show; if(P.mounted&&P.sneak) setSneak(false); }; }
 requestAnimationFrame(frame);
 
 }
