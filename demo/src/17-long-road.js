@@ -137,7 +137,7 @@ function kidFound(){ G.q.kid='found'; lostKid.job='follow'; sideTarget=G.mother;
 function updateLostKid(dt){
   if(!lostKid||G.q.kid!=='found') return;
   const k=lostKid;
-  if(P.mounted&&!k.riding&&dP(k.pos)<6){ const seat=P.H.saddle||P.H.body; seat.add(k.h.root); k.h.root.position.set(0,(P.H.saddle?SEAT_Y:0.83)+0.04,-0.6); k.h.root.rotation.set(0,0,0); k.riding=true; k.h.riding=true; k.h.legL.rotation.z=0.45; k.h.legR.rotation.z=-0.45; }
+  if(P.mounted&&!k.riding&&dP(k.pos)<6){ const seat=P.H.saddle||P.H.body; seat.add(k.h.root); k.h.root.position.set(0,(k.h.seatY!=null?SEAT_Y+0.99*C_SCALE*0.55-0.975*PERSON_K*0.55+0.03:P.H.saddle?SEAT_Y:0.83)+0.04,-0.6); k.h.root.rotation.set(0,0,0); k.riding=true; k.h.riding=true; k.h.legL.rotation.z=0.45; k.h.legR.rotation.z=-0.45; }
   if(!P.mounted&&k.riding){ scene.add(k.h.root); k.riding=false; k.h.riding=false; k.h.legL.rotation.z=0; k.h.legR.rotation.z=0; k.pos.set(P.pos.x+Math.cos(P.heading)*1.4,0,P.pos.z-Math.sin(P.heading)*1.4); k.h.root.scale.setScalar(0.55); }
   if(k.riding) k.pos.copy(P.pos);
   if(dP(G.mother.pos)<9){

@@ -1,5 +1,8 @@
 /* ================= Renderer ================= */
 let canvas=$('#scene');
+// Every texture the game paints itself (ground, felt, grass) must live in ordinary memory: a canvas kept on the graphics card is wiped
+// when the driver resets, and after the game recovers the whole camp is black. This also saves video memory.
+{ const P2=HTMLCanvasElement.prototype, g0=P2.getContext; if(!g0.volya){ const g1=function(type,o){ return type==='2d'?g0.call(this,type,Object.assign({willReadFrequently:true},o)):g0.call(this,type,o); }; g1.volya=true; P2.getContext=g1; } }
 let renderer, RENDER_FB=0;
 // some drivers and browsers refuse the heavy settings: try lighter ones, each on a fresh canvas, before giving up
 { const tries=[{antialias:true,powerPreference:'high-performance'},{antialias:false,powerPreference:'default'},{antialias:false,powerPreference:'low-power',precision:'mediump'},{antialias:false,powerPreference:'default',webgl1:true}];

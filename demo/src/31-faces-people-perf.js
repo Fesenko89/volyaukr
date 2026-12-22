@@ -285,7 +285,7 @@ function bakeAcc(h,holder,share){ if(!holder) return 0; holder.updateMatrixWorld
     const mesh=new T3.Mesh(geo,mat); mesh.castShadow=b.cast; holder.add(mesh); if(h&&h.mats&&!share) h.mats.push(mat); }
   return dead.length-buckets.size; }
 let BAKED=0;
-function bakeChar(e){ if(!e||!e.h||!e.h.skel||e.h._baked||e.h===P.h||e.champ||e.dcfg) return; const h=e.h; h._baked=true;
+function bakeChar(e){ if(!e||!e.h||!e.h.skel||e.h._baked||e.h.real||e.h===P.h||e.champ||e.dcfg) return; const h=e.h; h._baked=true;
   try{ BAKED+=bakeSkinned(h); BAKED+=bakeAcc(h,h.headH,false); BAKED+=bakeAcc(h,h.hipsH,false); const hair=h.root&&h.root.getObjectByName('NurbsPath001'); if(hair) BAKED+=bakeAcc(h,hair,false); }catch(err){ console.warn('bake',err); } }
 function bakeHorse(H){ if(!H||!H.skel||H._baked||H===P.H||!H.model) return; H._baked=true; try{ BAKED+=bakeSkinned({root:H.model,mats:H.mats}); }catch(err){ console.warn('bake horse',err); } }
 const BAKE_Q=[];

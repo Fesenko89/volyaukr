@@ -107,7 +107,7 @@ function makeHorseSK(coat,mane,cloth){
   return {root,rig,body,saddle,model,torso,restY,mixer,play,mats,flashC:new T3.Color(),phase:rand(0,6),skel:true,dead:false,cur:'Idle',
     neck:dummy,head:dummy,tail:dummy,legs:[],knees:[]};
 }
-function makeHumanoid(cfg){ return cfg.hero&&HERO?makeHero():SKEL?makeHumanoidSK(cfg):makeHumanoidProc(cfg); }
+function makeHumanoid(cfg){ return cfg.hero&&HERO?makeHero():PEOPLE&&HERO_GRIP.R?makePerson(cfg):SKEL?makeHumanoidSK(cfg):makeHumanoidProc(cfg); }
 function makeHorse(coat,mane,cloth){ return SKEL?makeHorseSK(coat,mane,cloth):makeHorseProc(coat,mane,cloth); }
 function animHorse(Hs,dt,speed,grazing){
   if(!Hs.skel) return animHorseProc(Hs,dt,speed,grazing);
@@ -120,7 +120,7 @@ function animHorse(Hs,dt,speed,grazing){
 }
 function seatRider(h,Hs){
   if(!Hs.skel){ seatRiderProc(h,Hs); return; }
-  Hs.saddle.add(h.root); h.root.position.set(0,h.hero?HERO_SEAT:SEAT_Y,-0.02); h.root.rotation.set(0,0,0); h.legL.rotation.z=0.5; h.legR.rotation.z=-0.5; h.riding=true; if(h.skirt) h.skirt.scale.set(1.1,0.55,1.3);
+  Hs.saddle.add(h.root); h.root.position.set(0,h.seatY!=null?h.seatY:SEAT_Y,-0.02); h.root.rotation.set(0,0,0); h.legL.rotation.z=0.5; h.legR.rotation.z=-0.5; h.riding=true; if(h.skirt) h.skirt.scale.set(1.1,0.55,1.3);
 }
 function horseDie(Hs,on){ if(Hs.skel){ Hs.dead=on; return true; } return false; }
 function wagon(x,z,rot,cover,persian){

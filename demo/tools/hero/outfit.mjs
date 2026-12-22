@@ -2,7 +2,9 @@
 import * as T from 'three';
 const V=T.Vector3, cl=(x,a,b)=>Math.max(a,Math.min(b,x)), ss=(a,b,x)=>{ const t=cl((x-a)/(b-a),0,1); return t*t*(3-2*t); }, lerp=(a,b,t)=>a+(b-a)*t;
 const h3=(x,y,z)=>{ const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453; return s-Math.floor(s); };
-export function outfit(body,J){
+// opts: skirt = height of the hem, long = a robe or a dress, cap = the shape of the headgear
+export function outfit(body,J,opts={}){
+  const O0={skirt:0.60,long:false,cap:'hood',torque:true,...opts};
   const id=n=>J.findIndex(q=>q.name===n);
   // ---- weld by position, smooth copies for cloth
   const P=body.POSITION, n=P.length/3, key=new Map(), w=new Int32Array(n), pos=[], wt=[];
@@ -31,7 +33,7 @@ export function outfit(body,J){
     p=>arm(p)?lerp(0.8,1,ss(0.2,0.3,Math.abs(p.x))):lerp(0.78,1,ss(1.03,1.12,p.y))*lerp(0.86,1,ss(0.23,0.13,Math.abs(p.x))));
   // ---- trousers: loose, bagging over the boots
   const pan=S.map((p,i)=>{ const q=pos[i]; let off=0.018+0.02*ss(0.7,0.45,q.y)*ss(0.33,0.42,q.y)+0.01*ss(0.62,0.8,q.y); off+=0.006*Math.sin(q.y*70+q.x*30)*ss(0.62,0.42,q.y); if(q.y<0.36) off=lerp(0.004,off,ss(0.3,0.38,q.y)); return p.clone().addScaledVector(NS[i],off); });
-  cut('trousers',c=>!arm(c)&&c.y<0.755&&c.y>0.27,pan,(p)=>{ const sx=p.x<0?-1:1, a=Math.atan2((p.x-sx*0.114)*sx,p.z+0.036)+Math.PI; return [a/TAU*4,p.y*6.5,4]; },p=>lerp(1,0.5,ss(0.58,0.74,p.y))*lerp(0.72,1,ss(0.3,0.4,p.y)));
+  cut('trousers',c=>!arm(c)&&c.y<(O0.long?0.5:0.755)&&c.y>0.27,pan,(p)=>{ const sx=p.x<0?-1:1, a=Math.atan2((p.x-sx*0.114)*sx,p.z+0.036)+Math.PI; return [a/TAU*4,p.y*6.5,4]; },p=>lerp(1,0.5,ss(0.58,0.74,p.y))*lerp(0.72,1,ss(0.3,0.4,p.y)));
   // ---- soft boots
   const boo=SF.map((p,i)=>{ const q=pos[i], toe=ss(0.05,0.16,q.z)*ss(0.12,0.05,q.y); const tk=ss(0.03,0.08,q.z)*ss(0.13,0.09,q.y); const base=S[i].clone().lerp(SF[i],tk); const r=base.addScaledVector(NS[i].clone().lerp(NF[i],tk).normalize(),0.017+0.012*tk+0.006*ss(0.2,0.34,q.y)+0.004*toe+0.004*Math.sin(q.y*120)*ss(0.24,0.1,q.y)*ss(0.05,0.1,q.y)); r.y=Math.max(r.y,-0.012); return r; });
   const bTri=cut('leather',c=>!arm(c)&&c.y<0.345&&c.y>0.075,boo,(p)=>[Math.atan2(p.x-Math.sign(p.x)*0.114,p.z+0.05)*0.5+2,p.y*5+p.z*3,0],p=>p.y<0.014?0.42:0.92);
@@ -69,13 +71,13 @@ export function outfit(body,J){
   { const tr=kTri.filter(t=>t[0].z>0&&Math.abs(t[0].x)<0.25), G=[[],[],[],[]], M=16; for(let k=0;k<=M;k++){ const t=k/M, x=lerp(0.035,-0.105,Math.pow(t,0.85)), y=lerp(1.482,1.03,t); for(let i=0;i<4;i++){ const dx=[-0.02,-0.017,0.017,0.02][i]; const p=ray(tr,new V(x+dx,y+dx*0.35,0.6),new V(0,0,-1))||new V(x+dx,y,0.12); p.z+=i%3?0.007:-0.004; G[i].push(p); } } G.reverse();
     sheet('trim',G,(i,j)=>[j/M*9,i/3],p=>near(p)); }
   // ---- skirts of the caftan, following the thighs
-  const legW=(p,t)=>{ const l=ss(-0.09,0.09,p.x), k=0.78*ss(0.02,0.75,t); return [[id('pelvis'),1-k],[id('thigh_l'),k*l],[id('thigh_r'),k*(1-l)]].filter(q=>q[1]>0.001); };
-  const pTri=tris.filter(t=>{ const c=cen(t); return !arm(c)&&c.y<1.12&&c.y>0.55; }).map(t=>t.map(i=>pan[i])), wTri=kTri.filter(t=>t[0].y<1.2&&Math.abs(t[0].x)<0.3), WY=1.0275;
+  const legW=(p,t)=>{ const l=ss(-0.09,0.09,p.x), k=(O0.long?0.85:0.78)*ss(0.02,O0.long?0.45:0.75,t), c=O0.long?0.85*ss(0.62,0.34,p.y):0; return [[id('pelvis'),1-k],[id('thigh_l'),k*l*(1-c)],[id('thigh_r'),k*(1-l)*(1-c)],[id('calf_l'),k*l*c],[id('calf_r'),k*(1-l)*c]].filter(q=>q[1]>0.001); };
+  const pTri=tris.filter(t=>{ const c=cen(t); return !arm(c)&&c.y<1.12&&c.y>(O0.long?0.12:0.55); }).map(t=>t.map(i=>pan[i])), wTri=kTri.filter(t=>t[0].y<1.2&&Math.abs(t[0].x)<0.3), WY=1.0275;
   const wr=[]; { const M=72; for(let k=0;k<M;k++){ const a=k/M*TAU, d=new V(Math.sin(a),0,Math.cos(a)); let r=0; for(const y of [1.005,1.028,1.05]){ const c=new V(0,y,-0.018), p=ray(wTri,c.clone().addScaledVector(d,0.6),d.clone().negate()); if(p) r=Math.max(r,p.distanceTo(c)); } wr.push(r); } }
   const waist=a=>{ const k=((a/TAU%1)+1)%1*72, i=k|0; let s=0; for(let e=-3;e<=4;e++) s+=wr[(i+e+72)%72]; return s/8+0.003; };
-  { const M=40, Rn=9, G=[], bot=a=>0.60+0.05*Math.cos(a)-0.0*Math.sin(a);
-    for(let i=0;i<Rn;i++){ const t=i/(Rn-1), r=[]; for(let k=0;k<=M;k++){ const a=k/M*TAU+Math.PI; const fold=Math.sin(a*11+0.8)*0.011*t+Math.sin(a*5)*0.008*t; const rx=lerp(0.172,0.262,Math.pow(t,0.8))+fold, rz=lerp(0.132,0.225,Math.pow(t,0.75))+fold; const over=0.012*ss(0.2,-0.05,Math.abs(Math.atan2(Math.sin(a+0.55),Math.cos(a+0.55)))-0.3); const y=lerp(1.035,bot(a),t), d=new V(Math.sin(a),0,Math.cos(a)), c=new V(0,y,-0.018); let q=lerp(waist(a),Math.hypot(Math.sin(a)*rx,Math.cos(a)*rz),ss(0,0.35,t)); const p=ray(pTri,c.clone().addScaledVector(d,0.6),d.clone().negate()); if(p&&t>0.05) q=Math.max(q,p.distanceTo(c)+0.02); r.push(c.addScaledVector(d,q+over*ss(0,0.2,t))); } G.push(r); }
-    sheet('caftan',G,(i,j)=>[j/M*TAU*0.2*8,-i/(Rn-1)*0.42*8],(p,i)=>legW(p,i/(Rn-1)),(i)=>lerp(0.76,1,ss(0,0.3,i/(Rn-1))),true);
+  { const M=40, Rn=9, G=[], bot=a=>O0.long?O0.skirt:O0.skirt+0.05*Math.cos(a);
+    for(let i=0;i<Rn;i++){ const t=i/(Rn-1), r=[]; for(let k=0;k<=M;k++){ const a=k/M*TAU+Math.PI; const fold=Math.sin(a*11+0.8)*0.011*t+Math.sin(a*5)*0.008*t; const rx=lerp(0.172,O0.long?0.3:0.262,Math.pow(t,0.8))+fold*(O0.long?1.8:1), rz=lerp(0.132,O0.long?0.275:0.225,Math.pow(t,0.75))+fold*(O0.long?1.8:1); const over=0.012*ss(0.2,-0.05,Math.abs(Math.atan2(Math.sin(a+0.55),Math.cos(a+0.55)))-0.3); const y=lerp(1.035,bot(a),t), d=new V(Math.sin(a),0,Math.cos(a)), c=new V(0,y,-0.018); let q=lerp(waist(a),Math.hypot(Math.sin(a)*rx,Math.cos(a)*rz),ss(0,0.35,t)); const p=ray(pTri,c.clone().addScaledVector(d,0.6),d.clone().negate()); if(p&&t>0.05) q=Math.max(q,p.distanceTo(c)+0.02); r.push(c.addScaledVector(d,q+over*ss(0,0.2,t))); } G.push(r); }
+    sheet('caftan',G,(i,j)=>[j/M*TAU*0.2*8,-i/(Rn-1)*(1.03-O0.skirt)*8],(p,i)=>legW(p,i/(Rn-1)),(i)=>lerp(0.76,1,ss(0,0.3,i/(Rn-1))),true);
     // hem and the front edge
     const O=(p,d)=>{ const q=new V(p.x,0,p.z+0.018).normalize(); return p.clone().addScaledVector(q,d); };
     const hem=[]; const L=G[Rn-1], K=G[Rn-2]; for(const [f,d] of [[0.62,-0.002],[0.6,0.005],[-0.04,0.005],[-0.05,-0.004]]) hem.push(L.map((p,j)=>O(p.clone().lerp(K[j],f),d))); sheet('trim',hem,(i,j)=>[j/M*22,1-i/3],p=>legW(p,0.95),null,true);
@@ -90,16 +92,18 @@ export function outfit(body,J){
   { const G=[]; for(let i=0;i<=8;i++){ const b=i/8*TAU, r=[]; for(let k=0;k<=30;k++){ const a=lerp(0.28,TAU-0.28,k/30), f=Math.cos(a); const cx=Math.sin(a)*(0.094+0.0085*Math.cos(b)), cz=-0.012+f*(0.094+0.0085*Math.cos(b)); r.push(new V(cx,1.482-0.026*f+0.0085*Math.sin(b),cz)); } G.push(r); } sheet('gold',G,(i,j)=>[j,i],()=>[[id('spine_03'),1]],null,false,j=>{ const a=lerp(0.28,TAU-0.28,j/30), f=Math.cos(a); return new V(Math.sin(a)*0.094,1.482-0.026*f,-0.012+f*0.094); }); }
   // ---- pointed felt cap with cheek flaps
   { const head=tris.filter(t=>cen(t).y>1.44&&Math.abs(cen(t).x)<0.13).map(t=>t.map(i=>pos[i])), M=36, hw=()=>[[id('Head'),1]], hc=y=>new V(0,y,-0.012), rad=(a,y)=>{ const d=new V(Math.sin(a),0,Math.cos(a)), p=ray(head,hc(y).addScaledVector(d,0.5),d.clone().negate()); return p?p.distanceTo(hc(y)):0.08; };
-    const edge=a=>{ const f=Math.abs(Math.atan2(Math.sin(a),Math.cos(a))); return lerp(lerp(1.768,1.592,ss(0.72,1.22,f)),1.545,ss(1.5,2.5,f)); };
+    const CAP={hood:[1.592,1.545,0.205],tiara:[1.545,1.50,0.10],kerchief:[1.555,1.47,0.05],kidaris:[1.70,1.66,0.15]}[O0.cap];
+    const edge=a=>{ const f=Math.abs(Math.atan2(Math.sin(a),Math.cos(a))); return lerp(lerp(O0.cap==='kidaris'?1.735:1.768,CAP[0],ss(0.72,1.22,f)),CAP[1],ss(1.5,2.5,f)); };
     const G=[], low=8, up=11; const rr=[]; for(let k=0;k<=M;k++){ const a=k/M*TAU+Math.PI, col=[]; for(let i=0;i<=low;i++){ const y=lerp(edge(a),1.772,i/low); const f=Math.abs(Math.atan2(Math.sin(a),Math.cos(a))); const back=ss(1.4,2.6,f)*ss(1.66,1.55,y); col.push(Math.max(rad(a,Math.min(y,1.772)),0.078)+0.0125+back*0.012); } rr.push(col); }
     for(let i=0;i<=low;i++){ const r=[]; for(let k=0;k<=M;k++){ const a=k/M*TAU+Math.PI, y=lerp(edge(a),1.772,i/low); const q=Math.max((rr[k][i]*2+rr[(k+M-1)%M][i]+rr[(k+1)%M][i])/4,rr[k][i],rr[(k+M-1)%M][i]-0.004,rr[(k+1)%M][i]-0.004); r.push(new V(Math.sin(a)*q,y,-0.012+Math.cos(a)*q)); } G.push(r); }
-    const base=G[low].map(p=>p.clone()); for(let i=1;i<=up;i++){ const u=i/up, y=1.772+0.205*u, k=Math.pow(Math.max(0,1-Math.pow(u,1.7)),0.85)*0.97+0.03, z=-0.075*u*u+0.02*Math.sin(u*3.1); const cr=1+0.035*Math.sin(u*17); r2(base,k*cr,y,z); }
+    const base=G[low].map(p=>p.clone()); for(let i=1;i<=up;i++){ const u=i/up; if(O0.cap==='hood'){ const y=1.772+0.205*u, k=Math.pow(Math.max(0,1-Math.pow(u,1.7)),0.85)*0.97+0.03, z=-0.075*u*u+0.02*Math.sin(u*3.1); const cr=1+0.035*Math.sin(u*17); r2(base,k*cr,y,z); }
+      else if(O0.cap==='kidaris') r2(base,u<0.92?1+0.1*u:0.03,1.772+CAP[2]*Math.min(1,u/0.92),0); else r2(base,Math.max(0.03,Math.cos(u*Math.PI/2)),1.772+CAP[2]*Math.sin(u*Math.PI/2),O0.cap==='tiara'?0.05*u*u:0); }
     function r2(b,k,y,z){ G.push(b.map(p=>new V(p.x*k,y,-0.012+(p.z+0.012)*k+z))); }
     G.push(G[G.length-1].map(()=>{ const c=new V(); const l=G[G.length-1]; for(let k=0;k<M;k++) c.add(l[k]); return c.multiplyScalar(1/M).add(new V(0,0.012,-0.006)); }));
     G.reverse(); const R=G.length; sheet('felt',G,(i,j)=>[j/M*4,i/R*3],hw,(i,j)=>lerp(1,0.88,ss(0.6,1,i/R)),true);
     const E=[]; const e0=G[R-1], e1=G[R-2]; const O=(p,d)=>p.clone().addScaledVector(new V(p.x,0,p.z+0.012).normalize(),d); const wd=(j,m)=>{ const L=e0[j].distanceTo(e1[j]); return e0[j].clone().add(new V(0,1,0).multiplyScalar(m)); };
     for(const [m,d] of [[0.026,-0.003],[0.024,0.005],[-0.003,0.005],[-0.005,-0.006]]) E.push(e0.map((p,j)=>{ const a=j/M*TAU+Math.PI, y=p.y+m, q=ray(G2(),new V(Math.sin(a)*0.5,Math.max(y,p.y+0.001),-0.012+Math.cos(a)*0.5),new V(-Math.sin(a),0,-Math.cos(a))); const z=q||p.clone(); z.y=y; return O(z,d); }));
     function G2(){ if(G.t) return G.t; const t=[]; for(let i=low>0?up:0;i<R-1;i++) for(let j=0;j<M;j++){ t.push([G[i][j],G[i+1][j],G[i+1][j+1]],[G[i][j],G[i+1][j+1],G[i][j+1]]); } return G.t=t; }
-    sheet('trim',E,(i,j)=>[j/M*13,1-i/3],hw,null,true); }
+    sheet(O0.split?'captrim':'trim',E,(i,j)=>[j/M*13,1-i/3],hw,null,true); }
   return out;
 }
