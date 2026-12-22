@@ -37,7 +37,7 @@ function jumpStep(dt,fl){
   if(P.jv!==0||P.pos.y>fl+0.02){ P.jv-=17*dt; P.pos.y+=P.jv*dt; P.air=true;
     if(P.pos.y<=fl){ const hard=P.jv<-5; P.pos.y=fl; P.jv=0; P.air=false; if(hard){ G.shake=Math.max(G.shake,P.mounted?0.25:0.12); if(!playSample('land',P.mounted?0.9:0.55,P.mounted?0.85:rand(0.95,1.08))) noise(0.12,200,600,1,P.mounted?0.25:0.12); if(P.mounted) hoofDust(P.pos,P.heading,10); } } }
   else { P.pos.y=fl; P.air=false; } }
-function doJump(){ if(G.state!=='play'||P.dead||P.air||P.jv!==0||G.cine||(G.talk&&!G.talk.until)||P.rearT>0) return; P.jv=P.mounted?4.7:6.2; P.air=true; noise(0.1,400,900,1,0.08); }
+function doJump(){ if(G.state!=='play'||P.dead||P.air||P.jv!==0||G.cine||(G.talk&&!G.talk.until)||P.rearT>0) return; P.jv=P.mounted?5.7:6.2; P.air=true; noise(0.1,400,900,1,0.08); }
 function bowVis(){ const out=P.drawing||P.shootPose>0; P.bow.visible=out; P.nock.visible=P.drawing; if(P.stowBow) P.stowBow.visible=!out; }
 function updateFreeHorse(dt){
   let tgt=0;

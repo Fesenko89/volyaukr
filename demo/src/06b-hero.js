@@ -43,6 +43,7 @@ function rigBody(model,K,o){ const me=!o;
     if(!clips[n]) return {n:'Idle',ts:1}; const nd=clips[n].duration;
     return h.clipTime!=null?{n,f:h.clipTime/od}:{n,ts:h.clip?h.ts*nd/od:h.ts}; };
   h.sync=function(dt){
+    if(h.wristQ){ for(const s in h.wristQ) h.ikB[s][2].quaternion.copy(h.wristQ[s]); h.wristQ=null; }   // a wrist turned by hand goes back: a clip in which it does not move would never write it again
     for(const d of drive) d.b.quaternion.copy(d.last);
     const w=pick(dt), staged=w.n.startsWith('S_'); play(w.n,h.fade,h.restart); h.restart=false; const A=play.acts[w.n];
     if(w.f!=null){ A.setEffectiveTimeScale(0); A.time=clamp(w.f,0,0.9995)*A.getClip().duration; mixer.update(dt); } else { A.setEffectiveTimeScale(w.ts||1); mixer.update(dt); }
