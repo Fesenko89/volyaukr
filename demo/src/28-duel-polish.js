@@ -339,10 +339,10 @@ const _fr17=foeReset; foeReset=function(e){ tfUndo(e); _fr17(e); e.fat=0; e.miss
 
 // ---------- metal sheen and sweat ----------
 let ENV17=null;
-try{ const es=new T3.Scene(); const sg=new T3.SphereGeometry(10,24,12), cols=[]; const pa=sg.attributes.position, top=new T3.Color('#c8d8f0'), hor=new T3.Color('#ffd8a8'), gnd=new T3.Color('#5a4630');
-  for(let i=0;i<pa.count;i++){ const y=pa.getY(i)/10, c=y>0?hor.clone().lerp(top,Math.pow(y,0.6)):hor.clone().lerp(gnd,Math.min(1,-y*3)); cols.push(c.r,c.g,c.b); }
+try{ const es=new T3.Scene(); const sg=new T3.SphereGeometry(10,24,12), cols=[]; const pa=sg.attributes.position, top=new T3.Color('#8fb0dc'), hor=new T3.Color('#ffe6c0'), gnd=new T3.Color('#6a5438');
+  for(let i=0;i<pa.count;i++){ const y=pa.getY(i)/10, c=y>0?hor.clone().lerp(top,Math.pow(y,0.5)):hor.clone().multiplyScalar(0.5).lerp(gnd,Math.min(1,-y*6)); cols.push(c.r,c.g,c.b); }
   sg.setAttribute('color',new T3.Float32BufferAttribute(cols,3)); es.add(new T3.Mesh(sg,new T3.MeshBasicMaterial({vertexColors:true,side:T3.BackSide})));
-  const sun=new T3.Mesh(new T3.SphereGeometry(1.2,8,6),new T3.MeshBasicMaterial({color:new T3.Color(6,5.2,4)})); sun.position.set(5,6,4); es.add(sun);
+  const sun=new T3.Mesh(new T3.SphereGeometry(1.2,8,6),new T3.MeshBasicMaterial({color:new T3.Color(16,13.5,10)})); sun.position.set(5,6,4); es.add(sun);
   const pm=new T3.PMREMGenerator(renderer); ENV17=pm.fromScene(es,0.02).texture; pm.dispose(); }catch(err){ ENV17=null; }
 function metalize(root){ if(!ENV17||!root) return; root.traverse(o=>{ if(!o.isMesh) return; const ms=Array.isArray(o.material)?o.material:[o.material]; for(const m of ms){ if(m&&m.isMeshStandardMaterial&&m.metalness>=0.5&&m.envMap!==ENV17){ m.envMap=ENV17; m.envMapIntensity=0.9; m.roughness=Math.min(m.roughness,0.34); m.needsUpdate=true; } } }); }
 function skinPrep(h){ if(!ENV17||!h||!h.mats||h._skin) return; h._skin=h.mats.filter(m=>m.name==='Skin'); h._skin.forEach(m=>{ m.envMap=ENV17; m.envMapIntensity=0; m.needsUpdate=true; }); }
@@ -729,7 +729,7 @@ FEAT.PAIR=DUELS.pair;
 // merge the static pieces of a group into one mesh per material look (hundreds of draw calls become a dozen)
 const _msw=new V(), VC_MATS0=new Map();
 function vcMatS(m){ const key=[m.type,m.emissive?m.emissive.getHexString():'',(m.emissiveIntensity||1).toFixed(2),(m.roughness||0).toFixed(2),(m.metalness||0).toFixed(2),m.flatShading?1:0,m.side,m.polygonOffset?1:0,m.depthTest?1:0].join('|');
-  let r=VC_MATS0.get(key); if(!r){ r=m.clone(); r.color.set(0xffffff); r.vertexColors=true; r.map=null; VC_MATS0.set(key,r); } return r; }
+  let r=VC_MATS0.get(key); if(!r){ r=m.clone(); r.color.set(0xffffff); r.vertexColors=true; r.map=null; grainify(r); VC_MATS0.set(key,r); } return r; }
 function mergeStatic(g,skipFn){ if(!g) return 0; g.updateMatrixWorld(true); const inv=new T3.Matrix4().copy(g.matrixWorld).invert(), M=new T3.Matrix4(), buckets=new Map(), dead=[];
   g.traverse(o=>{ if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||o===g||o.userData._mergedOut) return; const m=o.material; if(!m||Array.isArray(m)||m.vertexColors||m.transparent||!(m.isMeshStandardMaterial||m._matte)||!o.visible||o.renderOrder||o.morphTargetInfluences) return;
     if(m.map&&!o.geometry.attributes.uv) return;
@@ -737,17 +737,17 @@ function mergeStatic(g,skipFn){ if(!g) return 0; g.updateMatrixWorld(true); cons
     // plain colours share one material per look; a textured material keeps its own, with the shading in the vertices
     const tex=!!(m.map||m.normalMap||m.emissiveMap||m.alphaMap||m.roughnessMap);
     const key=tex?'id:'+m.uuid:[m.emissive?m.emissive.getHexString():'',(m.emissiveIntensity||1).toFixed(2),m.roughness.toFixed(2),m.metalness.toFixed(2),m.flatShading?1:0,m.side,m.polygonOffset?1:0,m.depthTest?1:0,m.alphaTest||0].join('|');
-    let geo=o.geometry.clone(); M.multiplyMatrices(inv,o.matrixWorld); geo.applyMatrix4(M); if(geo.index) geo=geo.toNonIndexed(); if(!geo.attributes.normal) geo.computeVertexNormals();
+    let geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(); if(!geo.attributes.normal) geo.computeVertexNormals(); _msw.setFromMatrixScale(o.matrixWorld); const ag=tex?null:geo.attributes.aG?geo.attributes.aG.array:grainOf(geo,m,_msw.x,_msw.y,_msw.z,o.geometry.type); M.multiplyMatrices(inv,o.matrixWorld); geo.applyMatrix4(M);
     // colour in the vertices, darker where the prop meets the ground (baked ambient occlusion)
     const pa=geo.attributes.position, n=pa.count, col=new Float32Array(n*3), c=tex?_white:m.color;
     for(let i=0;i<n;i++){ _msw.fromBufferAttribute(pa,i).applyMatrix4(g.matrixWorld); const hh=_msw.y-groundH(_msw.x,_msw.z), ao=0.6+0.4*smooth(0,1.1,hh); col[i*3]=c.r*ao; col[i*3+1]=c.g*ao; col[i*3+2]=c.b*ao; }
-    const b=buckets.get(key)||{m,tex,pos:[],nrm:[],col:[],uv:[],cast:false}; b.pos.push(pa.array); b.nrm.push(geo.attributes.normal.array); b.col.push(col); if(tex) b.uv.push(geo.attributes.uv.array); b.cast=b.cast||o.castShadow; buckets.set(key,b); dead.push(o); geo.dispose(); });
+    const b=buckets.get(key)||{m,tex,pos:[],nrm:[],col:[],uv:[],ag:[],cast:false}; if(ag) b.ag.push(ag); b.pos.push(pa.array); b.nrm.push(geo.attributes.normal.array); b.col.push(col); if(tex) b.uv.push(geo.attributes.uv.array); b.cast=b.cast||o.castShadow; buckets.set(key,b); dead.push(o); geo.dispose(); });
   if(dead.length<3) return 0;
   g._merged=true;
   for(const o of dead) if(o.parent) o.parent.remove(o);
   const cat=arr=>{ const n=arr.reduce((s,a)=>s+a.length,0), out=new Float32Array(n); let off=0; for(const a of arr){ out.set(a,off); off+=a.length; } return out; };
   for(const b of buckets.values()){
-    const geo=new T3.BufferGeometry(); geo.setAttribute('position',new T3.BufferAttribute(cat(b.pos),3)); geo.setAttribute('normal',new T3.BufferAttribute(cat(b.nrm),3)); geo.setAttribute('color',new T3.BufferAttribute(cat(b.col),3)); if(b.tex) geo.setAttribute('uv',new T3.BufferAttribute(cat(b.uv),2)); geo.computeBoundingSphere();
+    const geo=new T3.BufferGeometry(); geo.setAttribute('position',new T3.BufferAttribute(cat(b.pos),3)); geo.setAttribute('normal',new T3.BufferAttribute(cat(b.nrm),3)); geo.setAttribute('color',new T3.BufferAttribute(cat(b.col),3)); if(b.tex) geo.setAttribute('uv',new T3.BufferAttribute(cat(b.uv),2)); else geo.setAttribute('aG',new T3.BufferAttribute(cat(b.ag),3)); geo.computeBoundingSphere();
     const mesh=new T3.Mesh(geo,b.tex?vcMatT(b.m):vcMatS(b.m)); mesh.castShadow=b.cast; mesh.receiveShadow=true; mesh.userData._mergedOut=true; g.add(mesh); }
   return dead.length; }
 const _white=new T3.Color(1,1,1), VC_MATT=new Map();

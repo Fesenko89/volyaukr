@@ -1,6 +1,6 @@
 /* ================= Models ================= */
 var _MATC, STATIC_G;
-function matU(c){return new T3.MeshStandardMaterial({color:c,roughness:0.88,metalness:0,flatShading:true});}
+function matU(c){return grainify(new T3.MeshStandardMaterial({color:c,roughness:0.88,metalness:0}));}
 // shared materials: one material per colour, so the GPU switches state less and static props can be merged by colour
 function mat(c){ if(!_MATC) _MATC=new Map(); const k=typeof c==='number'?c:String(c).toLowerCase(); let m=_MATC.get(k); if(!m){ m=matU(c); _MATC.set(k,m); } return m; }
 const geo={

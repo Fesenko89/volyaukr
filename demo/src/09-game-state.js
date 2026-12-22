@@ -12,7 +12,7 @@ P.ride={v:1,st:1,f:1};   // what the horse under Argis is good at: speed, how fa
 P.h=makeHumanoid({hero:true,tunic:'#8e3b24',pants:'#3e4b57',skin:'#d9a27a',hat:'hood',hatC:'#6a4426',belt:'#e0b04a',beard:'#4a2c18'});
 seatRider(P.h,P.H);
 P.sword=weaponSword('#cfd3d6','#e0b04a'); P.h.handR.add(P.sword);
-P.bow=weaponBow('#9a6434'); P.h.handL.add(P.bow);
+P.bow=weaponBow('#74502f'); P.h.handL.add(P.bow);
 P.nock=new T3.Group(); { const sh=new T3.Mesh(new T3.CylinderGeometry(0.015,0.015,0.95,4).rotateX(Math.PI/2),mat('#d9c08a')); sh.position.z=0.3; P.nock.add(sh); const tp=new T3.Mesh(new T3.ConeGeometry(0.035,0.12,4).rotateX(Math.PI/2),mat('#9aa0a4')); tp.position.z=0.82; P.nock.add(tp); }
 P.bow.visible=false; P.nock.visible=false;
 P.nock.position.set(0,0.56,0); P.nock.rotation.x=Math.PI/2; P.bow.add(P.nock);
