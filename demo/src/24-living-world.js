@@ -67,10 +67,9 @@ function makeBolt(x,z){ const pts=[]; let px=x, py=150, pz=z; const pos=[]; whil
     const tx=camera.position.x-x, tz=camera.position.z-z, tl=Math.hypot(tx,tz)||1, wx=tz/tl*1.3, wz=-tx/tl*1.3;
     pos.push(px-wx,py,pz-wz, px+wx,py,pz+wz, nx+wx,ny,nz+wz, px-wx,py,pz-wz, nx+wx,ny,nz+wz, nx-wx,ny,nz-wz); px=nx; py=ny; pz=nz; }
   WX.bolt.geometry.dispose(); const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(pos,3)); WX.bolt.geometry=g; }
-function thunder(delay,big){ if(!AC||muted) return; const t=AC.currentTime+delay; const s=AC.createBufferSource(); s.buffer=noiseBuf; const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.setValueAtTime(big?260:160,t); f.frequency.exponentialRampToValueAtTime(50,t+3);
-  const gg=AC.createGain(); gg.gain.setValueAtTime(0.0001,t); gg.gain.exponentialRampToValueAtTime(big?0.9:0.5,t+0.06); gg.gain.exponentialRampToValueAtTime(0.0001,t+3.4); s.connect(f); f.connect(gg); gg.connect(master); s.start(t,Math.random()); s.stop(t+3.6); }
+function thunder(delay,big){ }
 let rainSnd=null;
-function rainSound(level){ if(!AC) return; if(!rainSnd){ const s=AC.createBufferSource(); s.buffer=noiseBuf; s.loop=true; const f=AC.createBiquadFilter(); f.type='highpass'; f.frequency.value=1400; const g2=AC.createGain(); g2.gain.value=0; s.connect(f); f.connect(g2); g2.connect(master); s.start(); rainSnd=g2; } rainSnd.gain.value=muted?0:level*0.16; }
+function rainSound(level){ }
 function stormWanted(real){ if(G.night||G.state!=='play') return 0;
   if(G.phase==='scout'&&J.ford&&!WX.stormDone){ WX.stormT+=real; if(WX.stormT>95) WX.stormDone=true; return 1; }
   return 0; }
@@ -133,22 +132,16 @@ FEAT.fxUpdate=function(dt){
 };
 
 /* ---------- 4. Voices: Ukrainian speech synthesis when the system has it, otherwise murmured syllables; battle shouts ---------- */
-const VOICE={mode:'auto',uk:null,ready:false};
+const VOICE={mode:'off'   /* the system's robot voice is heard only by those who switch it on */,uk:null,ready:false};
 try{ const m=localStorage.getItem('volya_voice'); if(m) VOICE.mode=m; }catch(err){}
 function pickVoice(){ try{ const vs=speechSynthesis.getVoices(); VOICE.uk=vs.find(v=>/^uk/i.test(v.lang))||null; VOICE.ready=true; }catch(err){} }
 try{ if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; } }catch(err){}
 const FEMALE=/Аміт|савромат|вождин|віщун|мати|жінк|дружин|пастушк|бабус|дівчин|ткал|доярк|сестр|Табіті|Апі/i, KIDS=/малий|скіла|хлоп|пастушок|дит/i;
 function speakerKind(who){ if(!who) return 'm'; if(KIDS.test(who)) return 'k'; if(FEMALE.test(who)) return 'f'; if(/старійшин|спаргап|старий|ойор|коваль|співець/i.test(who)) return 'o'; return 'm'; }
-const VOWF={a:[800,1250],o:[500,850],u:[350,700],e:[480,1850],i:[300,2200],y:[420,1500]};
-function formant(base,vowel,dur,vol,t0,pan){ if(!AC||muted) return; const t=AC.currentTime+(t0||0), f=VOWF[vowel]||VOWF.a; const o=AC.createOscillator(); o.type='sawtooth'; o.frequency.setValueAtTime(base*1.08,t); o.frequency.linearRampToValueAtTime(base*0.92,t+dur);
-  const g=AC.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  let out=g; if(pan&&AC.createStereoPanner){ const pn=AC.createStereoPanner(); pn.pan.value=pan; g.connect(pn); out=pn; }
-  f.forEach((fr,j)=>{ const bp=AC.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=fr; bp.Q.value=j?9:6; o.connect(bp); bp.connect(g); }); out.connect(master); o.start(t); o.stop(t+dur+0.05); }
+function formant(){ }
 // battle cries removed: only the main cast speaks, through speech synthesis
 function shout(){ }
 FEAT.shout=shout;
-function babble(who,text){ const k=speakerKind(who), base={m:118,o:96,f:215,k:300}[k], n=Math.min(16,Math.max(3,Math.round(text.length/7))), vs='aoeyiu';
-  for(let i=0;i<n;i++){ const ch=text.charCodeAt((i*7)%text.length)||97; formant(base*(1+((ch%7)-3)*0.03),vs[ch%6],0.09+((ch>>2)%3)*0.03,0.035,i*0.13); } }
 const MAIN_CAST=/^(Аргіс|Спаргапіс|Табіт|Борт|Аршак|Токсаріс|Мисливець)$/;
 const ARGIS_MAIN=new Set(["Зроблю. Ведіть рід на північ.", "Ось вони. Стали на привал біля старого шляху. Обоз у колі возів.", "Попереду стіна щитів. Щити дивляться на північ, отже бити треба збоку.", "Ця криниця поїла й наших коней. Тепер вона не дасть води нікому.", "Обоз горить. Тепер вони кинуться за мною. Веду їх у балку, до лісу.", "Вони тікають. Хай розкажуть своєму цареві про степ.", "Одним ворогом менше.", "Іди. Тут тобі нічого не знайти, крім смерті.", "Іди до свого царя. Скажи йому: степ бачить кожен ваш крок.", "Ось і курган предків. Звідти буде видно весь степ.", "Без коней перс не воїн. Чекайте тут. Піду пішки, так тихіше.", "Тихо, коники, тихо... За мною.", "Собаки! Тихіше, пішки й повільно.", "Верхи мене почують. Далі пішки.", "Женемо їх до роду. На світанку будемо вдома.", "Фуражири! Без них перси залишаться без сіна й зерна.", "Звідусіль дим. Наші палять пасовища, щоб чужинцю не лишилось трави."]);
 FEAT.voice=function(who,text,dur){ if(VOICE.mode==='off'||!MAIN_CAST.test(String(who||'').trim())) return; if(String(who).trim()==='Аргіс'&&!ARGIS_MAIN.has(text)) return;
@@ -166,8 +159,7 @@ FEAT.voiceStop=function(){ try{ if(window.speechSynthesis) speechSynthesis.cance
 /* ---------- 5. Sounds of the world ---------- */
 const AMB={t:0,next:{}};
 function panTo(x,z){ const a=Math.atan2(x-camera.position.x,z-camera.position.z); const rel=angDiff(CAM.yaw+Math.PI,a); return clamp(-Math.sin(rel),-0.9,0.9); }
-function pTone(type,f0,f1,dur,vol,delay,pan){ if(!AC||muted) return; const t=AC.currentTime+(delay||0); const o=AC.createOscillator(), g=AC.createGain(); o.type=type; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(g); if(pan&&AC.createStereoPanner){ const pn=AC.createStereoPanner(); pn.pan.value=pan; g.connect(pn); pn.connect(master); } else g.connect(master); o.start(t); o.stop(t+dur+0.05); }
+function pTone(){ }
 const SND={
   lark:(v,pn)=>{ const n=6+((Math.random()*8)|0); for(let i=0;i<n;i++){ const f=rand(3200,5200); pTone('sine',f,f*rand(0.8,1.25),0.06,0.025*v,i*rand(0.07,0.11),pn); } },
   hawk:(v,pn)=>{ pTone('sine',2100,1500,0.7,0.03*v,0,pn); pTone('sine',2300,1600,0.5,0.015*v,0.05,pn); },

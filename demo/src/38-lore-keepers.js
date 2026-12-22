@@ -366,8 +366,6 @@ FEAT.lore=LORE; FEAT.loreAnswer=loreAnswer;
 // ---------- in the world: talk prompt, the marked keeper, finding the hidden ones, their names ----------
 { const _in=FEAT.inter; FEAT.inter=function(list){ _in(list); if(LORE.open||G.talk||G.cine||P.mounted||D.on||P.dead) return;
     for(const K of KEEPERS){ const e=K.e; if(!e||e.dead||dP(e.pos)>4.2) continue; list.push({x:e.pos.x,z:e.pos.z,r:4.2,label:'Говорити: '+(LORE.seen[K.id]||!K.secret?K.short:K.stranger.toLowerCase()),go:()=>loreOpen(K)}); } }; }
-{ const _sm=FEAT.sideMarks; FEAT.sideMarks=function(list){ _sm(list); const K=KEEPERS[0];
-    if(K.e&&!LORE.asked[K.id+':met']&&['camp','mount','free'].includes(G.phase)&&!D.on&&dP(K.e.pos)<120&&dP(K.e.pos)>5) list.unshift({x:K.e.pos.x,z:K.e.pos.z,label:'Клеон, історик',h:2.2}); }; }
 const loreMark=(()=>{ const m=document.createElement('div'); m.className='qmark lore-q'; m.textContent='?'; m.hidden=true; fxLayer.appendChild(m); return m; })();
 let loreT=0;
 function loreTick(real){ const play=G.state==='play';
