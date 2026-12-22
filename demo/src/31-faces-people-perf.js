@@ -272,7 +272,7 @@ function vcMat(m){ const key=[m.type,m.emissive?m.emissive.getHexString():'',(m.
   let r=VC_MATS.get(key); if(!r){ r=m.clone(); r.color.set(0xffffff); r.vertexColors=true; r.map=null; VC_MATS.set(key,r); } return r; }
 // merge the plain meshes under a holder (head, hips) into one mesh per material look, colours in the vertices
 function bakeAcc(h,holder,share){ if(!holder) return 0; holder.updateMatrixWorld(true); const inv=new T3.Matrix4().copy(holder.matrixWorld).invert(), M=new T3.Matrix4(), buckets=new Map(), dead=[];
-  holder.traverse(o=>{ if(!o.isMesh||o.isSkinnedMesh||o===holder||!o.visible) return; const m=o.material; if(!m||Array.isArray(m)||m.map||m.transparent||!m.isMeshStandardMaterial||o.renderOrder) return;
+  holder.traverse(o=>{ if(!o.isMesh||o.isSkinnedMesh||o===holder||!o.visible) return; const m=o.material; if(!m||Array.isArray(m)||m.map||m.transparent||!(m.isMeshStandardMaterial||m._matte)||o.renderOrder) return;
     let p=o, skip=false; while(p&&p!==holder){ if(!p.visible||(p.userData&&(p.userData.flag||p.userData.gl||p.userData.full))) skip=true; p=p.parent; } if(skip) return;
     let geo=o.geometry.clone(); M.multiplyMatrices(inv,o.matrixWorld); geo.applyMatrix4(M); if(geo.index) geo=geo.toNonIndexed(); if(!geo.attributes.normal) geo.computeVertexNormals();
     const key=vcMat(m).uuid; const b=buckets.get(key)||{m,pos:[],nrm:[],col:[],cast:false}; const n=geo.attributes.position.count, c=new Float32Array(n*3); for(let i=0;i<n;i++){ c[i*3]=m.color.r; c[i*3+1]=m.color.g; c[i*3+2]=m.color.b; }
@@ -285,7 +285,7 @@ function bakeAcc(h,holder,share){ if(!holder) return 0; holder.updateMatrixWorld
     const mesh=new T3.Mesh(geo,mat); mesh.castShadow=b.cast; holder.add(mesh); if(h&&h.mats&&!share) h.mats.push(mat); }
   return dead.length-buckets.size; }
 let BAKED=0;
-function bakeChar(e){ if(!e||!e.h||!e.h.skel||e.h._baked||e.h===P.h||e.champ||e.dcfg) return; const h=e.h; h._baked=true;
+function bakeChar(e){ if(!e||!e.h||!e.h.skel||e.h._baked||e.h.real||e.h===P.h||e.champ||e.dcfg) return; const h=e.h; h._baked=true;
   try{ BAKED+=bakeSkinned(h); BAKED+=bakeAcc(h,h.headH,false); BAKED+=bakeAcc(h,h.hipsH,false); const hair=h.root&&h.root.getObjectByName('NurbsPath001'); if(hair) BAKED+=bakeAcc(h,hair,false); }catch(err){ console.warn('bake',err); } }
 function bakeHorse(H){ if(!H||!H.skel||H._baked||H===P.H||!H.model) return; H._baked=true; try{ BAKED+=bakeSkinned({root:H.model,mats:H.mats}); }catch(err){ console.warn('bake horse',err); } }
 const BAKE_Q=[];
@@ -309,7 +309,7 @@ function* dietMergeJob(){ const entRoots=new Set(ents.map(e=>e.root)), keep=diet
   const loose=new Map(), CELL=28;
   const holdIn=o=>{ let p=o.parent; while(p&&p!==scene){ if(keep.has(p)||entRoots.has(p)) return true; p=p.parent; } return false; };
   for(const c of scene.children.slice()){ if(c.parent!==scene||entRoots.has(c)||c===camera||!c.visible||holdIn(c)) continue; if(c.isMesh&&keep.has(c)) continue;
-    if(c.isMesh){ if(c.isSkinnedMesh||c.isInstancedMesh||c.children.length||c.renderOrder) continue; const m=c.material; if(!m||Array.isArray(m)||m.map||m.transparent||!m.isMeshStandardMaterial) continue; const g=c.geometry; if(!g.boundingSphere) g.computeBoundingSphere(); if(!g.boundingSphere||g.boundingSphere.radius*Math.max(c.scale.x,c.scale.y,c.scale.z)>6) continue;
+    if(c.isMesh){ if(c.isSkinnedMesh||c.isInstancedMesh||c.children.length||c.renderOrder) continue; const m=c.material; if(!m||Array.isArray(m)||m.map||m.transparent||!(m.isMeshStandardMaterial||m._matte)) continue; const g=c.geometry; if(!g.boundingSphere) g.computeBoundingSphere(); if(!g.boundingSphere||g.boundingSphere.radius*Math.max(c.scale.x,c.scale.y,c.scale.z)>6) continue;
       const k=Math.floor(c.position.x/CELL)+','+Math.floor(c.position.z/CELL); (loose.get(k)||loose.set(k,[]).get(k)).push(c); continue; }
     if(c.isGroup||c.type==='Object3D'){ let bad=false; c.traverse(o=>{ if(o.isSkinnedMesh||o.isInstancedMesh) bad=true; }); if(bad) continue; DIET.mergedN=(DIET.mergedN||0)+mergeStatic(c,o=>o!==c&&keep.has(o)); yield; } }
   for(const arr0 of loose.values()){ const arr=arr0.filter(o=>o.parent===scene); if(arr.length<3) continue; const g=new T3.Group(); scene.add(g); for(const o of arr){ scene.remove(o); g.add(o); } const n=mergeStatic(g); if(!n){ for(const o of arr.slice()){ g.remove(o); scene.add(o); } scene.remove(g); } else DIET.mergedN=(DIET.mergedN||0)+n; yield; }
@@ -322,7 +322,7 @@ function* dietScanJob(){ const entRoots=new Set(ents.map(e=>e.root)), have=DIET.
   // a slice of the scene per step (the whole scene in one go cost a frame every four seconds)
   const stack=[[scene,false,false]]; let k=0;
   while(stack.length){ const it=stack.pop(), o=it[0]; let inEnt=it[1], mark=it[2]; if(++k%300===0) yield;
-    if(entRoots.has(o)) inEnt=true; if(o.userData&&o.userData.landmark) mark=true; if(o===camera) continue;
+    if(o.isMesh) matteAll(o.material); if(entRoots.has(o)) inEnt=true; if(o.userData&&o.userData.landmark) mark=true; if(o===camera) continue;
     if(o.isInstancedMesh&&o.userData.chunkR&&!have.has(o)){ have.add(o); DIET.list.push({o,r:o.userData.chunkR,haze:true}); }
     if(inEnt&&o.isMesh&&!o.isSkinnedMesh&&!o.isInstancedMesh&&!have.has(o)&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position){ const g=o.geometry, tri=(g.index?g.index.count:g.attributes.position.count)/3; if(!g.boundingSphere) g.computeBoundingSphere(); o.updateMatrixWorld(); const rr=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis();
       if(rr<0.3){ o.userData._cs0=false; o.castShadow=false; } if(rr<1.5){ have.add(o); DIET.list.push({o,r:rr,ent:true}); } }
@@ -354,7 +354,7 @@ QLEVEL.weak=4; QNAMES.weak='слабкий ПК';
 
 // ---------- beauty: rim light on people and horses ----------
 const RIM={value:new T3.Color(0,0,0)};
-function rimify(m){ if(!m||m.userData.rim||!m.isMeshStandardMaterial) return; m.userData.rim=true; const prev=m.onBeforeCompile;
+function rimify(m){ if(!m||m.userData.rim||!(m.isMeshStandardMaterial||m._matte)) return; m.userData.rim=true; const prev=m.onBeforeCompile;
   m.onBeforeCompile=function(sh,r){ if(prev) prev.call(this,sh,r); sh.uniforms.uRim=RIM; sh.fragmentShader='uniform vec3 uRim;\n'+sh.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=uRim*pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),3.0);\n#include <opaque_fragment>'); };
   const pk=m.customProgramCacheKey; m.customProgramCacheKey=function(){ return (pk?pk.call(this):'')+'|rim'; }; m.needsUpdate=true; }
 function rimChar(h){ if(!h||!h.mats) return; for(const m of h.mats) rimify(m); }

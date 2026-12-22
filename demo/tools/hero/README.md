@@ -13,3 +13,9 @@ Run in this folder (`UBC` is the unpacked character pack, `UAL` the animation fi
 
 - `outfit.mjs`: the clothes. Colours and patterns are in `build.mjs`.
 - `moves.mjs`: `S_*` are the blows, a path for the hand and the blade; the impact is always at 0.42 of the clip.
+
+## People
+
+`node people.mjs` builds `people.glb`: the clothes and bodies of everyone but Argis, on the same skeleton as `hero.glb`.
+Copy it to `demo/models/people.glb`. Every piece is stored twice; the one ending in `__lo` has about a quarter of the
+triangles and is used for people farther than about 13 m from the camera (`crowdLod` in `src/06c-people.js`).

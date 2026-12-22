@@ -13,15 +13,15 @@ function modelParts(g){ const out=[]; if(!g||!g.scene) return out; g.scene.updat
     if(m.transparent||/leaf|leaves/i.test(m.name||'')){ m.transparent=false; m.alphaTest=0.45; m.side=T3.DoubleSide; m.depthWrite=true; }
     out.push({geo,mat:m}); }); return out; }
 // split a static instanced group into cells with honest bounds: what is off screen or lost in the haze is skipped
-function chunkStatic(im,cell){ cell=cell||96; const n=im.count; if(!n) return;
+function chunkStatic(im,cell){ cell=cell||96; const n=im.count, made=[]; if(!n) return made;
   const src=im.geometry; if(!src.boundingSphere) src.computeBoundingSphere(); const bs=src.boundingSphere, m4=new T3.Matrix4(), c=new V(), col=new T3.Color(), cells=new Map();
   for(let i=0;i<n;i++){ im.getMatrixAt(i,m4); const k=Math.floor(m4.elements[12]/cell)+'|'+Math.floor(m4.elements[14]/cell); let a=cells.get(k); if(!a){ a=[]; cells.set(k,a); } a.push(i); }
   for(const idx of cells.values()){ const g=new T3.BufferGeometry(); if(src.index) g.setIndex(src.index); for(const k in src.attributes) g.setAttribute(k,src.attributes[k]); for(const gr of src.groups) g.addGroup(gr.start,gr.count,gr.materialIndex);
     const part=new T3.InstancedMesh(g,im.material,idx.length), box=new T3.Box3(); let rMax=0;
     idx.forEach((i,j)=>{ im.getMatrixAt(i,m4); part.setMatrixAt(j,m4); if(im.instanceColor){ im.getColorAt(i,col); part.setColorAt(j,col); } c.copy(bs.center).applyMatrix4(m4); rMax=Math.max(rMax,bs.radius*m4.getMaxScaleOnAxis()); box.expandByPoint(c); });
-    const sp=new T3.Sphere(); box.getBoundingSphere(sp); sp.radius+=rMax; g.boundingSphere=sp;
+    const sp=new T3.Sphere(); box.getBoundingSphere(sp); sp.radius+=rMax; g.boundingSphere=sp; part.boundingSphere=sp.clone();/* already in the world: left to itself three.js would move it by every instance again, and walls and roofs vanished with the view */
     part.castShadow=im.castShadow; part.receiveShadow=im.receiveShadow; part.renderOrder=im.renderOrder; part.position.copy(im.position); part.quaternion.copy(im.quaternion); part.scale.copy(im.scale);
-    part.frustumCulled=true; part.userData.chunkR=sp.radius; scene.add(part); } }
+    part.frustumCulled=true; part.userData.chunkR=sp.radius; scene.add(part); made.push(part); } return made; }
 function instancedParts(parts,list,shadow){ if(!list.length) return; parts.forEach(p=>{ const im=new T3.InstancedMesh(p.geo,p.mat,list.length), o=new T3.Object3D();
   list.forEach((q,i)=>{ o.position.set(q.x,q.y,q.z); o.rotation.set(q.rx||0,q.ry||0,q.rz||0); o.scale.set(q.s,q.sy||q.s,q.s); o.updateMatrix(); im.setMatrixAt(i,o.matrix); if(q.c) im.setColorAt(i,q.c); });
   im.castShadow=shadow!==false; im.receiveShadow=true; chunkStatic(im); }); }

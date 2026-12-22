@@ -69,7 +69,7 @@ function dangleTick(D2,ownerRoot,dt,prev){ if(!D2) return; const p=ownerRoot.pos
   const tx=clamp(fwd*0.09,-0.9,0.9)+Math.sin(G.clock*2.1)*0.05*(1+STORM_U.value*3), tz=clamp(-side*0.09,-0.7,0.7)+Math.sin(G.clock*1.7+1)*0.04;
   D2.vx+=((tx-D2.ax)*40-D2.vx*7)*dt; D2.vz+=((tz-D2.az)*40-D2.vz*7)*dt; D2.ax+=D2.vx*dt; D2.az+=D2.vz*dt;
   D2.segs.forEach((g,i)=>{ g.rotation.x=D2.ax*(i?0.55:1); g.rotation.z=D2.az*(i?0.55:1); }); }
-function addDangles(h,hair,belt){ const out={prev:{}}; if(h.hero) return out; try{ if(h.headH) out.braid=Dangle(h.headH,0,0.18,-0.2,3,0.2,hair||'#3a2414',0.045); if(h.hipsH) out.tassel=Dangle(h.hipsH,-0.18,-0.05,0.17,2,0.16,belt||'#c9a227',0.02); }catch(err){} return out; }
+function addDangles(h,hair,belt){ const out={prev:{}}; if(h.real) return out; try{ if(h.headH) out.braid=Dangle(h.headH,0,0.18,-0.2,3,0.2,hair||'#3a2414',0.045); if(h.hipsH) out.tassel=Dangle(h.hipsH,-0.18,-0.05,0.17,2,0.16,belt||'#c9a227',0.02); }catch(err){} return out; }
 P.dangles=addDangles(P.h,'#4a2c18','#e0b04a');
 for(const k in DUELS){ const e=DUELS[k].foe; if(e&&e.h) e.dangles=addDangles(e.h,'#2a1d14',k==='amazon'?'#c02a2a':'#c9a227'); }
 // ---------- battle dirt and shield nicks ----------
@@ -370,7 +370,7 @@ function addCloth(h,o){ const out=[]; try{
   }catch(err){} return out; }
 const CLOTH={persian:{cape:['#8a1e22',4,0.24,0.5,0.6],sash:['#e0b04a',0.15]},spar:{sash:['#c9a227',0.14]},fist:{sash:['#8a5a32',0.17]},amazon:{ribbon:'#c02a2a',sash:['#c02a2a',0.15]},veteran:{cape:['#5a4a38',3,0.22,0.46,0.52]}};
 P.cloth=P.h.hero?[]:addCloth(P.h,{cape:['#5a2a1c',3,0.19,0.42,0.48],sash:['#e0b04a',0.13]}); P.clothSt={};
-function foeCloth(e){ if(!e||!e.h||e.cloth) return; const k=e.dcfg&&e.dcfg.key; e.cloth=addCloth(e.h,CLOTH[k]||{}); e.clothSt={}; metalize(e.h.root); skinPrep(e.h); }
+function foeCloth(e){ if(!e||!e.h||e.cloth) return; const k=e.dcfg&&e.dcfg.key; e.cloth=e.h.real?[]:addCloth(e.h,CLOTH[k]||{}); e.clothSt={}; metalize(e.h.root); skinPrep(e.h); }
 for(const k in DUELS){ const e=DUELS[k].foe; if(e) foeCloth(e); }
 
 // ---------- duel summary ----------
@@ -474,8 +474,8 @@ FEAT.foeAnim=function(e,p){ _fa17(e,p); if(!D.on||D.foe!==e) return; const c=e.d
   if(p.walk===1) p.walk=clamp((e._sp||0)/3.0,0.45,1.12);
   // direction of the blow: combo blows alternate right, left, overhead; thrusts lunge
   if(st==='atk'&&a&&a.stage==='wind'){ const W=a.wind+(a.delay||0), f=clamp(e.t/W,0,1), v=f<0.85?-Math.sin(f/0.85*Math.PI/2):-1+2*(f-0.85)/0.15;
-    const dir=a.type==='combo'?['r','l','o'][a.i%3]:a.type==='thrust'||a.type==='feint'?'t':null; if(dir) applyDir(p,dir,v,0.8); e._lastDir=dir; }
-  else if((st==='recover'||(st==='atk'&&a&&a.stage==='hit'))&&e.t<0.3&&e._lastDir){ applyDir(p,e._lastDir,1-e.t/0.3,0.8); }
+    const dir=a.type==='combo'?['r','l','o'][a.i%3]:a.type==='thrust'||a.type==='feint'?'t':null; e.h.sDir=dir; if(dir&&!e.h.real) applyDir(p,dir,v,0.8); e._lastDir=dir; }
+  else if((st==='recover'||(st==='atk'&&a&&a.stage==='hit'))&&e.t<0.3&&e._lastDir&&!e.h.real){ applyDir(p,e._lastDir,1-e.t/0.3,0.8); }
   // a missed blow drags him forward off balance
   if(st==='recover'&&e.missed&&e.t<0.5){ const r=1-e.t/0.5; AD(p,'ux',0.4*r); AD(p,'bz',0.2*r); AD(p,'aRx',0.4*r); if(e.t<0.05&&!e._mt){ e._mt=true; dustAt(e.pos.x,e.pos.z,5,1); } } else e._mt=false;
   // fatigue
@@ -731,7 +731,7 @@ const _msw=new V(), VC_MATS0=new Map();
 function vcMatS(m){ const key=[m.type,m.emissive?m.emissive.getHexString():'',(m.emissiveIntensity||1).toFixed(2),(m.roughness||0).toFixed(2),(m.metalness||0).toFixed(2),m.flatShading?1:0,m.side,m.polygonOffset?1:0,m.depthTest?1:0].join('|');
   let r=VC_MATS0.get(key); if(!r){ r=m.clone(); r.color.set(0xffffff); r.vertexColors=true; r.map=null; VC_MATS0.set(key,r); } return r; }
 function mergeStatic(g,skipFn){ if(!g) return 0; g.updateMatrixWorld(true); const inv=new T3.Matrix4().copy(g.matrixWorld).invert(), M=new T3.Matrix4(), buckets=new Map(), dead=[];
-  g.traverse(o=>{ if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||o===g||o.userData._mergedOut) return; const m=o.material; if(!m||Array.isArray(m)||m.transparent||!m.isMeshStandardMaterial||!o.visible||o.renderOrder||o.morphTargetInfluences) return;
+  g.traverse(o=>{ if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||o===g||o.userData._mergedOut) return; const m=o.material; if(!m||Array.isArray(m)||m.vertexColors||m.transparent||!(m.isMeshStandardMaterial||m._matte)||!o.visible||o.renderOrder||o.morphTargetInfluences) return;
     if(m.map&&!o.geometry.attributes.uv) return;
     let a=o, skip=false; while(a&&a!==g){ if(a.userData&&a.userData.flag||a.visible===false||(a.userData&&a.userData.gl)||(skipFn&&skipFn(a))) skip=true; a=a.parent; } if(skip) return;
     // plain colours share one material per look; a textured material keeps its own, with the shading in the vertices
