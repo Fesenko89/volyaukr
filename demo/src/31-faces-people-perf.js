@@ -269,19 +269,19 @@ function bakeSkinned(h){
   h.mats.push(mat); h._orig=null; return list.length-1; }
 const VC_MATS=new Map();
 function vcMat(m){ const key=[m.type,m.emissive?m.emissive.getHexString():'',(m.emissiveIntensity||1).toFixed(2),(m.roughness||0).toFixed(2),(m.metalness||0).toFixed(2),m.flatShading?1:0,m.side,m.polygonOffset?1:0,m.depthTest?1:0].join('|');
-  let r=VC_MATS.get(key); if(!r){ r=m.clone(); r.color.set(0xffffff); r.vertexColors=true; r.map=null; VC_MATS.set(key,r); } return r; }
+  let r=VC_MATS.get(key); if(!r){ r=m.clone(); r.color.set(0xffffff); r.vertexColors=true; r.map=null; grainify(r); VC_MATS.set(key,r); } return r; }
 // merge the plain meshes under a holder (head, hips) into one mesh per material look, colours in the vertices
 function bakeAcc(h,holder,share){ if(!holder) return 0; holder.updateMatrixWorld(true); const inv=new T3.Matrix4().copy(holder.matrixWorld).invert(), M=new T3.Matrix4(), buckets=new Map(), dead=[];
   holder.traverse(o=>{ if(!o.isMesh||o.isSkinnedMesh||o===holder||!o.visible) return; const m=o.material; if(!m||Array.isArray(m)||m.map||m.transparent||!(m.isMeshStandardMaterial||m._matte)||o.renderOrder) return;
     let p=o, skip=false; while(p&&p!==holder){ if(!p.visible||(p.userData&&(p.userData.flag||p.userData.gl||p.userData.full))) skip=true; p=p.parent; } if(skip) return;
-    let geo=o.geometry.clone(); M.multiplyMatrices(inv,o.matrixWorld); geo.applyMatrix4(M); if(geo.index) geo=geo.toNonIndexed(); if(!geo.attributes.normal) geo.computeVertexNormals();
-    const key=vcMat(m).uuid; const b=buckets.get(key)||{m,pos:[],nrm:[],col:[],cast:false}; const n=geo.attributes.position.count, c=new Float32Array(n*3); for(let i=0;i<n;i++){ c[i*3]=m.color.r; c[i*3+1]=m.color.g; c[i*3+2]=m.color.b; }
+    let geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(); if(!geo.attributes.normal) geo.computeVertexNormals(); const sc=new V().setFromMatrixScale(o.matrixWorld), ag=geo.attributes.aG?geo.attributes.aG.array:grainOf(geo,m,sc.x,sc.y,sc.z,o.geometry.type); M.multiplyMatrices(inv,o.matrixWorld); geo.applyMatrix4(M);
+    const key=vcMat(m).uuid; const b=buckets.get(key)||{m,pos:[],nrm:[],col:[],ag:[],cast:false}; b.ag.push(ag); const n=geo.attributes.position.count, c=new Float32Array(n*3); for(let i=0;i<n;i++){ c[i*3]=m.color.r; c[i*3+1]=m.color.g; c[i*3+2]=m.color.b; }
     b.pos.push(geo.attributes.position.array); b.nrm.push(geo.attributes.normal.array); b.col.push(c); b.cast=b.cast||o.castShadow; buckets.set(key,b); dead.push(o); });
   if(dead.length<2) return 0;
   for(const o of dead){ if(o.parent) o.parent.remove(o); if(h&&h.mats){ const i=h.mats.indexOf(o.material); if(i>=0) h.mats.splice(i,1); } }
   for(const b of buckets.values()){ const cat=arr=>{ const n=arr.reduce((s,a)=>s+a.length,0), out=new Float32Array(n); let off=0; for(const a of arr){ out.set(a,off); off+=a.length; } return out; };
-    const geo=new T3.BufferGeometry(); geo.setAttribute('position',new T3.BufferAttribute(cat(b.pos),3)); geo.setAttribute('normal',new T3.BufferAttribute(cat(b.nrm),3)); geo.setAttribute('color',new T3.BufferAttribute(cat(b.col),3)); geo.computeBoundingSphere();
-    const mat=share?vcMat(b.m):(()=>{ const x=b.m.clone(); x.color.set(0xffffff); x.vertexColors=true; return x; })();
+    const geo=new T3.BufferGeometry(); geo.setAttribute('position',new T3.BufferAttribute(cat(b.pos),3)); geo.setAttribute('normal',new T3.BufferAttribute(cat(b.nrm),3)); geo.setAttribute('color',new T3.BufferAttribute(cat(b.col),3)); geo.setAttribute('aG',new T3.BufferAttribute(cat(b.ag),3)); geo.computeBoundingSphere();
+    const mat=share?vcMat(b.m):(()=>{ const x=b.m.clone(); x.color.set(0xffffff); x.vertexColors=true; return grainify(x); })();
     const mesh=new T3.Mesh(geo,mat); mesh.castShadow=b.cast; holder.add(mesh); if(h&&h.mats&&!share) h.mats.push(mat); }
   return dead.length-buckets.size; }
 let BAKED=0;

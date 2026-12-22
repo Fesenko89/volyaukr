@@ -356,32 +356,28 @@ function bigYurt(x,z,face,felt,bandBg,opts){
   Y.crownY=y0+RH; Y.g=g; return Y;
 }
 /* animal-style appliqué on felt: golden deer with curled legs and griffins, Scythian style */
-function animalFeltTex(bg,fg,fg2){ return canvasTex(1024,128,(x,w,h)=>{
-  // a felt frieze in the Scythian animal style (after the Pazyryk felts and the Kelermes and Kostromskaya golds):
-  // a stag with folded legs and a long spray of antler curls, a panther curled into a ring, a griffin, a horse head; a running-wave border
-  x.fillStyle=bg; x.fillRect(0,0,w,h);
-  const wave=(y0,dir)=>{ x.strokeStyle=fg2; x.lineWidth=3; x.beginPath(); for(let px=0;px<=w;px+=2){ const t=px/22*Math.PI; const py=y0+Math.sin(t)*4*dir; if(px===0) x.moveTo(px,py); else x.lineTo(px,py); } x.stroke();
-    x.fillStyle=fg2; for(let px=11;px<w;px+=44){ x.beginPath(); x.arc(px,y0+dir*1,2.4,0,TAU); x.fill(); } };
-  x.fillStyle=fg2; x.fillRect(0,4,w,3); x.fillRect(0,h-7,w,3); wave(14,1); wave(h-15,-1);
-  const stag=(ox)=>{ x.save(); x.translate(ox,70); x.fillStyle=fg; x.strokeStyle=fg; x.lineCap='round';
-    x.beginPath(); x.moveTo(-58,4); x.bezierCurveTo(-50,-16,10,-18,30,-8); x.bezierCurveTo(40,-4,44,8,36,14); x.bezierCurveTo(10,20,-40,22,-58,12); x.closePath(); x.fill();
-    x.beginPath(); x.moveTo(28,-8); x.lineTo(46,-26); x.lineTo(60,-24); x.lineTo(62,-16); x.lineTo(44,-6); x.closePath(); x.fill();
-    x.lineWidth=4; x.beginPath(); x.moveTo(46,-26); x.bezierCurveTo(30,-44,-10,-46,-50,-34); x.stroke();
-    for(let k=0;k<6;k++){ const ax=40-k*16, ay=-34-Math.sin(k*0.5)*4; x.lineWidth=3; x.beginPath(); x.arc(ax,ay-6,6,Math.PI*0.6,Math.PI*2.2); x.stroke(); }
-    x.lineWidth=4; for(const lx of [-40,-14,14]){ x.beginPath(); x.moveTo(lx,14); x.quadraticCurveTo(lx+10,24,lx+18,18); x.stroke(); }
-    x.fillStyle=bg; x.beginPath(); x.arc(52,-20,2.5,0,TAU); x.fill(); x.restore(); };
-  const panther=(ox)=>{ x.save(); x.translate(ox,64); x.strokeStyle=fg; x.fillStyle=fg; x.lineWidth=11; x.lineCap='round';
-    x.beginPath(); x.arc(0,0,26,Math.PI*0.15,Math.PI*1.75); x.stroke(); x.beginPath(); x.arc(22,-14,10,0,TAU); x.fill();
-    x.lineWidth=3; x.beginPath(); x.arc(0,0,13,0,TAU); x.stroke(); for(let k=0;k<5;k++){ const a=k/5*TAU; x.beginPath(); x.arc(Math.cos(a)*26,Math.sin(a)*26,3,0,TAU); x.fillStyle=bg; x.fill(); }
-    x.fillStyle=fg; for(const a of [0.6,1.6,2.6,3.6]){ x.beginPath(); x.arc(Math.cos(a)*36,Math.sin(a)*36,5,0,TAU); x.fill(); } x.restore(); };
-  const griffin=(ox)=>{ x.save(); x.translate(ox,72); x.fillStyle=fg2; x.strokeStyle=fg2; x.lineCap='round';
-    x.beginPath(); x.ellipse(0,4,30,11,0,0,TAU); x.fill(); x.beginPath(); x.moveTo(22,-2); x.lineTo(38,-24); x.lineTo(50,-22); x.lineTo(46,-14); x.lineTo(40,-12); x.lineTo(30,4); x.closePath(); x.fill();
-    x.beginPath(); x.moveTo(40,-24); x.lineTo(36,-36); x.lineTo(44,-28); x.fill(); x.lineWidth=4; for(let k=0;k<4;k++){ x.beginPath(); x.moveTo(-6+k*6,-4); x.quadraticCurveTo(-22+k*6,-34,-38+k*8,-30); x.stroke(); }
-    x.lineWidth=4; for(const lx of [-18,14]){ x.beginPath(); x.moveTo(lx,12); x.lineTo(lx+2,26); x.stroke(); } x.beginPath(); x.moveTo(-28,4); x.quadraticCurveTo(-44,-4,-40,-16); x.stroke(); x.restore(); };
-  const horse=(ox)=>{ x.save(); x.translate(ox,68); x.fillStyle=fg; x.beginPath(); x.moveTo(-14,26); x.quadraticCurveTo(-18,-6,4,-22); x.lineTo(20,-14); x.lineTo(24,-2); x.lineTo(12,0); x.quadraticCurveTo(6,14,10,26); x.closePath(); x.fill();
-    x.strokeStyle=fg2; x.lineWidth=3; for(let k=0;k<5;k++){ x.beginPath(); x.moveTo(-14+k*1,-4+k*6); x.lineTo(-22,-8+k*6); x.stroke(); } x.fillStyle=bg; x.beginPath(); x.arc(8,-12,2.5,0,TAU); x.fill(); x.restore(); };
-  for(let i=0;i<4;i++){ const ox=i*256; stag(ox+80); if(i%2) griffin(ox+200); else panther(ox+200); if(i===3) horse(ox+236); }
-  for(let i=0;i<8;i++){ x.fillStyle=fg2; x.beginPath(); const px=i*128+128-2; x.moveTo(px,40); x.lineTo(px+5,64); x.lineTo(px,88); x.lineTo(px-5,64); x.closePath(); x.fill(); } }); }
+function animalFeltTex(bg,fg,fg2,K){ K=K||1; return canvasTex(1024*K,128*K,(x,w,h)=>{ x.scale(K,K); w/=K; h/=K; x.lineCap=x.lineJoin='round';
+  // a felt frieze in the Scythian animal style (after the Pazyryk felts, the Kelermes and Kostromska golds): stags with folded legs and antlers
+  // that run back in curls, a griffin, a panther. Every figure is cut from felt, edged with a dark cord and marked with a comma on shoulder and haunch
+  const dk='rgba(24,10,6,.78)'; x.fillStyle=bg; x.fillRect(0,0,w,h);
+  const spline=(p,closed)=>{ const n=p.length, at=i=>p[closed?(i+n)%n:clamp(i,0,n-1)]; x.beginPath(); x.moveTo(p[0][0],p[0][1]); for(let i=0;i<(closed?n:n-1);i++){ const a=at(i-1), b=at(i), c=at(i+1), d=at(i+2); x.bezierCurveTo(b[0]+(c[0]-a[0])/6,b[1]+(c[1]-a[1])/6,c[0]-(d[0]-b[0])/6,c[1]-(d[1]-b[1])/6,c[0],c[1]); } if(closed) x.closePath(); };
+  // shape: {o: outline points, l: [[points,width],…]} drawn first as cord, then as felt
+  const figure=(ox,oy,sx,k,col,S)=>{ x.save(); x.translate(ox,oy); x.scale(sx*k,k); for(const pass of [0,1]){ x.strokeStyle=x.fillStyle=pass?col:dk; const g=pass?0:3.4; for(const q of S.l){ spline(q[0]); x.lineWidth=q[1]+g; x.stroke(); } if(S.o){ spline(S.o,true); x.lineWidth=pass?0.6:g; x.stroke(); x.fill(); } }
+    x.strokeStyle=bg; x.fillStyle=bg; for(const q of S.cut||[]){ spline(q[0]); x.lineWidth=q[1]; x.stroke(); } if(S.eye){ x.beginPath(); x.arc(S.eye[0],S.eye[1],1.9,0,TAU); x.fill(); } x.restore(); };
+  const hook=(a,b,r)=>[[a+r*1.5,b+r*1.6],[a+r*0.9,b-r*0.3],[a-r*0.1,b-r],[a-r*0.95,b-r*0.2],[a-r*0.35,b+r*0.55],[a+r*0.15,b+r*0.05]];
+  const STAG={o:[[66,-27],[56,-37],[47,-40],[34,-28],[22,-15],[2,-12],[-24,-13],[-44,-11],[-53,-2],[-50,10],[-36,15],[-14,8],[8,11],[24,13],[35,3],[43,-15],[54,-21],[64,-23]],
+    l:[[[[-42,6],[-37,18],[-24,24],[-6,23],[4,19]],5.5],[[[24,6],[33,17],[22,25],[4,27],[-8,26]],5.5],[[[-51,-6],[-59,-11]],4],[[[46,-39],[41,-48]],4],[[[48,-38],[34,-40],[14,-34],[-10,-29],[-34,-27],[-54,-30]],4.2],[hook(24,-46,7),3.6],[hook(5,-43,7),3.6],[hook(-14,-39,7),3.6],[hook(-33,-37,7),3.6],[hook(-52,-37,6),3.6],[[[52,-38],[58,-46],[66,-47]],3.4]],
+    cut:[[[[27,4],[18,4],[15,-4],[21,-9],[27,-5]],2.6],[[[-32,8],[-42,6],[-44,-3],[-37,-7],[-31,-3]],2.6],[[[4,-3],[0,3]],2.2],[[[-7,-4],[-11,3]],2.2]], eye:[53,-31]};
+  const GRIF={o:[[58,-22],[52,-33],[42,-36],[33,-28],[24,-16],[2,-11],[-26,-11],[-44,-8],[-50,4],[-42,12],[-20,5],[6,8],[24,10],[36,0],[43,-15],[50,-19],[55,-15]],
+    l:[[[[-44,6],[-36,17],[-44,27],[-36,28]],6],[[[-34,7],[-22,18],[-26,27],[-18,28]],5],[[[26,6],[36,16],[32,27],[41,28]],5.5],[[[16,6],[14,18],[8,27],[16,28]],5],[[[-49,-4],[-60,-14],[-56,-28],[-47,-27]],3.6],[[[41,-35],[36,-47],[30,-45]],4],[[[14,-9],[6,-28],[-14,-41],[-36,-42]],6],[[[8,-8],[-4,-24],[-22,-32],[-42,-32]],5.5],[[[0,-8],[-12,-19],[-28,-23],[-45,-22]],5]],
+    cut:[[[[26,3],[18,2],[17,-5],[23,-8]],2.4],[[[-34,5],[-42,3],[-42,-4],[-35,-5]],2.4],[[[46,-22],[52,-24]],1.6]], eye:[46,-28]};
+  const PAN={o:[[60,-10],[56,-22],[44,-27],[30,-20],[10,-14],[-18,-14],[-40,-12],[-49,-2],[-44,10],[-24,6],[4,8],[24,11],[36,2],[48,0]],
+    l:[[[[-42,4],[-32,14],[-38,24],[-28,26]],7],[[[-30,6],[-16,14],[-18,24],[-8,26]],6],[[[28,4],[42,12],[44,22],[54,23]],7],[[[18,6],[20,17],[14,25],[24,26]],6],[[[-47,-4],[-60,-8],[-66,-22],[-56,-30],[-50,-23]],4.4],[[[42,-25],[38,-33],[45,-33]],4]],
+    cut:[[[[28,4],[19,3],[17,-6],[24,-10],[29,-6]],2.6],[[[-31,5],[-41,3],[-42,-5],[-35,-8],[-30,-4]],2.6],[[[50,-8],[57,-8]],1.6],[[[8,-6],[6,0]],2.4],[[[-4,-7],[-7,-1]],2.4],[[[-16,-7],[-19,-1]],2.4]], eye:[50,-18]};
+  // the border: a cord, then a row of running hooks
+  for(const [y,d] of [[5,1],[h-5,-1]]){ x.strokeStyle=fg2; x.lineWidth=2.6; x.beginPath(); x.moveTo(0,y); x.lineTo(w,y); x.stroke(); x.lineWidth=2.4; for(let a=0;a<w;a+=16){ x.beginPath(); x.moveTo(a,y+d*1.5); x.quadraticCurveTo(a+5,y+d*10,a+11,y+d*8.5); x.quadraticCurveTo(a+14,y+d*4.5,a+9,y+d*4.5); x.stroke(); } }
+  const row=[[STAG,fg],[GRIF,fg2],[STAG,fg],[PAN,fg2],[STAG,fg],[GRIF,fg2],[PAN,fg]], st=w/row.length; row.forEach((q,i)=>figure(st*(i+0.5)-2,68,1,0.86,q[1],q[0]));
+  for(let i=0;i<row.length;i++){ const a=i*st, b=66; for(const X of [a,a+w]){ x.fillStyle=dk; x.beginPath(); x.moveTo(X,b-20); x.lineTo(X+7,b); x.lineTo(X,b+20); x.lineTo(X-7,b); x.fill(); x.fillStyle='#8a3a24'; x.beginPath(); x.moveTo(X,b-15); x.lineTo(X+4.6,b); x.lineTo(X,b+15); x.lineTo(X-4.6,b); x.fill(); } } }); }
 function buildWagenburg(R,gaps){
   const spots=[]; let a=0;
   while(a<TAU-0.01){ const six=Math.random()<0.4, L=six?6.5:5.0, WS=1.3, da=(L*WS+1.5)/R; const mid=a+da/2;
