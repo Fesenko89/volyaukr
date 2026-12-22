@@ -270,8 +270,6 @@ const RAIN={next:rand(300,600),t:0,dur:0,wet:0};
 const _sw23=stormWanted;
 stormWanted=function(real){ const base=_sw23(real); if(base>0) return base; if(G.night||G.state!=='play') return 0;
   RAIN.next-=real; if(RAIN.next<=0&&RAIN.t<=0){ RAIN.t=RAIN.dur=rand(70,120); RAIN.next=rand(480,900); } if(RAIN.t>0){ RAIN.t-=real; const k=Math.min(1,(RAIN.dur-RAIN.t)/15,RAIN.t/15); return 0.62*k; } return 0; };
-const PUDDLE_N=40, puddles=new T3.InstancedMesh(new T3.CircleGeometry(1,14).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:'#3a4048',roughness:0.08,metalness:0.4,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,envMap:ENV17||null,envMapIntensity:1}),PUDDLE_N);
-{ const o=new T3.Object3D(); let n=0; for(let i=0;i<200&&n<PUDDLE_N;i++){ const a=rand(0,TAU), r=rand(6,62), x=CAMP.x+Math.sin(a)*r, z=CAMP.z+Math.cos(a)*r; if(obstacles.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+0.6)) continue; o.position.set(x,groundH(x,z)+0.04,z); o.scale.set(rand(0.6,1.8),1,rand(0.5,1.3)); o.rotation.y=rand(0,TAU); o.updateMatrix(); puddles.setMatrixAt(n++,o.matrix); } puddles.count=n; puddles.frustumCulled=false; puddles.renderOrder=-3; scene.add(puddles); }
 FEAT.raining=()=>WX.storm>0.35;
 // ---------- per frame ----------
 const _post24=FEAT.post; FEAT.post=function(real){ _post24(real);
@@ -279,8 +277,8 @@ const _post24=FEAT.post; FEAT.post=function(real){ _post24(real);
   for(const g of CHATS){ g.laughT=Math.max(0,g.laughT-real); if(Math.random()<real*0.05&&g.laughT<=0&&g.m.every(e=>!e.asleep)){ g.laughT=1.4; ambient('laugh',g.c.x,g.c.z,45,1); } }
   if(G.state==='play'){ if(TRIZNA&&Math.hypot(TRIZNA.x-camera.position.x,TRIZNA.z-camera.position.z)<70&&dayPart(G.dayT)!=='night'){ AMB.next.lament=(AMB.next.lament||4)-real; if(AMB.next.lament<=0){ AMB.next.lament=rand(14,22); ambient('lament',TRIZNA.fx,TRIZNA.fz,70,1.2); } } }
   // wet ground and steam over the fires in the rain
-  const s=WX.storm; RAIN.wet=clamp(RAIN.wet+(s>0.3?real/25:-real/140),0,1); puddles.material.opacity=0.55*RAIN.wet; puddles.visible=RAIN.wet>0.01;
-  if(s>0.3&&Math.random()<real*6){ let best=null,bd=50; for(const f of fires){ const d=Math.hypot(f.x-camera.position.x,f.z-camera.position.z); if(d<bd&&Math.random()<0.5){ bd=d; best=f; } } if(best) smoke.emit(best.x+rand(-0.4,0.4),best.y+0.8,best.z+rand(-0.4,0.4),rand(-0.3,0.3),rand(1.2,2),rand(-0.3,0.3),rand(2,3.5),0.85,0.85,0.88,0); } };
+  const s=WX.storm; RAIN.wet=clamp(RAIN.wet+(s>0.3?real/25:-real/140),0,1);   // the ground shader reads it, 61-water-fire.js
+};
 // people take shelter from the rain the same way they go to sleep: out of sight, back into the wagons
 const _round23=dailyRound;
 dailyRound=function(dt){ const raining=WX.storm>0.35; if(!raining){ _round23(dt); return; } roundT-=dt; if(roundT>0) return; roundT=1.0;
