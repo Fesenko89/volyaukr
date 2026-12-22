@@ -190,6 +190,7 @@ sunSprite.scale.set(120,120,1); scene.add(sunSprite); sunSprite.material.color.s
 const SUN_DIR=new V(0.5,0.035,-1).normalize();
 
 /* ================= World layout ================= */
+/* Compass: north is +z, WEST is +x (three.js is right-handed: facing north, +x lies on the left hand). */
 const CAMP={x:-10,z:430}, LOOK={x:-30,z:10}, PCAMP={x:32,z:-80}, WELL={x:4,z:-44}, RAVINE={x:-80,z:-50}, FIELD={x:80,z:-44};
 const NETA={x:-186,z:514,R:18};
 const ARENA_EXCL=[{x:NETA.x,z:NETA.z,R:25},{x:CAMP.x-28,z:CAMP.z-84,R:9.6},{x:CAMP.x-56,z:CAMP.z-78,R:8.2},{x:PCAMP.x-26,z:PCAMP.z+40,R:10.4},{x:CAMP.x+86,z:CAMP.z+50,R:9.8},{x:CAMP.x-8,z:CAMP.z-102,R:6.6},{x:CAMP.x-90,z:CAMP.z+14,R:9.4},{x:CAMP.x-44,z:CAMP.z-116,R:9.2},{x:CAMP.x+58,z:CAMP.z+86,R:13},{x:CAMP.x+74,z:CAMP.z+86,R:11}];
@@ -2606,7 +2607,7 @@ function buildSaigas(){
 function saigaHit(x,y,z){ for(const s of saigas){ if(s.dead) continue; if(Math.hypot(s.pos.x-x,s.pos.z-z)<1.0&&y<groundH(s.pos.x,s.pos.z)+2.2){ killSaiga(s); return true; } } return false; }
 function killSaiga(s){ s.dead=true; s.deadT=0; sfx.kill(); G.q.saigaN++; const n=Math.min(2,G.q.saigaN);
   floatText(s.pos.x,s.pos.y+1.6,s.pos.z,'Сайгак '+n+' / 2','info');
-  if(G.q.saiga==='active'){ optText('saiga','Вполюй двох сайгаків на сході ('+n+'/2)'); if(G.q.saigaN>=2) saigaReady(); }
+  if(G.q.saiga==='active'){ optText('saiga','Вполюй двох сайгаків на заході ('+n+'/2)'); if(G.q.saigaN>=2) saigaReady(); }
   for(const o of saigas) if(!o.dead) o.flee=4; }
 function saigaReady(){ G.q.saiga='ret'; setOpt('saiga','done'); addOpt('saiga2','Віднеси здобич до казана'); sideTarget=G.cook; bark('Аргіс',LINE('long-road.arhis.04'),2.6); }
 function updateSaigas(dt){
@@ -2673,14 +2674,14 @@ function questBard(){ const e=G.bard, q=G.q;
 function questTalk(e,arr,done){ G.talk={e}; e.talking=true; P.speed=0; if(P.drawing){P.drawing=false;aimLine.visible=false;} lines(arr,()=>{ e.talking=false; G.talk=null; if(done) done(); }); }
 function questSaiga(){ const e=G.cook, q=G.q;
   if(q.saiga==='none') questTalk(e,[['Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.01'),3.6],['Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.02'),4.6],['Аргіс',LINE('long-road.arhis.09'),3]],()=>{
-    q.saiga='active'; addOpt('saiga','Вполюй двох сайгаків на сході ('+Math.min(2,q.saigaN)+'/2)'); sideTarget=SAIGA; if(q.saigaN>=2) saigaReady(); });
+    q.saiga='active'; addOpt('saiga','Вполюй двох сайгаків на заході ('+Math.min(2,q.saigaN)+'/2)'); sideTarget=SAIGA; if(q.saigaN>=2) saigaReady(); });
   else if(q.saiga==='active') bark('Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.03'),4);
   else if(q.saiga==='ret') questTalk(e,[['Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.04'),3.2],['Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.05'),4]],()=>{
     q.saiga='done'; setOpt('saiga2','done'); sideTarget=null; MAXA+=6; P.arrows=MAXA; addWill(6,'нагодував рід'); toast('Сагайдак +6: тепер '+MAXA+' стріл'); });
   else bark('Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.06'),3);
 }
 function questKid(){ const e=G.mother, q=G.q;
-  if(q.kid==='none') questTalk(e,[['Мати',LINE('long-road.maty.03'),4],['Мати',LINE('long-road.maty.04'),3.6],['Аргіс',LINE('long-road.arhis.10'),2.2]],()=>{ q.kid='active'; addOpt('kid','Знайди Скілака в степу на заході'); sideTarget=lostKid; });
+  if(q.kid==='none') questTalk(e,[['Мати',LINE('long-road.maty.03'),4],['Мати',LINE('long-road.maty.04'),3.6],['Аргіс',LINE('long-road.arhis.10'),2.2]],()=>{ q.kid='active'; addOpt('kid','Знайди Скілака в степу на сході'); sideTarget=lostKid; });
   else if(q.kid==='active') bark('Мати',LINE('long-road.maty.05'),3.2);
   else if(q.kid==='found') bark('Мати',LINE('long-road.maty.06'),2.4);
   else bark('Мати',LINE('long-road.maty.07'),2.8);
@@ -3273,12 +3274,13 @@ if(isTouch){ $('#ctlDesk').hidden=true; $('#ctlTouch').hidden=false; }
 
 
 /* ================= Time of day: morning in the camp, noon on the road, sunset at the kurgan, night for the raid ================= */
+// az: 3π/2 is east, π south, π/2 west (see the compass note in 02): the sun rises in the east and sets in the west
 const TOD_KEYS=[
- {t:0.00,top:'#070d22',mid:'#16223f',hor:'#26304a',sun:'#9fb4e8',si:0.55,hi:0.8,hs:'#5f73a8',hg:'#2c2c36',el:0.75,az:-0.6,ex:1.27,fn:40,ff:230,sh:[0.82,0.92,1.25],hh:[0.95,0.98,1.08],sat:0.78,night:1},
- {t:0.14,top:'#4a6fa8',mid:'#e6b49a',hor:'#f0c8a2',sun:'#ffc98c',si:2.0,hi:1.75,hs:'#c8c8d8',hg:'#8a7250',el:0.2,az:1.2,ex:1.1,fn:90,ff:400,sh:[0.92,0.97,1.08],hh:[1.06,1.0,0.92],sat:1.05,night:0,mist:1},
- {t:0.36,top:'#3f72c0',mid:'#a8c6e0',hor:'#dcd6bc',sun:'#fff2dc',si:2.35,hi:1.85,hs:'#b8cdea',hg:'#86704e',el:0.95,az:1.9,ex:1.04,fn:120,ff:460,sh:[0.95,0.98,1.05],hh:[1.03,1.01,0.96],sat:1.08,night:0},
- {t:0.60,top:'#3a4f86',mid:'#c98a8a',hor:'#d9a07a',sun:'#ffdcb4',si:2.1,hi:1.7,hs:'#b4cbe8',hg:'#806a4c',el:0.28,az:2.36,ex:1.08,fn:100,ff:420,sh:[0.93,0.97,1.07],hh:[1.07,1.0,0.92],sat:1.06,night:0},
- {t:0.80,top:'#1c2550',mid:'#7a4a6a',hor:'#b8705a',sun:'#ff9a6a',si:1.2,hi:1.1,hs:'#7a7ca8',hg:'#55403a',el:0.05,az:2.6,ex:1.12,fn:70,ff:320,sh:[0.86,0.92,1.15],hh:[1.1,0.98,0.88],sat:0.98,night:0.25},
+ {t:0.00,top:'#070d22',mid:'#16223f',hor:'#26304a',sun:'#9fb4e8',si:0.55,hi:0.8,hs:'#5f73a8',hg:'#2c2c36',el:0.75,az:5.68,ex:1.27,fn:40,ff:230,sh:[0.82,0.92,1.25],hh:[0.95,0.98,1.08],sat:0.78,night:1},
+ {t:0.14,top:'#4a6fa8',mid:'#e6b49a',hor:'#f0c8a2',sun:'#ffc98c',si:2.0,hi:1.75,hs:'#c8c8d8',hg:'#8a7250',el:0.2,az:4.5,ex:1.1,fn:90,ff:400,sh:[0.92,0.97,1.08],hh:[1.06,1.0,0.92],sat:1.05,night:0,mist:1},
+ {t:0.36,top:'#3f72c0',mid:'#a8c6e0',hor:'#dcd6bc',sun:'#fff2dc',si:2.35,hi:1.85,hs:'#b8cdea',hg:'#86704e',el:0.95,az:3.3,ex:1.04,fn:120,ff:460,sh:[0.95,0.98,1.05],hh:[1.03,1.01,0.96],sat:1.08,night:0},
+ {t:0.60,top:'#3a4f86',mid:'#c98a8a',hor:'#d9a07a',sun:'#ffdcb4',si:2.1,hi:1.7,hs:'#b4cbe8',hg:'#806a4c',el:0.28,az:2.0,ex:1.08,fn:100,ff:420,sh:[0.93,0.97,1.07],hh:[1.07,1.0,0.92],sat:1.06,night:0},
+ {t:0.80,top:'#1c2550',mid:'#7a4a6a',hor:'#b8705a',sun:'#ff9a6a',si:1.2,hi:1.1,hs:'#7a7ca8',hg:'#55403a',el:0.05,az:1.5,ex:1.12,fn:70,ff:320,sh:[0.86,0.92,1.15],hh:[1.1,0.98,0.88],sat:0.98,night:0.25},
  {t:1.00,top:'#070d22',mid:'#16223f',hor:'#26304a',sun:'#9fb4e8',si:0.55,hi:0.8,hs:'#5f73a8',hg:'#2c2c36',el:0.75,az:-0.6,ex:1.27,fn:40,ff:230,sh:[0.82,0.92,1.25],hh:[0.95,0.98,1.08],sat:0.78,night:1}];
 const TOD={cur:0.14,target:0.14,rate:0.05,lastSky:-1};
 const _c1=new T3.Color(), _c2=new T3.Color();
@@ -7769,7 +7771,7 @@ const KEEPERS=[
    {id:'method',k:['запис','навіщ','таблич','письм','історі','правд','віриш','брешут','чи правда'],q:'Навіщо ти все записуєш?',src:'про те, як Геродот писав «Історію»',
     a:'Щоб пам\'ять не згоріла разом зі старими. Я записую, що кажуть, але не мушу всьому вірити. Коли розповіді розходяться, я записую всі й кажу, яка здається мені ймовірнішою. Колись хтось збере такі записи в одну велику книгу.'},
    {id:'keepers',k:['хто ще','ще хто','інш','старі','бабус','бабц','баба','=дід','дідус','хто знає','кого спит','=кого','розпит'],q:'Кого ще можна розпитати?',src:'',
-    a:'Ойор біля вогнища знає легенди роду. Але найбільше пам\'ятають двоє. Стара Ата сидить біля жінок, що валяють повсть за колом возів, і знає все про богів, ворожіння й жіночі звичаї. А дід Орік доглядає святилище Ареса на заході від табору. Він воював ще за свого батька і знає про війну й поховання більше, ніж хочеться чути.'}]},
+    a:'Ойор біля вогнища знає легенди роду. Але найбільше пам\'ятають двоє. Стара Ата сидить біля жінок, що валяють повсть за колом возів, і знає все про богів, ворожіння й жіночі звичаї. А дід Орік доглядає святилище Ареса на сході від табору. Він воював ще за свого батька і знає про війну й поховання більше, ніж хочеться чути.'}]},
  {id:'ata',who:'Баба Ата',stranger:'Стара жінка',role:'найстаріша в таборі, знає богів і звичаї',short:'баба Ата',secret:true,
   look:{tunic:'#5a3a4a',pants:'#3a2e2a',skin:'#c8946e',hat:'wrap',hatC:'#ece4d2',belt:'#a07a3a'},job:'sit',
   place:()=>{ const c=FELTW&&FELTW.c?FELTW.c:CC(-30,-30); return {x:c.x+3.6,z:c.z+2.8}; },
@@ -7804,7 +7806,7 @@ const KEEPERS=[
    {id:'wagons',k:['віз','воз','кибит','житл','=дім','=хата','повст','кочу','жив','міст'],q:'Чому ми живемо у возах?',src:'Геродот, IV.46; Гіппократ',
     a:'Бо так нас ніхто не подолає. Міст і мурів ми не маємо, хати возимо з собою, стріляємо з коня. Хто на нас нападе, той не втече, а нас ніхто не наздожене, якщо ми самі не захочемо. Жінки з дітьми живуть у кибитках, а чоловіки на конях.'},
    {id:'keepers',k:['хто ще','ще хто','інш','=дід','дідус','орік','кого спит','клеон','еллін'],q:'Кого ще можна розпитати?',src:'',
-    a:'Дід Орік сидить біля святилища Ареса, на заході від табору. Він знає про війну, про царські поховання й про те, як наші діди воювали в Азії. А той молодий еллін, Клеон, записує все підряд. Добрий хлопець, хоч і миється водою.'}]},
+    a:'Дід Орік сидить біля святилища Ареса, на сході від табору. Він знає про війну, про царські поховання й про те, як наші діди воювали в Азії. А той молодий еллін, Клеон, записує все підряд. Добрий хлопець, хоч і миється водою.'}]},
  {id:'orik',who:'Дід Орік',stranger:'Старий воїн',role:'доглядає святилище Ареса',short:'дід Орік',secret:true,
   look:{tunic:'#4a4030',pants:'#2e2a22',skin:'#b98260',hat:'hood',hatC:'#3a3226',belt:'#6a4426',beard:'#ece6da'},job:'sit',
   place:()=>{ const c=G.ares||CC(-86,-40); return {x:c.x+8,z:c.z+3.5}; },
@@ -7854,7 +7856,7 @@ function bestTopic(K,words){ let best=null,bs=0; for(const t of K.topics){ const
 const pick=a=>Array.isArray(a)?a[(Math.random()*a.length)|0]:a;
 const tKey=(K,t)=>K.id+':'+t.id;
 // ---------- what the keepers know about the camp and the land around it ----------
-// Places and people with a live position: the answer says where it is from where Argis stands now (x = east, z = north).
+// Places and people with a live position: the answer says where it is from where Argis stands now (x = west, z = north).
 const whoPos=n=>{ for(const e of ents) if(e.who===n&&e.pos&&!e.dead) return e.pos; return null; };
 const arenaPos=k=>DUELS[k]&&DUELS[k].arena;
 const WORLD=[
@@ -7874,28 +7876,28 @@ const WORLD=[
  {id:'eagle',n:'Беркутник',k:['беркут','беркутник'],d:'Беркутник зі своїм птахом стоїть на краю табору.',pos:()=>whoPos('Беркутник')},
  {id:'dairy',n:'Доярка',k:['дояр','доїт'],d:'Доярка біля кобилиць, там і кумис.',pos:()=>whoPos('Доярка')},
  {id:'tabit',n:'Табіт',k:['=табіт','=табіта','=табітом','=табітові','побратим'],d:'Табіт, твій побратим. Де ти, там і він, коли ведеш загін.',pos:()=>whoPos('Табіт')},
- {id:'spar',n:'коло Скопасія',k:['скопас','наставн','спаринг','двобі','поєдин','фехт','навчит битис','вчит битис'],d:'Наставник Скопасій чекає на своєму колі для двобоїв на південному заході табору, за возами.',pos:()=>arenaPos('spar')},
- {id:'fist',n:'коло Тавра',k:['тавр','кулач','борц','боротьб','борюкат'],d:'Борець Тавр тримає коло для кулачних боїв на південному заході, поруч із колом Скопасія.',pos:()=>arenaPos('fist')},
+ {id:'spar',n:'коло Скопасія',k:['скопас','наставн','спаринг','двобі','поєдин','фехт','навчит битис','вчит битис'],d:'Наставник Скопасій чекає на своєму колі для двобоїв на південному сході табору, за возами.',pos:()=>arenaPos('spar')},
+ {id:'fist',n:'коло Тавра',k:['тавр','кулач','борц','боротьб','борюкат'],d:'Борець Тавр тримає коло для кулачних боїв на південному сході, поруч із колом Скопасія.',pos:()=>arenaPos('fist')},
  {id:'train',n:'коло Савлака',k:['савлак','трену','=учень'],d:'Учень Савлак вправляється на малому колі на південь від табору, біля стійки зі зброєю.',pos:()=>arenaPos('train')},
  {id:'pair',n:'учні Скопасія',k:['ольбі','мадак','учні скопас','двох учн'],d:'Ольбій і Мадак, учні Скопасія, б\'ються удвох проти одного далі на південь, за колом Савлака.',pos:()=>arenaPos('pair')},
- {id:'veteran',n:'коло Савмака',k:['савмак','старий воїн','ветеран'],d:'Савмак, старий воїн, має своє коло на заході, за табором. Він ще покаже молодим.',pos:()=>arenaPos('veteran')},
- {id:'amita',n:'табір Аміти',k:['аміт','савромат'],d:'Аміта, вождиня савроматок, стала табором на північному сході, і коло її там же.',pos:()=>arenaPos('amazon')},
+ {id:'veteran',n:'коло Савмака',k:['савмак','старий воїн','ветеран'],d:'Савмак, старий воїн, має своє коло на сході, за табором. Він ще покаже молодим.',pos:()=>arenaPos('veteran')},
+ {id:'amita',n:'табір Аміти',k:['аміт','савромат'],d:'Аміта, вождиня савроматок, стала табором на північному заході, і коло її там же.',pos:()=>arenaPos('amazon')},
  {id:'rack',n:'стійка зі зброєю',k:['зброя','зброї','зброю','стійк','спис','щит','=меч','сокир'],d:'Стійка зі зброєю на південь від табору, між колами для двобоїв.',pos:()=>RACK},
- {id:'ares',n:'святилище Ареса',k:['святилищ','арес','хмиз'],d:'Святилище Ареса, купа хмизу з акінаком, на заході від табору.',pos:()=>G.ares||CC(-86,-40)},
- {id:'hemp',n:'конопляний курінь',k:['конопл','курін','лазн','парит'],d:'Конопляний курінь на заході, біля святилища Ареса. Звідти й дим.',pos:()=>G.hempHut||CC(-84,-22)},
- {id:'felt',n:'повстярня',k:['повст','валя','войлок','повстян'],d:'Жінки валяють повсть на заході, за кругом возів.',pos:()=>FELTW&&FELTW.c},
- {id:'net',n:'велике коло',k:['онлайн','мереж','інш гравц','живих гравц','кулачн арен'],d:'Велике коло для боїв з іншими воїнами далеко на північному заході, за табором.',pos:()=>NETA},
- {id:'shrine',n:'курган предків',k:['курган предк','предк','могил','=курган'],d:'Курган предків стоїть між табором і річкою, на південний схід звідси.',pos:()=>SHRINE},
+ {id:'ares',n:'святилище Ареса',k:['святилищ','арес','хмиз'],d:'Святилище Ареса, купа хмизу з акінаком, на сході від табору.',pos:()=>G.ares||CC(-86,-40)},
+ {id:'hemp',n:'конопляний курінь',k:['конопл','курін','лазн','парит'],d:'Конопляний курінь на сході, біля святилища Ареса. Звідти й дим.',pos:()=>G.hempHut||CC(-84,-22)},
+ {id:'felt',n:'повстярня',k:['повст','валя','войлок','повстян'],d:'Жінки валяють повсть на південному краю табору, біля возів.',pos:()=>FELTW&&FELTW.c},
+ {id:'net',n:'велике коло',k:['онлайн','мереж','інш гравц','живих гравц','кулачн арен'],d:'Велике коло для боїв з іншими воїнами далеко на північному сході, за табором.',pos:()=>NETA},
+ {id:'shrine',n:'курган предків',k:['курган предк','предк','могил','=курган'],d:'Курган предків стоїть між табором і річкою, на південний захід звідси.',pos:()=>SHRINE},
  {id:'ford',n:'брід',k:['брід','брод','переправ','перейти','перейду','річк','=ріка','=ріки','=ріку','вода','води'],d:'Річка глибока, з вирами: і кінь, і людина там ідуть на дно. Перейти можна тільки бродом, де по коліна. Камені на дні показують дорогу.',pos:()=>FORD},
  {id:'look',n:'оглядовий курган',k:['оглядов','подивит на перс','звідки видно'],d:'З кургану за річкою, на півдні, видно перський табір.',pos:()=>LOOK},
  {id:'persians',n:'перський табір',k:['перськ табір','табір перс','табір дарі','=перси','персів','ворог'],d:'Перси стали табором далеко на півдні, за річкою. Шлях туди лише через брід.',pos:()=>PCAMP},
  {id:'well',n:'перська криниця',k:['криниц','колодяз'],d:'Криниця, з якої п\'ють перси, на південь, за річкою, біля їхнього табору.',pos:()=>WELL},
- {id:'saiga',n:'сайгаки',k:['сайгак','полюв','мисливст'],d:'Сайгаки пасуться далеко на північному сході, в голому степу.',pos:()=>SAIGA},
+ {id:'saiga',n:'сайгаки',k:['сайгак','полюв','мисливст'],d:'Сайгаки пасуться далеко на північному заході, в голому степу.',pos:()=>SAIGA},
  {id:'camp',n:'табір',k:['=табір','табор','=дім','=дому','=додому','=юрти','повернут'],d:'Наш табір: юрти в колі возів, посередині вогнище й велика юрта старійшини.',pos:()=>CAMP},
  {id:'gate',n:'прохід у возах',k:['брам','ворот','вихід','вартов'],d:'З кола возів є три проходи, біля кожного стоїть вартовий.',pos:()=>{ let b=null,bd=1e9; for(const a of [Math.PI,0,1.72]){ const q={x:CAMP.x+Math.sin(a)*64,z:CAMP.z+Math.cos(a)*64}, d=dP(q); if(d<bd){ bd=d; b=q; } } return b; }},
 ];
 const DIRS=['на північ','на північний схід','на схід','на південний схід','на південь','на південний захід','на захід','на північний захід'];
-function dirOf(q){ const dx=q.x-P.pos.x, dz=q.z-P.pos.z, d=Math.hypot(dx,dz); return {d,dir:DIRS[((Math.round(Math.atan2(dx,dz)/(Math.PI/4))%8)+8)%8],n:d<30?Math.round(d):Math.round(d/10)*10}; }
+function dirOf(q){ const dx=q.x-P.pos.x, dz=q.z-P.pos.z, d=Math.hypot(dx,dz); return {d,dir:DIRS[((Math.round(Math.atan2(-dx,dz)/(Math.PI/4))%8)+8)%8],n:d<30?Math.round(d):Math.round(d/10)*10}; }
 function loreDir(K,q){ if(!q||!P||!P.pos) return ''; const {d,dir,n}=dirOf(q);
   if(d<7) return {kleon:'Та ось воно, поруч з нами.',ata:'Та ось же, синку, під носом!',orik:'Ось тут. Розплющ очі.'}[K.id];
   const far=d>220?' Це далеко, краще верхи.':'';
@@ -8011,7 +8013,7 @@ function loreAnswer(K,text){ const w=loreWords(text); if(!w.length) return null;
   if(greet&&short) return {text:K.again};
   // another keeper knows this: send Argis to them
   let other=null,os=0; for(const O of KEEPERS){ if(O===K) continue; const m=bestTopic(O,w); if(m&&m.s>os){ os=m.s; other=O; } }
-  if(other&&os>=1){ const where={kleon:'у таборі, біля середнього вогнища',ata:'біля жінок, що валяють повсть за колом возів',orik:'біля святилища Ареса, на заході від табору'}[other.id];
+  if(other&&os>=1){ const where={kleon:'у таборі, біля середнього вогнища',ata:'біля жінок, що валяють повсть за колом возів',orik:'біля святилища Ареса, на сході від табору'}[other.id];
     return {text:'Про це краще спитай '+(other.secret&&!LORE.seen[other.id]?(other.id==='ata'?'стару жінку ':'старого воїна ')+where:(({kleon:'Клеона',ata:'бабу Ату',orik:'діда Оріка'}[other.id]||other.short)+' '+where))+'.'}; }
   if(has(w,['хто ти','як тебе','=звати','=ім\'я'])&&short) return {text:K.hello};
   if(has(w,['=що','про що','=знаєш','розкаж','=теми','=тема'])&&short) return {text:'Спитай, наприклад: '+K.topics.filter(t=>t.id!=='keepers').slice(0,5).map(t=>'«'+t.q+'»').join(', ')+'. Або де що в таборі: «де стрільбище?», «де брід?»'};
@@ -8122,7 +8124,7 @@ const RIVERX={hintT:0, said:0, markT:0};
     if(P.mounted&&Math.random()<dt*2) splash(P.pos,3);
     if(RIVERX.hintT<=0){
       RIVERX.hintT=6; RIVERX.markT=12;
-      const d=Math.round(Math.abs(P.pos.x-FORD.x)), side=FORD.x<P.pos.x?'на захід':'на схід';
+      const d=Math.round(Math.abs(P.pos.x-FORD.x)), side=FORD.x<P.pos.x?'на схід':'на захід';
       toast(P.mounted?`Кінь хропе й не йде у вир. Брід ${side}, кроків ${d}.`:`Тут глибоко, течія зіб'є з ніг. Брід ${side}, кроків ${d}.`);
       if(!RIVERX.said++ && G.squad&&G.squad.length) bark('Табіт','Не лізь у вир! Переходимо бродом, там по коліна.',3.6);
     }

@@ -109,7 +109,7 @@ function buildSaigas(){
 function saigaHit(x,y,z){ for(const s of saigas){ if(s.dead) continue; if(Math.hypot(s.pos.x-x,s.pos.z-z)<1.0&&y<groundH(s.pos.x,s.pos.z)+2.2){ killSaiga(s); return true; } } return false; }
 function killSaiga(s){ s.dead=true; s.deadT=0; sfx.kill(); G.q.saigaN++; const n=Math.min(2,G.q.saigaN);
   floatText(s.pos.x,s.pos.y+1.6,s.pos.z,'Сайгак '+n+' / 2','info');
-  if(G.q.saiga==='active'){ optText('saiga','Вполюй двох сайгаків на сході ('+n+'/2)'); if(G.q.saigaN>=2) saigaReady(); }
+  if(G.q.saiga==='active'){ optText('saiga','Вполюй двох сайгаків на заході ('+n+'/2)'); if(G.q.saigaN>=2) saigaReady(); }
   for(const o of saigas) if(!o.dead) o.flee=4; }
 function saigaReady(){ G.q.saiga='ret'; setOpt('saiga','done'); addOpt('saiga2','Віднеси здобич до казана'); sideTarget=G.cook; bark('Аргіс',LINE('long-road.arhis.04'),2.6); }
 function updateSaigas(dt){
@@ -176,14 +176,14 @@ function questBard(){ const e=G.bard, q=G.q;
 function questTalk(e,arr,done){ G.talk={e}; e.talking=true; P.speed=0; if(P.drawing){P.drawing=false;aimLine.visible=false;} lines(arr,()=>{ e.talking=false; G.talk=null; if(done) done(); }); }
 function questSaiga(){ const e=G.cook, q=G.q;
   if(q.saiga==='none') questTalk(e,[['Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.01'),3.6],['Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.02'),4.6],['Аргіс',LINE('long-road.arhis.09'),3]],()=>{
-    q.saiga='active'; addOpt('saiga','Вполюй двох сайгаків на сході ('+Math.min(2,q.saigaN)+'/2)'); sideTarget=SAIGA; if(q.saigaN>=2) saigaReady(); });
+    q.saiga='active'; addOpt('saiga','Вполюй двох сайгаків на заході ('+Math.min(2,q.saigaN)+'/2)'); sideTarget=SAIGA; if(q.saigaN>=2) saigaReady(); });
   else if(q.saiga==='active') bark('Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.03'),4);
   else if(q.saiga==='ret') questTalk(e,[['Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.04'),3.2],['Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.05'),4]],()=>{
     q.saiga='done'; setOpt('saiga2','done'); sideTarget=null; MAXA+=6; P.arrows=MAXA; addWill(6,'нагодував рід'); toast('Сагайдак +6: тепер '+MAXA+' стріл'); });
   else bark('Жінка біля казана',LINE('long-road.zhinka-bilia-kazana.06'),3);
 }
 function questKid(){ const e=G.mother, q=G.q;
-  if(q.kid==='none') questTalk(e,[['Мати',LINE('long-road.maty.03'),4],['Мати',LINE('long-road.maty.04'),3.6],['Аргіс',LINE('long-road.arhis.10'),2.2]],()=>{ q.kid='active'; addOpt('kid','Знайди Скілака в степу на заході'); sideTarget=lostKid; });
+  if(q.kid==='none') questTalk(e,[['Мати',LINE('long-road.maty.03'),4],['Мати',LINE('long-road.maty.04'),3.6],['Аргіс',LINE('long-road.arhis.10'),2.2]],()=>{ q.kid='active'; addOpt('kid','Знайди Скілака в степу на сході'); sideTarget=lostKid; });
   else if(q.kid==='active') bark('Мати',LINE('long-road.maty.05'),3.2);
   else if(q.kid==='found') bark('Мати',LINE('long-road.maty.06'),2.4);
   else bark('Мати',LINE('long-road.maty.07'),2.8);

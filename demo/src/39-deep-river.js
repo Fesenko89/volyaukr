@@ -23,7 +23,7 @@ const RIVERX={hintT:0, said:0, markT:0};
     if(P.mounted&&Math.random()<dt*2) splash(P.pos,3);
     if(RIVERX.hintT<=0){
       RIVERX.hintT=6; RIVERX.markT=12;
-      const d=Math.round(Math.abs(P.pos.x-FORD.x)), side=FORD.x<P.pos.x?'на захід':'на схід';
+      const d=Math.round(Math.abs(P.pos.x-FORD.x)), side=FORD.x<P.pos.x?'на схід':'на захід';
       toast(P.mounted?`Кінь хропе й не йде у вир. Брід ${side}, кроків ${d}.`:`Тут глибоко, течія зіб'є з ніг. Брід ${side}, кроків ${d}.`);
       if(!RIVERX.said++ && G.squad&&G.squad.length) bark('Табіт','Не лізь у вир! Переходимо бродом, там по коліна.',3.6);
     }
