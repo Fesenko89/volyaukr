@@ -15,9 +15,9 @@ if(GROUND_MESH&&!isTouch) try{ (function(){
   const off=new Float32Array(MAXN*4); for(let i=0;i<MAXN*4;i++) off[i]=Math.random(); g.setAttribute('aOff',new T3.InstancedBufferAttribute(off,4)); g.instanceCount=MAXN; g.boundingSphere=new T3.Sphere(new V(),1e4);
   const U={uTurf:{value:tx},uCam:{value:new T3.Vector2()},uWindT:WIND_T,uStorm:STORM_U}, m=new T3.MeshLambertMaterial({color:'#ffffff',side:T3.DoubleSide});
   m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); cloudify(sh,false);
-    sh.vertexShader='attribute vec4 aOff; uniform sampler2D uTurf; uniform vec2 uCam; uniform float uWindT; uniform float uStorm; varying vec3 vTurf;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+    sh.vertexShader='attribute vec4 aOff; uniform sampler2D uBurn; uniform sampler2D uTurf; uniform vec2 uCam; uniform float uWindT; uniform float uStorm; varying vec3 vTurf;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
       vec2 wp=uCam+mod(aOff.xy*${L.toFixed(1)}-uCam,${L.toFixed(1)})-${(L/2).toFixed(1)}; float ds=length(wp-uCam);
-      vec2 tuv=vec2((wp.x+240.0)/2.0+0.5,(wp.y+240.0)/2.0+0.5)/vec2(${nx}.0,${nz}.0); vec4 gd=texture2D(uTurf,tuv);
+      vec2 tuv=vec2((wp.x+240.0)/2.0+0.5,(wp.y+240.0)/2.0+0.5)/vec2(${nx}.0,${nz}.0); vec4 gd=texture2D(uTurf,tuv); gd.g*=1.0-smoothstep(0.2,0.8,texture2D(uBurn,${BURN_UV('wp')}).r);
       float on=smoothstep(aOff.z*0.9,aOff.z*0.9+0.12,gd.g)*(1.0-smoothstep(${(L*0.33).toFixed(1)},${(L*0.49).toFixed(1)},ds));
       float hg=(0.13+0.17*aOff.w)*on, an=aOff.w*43.0, ca=cos(an), sa=sin(an), wd=1.0+ds*0.075;
       vec3 q=vec3(position.x*ca-position.z*sa,position.y,position.x*sa+position.z*ca); q.xz*=wd*on;

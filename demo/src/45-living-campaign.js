@@ -10,7 +10,7 @@ const PLAN={k:-1,open:false,sus:0,lit:0,signal:false,heldHerd:false,chargeT:0,co
 const SQ={ord:'follow',sub:null,taken:[],lost:[],saved:0,fire:0,lureT:0,lureCd:0,lureA:0,moon:null};
 const SQ_HP=100, SQ_DOWN_T=120;
 const mateOk=e=>e.ord!=='down'&&!e.dead;
-const cmdOk=()=>G.state==='play'&&!NET.on&&!G.duelOn&&!G.cine&&!D.on&&G.squad.length>0&&['scout','raid','retreat','ambush','prisoner','dusk','night'].includes(G.phase);
+const cmdOk=()=>G.state==='play'&&!NET.on&&!G.duelOn&&!G.cine&&!D.on&&G.squad.length>0&&['scout','raid','retreat','ambush','prisoner','dusk','night','burn','flee','wagons'].includes(G.phase);
 const campFoe=e=>e.hostile&&!e.dead&&!e.champ&&!e.net&&!e.broken;
 const stealth=()=>PLAN.k===1&&G.phase==='raid'&&!G.alarm;
 const tinders=()=>pWagons.filter(w=>w.tinder&&!w.burned).length;
