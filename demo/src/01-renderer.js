@@ -1,5 +1,8 @@
 /* ================= Renderer ================= */
 let canvas=$('#scene');
+/* a triangle seen edge-on can give a pixel that is not a number; the glow then smears it over the whole screen, and the picture turns
+   grey for a moment. Such pixels are painted black in every material before anything else sees them */
+T3.ShaderChunk.opaque_fragment+='\nif(any(isnan(gl_FragColor))||any(isinf(gl_FragColor))) gl_FragColor=vec4(0.0,0.0,0.0,1.0);\n';
 // Every texture the game paints itself (ground, felt, grass) must live in ordinary memory: a canvas kept on the graphics card is wiped
 // when the driver resets, and after the game recovers the whole camp is black. This also saves video memory.
 { const P2=HTMLCanvasElement.prototype, g0=P2.getContext; if(!g0.volya){ const g1=function(type,o){ return type==='2d'?g0.call(this,type,Object.assign({willReadFrequently:true},o)):g0.call(this,type,o); }; g1.volya=true; P2.getContext=g1; } }
