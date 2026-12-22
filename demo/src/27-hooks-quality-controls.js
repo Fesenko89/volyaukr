@@ -31,7 +31,7 @@ const QNAMES={auto:'авто',high:'висока',medium:'середня',low:'�
   applyQuality(Math.max(CTX_FLOOR,lv-1)); })();
 (function qualityButton(){ const box=document.querySelector('#pause .actions'); if(!box) return; const b=document.createElement('button'); b.className='btn ghost'; b.type='button';
   const lab=()=>{ b.textContent='Графіка: '+QNAMES[QUAL.mode]+(QUAL.mode==='auto'?' ('+['висока','висока-','середня','низька','мінімальна'][QUAL.level]+')':''); };
-  b.addEventListener('click',()=>{ QUAL.mode={auto:'high',high:'medium',medium:'low',low:'auto'}[QUAL.mode]; try{ localStorage.setItem('volya_quality',QUAL.mode); }catch(err){} applyQuality(QUAL.mode==='auto'?0:QLEVEL[QUAL.mode]); lab(); });
+  b.addEventListener('click',()=>{ QUAL.mode={auto:'ultra',ultra:'high',high:'medium',medium:'low',low:'weak',weak:'auto'}[QUAL.mode]||'auto'; if(QUAL.mode==='ultra'&&isTouch) QUAL.mode='high'; SETS.q=QUAL.mode; try{ localStorage.setItem('volya_quality',QUAL.mode); }catch(err){} applyQuality(QUAL.mode==='auto'?0:QLEVEL[QUAL.mode]); dietApply(); lab(); });
   lab(); setInterval(lab,2000); box.insertBefore(b,box.lastElementChild); })();
 setTimeout(function warmShaders(){ try{ const tmp=[WX.rain,WX.bolt,WX.cap].filter(Boolean), was=tmp.map(o=>o.visible); tmp.forEach(o=>o.visible=true);
     const arc=new T3.Mesh(ARC_GEO,new T3.MeshBasicMaterial({color:'#fff2d8',transparent:true,opacity:0.5,side:T3.DoubleSide,blending:T3.AdditiveBlending,depthWrite:false,fog:false})); arc.position.copy(camera.position); scene.add(arc);

@@ -88,6 +88,7 @@ function setupBloom(){
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5)); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(W,H);
   }catch(err){ console.warn('bloom off',err); composer=null; renderer.toneMapping=T3.ACESFilmicToneMapping; }
 }
+const ULTRA={on:false};   // the «ультра» look, see 55-ultra.js
 const QUAL={mode:'auto',level:0,win:[],t:0,grace:0,bad:0,good:0,held:0,prob:null,down:null,ceil:0,ceilT:0,lastFps:0};
 try{ const m=localStorage.getItem('volya_quality'); if(m) QUAL.mode=m; }catch(err){}
 function setMSAA(n){ if(!composer) return; for(const rt of [composer.renderTarget1,composer.renderTarget2]){ if(rt&&rt.samples!==undefined&&rt.samples!==n&&renderer.capabilities.isWebGL2!==false){ rt.samples=n; rt.dispose(); } } }

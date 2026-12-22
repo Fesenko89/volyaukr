@@ -4,7 +4,7 @@ const grazers=campNPC.filter(n=>n.grazeHorse).map(n=>n.grazeHorse);
 const _sd=new V(), _sr=new V(), _su=new V(), _ss=new V();
 function frame(now){
   requestAnimationFrame(frame);
-  const real=Math.min(0.05,(now-last)/1000); last=now; G.clock+=real;
+  const real=clamp((now-last)/1000,0,0.05); last=now; G.clock+=real;
   let dt=real;
   if(G.state==='play'){
     if(G.hitstop>0){ G.hitstop-=real; dt*=0.08; } else if(G.slow>0){ G.slow-=real; dt*=0.4; }
@@ -27,7 +27,7 @@ function frame(now){
   updateCamera(real);
   GRASS_UPDATE(camera.position.x,camera.position.z); WISPY_UPDATE(camera.position.x,camera.position.z); if(RIDGE) RIDGE.position.set(camera.position.x,0,camera.position.z);
   sky.position.copy(camera.position); sunSprite.position.copy(camera.position).addScaledVector(SUN_DIR,330);
-  { const src=G.cine?G.cine.look:P.pos, d=_sd.copy(SUN_OFF).normalize(), r=_sr.set(0,1,0).cross(d).normalize(), u=_su.copy(d).cross(r), tx=84/sun.shadow.mapSize.x;
+  { const src=G.cine?G.cine.look:P.pos, d=_sd.copy(SUN_OFF).normalize(), r=_sr.set(0,1,0).cross(d).normalize(), u=_su.copy(d).cross(r), tx=(sun.shadow.camera.right*2)/sun.shadow.mapSize.x;
     const ra=Math.round((src.x*r.x+src.y*r.y+src.z*r.z)/tx)*tx, ua=Math.round((src.x*u.x+src.y*u.y+src.z*u.z)/tx)*tx, da=src.x*d.x+src.y*d.y+src.z*d.z;
     _ss.set(r.x*ra+u.x*ua+d.x*da, r.y*ra+u.y*ua+d.y*da, r.z*ra+u.z*ua+d.z*da); sun.position.copy(_ss).add(SUN_OFF); sun.target.position.copy(_ss); }
   qualityTick(real);

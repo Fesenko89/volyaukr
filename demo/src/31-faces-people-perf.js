@@ -331,13 +331,13 @@ function* dietScanJob(){ const entRoots=new Set(ents.map(e=>e.root)), have=DIET.
     for(let i=o.children.length-1;i>=0;i--) stack.push([o.children[i],inEnt,mark]); } }
 // advance a job until the frame's budget is spent; at least one step, so a job always moves on
 function dietRun(k,end){ const it=DIET[k]; if(!it) return; try{ do{ if(it.next().done){ DIET[k]=null; return; } }while(performance.now()<end); }catch(err){ console.warn(k,err); DIET[k]=null; } }
-function dietCull(){ const L=DIET.list; if(!L.length) return; const cp=camera.position, fogFar=(scene.fog&&scene.fog.far)||300, n=Math.min(L.length,600);
+function dietCull(){ const L=DIET.list; if(!L.length) return; const cp=camera.position, fogFar=ULTRA.on?1500:(scene.fog&&scene.fog.far)||300, n=Math.min(L.length,600);
   for(let k=0;k<n;k++){ if(DIET.i>=L.length) DIET.i=0; const it=L[DIET.i], o=it.o;
     if(!o.parent){ L[DIET.i]=L[L.length-1]; L.pop(); continue; } DIET.i++;
     _ds.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); const d=_ds.center.distanceTo(cp)-it.r, lim=it.haze?fogFar*1.02:it.ent?Math.min(fogFar*1.02,(70+it.r*60)*DIET.view):Math.min(fogFar*1.02,(45+it.r*30)*DIET.view);
     const cull=d>lim; if(cull!==!!it.c){ it.c=cull; o.layers.set(cull?1:0); } } }
-function dietShadows(){ const px=P.pos.x, pz=P.pos.z, R=DIET.weak?0:32, NEAR=new Set();
-  if(R>0){ const c=[]; for(const e of ents){ if(!e.root||e.root.visible===false) continue; const d=Math.hypot(e.pos.x-px,e.pos.z-pz); if(d<R) c.push([d,e]); } c.sort((a,b)=>a[0]-b[0]); for(let i=0;i<c.length&&i<12;i++) NEAR.add(c[i][1]); }
+function dietShadows(){ const px=P.pos.x, pz=P.pos.z, R=DIET.weak?0:ULTRA.on?64:32, NEAR=new Set();
+  if(R>0){ const c=[]; for(const e of ents){ if(!e.root||e.root.visible===false) continue; const d=Math.hypot(e.pos.x-px,e.pos.z-pz); if(d<R) c.push([d,e]); } c.sort((a,b)=>a[0]-b[0]); for(let i=0;i<c.length&&i<(ULTRA.on?32:12);i++) NEAR.add(c[i][1]); }
   for(const e of ents){ if(!e.root) continue; const near=NEAR.has(e); if(near===e._shNear) continue; e._shNear=near;
     e.root.traverse(m=>{ if(!m.isMesh) return; if(m.userData._cs0===undefined) m.userData._cs0=m.castShadow; m.castShadow=near&&m.userData._cs0; }); } }
 
