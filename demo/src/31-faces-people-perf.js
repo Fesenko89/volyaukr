@@ -26,7 +26,7 @@ function faceTick(dt){ const cx=camera.position.x, cz=camera.position.z; faceLod
   for(const F of FACE.list){ const r=F.h.root; if(!r) continue; if(lod){ const m=r.matrixWorld.elements, near=r.visible&&Math.hypot(m[12]-cx,m[14]-cz)<24; F.fg.visible=near; } if(!F.fg.visible) continue;
   F.next-=dt; if(F.next<=0){ F.t=0.14; F.next=rand(2.5,6)*(Math.random()<0.15?0.15:1); }
   if(F.t>0){ F.t-=dt; const k=Math.max(0.15,Math.sin((1-Math.max(0,F.t)/0.14)*Math.PI)); F.lid.visible=F.t>0; F.lid.scale.y=k*F.lid.userData.full; } else if(F.lid.visible) F.lid.visible=false; } }
-FACE.tpl=faceTemplate(P.h);
+{ const f=P.h.hero?ents.find(e=>e.h&&e.h.skel&&e.look&&!e.scale):null; FACE.tpl=faceTemplate(f?f.h:P.h); }
 if(FACE.tpl){ try{ addFace(P.h,{skin:'#d9a27a',beard:'#4a2c18',hat:'hood'}); }catch(err){ console.warn('face',err); } for(const e of ents) if(e.h&&e.look) try{ addFace(e.h,e.look); }catch(err){ console.warn('face',err); }
   const _mk31=mkEnt; mkEnt=function(kind,x,z,facing,o){ const e=_mk31(kind,x,z,facing,o); try{ if(e.h&&e.look) addFace(e.h,e.look); }catch(err){} return e; };
   { const _p40=FEAT.post; FEAT.post=function(real){ _p40(real); faceTick(real); }; } }

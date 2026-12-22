@@ -77,10 +77,11 @@ function makeHumanoidSK(cfg){
     handL,handR,headH,hipsH,footL,footR,armMount:handL,ikB:{L:[B('UpperArm.L'),B('LowerArm.L'),B('Fist.L')].every(Boolean)?[B('UpperArm.L'),B('LowerArm.L'),B('Fist.L')]:null,R:[B('UpperArm.R'),B('LowerArm.R'),B('Fist.R')].every(Boolean)?[B('UpperArm.R'),B('LowerArm.R'),B('Fist.R')]:null},mats,flashC:new T3.Color(),skel:true,anim:'Idle',ts:1};
   const seatBones=['Hips','UpperLeg.L','UpperLeg.R','LowerLeg.L','LowerLeg.R','Foot.L','Foot.R'].map(n=>B(n)).filter(Boolean).map(b=>({b,q:b.quaternion.clone(),p:b.position.clone()}));
   h.sync=function(dt){
-    for(const d of drive) d.b.quaternion.copy(d.bind);
+    // the mixer writes a bone only when its value changes: put back its last output, or a frozen clip would leave the bones in the bind pose
+    for(const d of drive) d.b.quaternion.copy(d.last||d.bind);
     play(h.anim,h.fade,h.restart); h.restart=false;
     { const A=play.acts&&play.acts[h.anim]; if(A){ if(h.clipTime!=null){ if(A.timeScale!==0) A.setEffectiveTimeScale(0); A.time=Math.max(0,Math.min(h.clipTime,A.getClip().duration-0.001)); } else if(h.anim==='Walk'||h.anim==='Run'){ const d=h.walkDir||1; if(A.timeScale!==d) A.setEffectiveTimeScale(d); } else if(A.timeScale!==1) A.setEffectiveTimeScale(1); } }
-    mixer.update(dt*(h.ts||1));
+    mixer.update(dt*(h.ts||1)); for(const d of drive) (d.last||(d.last=new T3.Quaternion())).copy(d.b.quaternion);
     if(h.riding) for(const r of seatBones){ r.b.quaternion.copy(r.q); r.b.position.copy(r.p); }
     for(const d of drive){ const r=d.h.rotation; if(r.x||r.y||r.z){ _e.set(r.x,r.y,r.z); _q.setFromEuler(_e); _q2.copy(d.WiInv).multiply(_q).multiply(d.Wi); d.b.quaternion.multiply(_q2); } }
     for(const d of drive){ const q=d.b.quaternion; if(!(isFinite(q.x)&&isFinite(q.y)&&isFinite(q.z)&&isFinite(q.w))) q.copy(d.bind); }
@@ -106,7 +107,7 @@ function makeHorseSK(coat,mane,cloth){
   return {root,rig,body,saddle,model,torso,restY,mixer,play,mats,flashC:new T3.Color(),phase:rand(0,6),skel:true,dead:false,cur:'Idle',
     neck:dummy,head:dummy,tail:dummy,legs:[],knees:[]};
 }
-function makeHumanoid(cfg){ return SKEL?makeHumanoidSK(cfg):makeHumanoidProc(cfg); }
+function makeHumanoid(cfg){ return cfg.hero&&HERO?makeHero():SKEL?makeHumanoidSK(cfg):makeHumanoidProc(cfg); }
 function makeHorse(coat,mane,cloth){ return SKEL?makeHorseSK(coat,mane,cloth):makeHorseProc(coat,mane,cloth); }
 function animHorse(Hs,dt,speed,grazing){
   if(!Hs.skel) return animHorseProc(Hs,dt,speed,grazing);
@@ -119,7 +120,7 @@ function animHorse(Hs,dt,speed,grazing){
 }
 function seatRider(h,Hs){
   if(!Hs.skel){ seatRiderProc(h,Hs); return; }
-  Hs.saddle.add(h.root); h.root.position.set(0,SEAT_Y,-0.02); h.root.rotation.set(0,0,0); h.legL.rotation.z=0.5; h.legR.rotation.z=-0.5; h.riding=true; if(h.skirt) h.skirt.scale.set(1.1,0.55,1.3);
+  Hs.saddle.add(h.root); h.root.position.set(0,h.hero?HERO_SEAT:SEAT_Y,-0.02); h.root.rotation.set(0,0,0); h.legL.rotation.z=0.5; h.legR.rotation.z=-0.5; h.riding=true; if(h.skirt) h.skirt.scale.set(1.1,0.55,1.3);
 }
 function horseDie(Hs,on){ if(Hs.skel){ Hs.dead=on; return true; } return false; }
 function wagon(x,z,rot,cover,persian){

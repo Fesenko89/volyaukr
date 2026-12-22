@@ -21,10 +21,10 @@ function fistOppOf(e){ // whom this figure is squaring up to
 const bez=(o,a,c,b,t)=>{ const u=1-t; return o.set(a.x*u*u+2*c.x*u*t+b.x*t*t,a.y*u*u+2*c.y*u*t+b.y*t*t,a.z*u*u+2*c.z*u*t+b.z*t*t); };
 // smaller, wrapped fists while fighting bare-handed (the model's mitten hands read as paddles)
 const wrapGeo=new T3.CylinderGeometry(0.072,0.066,0.1,8,1,true), wrapMat=new T3.MeshStandardMaterial({color:'#e9dfc6',roughness:0.95,side:T3.DoubleSide});
-function fistLook(h,on){ h._fs=on; for(const side of ['L','R']){ const B=h.ikB&&h.ikB[side]; if(B){ B[2].scale.setScalar(on?0.74:1); B[2].updateMatrixWorld(true); } }
+function fistLook(h,on){ h._fs=on; for(const side of ['L','R']){ const B=h.ikB&&h.ikB[side]; if(B){ B[2].scale.setScalar(on&&!h.hero?0.74:1); B[2].updateMatrixWorld(true); } }
   if(on&&!h._wraps&&h.handL&&h.handR){ h._wraps=[h.handL,h.handR].map(hd=>{ const m=new T3.Mesh(wrapGeo,wrapMat); m.position.set(0,-0.015,0); m.castShadow=false; hd.add(m); return m; }); }
   if(h._wraps) for(const m of h._wraps) m.visible=on; }
-function fistIKSolve(h){ const I=h.ik; h.ik=null; if(!I||!h.ikB) return; if(!h._fs) fistLook(h,true); else for(const side of ['L','R']){ const B=h.ikB[side]; if(B) B[2].scale.setScalar(0.74); } if(h.clip) return; const root=h.root; root.updateMatrixWorld(true);
+function fistIKSolve(h){ const I=h.ik; h.ik=null; if(!I||!h.ikB) return; if(!h._fs) fistLook(h,true); else for(const side of ['L','R']){ const B=h.ikB[side]; if(B&&!h.hero) B[2].scale.setScalar(0.74); } if(h.clip) return; const root=h.root; root.updateMatrixWorld(true);
   const yaw=root.rotation.y, fx=Math.sin(yaw), fz=Math.cos(yaw), rp=root.getWorldPosition(_ik.hp).clone();
   const F=new V(fx,0,fz), Lft=new V(fz,0,-fx); // +Lft: towards the fighter's left hand
   const head=h.headH.getWorldPosition(_ik.hd).clone(), hips=h.hipsH.getWorldPosition(new V());

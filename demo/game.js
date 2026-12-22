@@ -812,10 +812,11 @@ function makeHumanoidSK(cfg){
     handL,handR,headH,hipsH,footL,footR,armMount:handL,ikB:{L:[B('UpperArm.L'),B('LowerArm.L'),B('Fist.L')].every(Boolean)?[B('UpperArm.L'),B('LowerArm.L'),B('Fist.L')]:null,R:[B('UpperArm.R'),B('LowerArm.R'),B('Fist.R')].every(Boolean)?[B('UpperArm.R'),B('LowerArm.R'),B('Fist.R')]:null},mats,flashC:new T3.Color(),skel:true,anim:'Idle',ts:1};
   const seatBones=['Hips','UpperLeg.L','UpperLeg.R','LowerLeg.L','LowerLeg.R','Foot.L','Foot.R'].map(n=>B(n)).filter(Boolean).map(b=>({b,q:b.quaternion.clone(),p:b.position.clone()}));
   h.sync=function(dt){
-    for(const d of drive) d.b.quaternion.copy(d.bind);
+    // the mixer writes a bone only when its value changes: put back its last output, or a frozen clip would leave the bones in the bind pose
+    for(const d of drive) d.b.quaternion.copy(d.last||d.bind);
     play(h.anim,h.fade,h.restart); h.restart=false;
     { const A=play.acts&&play.acts[h.anim]; if(A){ if(h.clipTime!=null){ if(A.timeScale!==0) A.setEffectiveTimeScale(0); A.time=Math.max(0,Math.min(h.clipTime,A.getClip().duration-0.001)); } else if(h.anim==='Walk'||h.anim==='Run'){ const d=h.walkDir||1; if(A.timeScale!==d) A.setEffectiveTimeScale(d); } else if(A.timeScale!==1) A.setEffectiveTimeScale(1); } }
-    mixer.update(dt*(h.ts||1));
+    mixer.update(dt*(h.ts||1)); for(const d of drive) (d.last||(d.last=new T3.Quaternion())).copy(d.b.quaternion);
     if(h.riding) for(const r of seatBones){ r.b.quaternion.copy(r.q); r.b.position.copy(r.p); }
     for(const d of drive){ const r=d.h.rotation; if(r.x||r.y||r.z){ _e.set(r.x,r.y,r.z); _q.setFromEuler(_e); _q2.copy(d.WiInv).multiply(_q).multiply(d.Wi); d.b.quaternion.multiply(_q2); } }
     for(const d of drive){ const q=d.b.quaternion; if(!(isFinite(q.x)&&isFinite(q.y)&&isFinite(q.z)&&isFinite(q.w))) q.copy(d.bind); }
@@ -841,7 +842,7 @@ function makeHorseSK(coat,mane,cloth){
   return {root,rig,body,saddle,model,torso,restY,mixer,play,mats,flashC:new T3.Color(),phase:rand(0,6),skel:true,dead:false,cur:'Idle',
     neck:dummy,head:dummy,tail:dummy,legs:[],knees:[]};
 }
-function makeHumanoid(cfg){ return SKEL?makeHumanoidSK(cfg):makeHumanoidProc(cfg); }
+function makeHumanoid(cfg){ return cfg.hero&&HERO?makeHero():SKEL?makeHumanoidSK(cfg):makeHumanoidProc(cfg); }
 function makeHorse(coat,mane,cloth){ return SKEL?makeHorseSK(coat,mane,cloth):makeHorseProc(coat,mane,cloth); }
 function animHorse(Hs,dt,speed,grazing){
   if(!Hs.skel) return animHorseProc(Hs,dt,speed,grazing);
@@ -854,7 +855,7 @@ function animHorse(Hs,dt,speed,grazing){
 }
 function seatRider(h,Hs){
   if(!Hs.skel){ seatRiderProc(h,Hs); return; }
-  Hs.saddle.add(h.root); h.root.position.set(0,SEAT_Y,-0.02); h.root.rotation.set(0,0,0); h.legL.rotation.z=0.5; h.legR.rotation.z=-0.5; h.riding=true; if(h.skirt) h.skirt.scale.set(1.1,0.55,1.3);
+  Hs.saddle.add(h.root); h.root.position.set(0,h.hero?HERO_SEAT:SEAT_Y,-0.02); h.root.rotation.set(0,0,0); h.legL.rotation.z=0.5; h.legR.rotation.z=-0.5; h.riding=true; if(h.skirt) h.skirt.scale.set(1.1,0.55,1.3);
 }
 function horseDie(Hs,on){ if(Hs.skel){ Hs.dead=on; return true; } return false; }
 function wagon(x,z,rot,cover,persian){
@@ -901,6 +902,54 @@ const beamTex=canvasTex(4,64,(x,w,h)=>{ const g=x.createLinearGradient(0,0,0,h);
 const beam=new T3.Mesh(new T3.CylinderGeometry(0.28,0.28,60,8,1,true),new T3.MeshBasicMaterial({color:'#ffd77a',map:beamTex,transparent:true,opacity:0.5,blending:T3.AdditiveBlending,depthWrite:false,side:T3.DoubleSide,fog:false}));
 beam.visible=false; scene.add(beam);
 
+/* ================= Argis: his own model (models/hero.glb, made by tools/hero/build.mjs) =================
+   Body and movement: Quaternius, Universal Base Characters + Universal Animation Library (CC0).
+   Same handles as makeHumanoidSK (arms, legs, holders, clip names), so poses, riding, IK and weapons work unchanged. */
+const HERO=SKEL&&MODELS.hero&&MODELS.hero.scene?MODELS.hero:null, HERO_K=1.1, HERO_HIT=0.42;
+const HERO_SEAT=SEAT_Y+0.99*C_SCALE-0.975*HERO_K+0.03;
+// ground speed of each gait at time scale 1, metres per second
+const HERO_GAIT=[['Stroll',0.92*HERO_K,1.7],['Walk',3.4*HERO_K,4.7],['Run',5.86*HERO_K,8],['Sprint',9.1*HERO_K,99]];
+function makeHero(){
+  const mats=[], root=new T3.Group(), body=new T3.Group(); root.add(body);
+  const model=T3.SkeletonUtils.clone(HERO.scene); model.scale.setScalar(HERO_K); body.add(model);
+  model.traverse(o=>{ if(!o.isMesh) return; o.material=o.material.clone(); mats.push(o.material); o.castShadow=!/eyes/.test(o.name); o.receiveShadow=false; o.frustumCulled=false; });
+  { let sk=null; model.traverse(o=>{ if(!o.isSkinnedMesh) return; if(!sk) sk=o.skeleton; else o.bind(sk,o.bindMatrix); }); }   // one skeleton for the whole outfit: its bones are computed once a frame
+  const B=n=>findBone(model,n), clips=clipsOf(HERO), hold={}, drive=[];
+  const rest=new Map(); model.traverse(o=>{ if(o.isBone) rest.set(o,o.quaternion.clone()); });
+  const LIMB=[['upper','Torso'],['armL','UpperArm.L'],['armR','UpperArm.R'],['legL','UpperLeg.L'],['legR','UpperLeg.R'],['kneeL','LowerLeg.L'],['kneeR','LowerLeg.R'],['headD','Head'],['elbowL','LowerArm.L'],['elbowR','LowerArm.R']];
+  model.updateMatrixWorld(true); const Wrest=LIMB.map(q=>B(q[1]).getWorldQuaternion(new T3.Quaternion()));   // legs hang straight here: the base of the riding seat
+  const seatBones=['Hips','UpperLeg.L','UpperLeg.R','LowerLeg.L','LowerLeg.R','Foot.L','Foot.R'].map(B).map(b=>({b,q:b.quaternion.clone(),p:b.position.clone()}));
+  const mixer=new T3.AnimationMixer(model), play=makePlayer(mixer,clips); play('Idle',0); mixer.update(0); model.updateMatrixWorld(true);
+  LIMB.forEach((q,i)=>{ const b=B(q[1]), Wi=b.getWorldQuaternion(new T3.Quaternion()), leg=/leg|knee/.test(q[0]); hold[q[0]]=new T3.Object3D();
+    drive.push({b,h:hold[q[0]],Wi,WiInv:Wi.clone().invert(),Wr:leg?Wrest[i]:null,WrInv:leg?Wrest[i].clone().invert():null,bind:rest.get(b),last:b.quaternion.clone()}); });
+  const wp=n=>B(n).getWorldPosition(new V());
+  const handL=holderOn(model,B('Fist.L'),body), handR=holderOn(model,B('Fist.R'),body), headH=holderOn(model,B('Head'),body), hipsH=holderOn(model,B('Hips'),body), footL=holderOn(model,B('Foot.L'),body), footR=holderOn(model,B('Foot.R'),body);
+  // the weapon sits in the closed palm and leaves the fist on the thumb side: holder -y is the blade
+  { const D=wp('index_01_r').sub(wp('pinky_01_r')).normalize(), W=wp('Fist.R'), F=wp('middle_01_r').sub(W), c=W.clone().addScaledVector(F,0.72); F.normalize(); const X=F.addScaledVector(D,-F.dot(D)).normalize(), Y=D.clone().negate(), Z=new V().crossVectors(X,Y);
+    const q=new T3.Quaternion().setFromRotationMatrix(new T3.Matrix4().makeBasis(X,Y,Z)), b=B('Fist.R'); handR.quaternion.copy(b.getWorldQuaternion(new T3.Quaternion()).invert().multiply(q)); handR.position.copy(b.worldToLocal(c)); }
+  { const b=B('Fist.L'), c=wp('Fist.L').lerp(wp('middle_01_l'),0.72); handL.position.copy(b.worldToLocal(c)); }
+  const tri=s=>[B('UpperArm.'+s),B('LowerArm.'+s),B('Fist.'+s)];
+  const h={hero:true,skirt:null,sheath:null,root,body,headD:hold.headD,upper:hold.upper,armL:hold.armL,armR:hold.armR,legL:hold.legL,legR:hold.legR,kneeL:hold.kneeL,kneeR:hold.kneeR,elbowL:hold.elbowL,elbowR:hold.elbowR,
+    handL,handR,headH,hipsH,footL,footR,armMount:handL,ikB:{L:tri('L'),R:tri('R')},mats,flashC:new T3.Color(),skel:true,anim:'Idle',ts:1,_face:true,_gold:true,_gear:true};
+  // the clip the game asks for -> the one this body plays and where in it
+  const pick=()=>{ const n=h.anim, C=h.clip;
+    if(n==='Walk'||n==='Run'){ const v=P.speed||0; if(v<0.3) return {n,ts:h.ts*(h.walkDir||1)}; const g=HERO_GAIT.find(q=>v<q[2]); return {n:g[0],ts:clamp(v/g[1],0.55,1.5)*(h.walkDir||1)}; }
+    const od=SK.charClips[n]?SK.charClips[n].duration:1;
+    if(C&&C.hs&&C.name===n&&clips['S_'+P.sDir]){ const hf=HITF[n]||0.45, f=clamp((h.clipTime||0)/od,0,1); return {n:'S_'+P.sDir,f:f<hf?f/hf*HERO_HIT:HERO_HIT+(f-hf)/(1-hf)*(1-HERO_HIT)}; }
+    if(!clips[n]) return {n:'Idle',ts:1}; const nd=clips[n].duration;
+    return h.clipTime!=null?{n,f:h.clipTime/od}:{n,ts:h.clip?h.ts*nd/od:h.ts}; };
+  h.sync=function(dt){
+    for(const d of drive) d.b.quaternion.copy(d.last);
+    const w=pick(), staged=w.n.startsWith('S_'); play(w.n,h.fade,h.restart); h.restart=false; const A=play.acts[w.n];
+    if(w.f!=null){ A.setEffectiveTimeScale(0); A.time=clamp(w.f,0,0.9995)*A.getClip().duration; mixer.update(dt); } else { A.setEffectiveTimeScale(w.ts||1); mixer.update(dt); }
+    for(const d of drive) d.last.copy(d.b.quaternion);
+    if(h.riding) for(const r of seatBones){ r.b.quaternion.copy(r.q); r.b.position.copy(r.p); }
+    for(const d of drive){ if(staged&&d.h===hold.upper) continue; const r=d.h.rotation; if(r.x||r.y||r.z){ const ride=h.riding&&d.Wr; _e.set(r.x,r.y,r.z); _q.setFromEuler(_e); _q2.copy(ride?d.WrInv:d.WiInv).multiply(_q).multiply(ride?d.Wr:d.Wi); d.b.quaternion.multiply(_q2); } }
+    for(const d of drive){ const q=d.b.quaternion; if(!(isFinite(q.x)&&isFinite(q.y)&&isFinite(q.z)&&isFinite(q.w))) q.copy(d.bind); }
+    if(FEAT.heroArms) FEAT.heroArms(h,dt);
+  };
+  return h;
+}
 /* ================= Audio ================= */
 let AC=null, master=null, noiseBuf=null, muted=false, wind=null, MSENS=1, MUSVOL=1, SFXVOL=1;
 function ac(){ if(AC) return AC; try{ AC=new (window.AudioContext||window.webkitAudioContext)(); master=AC.createGain(); master.gain.value=0.7*SFXVOL; master.connect(AC.destination);
@@ -953,7 +1002,7 @@ const P={jv:0,pos:new V(0,0,96),heading:Math.PI,speed:0,hp:100,stamina:100,tired
   strikeCd:0,strikeT:-1,struck:false,rearT:0,boltT:0,fearCalm:0,fearSrc:{x:0,z:0},iframes:0,flash:0,dead:false,deadT:0,will:10,lastDealt:-99,lastClose:-99,hurtSince:false,hrCd:0,hrCount:0,vx:0,vz:0,hoofAcc:0};
 let MAXA=24;
 P.H=makeHorse('#6b4428','#2a1a10','#8e2f22'); scene.add(P.H.root);
-P.h=makeHumanoid({tunic:'#8e3b24',pants:'#3e4b57',skin:'#d9a27a',hat:'hood',hatC:'#6a4426',belt:'#e0b04a',beard:'#4a2c18'});
+P.h=makeHumanoid({hero:true,tunic:'#8e3b24',pants:'#3e4b57',skin:'#d9a27a',hat:'hood',hatC:'#6a4426',belt:'#e0b04a',beard:'#4a2c18'});
 seatRider(P.h,P.H);
 P.sword=weaponSword('#cfd3d6','#e0b04a'); P.h.handR.add(P.sword);
 P.bow=weaponBow('#9a6434'); P.h.handL.add(P.bow);
@@ -970,7 +1019,7 @@ P.nock.position.set(0,0.56,0); P.nock.rotation.x=Math.PI/2; P.bow.add(P.nock);
   const sb=new T3.Mesh(new T3.TorusGeometry(0.3,0.03,4,10,Math.PI*0.55),mat('#9a6434')); sb.rotation.set(0,Math.PI/2,0.9); sb.position.set(0.02,0.28,-0.04); g.add(sb); P.stowBow=sb;
   g.traverse(o=>{ if(o.isMesh) o.castShadow=true; });
   const mount=P.h.hipsH||P.h.body;
-  if(P.h.hipsH){ g.position.set(0.3,-0.14,-0.05); g.rotation.set(0.3,0,-0.22); } else { g.position.set(0.36,0.72,-0.06); g.rotation.z=0.3; }
+  if(P.h.hero){ g.position.set(0.25,-0.1,-0.04); g.rotation.set(0.35,0,-0.16); } else if(P.h.hipsH){ g.position.set(0.3,-0.14,-0.05); g.rotation.set(0.3,0,-0.22); } else { g.position.set(0.36,0.72,-0.06); g.rotation.z=0.3; }
   mount.add(g); P.gorytos=g; })();
 
 function addWill(n,reason){
@@ -1812,7 +1861,7 @@ function hurtPlayer(dmg,fear,fx,fz,o){
   if(P.hp<=0){ P.hp=0; P.dead=true; P.deadT=0; P.drawing=false; G.slow=0.8; }
   return true;
 }
-function addFear(n){ P.fear=clamp(P.fear+n*(1-P.will/150)*(G.blessed?0.75:1)*(G.amulet?0.85:1)*(G.oath?0.85:1),0,100); }
+function addFear(n){ P.fear=clamp(P.fear+n*(P.horseFed>0?0.75:1)*(1-P.will/150)*(G.blessed?0.75:1)*(G.amulet?0.85:1)*(G.oath?0.85:1),0,100); }
 
 /* ================= Herd event ================= */
 let herders=[], herdRiders=[], herdT=0;
@@ -2936,7 +2985,7 @@ function updatePlayer(dt){
       target=inp.len*(gallop?17:11)*align;
     }
     const acc=target>P.speed?8:13; P.speed+=clamp(target-P.speed,-acc*dt,acc*dt);
-    if(gallop&&P.speed>11.5){ P.stamina-=(G.horseLvl===2?14:22)*dt; if(P.stamina<=0){ P.stamina=0; P.tired=true; toast('Кінь видихся',true); } }
+    if(gallop&&P.speed>11.5){ P.stamina-=(G.horseLvl===2?14:22)*(P.horseFed>0?0.7:1)*dt; if(P.stamina<=0){ P.stamina=0; P.tired=true; toast('Кінь видихся',true); } }
     else P.stamina=Math.min(100,P.stamina+(P.speed<11.5?13:6)*dt);
     if(P.tired&&P.stamina>30) P.tired=false;
     // fear
@@ -4553,7 +4602,7 @@ function dangleTick(D2,ownerRoot,dt,prev){ if(!D2) return; const p=ownerRoot.pos
   const tx=clamp(fwd*0.09,-0.9,0.9)+Math.sin(G.clock*2.1)*0.05*(1+STORM_U.value*3), tz=clamp(-side*0.09,-0.7,0.7)+Math.sin(G.clock*1.7+1)*0.04;
   D2.vx+=((tx-D2.ax)*40-D2.vx*7)*dt; D2.vz+=((tz-D2.az)*40-D2.vz*7)*dt; D2.ax+=D2.vx*dt; D2.az+=D2.vz*dt;
   D2.segs.forEach((g,i)=>{ g.rotation.x=D2.ax*(i?0.55:1); g.rotation.z=D2.az*(i?0.55:1); }); }
-function addDangles(h,hair,belt){ const out={prev:{}}; try{ if(h.headH) out.braid=Dangle(h.headH,0,0.18,-0.2,3,0.2,hair||'#3a2414',0.045); if(h.hipsH) out.tassel=Dangle(h.hipsH,-0.18,-0.05,0.17,2,0.16,belt||'#c9a227',0.02); }catch(err){} return out; }
+function addDangles(h,hair,belt){ const out={prev:{}}; if(h.hero) return out; try{ if(h.headH) out.braid=Dangle(h.headH,0,0.18,-0.2,3,0.2,hair||'#3a2414',0.045); if(h.hipsH) out.tassel=Dangle(h.hipsH,-0.18,-0.05,0.17,2,0.16,belt||'#c9a227',0.02); }catch(err){} return out; }
 P.dangles=addDangles(P.h,'#4a2c18','#e0b04a');
 for(const k in DUELS){ const e=DUELS[k].foe; if(e&&e.h) e.dangles=addDangles(e.h,'#2a1d14',k==='amazon'?'#c02a2a':'#c9a227'); }
 // ---------- battle dirt and shield nicks ----------
@@ -4853,7 +4902,7 @@ function addCloth(h,o){ const out=[]; try{
   if(o.ribbon&&h.headH){ for(const sx of [-1,1]){ const S=Strip(h.headH,sx*0.08,0.2,-0.2,3,0.16,0.045,0.03,o.ribbon); S.base=0.18; out.push(S); } }
   }catch(err){} return out; }
 const CLOTH={persian:{cape:['#8a1e22',4,0.24,0.5,0.6],sash:['#e0b04a',0.15]},spar:{sash:['#c9a227',0.14]},fist:{sash:['#8a5a32',0.17]},amazon:{ribbon:'#c02a2a',sash:['#c02a2a',0.15]},veteran:{cape:['#5a4a38',3,0.22,0.46,0.52]}};
-P.cloth=addCloth(P.h,{cape:['#5a2a1c',3,0.19,0.42,0.48],sash:['#e0b04a',0.13]}); P.clothSt={};
+P.cloth=P.h.hero?[]:addCloth(P.h,{cape:['#5a2a1c',3,0.19,0.42,0.48],sash:['#e0b04a',0.13]}); P.clothSt={};
 function foeCloth(e){ if(!e||!e.h||e.cloth) return; const k=e.dcfg&&e.dcfg.key; e.cloth=addCloth(e.h,CLOTH[k]||{}); e.clothSt={}; metalize(e.h.root); skinPrep(e.h); }
 for(const k in DUELS){ const e=DUELS[k].foe; if(e) foeCloth(e); }
 
@@ -4926,7 +4975,7 @@ FEAT.footPose=function(p,dt){ const struck0=P.struck, air0=P._air17;
   // anticipation and follow-through on the strike clip, plus the direction of the blow
   if(P.strikeT>=0){ const k=clamp(P.strikeT/(P.strikeDur||0.4),0,1), hk=P.hitK||0.4, C=P.h.clip;
     if(C&&C.hs){ const n=C.name, hf=HITF[n]||0.45, dur=cd(n); C.at=dur*(k<hk?hf*swingCurve(k,hk)/hk:hf+(1-hf)*(swingCurve(k,hk)-hk)/(1-hk)); }
-    applyDir(p,P.sDir,swingV(k,hk),P.runAtk?1.2:1);
+    if(!(P.h.hero&&C&&C.hs)) applyDir(p,P.sDir,swingV(k,hk),P.runAtk?1.2:1); // Argis has a staged blow for every direction
     if(P.runAtk&&k<0.45){ P.pos.x+=Math.sin(P.heading)*4.2*dt; P.pos.z+=Math.cos(P.heading)*4.2*dt; if(Math.random()<0.5) dustAt(P.pos.x,P.pos.z,1,0.8); } }
   else { if(P.runAtk){ P.runAtk=false; P.overT=Math.max(P.overT||0,0.35); }
     const s=1-(G.clock-(P.lastStrikeEnd||-9))/0.32; if(s>0&&s<1){ AD(p,'aRx',0.35*s); AD(p,'ux',0.07*s); } }
@@ -5878,12 +5927,12 @@ let SAVE_BLOCKED=false;              // a save from a newer version of the game:
 const CHAPTERS={camp:'Табір',march:'Похід до кургану',kurgan:'Курган предків'};
 function curChapter(){ const ph=G.phase; if(['camp','talk'].includes(ph)) return 'camp'; if(ph==='mount') return 'march'; if(ph==='scout') return (J.crossed||dP(LOOK)<120)?'kurgan':'march'; return 'kurgan'; }
 function writeSave(){ if(NET.on) return; if(G.state!=='play'&&G.state!=='win') return; try{ const won={}; for(const k in DUELS) if(DUELS[k].won) won[k]=DUELS[k].won;
-  const s={v:SAVE_VERSION,ch:curChapter(),will:Math.round(P.will),oath:!!G.oath,leg:LEG.n,won,weapon:P.weapon,trained:!!G.trained,fistWin:!!G.fistWin,shrine:!!J.shrineDone,done:G.state==='win'||!!(LOADED&&LOADED.done),t:Date.now()};
+  const s={v:SAVE_VERSION,ch:curChapter(),will:Math.round(P.will),oath:!!G.oath,leg:LEG.n,won,weapon:P.weapon,trained:!!G.trained,fistWin:!!G.fistWin,shrine:!!J.shrineDone,oats:P.oats|0,fedOnce:!!(FEED.first||(LOADED&&LOADED.fedOnce)),done:G.state==='win'||!!(LOADED&&LOADED.done),t:Date.now()};
   if(SAVE_BLOCKED) return; const prev=localStorage.getItem(SAVE_KEY); if(prev) localStorage.setItem(SAVE_PREV,prev); localStorage.setItem(SAVE_KEY,JSON.stringify(s)); }catch(err){} }
 // every field checked and clamped: a hand-edited or half-written save must not break the game
 function sanitizeSave(s){ const won={}; if(s.won&&typeof s.won==='object') for(const k in s.won){ const n=Math.floor(+s.won[k]); if(n>0) won[k]=Math.min(99,n); }
   return {v:SAVE_VERSION,ch:CHAPTERS[s.ch]?s.ch:'camp',will:clamp(+s.will||0,0,100),oath:!!s.oath,leg:Math.max(0,Math.floor(+s.leg||0)),won,
-    weapon:typeof s.weapon==='string'?s.weapon:'akinak',trained:!!s.trained,fistWin:!!s.fistWin,shrine:!!s.shrine,done:!!s.done,t:+s.t||0}; }
+    weapon:typeof s.weapon==='string'?s.weapon:'akinak',trained:!!s.trained,fistWin:!!s.fistWin,shrine:!!s.shrine,oats:s.oats==null?null:clamp(Math.floor(+s.oats||0),0,4),fedOnce:!!s.fedOnce,done:!!s.done,t:+s.t||0}; }
 // parse, refuse a newer version, migrate an older one step by step, then sanitize; null when there is nothing usable
 function readSave(key){ try{ const raw=localStorage.getItem(key); if(!raw) return null; let s=JSON.parse(raw); if(!s||typeof s!=='object'||Array.isArray(s)) return null;
     let v=Number.isInteger(s.v)?s.v:0; if(v>SAVE_VERSION) return {newer:v};
@@ -6149,7 +6198,7 @@ function faceTick(dt){ const cx=camera.position.x, cz=camera.position.z; faceLod
   for(const F of FACE.list){ const r=F.h.root; if(!r) continue; if(lod){ const m=r.matrixWorld.elements, near=r.visible&&Math.hypot(m[12]-cx,m[14]-cz)<24; F.fg.visible=near; } if(!F.fg.visible) continue;
   F.next-=dt; if(F.next<=0){ F.t=0.14; F.next=rand(2.5,6)*(Math.random()<0.15?0.15:1); }
   if(F.t>0){ F.t-=dt; const k=Math.max(0.15,Math.sin((1-Math.max(0,F.t)/0.14)*Math.PI)); F.lid.visible=F.t>0; F.lid.scale.y=k*F.lid.userData.full; } else if(F.lid.visible) F.lid.visible=false; } }
-FACE.tpl=faceTemplate(P.h);
+{ const f=P.h.hero?ents.find(e=>e.h&&e.h.skel&&e.look&&!e.scale):null; FACE.tpl=faceTemplate(f?f.h:P.h); }
 if(FACE.tpl){ try{ addFace(P.h,{skin:'#d9a27a',beard:'#4a2c18',hat:'hood'}); }catch(err){ console.warn('face',err); } for(const e of ents) if(e.h&&e.look) try{ addFace(e.h,e.look); }catch(err){ console.warn('face',err); }
   const _mk31=mkEnt; mkEnt=function(kind,x,z,facing,o){ const e=_mk31(kind,x,z,facing,o); try{ if(e.h&&e.look) addFace(e.h,e.look); }catch(err){} return e; };
   { const _p40=FEAT.post; FEAT.post=function(real){ _p40(real); faceTick(real); }; } }
@@ -7406,10 +7455,10 @@ function fistOppOf(e){ // whom this figure is squaring up to
 const bez=(o,a,c,b,t)=>{ const u=1-t; return o.set(a.x*u*u+2*c.x*u*t+b.x*t*t,a.y*u*u+2*c.y*u*t+b.y*t*t,a.z*u*u+2*c.z*u*t+b.z*t*t); };
 // smaller, wrapped fists while fighting bare-handed (the model's mitten hands read as paddles)
 const wrapGeo=new T3.CylinderGeometry(0.072,0.066,0.1,8,1,true), wrapMat=new T3.MeshStandardMaterial({color:'#e9dfc6',roughness:0.95,side:T3.DoubleSide});
-function fistLook(h,on){ h._fs=on; for(const side of ['L','R']){ const B=h.ikB&&h.ikB[side]; if(B){ B[2].scale.setScalar(on?0.74:1); B[2].updateMatrixWorld(true); } }
+function fistLook(h,on){ h._fs=on; for(const side of ['L','R']){ const B=h.ikB&&h.ikB[side]; if(B){ B[2].scale.setScalar(on&&!h.hero?0.74:1); B[2].updateMatrixWorld(true); } }
   if(on&&!h._wraps&&h.handL&&h.handR){ h._wraps=[h.handL,h.handR].map(hd=>{ const m=new T3.Mesh(wrapGeo,wrapMat); m.position.set(0,-0.015,0); m.castShadow=false; hd.add(m); return m; }); }
   if(h._wraps) for(const m of h._wraps) m.visible=on; }
-function fistIKSolve(h){ const I=h.ik; h.ik=null; if(!I||!h.ikB) return; if(!h._fs) fistLook(h,true); else for(const side of ['L','R']){ const B=h.ikB[side]; if(B) B[2].scale.setScalar(0.74); } if(h.clip) return; const root=h.root; root.updateMatrixWorld(true);
+function fistIKSolve(h){ const I=h.ik; h.ik=null; if(!I||!h.ikB) return; if(!h._fs) fistLook(h,true); else for(const side of ['L','R']){ const B=h.ikB[side]; if(B&&!h.hero) B[2].scale.setScalar(0.74); } if(h.clip) return; const root=h.root; root.updateMatrixWorld(true);
   const yaw=root.rotation.y, fx=Math.sin(yaw), fz=Math.cos(yaw), rp=root.getWorldPosition(_ik.hp).clone();
   const F=new V(fx,0,fz), Lft=new V(fz,0,-fx); // +Lft: towards the fighter's left hand
   const head=h.headH.getWorldPosition(_ik.hd).clone(), hips=h.hipsH.getWorldPosition(new V());
@@ -7872,6 +7921,7 @@ const WORLD=[
  {id:'arrows',n:'Майстер стріл',k:['майст стріл','оперенн','стрільник'],d:'Майстер стріл сидить на південь від вогнища і клеїть пір\'я з орлиного крила.',pos:()=>whoPos('Майстер стріл')||CC(-9,-20)},
  {id:'drum',n:'бубнар',k:['бубн','барабан','танц','танок'],d:'Бубнар і танцівниці там, де гуде бубон, недалеко від вогнища.',pos:()=>G.drummer?G.drummer.pos:null},
  {id:'priest',n:'Жрець',k:['жрец','жерц','жрець'],d:'Жрець ходить біля жертовника на краю табору.',pos:()=>whoPos('Жрець')},
+ {id:'millet',n:'просо для коня',k:['годув','нагодув','погодув','просо','проса','корм'],d:'Мішки з просом стоять біля загону з кіньми. Набери жменю, постав миску перед мордою коня, і він їстиме. Ситий кінь менше стомлюється й не так лякається.',pos:()=>FEED.sack},
  {id:'horses',n:'табун',k:['табун','табунник','=коні','коней','пастух','отар','худоб'],d:'Табуни й отари пасуться за возами, там Табунник і пастухи.',pos:()=>whoPos('Табунник')||whoPos('Пастух')},
  {id:'eagle',n:'Беркутник',k:['беркут','беркутник'],d:'Беркутник зі своїм птахом стоїть на краю табору.',pos:()=>whoPos('Беркутник')},
  {id:'dairy',n:'Доярка',k:['дояр','доїт'],d:'Доярка біля кобилиць, там і кумис.',pos:()=>whoPos('Доярка')},
@@ -8134,6 +8184,70 @@ const RIVERX={hintT:0, said:0, markT:0};
 { const _sm=FEAT.sideMarks; FEAT.sideMarks=function(list){ _sm(list);
     if(RIVERX.markT>0&&!list.some(m=>m.label==='Брід')) list.push({x:FORD.x,z:FORD.z,label:'Брід',h:1}); }; }
 { const _fa=floorAt; floorAt=function(x,z){ const h=_fa(x,z); return Math.abs(z-riverZ(x))<11?Math.max(h,WATER_Y-1.15):h; }; }
+/* ================= Argis's new body: how he holds things ================= */
+if(P.h.hero){
+  P.spear.rotation.x=Math.PI/2; P.spear.position.y=0.1;   // the shaft lies in the fist like the sword does
+  // the shield arm: the hand is brought in front of the chest and the elbow follows, instead of a stiff raised arm
+  const AR={k:0,T:new V(),pole:new V(),q:[new T3.Quaternion(),new T3.Quaternion()]};
+  FEAT.heroArms=function(h,dt){
+    const on=PSHIELD.visible&&!P.mounted&&!P.dead&&!FIST.on, up=P.block||P.bashT>0, roll=h.clip&&h.clip.name==='Roll', want=on&&!roll&&(up||h.stance)?1:0;
+    AR.k=lerp(AR.k,want,1-Math.exp(-(up?26:12)*dt)); if(AR.k<0.02) return;
+    const B=h.ikB.L; AR.q[0].copy(B[0].quaternion); AR.q[1].copy(B[1].quaternion);
+    const kick=P.shieldKick||0, bash=P.bashT>0?Math.sin(clamp(1-P.bashT/0.62,0,1)*Math.PI):0;
+    if(up) AR.T.set(0.07,1.36,0.52-0.16*kick+0.28*bash); else AR.T.set(0.3,1.2,0.38);
+    h.root.updateMatrixWorld(true); h.body.localToWorld(AR.T); AR.pole.set(0.7,-0.75,-0.1).transformDirection(h.root.matrixWorld);
+    ik2(B[0],B[1],B[2],AR.T,AR.pole,1);
+    for(let i=0;i<2;i++) B[i].quaternion.copy(AR.q[i].slerp(B[i].quaternion,AR.k)); };
+}
+/* ================= Feeding the horse =================
+   On foot by the horse's head (E, or H anywhere near him) Argis puts down a bowl of millet; the horse eats for a few seconds,
+   calms down, gets his strength back and stays fed for a while: a gallop tires him less and he fears less.
+   Handfuls of millet are carried in a pouch and filled at the sacks by the pen in the camp. */
+const FEED={max:4,t:-1,dur:6.2,fedFor:240,chew:0,first:false,bowl:null,grain:null,sack:null};
+P.oats=LOADED&&LOADED.oats!=null?LOADED.oats:2; P.horseFed=0;
+{ const wood=mat('#6b4526'), rimM=mat('#8a5c34'), millet=new T3.MeshStandardMaterial({color:'#dcb45a',roughness:1}), sackM=mat('#b89a6a'), tieM=mat('#6a4426');
+  const g=new T3.Group(), b=new T3.Mesh(new T3.LatheGeometry([[0,0],[0.14,0.005],[0.22,0.06],[0.27,0.15],[0.25,0.15],[0.2,0.07],[0,0.03]].map(q=>new T3.Vector2(q[0],q[1])),16),wood); g.add(b);
+  const rm=new T3.Mesh(new T3.TorusGeometry(0.26,0.014,5,18).rotateX(Math.PI/2),rimM); rm.position.y=0.15; g.add(rm);
+  const gr=new T3.Mesh(new T3.SphereGeometry(0.225,14,5,0,TAU,0,Math.PI/2),millet); gr.scale.y=0.28; gr.position.y=0.1; g.add(gr);
+  g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); g.visible=false; scene.add(g); FEED.bowl=g; FEED.grain=gr;
+  // open sacks of millet by the gate of the pen
+  const S={x:G.pen.x+8.3,z:G.pen.z+4.2}, sg=new T3.Group(); FEED.sack=S;
+  [[0,0,1],[0.62,0.18,0.85],[0.2,-0.6,0.92]].forEach((q,i)=>{ const s=new T3.Group(); const body=new T3.Mesh(new T3.LatheGeometry([[0,0],[0.26,0.01],[0.33,0.16],[0.32,0.42],[0.25,0.6],[0.29,0.68],[0.26,0.69],[0.22,0.6]].map(v=>new T3.Vector2(v[0],v[1])),12),sackM); s.add(body);
+    const top=new T3.Mesh(new T3.SphereGeometry(0.235,12,5,0,TAU,0,Math.PI/2),i===2?tieM:millet); top.scale.y=0.35; top.position.y=0.6; s.add(top); s.position.set(q[0],0,q[1]); s.scale.setScalar(q[2]); s.rotation.y=i*1.3; sg.add(s); });
+  sg.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } }); sg.position.set(S.x,groundH(S.x,S.z),S.z); scene.add(sg); obstacles.push({x:S.x+0.25,z:S.z-0.1,r:0.8}); }
+const handfuls=n=>n+' '+(n===1?'жменя':n>1&&n<5?'жмені':'жмень');
+// the muzzle of a grazing horse is this far in front of him
+const muzzle=()=>({x:HS.pos.x+Math.sin(HS.heading)*FEED.reach,z:HS.pos.z+Math.cos(HS.heading)*FEED.reach}); FEED.reach=1.72;
+const canFeed=()=>G.state==='play'&&!P.mounted&&!P.dead&&!G.cine&&!G.talk&&!G.duelOn&&!D.on&&!NET.on&&!G.night&&!P.mA&&!P.dA&&FEED.t<0&&!contestBusy()&&horseDist()<4.2&&HS.speed<0.5;
+function feedHorse(){
+  if(!canFeed()) return;
+  if(P.horseFed>FEED.fedFor-60){ toast('Кінь ситий, більше не хоче'); return; }
+  if(P.oats<1){ toast('Просо скінчилося. Набери в мішках біля загону в таборі'); return; }
+  P.oats--; FEED.t=0; FEED.chew=0.9; HS.called=false; HS.speed=0; P.speed=0; P.strikeT=-1; P.charging=false;
+  const m=muzzle(); FEED.bowl.position.set(m.x,groundH(m.x,m.z),m.z); FEED.grain.scale.set(1,0.28,1); FEED.grain.visible=true;
+  // he steps up beside the head, never through the horse
+  const side=Math.sign(angDiff(HS.heading,Math.atan2(P.pos.x-HS.pos.x,P.pos.z-HS.pos.z)))||1, rx=Math.cos(HS.heading)*side, rz=-Math.sin(HS.heading)*side;
+  FEED.from=P.pos.clone(); FEED.to={x:m.x+rx*0.95,z:m.z+rz*0.95};
+}
+function fillMillet(){ if(P.oats>=FEED.max){ toast('Торба вже повна'); return; } P.oats=FEED.max; sfx.dig(); toast('Торба повна проса: '+handfuls(P.oats)); }
+function feedStop(){ FEED.t=-1; FEED.bowl.visible=false; }
+window.addEventListener('keydown',e=>{ if(e.code==='KeyH'&&!e.repeat&&G.state==='play'&&!LORE.open) feedHorse(); });
+{ const _in=FEAT.inter; FEAT.inter=function(list){ _in(list);
+    if(canFeed()){ const m=muzzle(); if(P.horseFed<=FEED.fedFor-60) list.push({x:m.x,z:m.z,r:2.6,label:P.oats>0?'Нагодувати коня просом'+(isTouch?'':' (або H)'):'Нагодувати коня: торба порожня',go:feedHorse}); }
+    if(!P.mounted&&!G.night&&!D.on&&P.oats<FEED.max) list.push({x:FEED.sack.x+0.25,z:FEED.sack.z-0.1,r:2.6,label:'Набрати проса для коня',go:fillMillet}); }; }
+{ const _fm=FEAT.footMove; FEAT.footMove=function(t,dt,run){ const r=_fm(t,dt,run); return FEED.t>=0&&FEED.t<1.5?0:r; }; }
+{ const _fp=FEAT.footPose; FEAT.footPose=function(p,dt){ _fp(p,dt); if(FEED.t<0||FEED.t>=1.5||P.mounted) return;
+    const k=clamp(FEED.t/0.4,0,1), m=FEED.bowl.position; P.pos.x=lerp(FEED.from.x,FEED.to.x,k); P.pos.z=lerp(FEED.from.z,FEED.to.z,k); P.heading=turnTo(P.heading,Math.atan2(m.x-P.pos.x,m.z-P.pos.z),12*dt);
+    if(FEED.t>=0.4&&!FEED.bent){ FEED.bent=true; clipOn(P.h,'PickUp',{ts:cd('PickUp')/1.1,dur:1.1,fade:0.12}); }
+    if(FEED.t>=0.9&&!FEED.bowl.visible){ FEED.bowl.visible=true; noise(0.12,500,260,1,0.08); } }; }
+{ const _post=FEAT.post; FEAT.post=function(real){ _post(real); if(G.state!=='play') return;
+    if(P.horseFed>0) P.horseFed=Math.max(0,P.horseFed-real);
+    if(FEED.t<0) return; const dt=Math.min(real,0.1); FEED.t+=dt;
+    if(P.mounted||P.mA||HS.called||HS.speed>1||P.dead||G.cine){ if(FEED.t<FEED.dur*0.6) P.oats=Math.min(FEED.max,P.oats+1); FEED.bent=false; feedStop(); return; }   // called away before he has eaten: the millet goes back into the pouch
+    const e=clamp((FEED.t-1.4)/(FEED.dur-1.8),0,1); FEED.grain.scale.set(1-0.35*e,0.28*(1-e)+0.01,1-0.35*e); FEED.grain.visible=e<0.97;
+    FEED.chew-=dt; if(FEED.t>1.4&&FEED.chew<=0){ FEED.chew=rand(0.28,0.42); noise(0.06,900,420,1.4,0.06); if(Math.random()<0.6) chips.emit(FEED.bowl.position.x+rand(-0.15,0.15),FEED.bowl.position.y+0.2,FEED.bowl.position.z+rand(-0.15,0.15),rand(-0.5,0.5),rand(0.4,1.1),rand(-0.5,0.5),0.4,0.86,0.7,0.35,6); }
+    if(FEED.t>=FEED.dur){ FEED.bent=false; feedStop(); P.horseFed=FEED.fedFor; P.fear=0; P.stamina=100; P.tired=false; sfx.neigh(); floatText(HS.pos.x,HS.pos.y+2.6,HS.pos.z,'Кінь ситий і спокійний','info');
+      toast('Кінь ситий: менше стомлюється й лякається. У торбі '+(P.oats?handfuls(P.oats):'порожньо')); if(!FEED.first){ FEED.first=true; if(!(LOADED&&LOADED.fedOnce)) addWill(2,'подбав про коня'); } } }; }
 requestAnimationFrame(frame);
 
 }
@@ -8151,7 +8265,7 @@ window.VOLYA_BOOT=function boot(){
   let lang='uk'; try{ const q=new URLSearchParams(location.search).get('lang'); if(q&&/^[a-z]{2,3}$/.test(q)){ lang=q; localStorage.setItem('volya_lang',q); } else lang=localStorage.getItem('volya_lang')||'uk'; }catch(err){}
   const getDlg=l=>fetch('dialogue/'+l+'.json').then(r=>r.ok?r.json():Promise.reject(new Error('dialogue/'+l+'.json: '+r.status)));
   const dlg=getDlg(lang).catch(err=>{ if(lang==='uk') throw err; console.warn(err); return getDlg('uk'); }).then(d=>{ window.VOLYA_DLG=d; if(d.lang) document.documentElement.lang=d.lang; });
-  const keys=['char','horse','cat','dog','sheep','rock','cow','pineA','pineB','grassS','grassT','path','archeryTarget','stoneHammer','hazel','gooseberry'];
+  const keys=['char','hero','horse','cat','dog','sheep','rock','cow','pineA','pineB','grassS','grassT','path','archeryTarget','stoneHammer','hazel','gooseberry'];
   const prog=new Array(keys.length).fill(0);
   const done=()=>{ if(++n<keys.length||started) return; started=true; dlg.then(()=>start(out.char&&out.horse?out:null),failed); };
   keys.forEach((k,i)=>{ L.load('models/'+k+'.glb',
