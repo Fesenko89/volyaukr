@@ -73,7 +73,7 @@ function fistPoseSK(p,o){ const blk=o.block, low=o.low, rk=o.rocked;
       p[xk]=lerp(p[xk],-1.45+lowAim,m); p[zk]=sx*(1.1*wind+(-0.35)*e)+p[zk]*(1-m); p[ek]=lerp(p[ek],-1.5,m);
       p.uy+=sx*(0.6*wind-1.15*e)*pw; p.bry=(p.bry||0)+sx*(0.15*wind-0.35*e)*pw; p.kL+=0.25*m; p.kR+=0.25*m; p.ux+=0.12*e; }
     else if(M.kind==='upper'){ p[xk]=lerp(p[xk],-0.2,wind)+(-1.35+0.2)*e; p[zk]=lerp(p[zk],-sx*0.15,e); p[ek]=lerp(p[ek],-1.85,Math.max(e,wind));
-      p.ux+=0.35*wind-0.45*e; p.uy+=sx*(0.3*wind-0.45*e); p.kL+=0.6*wind-0.2*e; p.kR+=0.6*wind-0.2*e; p.bry=(p.bry||0)-sx*0.15*e; }
+      p.ux+=0.4*wind-0.12*e; p.bz=(p.bz||0)+0.16*e; p.uy+=sx*(0.3*wind-0.45*e); p.kL+=0.6*wind-0.2*e; p.kR+=0.6*wind-0.2*e; p.bry=(p.bry||0)-sx*0.15*e; }
     if(body){ const m=Math.max(e,wind); p.ux+=0.45*m; p.kL+=0.4*m; p.kR+=0.4*m; } }
   else if(M.leg){ p.walk=0; const up=M.kind==='low'?1.25:M.kind==='mid'?1.6:1.95, out=M.kind==='low'?0.1:M.kind==='mid'?0.45:0.8;
     // chamber (knee up, shin folded) → snap the shin out → recoil
@@ -232,7 +232,8 @@ const fistHud=(()=>{ const d=document.createElement('div'); d.id='fistHud'; d.hi
  +'#fistHud b{font:400 14px/1.1 "Ruslan Display",Georgia,serif;letter-spacing:.05em}#fistHud .zr{display:grid;grid-template-columns:52px 1fr;gap:6px;align-items:center}#fistHud .op .zr{grid-template-columns:1fr 52px}#fistHud .op .zr span{order:2}'
  +'#fistHud .zr span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#c4b293}#fistHud i{display:block;height:5px;background:rgba(0,0,0,.55)}#fistHud u{display:block;height:100%;text-decoration:none;background:#d8b04a;transform-origin:left center;transition:transform .15s}'
  +'#fistHud .op u{transform-origin:right center}#fistHud .zr.st u{background:#7fb4d8}#fistHud em{font-style:normal;font-size:11px;color:#ff9a7a;min-height:14px;letter-spacing:.08em;text-transform:uppercase}'
- +'#fistHud .vs{display:none}';
+ +'#fistHud .vs{display:none}'
+ +'.fist-on #say{bottom:calc(104px + env(safe-area-inset-bottom,0px))}.fist-on .toasts{margin-top:112px}';
   document.head.appendChild(st);
   for(const el of [spEl,combatHud]) if(el&&el.setAttribute) el.setAttribute('data-fisthide',''); }
 function zoneCol(v){ return v>60?'#d8b04a':v>30?'#e0742c':'#d0402c'; }

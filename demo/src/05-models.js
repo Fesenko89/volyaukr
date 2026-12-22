@@ -90,16 +90,22 @@ function weaponSpear(len,tip,pome){
   const tp=new T3.Mesh(new T3.ConeGeometry(0.08,0.36,4),new T3.MeshStandardMaterial({color:tip,metalness:0.6,roughness:0.35,flatShading:true})); tp.rotation.x=Math.PI/2; tp.position.z=len*0.72+0.16; g.add(tp);
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); return g;
 }
-function weaponBow(color){
-  const g=new T3.Group(); const r=0.56;
-  const tg=new T3.TorusGeometry(r,0.045,5,16,Math.PI); tg.rotateZ(Math.PI); tg.translate(0,r,0); tg.rotateY(-Math.PI/2);
-  g.add(new T3.Mesh(tg,mat(color)));
-  const tipM=new T3.MeshStandardMaterial({color:'#d9a441',metalness:0.7,roughness:0.35}); [-1,1].forEach(sg=>{ const t=new T3.Mesh(new T3.SphereGeometry(0.055,6,4),tipM); t.position.set(0,r,sg*r); g.add(t); });
-  const grip=new T3.Mesh(new T3.CylinderGeometry(0.055,0.055,0.16,6).rotateX(Math.PI/2),mat('#3a2414')); g.add(grip);
-  const sg=new T3.CylinderGeometry(0.007,0.007,r*2,3); sg.rotateX(Math.PI/2);
-  const st=new T3.Mesh(sg,new T3.MeshBasicMaterial({color:'#e8dcc0'})); st.position.y=r; g.add(st);
-  return g;
-}
+/* the Scythian bow: short, built of wood, horn and sinew. The grip lies deep, the shoulders bulge away from the archer, the ears turn forward again.
+   Along z: the limbs; +y: towards the archer. The string is two straight halves that meet at the fingers (bowPull). */
+const BOW_L=[[0,0],[0.002,0.05],[-0.045,0.105],[-0.092,0.175],[-0.098,0.245],[-0.06,0.325],[0.02,0.405],[0.105,0.47],[0.15,0.515],[0.148,0.55],[0.112,0.585]], BOW_T=[0.149,0.535], BOW_GEO=new Map();
+function bowLimb(color,from){ const C=new T3.CatmullRomCurve3(BOW_L.map(q=>new V(0,q[0],q[1]))), N=44, K=8, P0=[], CL=[], I=[], horn=new T3.Color('#6f6246'), wood=new T3.Color(color), sinew=new T3.Color('#a68d62'), lea=new T3.Color('#5a1f16'), bone=new T3.Color('#cdb98c'), gold=new T3.Color('#d8a23c'), c=new T3.Color();
+  for(let i=0;i<=N;i++){ const u=from+(1-from)*i/N, p=C.getPointAt(u), t=C.getTangentAt(u), ny=-t.z, nz=t.y, ear=smooth(0.8,0.93,u), w=lerp(lerp(0.0165,0.0215,smooth(0.05,0.35,u)),0.0095,smooth(0.4,0.85,u)), d=lerp(0.0175,0.0085,smooth(0.1,0.85,u))+0.003*ear, end=u>0.985?0.45:1;
+    for(let k=0;k<K;k++){ const a=k/K*TAU, sx=Math.sin(a), cy=Math.cos(a); P0.push(sx*w*end,p.y+ny*cy*d*end,p.z+nz*cy*d*end);
+      const band=[0.17,0.36,0.6,0.79].some(q=>Math.abs(u-q)<0.016); c.copy(u<0.13?lea:band?sinew:u>0.96?gold:u>0.82?bone:cy<-0.2?horn:wood); if(u<0.13) c.multiplyScalar(i%2?0.8:1.1); CL.push(c.r,c.g,c.b); }
+    if(i) for(let k=0;k<K;k++){ const a=(i-1)*K+k, b=(i-1)*K+(k+1)%K, e=i*K+k, f=i*K+(k+1)%K; I.push(a,e,b,b,e,f); } }
+  return {P0,CL,I}; }
+function bowGeo(color,half){ const key=color+(half?'h':''); if(BOW_GEO.has(key)) return BOW_GEO.get(key); const L=bowLimb(color,half?0.1:0), n=L.P0.length/3, P1=L.P0.slice(), C1=L.CL.slice(), I1=L.I.slice(); if(!half){ for(let i=0;i<n;i++) P1.push(L.P0[i*3],L.P0[i*3+1],-L.P0[i*3+2]); C1.push(...L.CL); for(let i=0;i<L.I.length;i+=3) I1.push(L.I[i]+n,L.I[i+2]+n,L.I[i+1]+n); }
+  const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P1,3)); g.setAttribute('color',new T3.Float32BufferAttribute(C1,3)); g.setIndex(I1); g.computeVertexNormals(); BOW_GEO.set(key,g); return g; }
+let BOW_M=null, BOW_STR=null;
+function bowMat(){ if(!BOW_M){ BOW_M=new T3.MeshStandardMaterial({vertexColors:true,roughness:0.5}); BOW_M.userData.grain=0; } return BOW_M; }
+function weaponBow(color){ const g=new T3.Group(), b=new T3.Mesh(bowGeo(color),bowMat()); b.castShadow=true; g.add(b); if(!BOW_STR) BOW_STR=[new T3.CylinderGeometry(0.0022,0.0022,1,4).translate(0,0.5,0),new T3.MeshStandardMaterial({color:'#e4d8ba',roughness:0.8})]; g.userData.str=[1,-1].map(()=>{ const s=new T3.Mesh(BOW_STR[0],BOW_STR[1]); g.add(s); return s; }); g.userData.limbs=b; bowPull(g,0); return g; }
+/* d: 0 at rest, 1 fully drawn; returns how far behind the grip the fingers hold the string */
+const _bpA=new V(0,1,0), _bpD=new V(); function bowPull(g,d){ const U=g.userData, sy=1+0.45*d, sz=1-0.1*d; U.limbs.scale.set(1,sy,sz); const ty=BOW_T[0]*sy, tz=BOW_T[1]*sz, y=lerp(BOW_T[0],0.6,d); U.str.forEach((s,i)=>{ const z=i?-tz:tz; s.position.set(0,ty,z); _bpD.set(0,y-ty,-z); const l=_bpD.length(); s.quaternion.setFromUnitVectors(_bpA,_bpD.multiplyScalar(1/l)); s.scale.set(1,l,1); }); return y; }
 let WICKER_TEX=null;
 function shield(color,wicker){
   if(wicker&&!WICKER_TEX) WICKER_TEX=canvasTex(64,128,(c,w,h)=>{ c.fillStyle='#8a6a3a'; c.fillRect(0,0,w,h); for(let y=0;y<h;y+=4){ for(let x=0;x<w;x+=8){ const o=((y/4)|0)%2?4:0; c.fillStyle=((x+o)/8|0)%2?'#a8844a':'#6e5230'; c.fillRect(x+o,y,7,3); } } c.fillStyle='rgba(40,25,10,0.5)'; for(let x=4;x<w;x+=8) c.fillRect(x,0,1.5,h); c.strokeStyle='#4a2e18'; c.lineWidth=5; c.strokeRect(2,2,w-4,h-4); });
