@@ -7,7 +7,7 @@ function PSys(max,size,additive,opacity){
   const pts=new T3.Points(g,m); pts.frustumCulled=false; scene.add(pts);
   const P={x:new Float32Array(max),y:new Float32Array(max),z:new Float32Array(max),vx:new Float32Array(max),vy:new Float32Array(max),vz:new Float32Array(max),life:new Float32Array(max),max:new Float32Array(max),r:new Float32Array(max),g:new Float32Array(max),b:new Float32Array(max),grav:new Float32Array(max)};
   let next=0;
-  return {
+  return { mat:m,
     emit(x,y,z,vx,vy,vz,life,r,gg,b,grav){const i=next; next=(next+1)%max; P.x[i]=x;P.y[i]=y;P.z[i]=z;P.vx[i]=vx;P.vy[i]=vy;P.vz[i]=vz;P.life[i]=life;P.max[i]=life;P.r[i]=r;P.g[i]=gg;P.b[i]=b;P.grav[i]=grav||0;},
     update(dt){
       for(let i=0;i<max;i++){
