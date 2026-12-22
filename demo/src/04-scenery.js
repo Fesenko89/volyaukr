@@ -75,7 +75,7 @@ function grassFree(x,z){ return !(inArena(x,z)||Math.abs(z-riverZ(x))<12||Math.h
 let WISPY_UPDATE=()=>{}, WISPY_SET=[];
 { const GS=modelParts(MODELS&&MODELS.grassS), GT=modelParts(MODELS&&MODELS.grassT);
   if(GS.length&&GT.length){ const CELL=16, GR=3, SL=(GR*2+1)*(GR*2+1), PER=isTouch?2:4, zero=new T3.Matrix4().makeScale(0,0,0), o=new T3.Object3D(), col=new T3.Color();
-    const tint=['#e6d39a','#d9c27e','#c9c48a','#efdcae'];
+    const tint=['#b3a894','#a59d8b','#9aa088','#bbb09c'];
     const mk=(p,H)=>{ const m=p.mat; m.color.set('#ffffff'); windify(m,H); const im=new T3.InstancedMesh(p.geo,m,SL*PER); im.frustumCulled=false; im.receiveShadow=true; im.castShadow=false; im.setColorAt(0,col.set('#fff')); scene.add(im); return im; };
     const meshes=[mk(GS[0],1.0),mk(GT[0],1.6)]; WISPY_SET=meshes;
     const seeded=sd=>()=>{ sd=(Math.imul(sd,1664525)+1013904223)|0; return (sd>>>0)/4294967296; };

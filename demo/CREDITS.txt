@@ -33,3 +33,4 @@
 # Зображення: ґрунт
 
 - `textures/sod.webp`, `textures/sod-relief.webp`: **ambientCG**, Ground037, https://ambientcg.com/view?id=Ground037, CC0 1.0. Узято через https://github.com/TokisanGames/Terrain3D і перекодовано.
+- `textures/sod-lite.webp`: те саме фото, зменшене й перефарбоване для легших рівнів, CC0 1.0.
