@@ -100,9 +100,10 @@ function updateEnt(e,dt){
       p.lL=-0.7; p.lR=-0.7; p.ux=0.1+e.speed*0.012;
       if(e.speed>8&&waterDepth(e.pos.x,e.pos.z)<0){ e.dustT=(e.dustT||0)+dt*e.speed*0.5; if(e.dustT>1){ e.dustT=0; hoofDust(e.pos,e.facing,e.speed); } }
       // the squad shoots at Persians who are already fighting
-      if(e.mode==='follow'&&pOk&&e.cd<=0){ let best=null,bd=34;
+      if((e.mode==='follow'||e.ord==='volley'||e.ord==='lure')&&e.ord!=='wait'&&e.ord!=='down'&&pOk&&e.cd<=0&&!G.truce){ let best=null,bd=e.ord==='volley'?48:34;
         for(const t of ents){ if(!t.hostile||t.dead) continue; const ok=(t.kind==='rider'&&['chase','hunt','windup','pass','warn','flee'].includes(t.state))||((t.kind==='spear'||t.kind==='archer'||t.kind==='officer')&&G.alarm)||(t.kind==='forager'&&t.state==='flee'); if(!ok) continue;
           const dd=Math.hypot(t.pos.x-e.pos.x,t.pos.z-e.pos.z); if(dd<bd){bd=dd;best=t;} }
+        if(e.ord==='volley'&&SQ.focus&&!SQ.focus.dead&&SQ.focus.hostile){ const dd=Math.hypot(SQ.focus.pos.x-e.pos.x,SQ.focus.pos.z-e.pos.z); if(dd<50){ bd=dd; best=SQ.focus; } }
         if(best){ const tt=bd/30, sp2=best.kind==='rider'?(best.speed||0):0, txx=best.pos.x+Math.sin(best.facing)*sp2*tt, tzz=best.pos.z+Math.cos(best.facing)*sp2*tt, ax=txx-e.pos.x, az=tzz-e.pos.z, al=Math.hypot(ax,az)||1;
           spawnArrow('ally',e.pos.x+ax/al,e.pos.y+2.4,e.pos.z+az/al,ax/al,az/al,30,best.kind==='spear'?14:11,{any:true}); tone('triangle',300,140,0.12,0.06); e.shootT=0.5; e.cd=rand(2.0,3.2); }
         else e.cd=0.4; }
