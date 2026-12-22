@@ -150,10 +150,11 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     for(let k=0;k<PER;k++){ const x=(cx+r())*CELL, z=(cz+r())*CELL, i=base+cnt; const ra=r(), rb=r(), rc=r(), rd=r(), re=r(), rf=r();
       if(k>=keep) continue;   // thinned by the quality level (same seeds, so the kept tufts stay put)
       const vd=Math.abs(z-riverZ(x)), reed=vd>7.5&&vd<11.5&&Math.abs(x-FORD.x)>8;
-      if(!reed&&(vd<12||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))) continue;
+      if(!reed&&(STEP_ON()||vd<12||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))) continue;
       d.position.set(x,groundH(x,z)-0.05,z); d.rotation.set((ra-0.5)*0.24,rb*TAU,(rc-0.5)*0.24);
       const ts=(reed?1.25:0.7)+rd*0.7; d.scale.set(ts*(0.9+re*0.4),ts*(reed?1.3:0.8+rf*0.45),ts*(0.9+re*0.4)); d.updateMatrix(); d.matrix.toArray(GM,i*16);
       t.copy(reed?gReed[k%2]:gc[k%4]).multiplyScalar(0.85+rf*0.25).toArray(GCOL,i*3); cnt++; } GCNT[slot]=cnt; }
+  const STEP_ON=()=>ULTRA.on;   // «ультра» grows its own feather grass (57-steppe-ultra.js); only the reeds stay here
   const slotCell=new Array(SLOTS).fill(null), cellSlot=new Map(); let lastC=null;
   QUAL.onGrass=()=>{ slotCell.fill(null); cellSlot.clear(); lastC=null; };   // refill every cell at the new density on the next update
   GRASS_UPDATE=function(px,pz){ const cx=Math.floor(px/CELL), cz=Math.floor(pz/CELL), key=cx+','+cz; if(key===lastC){ packGrass(px,pz); return; } lastC=key;

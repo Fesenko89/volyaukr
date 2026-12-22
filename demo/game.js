@@ -348,10 +348,11 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     for(let k=0;k<PER;k++){ const x=(cx+r())*CELL, z=(cz+r())*CELL, i=base+cnt; const ra=r(), rb=r(), rc=r(), rd=r(), re=r(), rf=r();
       if(k>=keep) continue;   // thinned by the quality level (same seeds, so the kept tufts stay put)
       const vd=Math.abs(z-riverZ(x)), reed=vd>7.5&&vd<11.5&&Math.abs(x-FORD.x)>8;
-      if(!reed&&(vd<12||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))) continue;
+      if(!reed&&(STEP_ON()||vd<12||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))) continue;
       d.position.set(x,groundH(x,z)-0.05,z); d.rotation.set((ra-0.5)*0.24,rb*TAU,(rc-0.5)*0.24);
       const ts=(reed?1.25:0.7)+rd*0.7; d.scale.set(ts*(0.9+re*0.4),ts*(reed?1.3:0.8+rf*0.45),ts*(0.9+re*0.4)); d.updateMatrix(); d.matrix.toArray(GM,i*16);
       t.copy(reed?gReed[k%2]:gc[k%4]).multiplyScalar(0.85+rf*0.25).toArray(GCOL,i*3); cnt++; } GCNT[slot]=cnt; }
+  const STEP_ON=()=>ULTRA.on;   // «ультра» grows its own feather grass (57-steppe-ultra.js); only the reeds stay here
   const slotCell=new Array(SLOTS).fill(null), cellSlot=new Map(); let lastC=null;
   QUAL.onGrass=()=>{ slotCell.fill(null); cellSlot.clear(); lastC=null; };   // refill every cell at the new density on the next update
   GRASS_UPDATE=function(px,pz){ const cx=Math.floor(px/CELL), cz=Math.floor(pz/CELL), key=cx+','+cz; if(key===lastC){ packGrass(px,pz); return; } lastC=key;
@@ -621,12 +622,12 @@ function grassFree(x,z){ return !(inArena(x,z)||Math.abs(z-riverZ(x))<12||Math.h
     for(let i=-1;i<=1;i++) for(let k=-1;k<=1;k++){ if(!i&&!k) continue; const x=SHRINE.x+i*2.05, z=SHRINE.z+k*2.05; L.push({x,y:groundH(x,z)-0.08,z,ry:((Math.random()*4)|0)*Math.PI/2,s:1}); }
     instancedParts(PT,L,false); } }
 // wispy grass clumps streamed close around the camera, swaying with the same wind as the feather grass
-let WISPY_UPDATE=()=>{};
+let WISPY_UPDATE=()=>{}, WISPY_SET=[];
 { const GS=modelParts(MODELS&&MODELS.grassS), GT=modelParts(MODELS&&MODELS.grassT);
   if(GS.length&&GT.length){ const CELL=16, GR=3, SL=(GR*2+1)*(GR*2+1), PER=isTouch?2:4, zero=new T3.Matrix4().makeScale(0,0,0), o=new T3.Object3D(), col=new T3.Color();
     const tint=['#e6d39a','#d9c27e','#c9c48a','#efdcae'];
     const mk=(p,H)=>{ const m=p.mat; m.color.set('#ffffff'); windify(m,H); const im=new T3.InstancedMesh(p.geo,m,SL*PER); im.frustumCulled=false; im.receiveShadow=true; im.castShadow=false; im.setColorAt(0,col.set('#fff')); scene.add(im); return im; };
-    const meshes=[mk(GS[0],1.0),mk(GT[0],1.6)];
+    const meshes=[mk(GS[0],1.0),mk(GT[0],1.6)]; WISPY_SET=meshes;
     const seeded=sd=>()=>{ sd=(Math.imul(sd,1664525)+1013904223)|0; return (sd>>>0)/4294967296; };
     const slotCell=new Array(SL).fill(null), cellSlot=new Map(); let lastC=null;
     function fill(slot,cx,cz){ meshes.forEach((im,t)=>{ const r=seeded((cx*91815541)^(cz*2654435761)^(t*7919)); for(let k=0;k<PER;k++){ const i=slot*PER+k, x=(cx+r())*CELL, z=(cz+r())*CELL, a=r(), b=r(), c=r();
@@ -1058,15 +1059,16 @@ const CROWD=[], _cw=new V(); let crowdI=0;
 function crowdLod(){ const n=Math.min(CROWD.length,30); for(let k=0;k<n;k++){ if(crowdI>=CROWD.length) crowdI=0; const h=CROWD[crowdI]; if(!h.root.parent){ h.gone=(h.gone||0)+1; if(h.gone>200){ CROWD[crowdI]=CROWD[CROWD.length-1]; CROWD.pop(); } else crowdI++; continue; } h.gone=0; crowdI++;
     _cw.setFromMatrixPosition(h.root.matrixWorld); const d=_cw.distanceTo(camera.position)/((h.root.scale.x||1)*(QUAL.level>=2?0.7:1)), far=d>(h.far?12:14); if(far!==h.far){ h.far=far; h.mesh.geometry=personGeo(h.cfg,far).g; } } }
 /* ================= Audio ================= */
-let AC=null, master=null, noiseBuf=null, muted=false, wind=null, MSENS=1, MUSVOL=1, SFXVOL=1;
+let AC=null, master=null, muted=false, wind=null, MSENS=1, MUSVOL=1, SFXVOL=1;
 function ac(){ if(AC) return AC; try{ AC=new (window.AudioContext||window.webkitAudioContext)(); master=AC.createGain(); master.gain.value=0.7*SFXVOL; master.connect(AC.destination);
-  noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; loadSample('land','sfx/land.wav'); }catch(err){AC=null;} return AC; }
-/* recorded one-shots from sfx/; until a file has decoded (or if it fails) callers fall back to their synthesized sound */
+  loadSample('land','sfx/land.wav'); }catch(err){AC=null;} return AC; }
+/* recorded one-shots from sfx/; until a file has decoded (or if it fails) callers stay silent */
 const SAMPLES={};
 function loadSample(name,url){ fetch(url).then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).then(buf=>{ SAMPLES[name]=buf; }).catch(err=>console.warn('sfx',name,err)); }
 function playSample(name,vol,rate){ if(!AC||muted||!SAMPLES[name]) return false; const s=AC.createBufferSource(), g=AC.createGain(); s.buffer=SAMPLES[name]; s.playbackRate.value=rate||1; g.gain.value=vol; s.connect(g); g.connect(master); s.start(); return true; }
-function tone(type,f0,f1,dur,vol,delay){ if(!AC||muted) return; const t=AC.currentTime+(delay||0); const o=AC.createOscillator(), g=AC.createGain(); o.type=type; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+0.05); }
-function noise(dur,f0,f1,q,vol){ if(!AC||muted) return; const t=AC.currentTime; const s=AC.createBufferSource(); s.buffer=noiseBuf; const f=AC.createBiquadFilter(); f.type='bandpass'; f.Q.value=q; f.frequency.setValueAtTime(f0,t); f.frequency.exponentialRampToValueAtTime(f1,t+dur); const g=AC.createGain(); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); s.connect(f); f.connect(g); g.connect(master); s.start(t,Math.random()); s.stop(t+dur+0.05); }
+/* nothing is synthesised any more: these names stay because the whole game calls them; 48-real-sound.js puts recordings behind them where one fits */
+function tone(type,f0,f1,dur,vol,delay){ }
+function noise(dur,f0,f1,q,vol){ }
 const sfx={
   swing:()=>noise(0.16,900,2600,1.4,0.35), hit:()=>{tone('sine',150,50,0.16,0.5); noise(0.07,3200,1200,0.9,0.28);},
   bow:k=>{tone('triangle',300+k*120,140,0.2,0.3); noise(0.1,2000,4000,2,0.12);}, draw:()=>noise(0.35,400,900,3,0.08),
@@ -1078,7 +1080,7 @@ const sfx={
   horn:()=>{tone('sawtooth',110,98,1.4,0.1); tone('sawtooth',165,147,1.4,0.05);},
   hoof:v=>noise(0.05,260,120,1.2,0.07*v), dig:()=>noise(0.12,500,300,1,0.15)
 };
-function startWind(){ if(!AC||wind) return; const s=AC.createBufferSource(); s.buffer=noiseBuf; s.loop=true; const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=420; const g=AC.createGain(); g.gain.value=0.06; const lfo=AC.createOscillator(), lg=AC.createGain(); lfo.frequency.value=0.13; lg.gain.value=0.035; lfo.connect(lg); lg.connect(g.gain); s.connect(f); f.connect(g); g.connect(master); s.start(); lfo.start(); wind=s; }
+function startWind(){ }
 
 /* ================= UI ================= */
 const ui={hp:$('#hpFill'),st:$('#stFill'),fr:$('#frFill'),frBar:$('#frBar'),ammo:$('#ammo'),objMain:$('#objMain'),objDist:$('#objDist'),objOpt:$('#objOpt'),willArc:$('#willArc'),willNum:$('#willNum'),willTier:$('#willTier'),willBox:$('#willBox'),army:$('#army'),
@@ -3783,10 +3785,9 @@ function makeBolt(x,z){ const pts=[]; let px=x, py=150, pz=z; const pos=[]; whil
     const tx=camera.position.x-x, tz=camera.position.z-z, tl=Math.hypot(tx,tz)||1, wx=tz/tl*1.3, wz=-tx/tl*1.3;
     pos.push(px-wx,py,pz-wz, px+wx,py,pz+wz, nx+wx,ny,nz+wz, px-wx,py,pz-wz, nx+wx,ny,nz+wz, nx-wx,ny,nz-wz); px=nx; py=ny; pz=nz; }
   WX.bolt.geometry.dispose(); const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(pos,3)); WX.bolt.geometry=g; }
-function thunder(delay,big){ if(!AC||muted) return; const t=AC.currentTime+delay; const s=AC.createBufferSource(); s.buffer=noiseBuf; const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.setValueAtTime(big?260:160,t); f.frequency.exponentialRampToValueAtTime(50,t+3);
-  const gg=AC.createGain(); gg.gain.setValueAtTime(0.0001,t); gg.gain.exponentialRampToValueAtTime(big?0.9:0.5,t+0.06); gg.gain.exponentialRampToValueAtTime(0.0001,t+3.4); s.connect(f); f.connect(gg); gg.connect(master); s.start(t,Math.random()); s.stop(t+3.6); }
+function thunder(delay,big){ }
 let rainSnd=null;
-function rainSound(level){ if(!AC) return; if(!rainSnd){ const s=AC.createBufferSource(); s.buffer=noiseBuf; s.loop=true; const f=AC.createBiquadFilter(); f.type='highpass'; f.frequency.value=1400; const g2=AC.createGain(); g2.gain.value=0; s.connect(f); f.connect(g2); g2.connect(master); s.start(); rainSnd=g2; } rainSnd.gain.value=muted?0:level*0.16; }
+function rainSound(level){ }
 function stormWanted(real){ if(G.night||G.state!=='play') return 0;
   if(G.phase==='scout'&&J.ford&&!WX.stormDone){ WX.stormT+=real; if(WX.stormT>95) WX.stormDone=true; return 1; }
   return 0; }
@@ -3849,22 +3850,16 @@ FEAT.fxUpdate=function(dt){
 };
 
 /* ---------- 4. Voices: Ukrainian speech synthesis when the system has it, otherwise murmured syllables; battle shouts ---------- */
-const VOICE={mode:'auto',uk:null,ready:false};
+const VOICE={mode:'off'   /* the system's robot voice is heard only by those who switch it on */,uk:null,ready:false};
 try{ const m=localStorage.getItem('volya_voice'); if(m) VOICE.mode=m; }catch(err){}
 function pickVoice(){ try{ const vs=speechSynthesis.getVoices(); VOICE.uk=vs.find(v=>/^uk/i.test(v.lang))||null; VOICE.ready=true; }catch(err){} }
 try{ if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; } }catch(err){}
 const FEMALE=/Аміт|савромат|вождин|віщун|мати|жінк|дружин|пастушк|бабус|дівчин|ткал|доярк|сестр|Табіті|Апі/i, KIDS=/малий|скіла|хлоп|пастушок|дит/i;
 function speakerKind(who){ if(!who) return 'm'; if(KIDS.test(who)) return 'k'; if(FEMALE.test(who)) return 'f'; if(/старійшин|спаргап|старий|ойор|коваль|співець/i.test(who)) return 'o'; return 'm'; }
-const VOWF={a:[800,1250],o:[500,850],u:[350,700],e:[480,1850],i:[300,2200],y:[420,1500]};
-function formant(base,vowel,dur,vol,t0,pan){ if(!AC||muted) return; const t=AC.currentTime+(t0||0), f=VOWF[vowel]||VOWF.a; const o=AC.createOscillator(); o.type='sawtooth'; o.frequency.setValueAtTime(base*1.08,t); o.frequency.linearRampToValueAtTime(base*0.92,t+dur);
-  const g=AC.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  let out=g; if(pan&&AC.createStereoPanner){ const pn=AC.createStereoPanner(); pn.pan.value=pan; g.connect(pn); out=pn; }
-  f.forEach((fr,j)=>{ const bp=AC.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=fr; bp.Q.value=j?9:6; o.connect(bp); bp.connect(g); }); out.connect(master); o.start(t); o.stop(t+dur+0.05); }
+function formant(){ }
 // battle cries removed: only the main cast speaks, through speech synthesis
 function shout(){ }
 FEAT.shout=shout;
-function babble(who,text){ const k=speakerKind(who), base={m:118,o:96,f:215,k:300}[k], n=Math.min(16,Math.max(3,Math.round(text.length/7))), vs='aoeyiu';
-  for(let i=0;i<n;i++){ const ch=text.charCodeAt((i*7)%text.length)||97; formant(base*(1+((ch%7)-3)*0.03),vs[ch%6],0.09+((ch>>2)%3)*0.03,0.035,i*0.13); } }
 const MAIN_CAST=/^(Аргіс|Спаргапіс|Табіт|Борт|Аршак|Токсаріс|Мисливець)$/;
 const ARGIS_MAIN=new Set(["Зроблю. Ведіть рід на північ.", "Ось вони. Стали на привал біля старого шляху. Обоз у колі возів.", "Попереду стіна щитів. Щити дивляться на північ, отже бити треба збоку.", "Ця криниця поїла й наших коней. Тепер вона не дасть води нікому.", "Обоз горить. Тепер вони кинуться за мною. Веду їх у балку, до лісу.", "Вони тікають. Хай розкажуть своєму цареві про степ.", "Одним ворогом менше.", "Іди. Тут тобі нічого не знайти, крім смерті.", "Іди до свого царя. Скажи йому: степ бачить кожен ваш крок.", "Ось і курган предків. Звідти буде видно весь степ.", "Без коней перс не воїн. Чекайте тут. Піду пішки, так тихіше.", "Тихо, коники, тихо... За мною.", "Собаки! Тихіше, пішки й повільно.", "Верхи мене почують. Далі пішки.", "Женемо їх до роду. На світанку будемо вдома.", "Фуражири! Без них перси залишаться без сіна й зерна.", "Звідусіль дим. Наші палять пасовища, щоб чужинцю не лишилось трави."]);
 FEAT.voice=function(who,text,dur){ if(VOICE.mode==='off'||!MAIN_CAST.test(String(who||'').trim())) return; if(String(who).trim()==='Аргіс'&&!ARGIS_MAIN.has(text)) return;
@@ -3882,8 +3877,7 @@ FEAT.voiceStop=function(){ try{ if(window.speechSynthesis) speechSynthesis.cance
 /* ---------- 5. Sounds of the world ---------- */
 const AMB={t:0,next:{}};
 function panTo(x,z){ const a=Math.atan2(x-camera.position.x,z-camera.position.z); const rel=angDiff(CAM.yaw+Math.PI,a); return clamp(-Math.sin(rel),-0.9,0.9); }
-function pTone(type,f0,f1,dur,vol,delay,pan){ if(!AC||muted) return; const t=AC.currentTime+(delay||0); const o=AC.createOscillator(), g=AC.createGain(); o.type=type; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(g); if(pan&&AC.createStereoPanner){ const pn=AC.createStereoPanner(); pn.pan.value=pan; g.connect(pn); pn.connect(master); } else g.connect(master); o.start(t); o.stop(t+dur+0.05); }
+function pTone(){ }
 const SND={
   lark:(v,pn)=>{ const n=6+((Math.random()*8)|0); for(let i=0;i<n;i++){ const f=rand(3200,5200); pTone('sine',f,f*rand(0.8,1.25),0.06,0.025*v,i*rand(0.07,0.11),pn); } },
   hawk:(v,pn)=>{ pTone('sine',2100,1500,0.7,0.03*v,0,pn); pTone('sine',2300,1600,0.5,0.015*v,0.05,pn); },
@@ -8411,8 +8405,6 @@ FEAT.lore=LORE; FEAT.loreAnswer=loreAnswer;
 // ---------- in the world: talk prompt, the marked keeper, finding the hidden ones, their names ----------
 { const _in=FEAT.inter; FEAT.inter=function(list){ _in(list); if(LORE.open||G.talk||G.cine||P.mounted||D.on||P.dead) return;
     for(const K of KEEPERS){ const e=K.e; if(!e||e.dead||dP(e.pos)>4.2) continue; list.push({x:e.pos.x,z:e.pos.z,r:4.2,label:'Говорити: '+(LORE.seen[K.id]||!K.secret?K.short:K.stranger.toLowerCase()),go:()=>loreOpen(K)}); } }; }
-{ const _sm=FEAT.sideMarks; FEAT.sideMarks=function(list){ _sm(list); const K=KEEPERS[0];
-    if(K.e&&!LORE.asked[K.id+':met']&&['camp','mount','free'].includes(G.phase)&&!D.on&&dP(K.e.pos)<120&&dP(K.e.pos)>5) list.unshift({x:K.e.pos.x,z:K.e.pos.z,label:'Клеон, історик',h:2.2}); }; }
 const loreMark=(()=>{ const m=document.createElement('div'); m.className='qmark lore-q'; m.textContent='?'; m.hidden=true; fxLayer.appendChild(m); return m; })();
 let loreT=0;
 function loreTick(real){ const play=G.state==='play';
@@ -8925,7 +8917,7 @@ function calmTick(real){ const on=SETS.calm&&!NET.on; if(document.body.classList
   calmVis('flask',peek||dng&&!P.mounted||P.flask<P.flaskMax&&P.hp<60); calmVis('spirit',peek||dng&&!P.mounted);
   calmVis('mates',peek||dng||G.squad.some(e=>e.ord==='down'||e.hpS<70)); calmVis('orders',peek||isTouch);
   /* the names of side places are read only up close or on request; a hurt rider is always marked */
-  const N=sideUI.length; for(let i=0;i<N;i++){ const u=sideUI[i], s=u.mk.lastChild, m=/(\d+) м$/.exec(s.textContent||''), keep=peek||/^Клеон/.test(s.textContent)||/поранений|полоні/.test(s.textContent)||(m&&+m[1]<28); s.style.display=keep?'':'none'; u.ar.style.opacity=peek||/поранений|полоні|Клеон/.test(u.ar.title)?1:0; }
+  const N=sideUI.length; for(let i=0;i<N;i++){ const u=sideUI[i], s=u.mk.lastChild, m=/(\d+) м$/.exec(s.textContent||''), keep=peek||/поранений|полоні/.test(s.textContent)||(m&&+m[1]<28); s.style.display=keep?'':'none'; u.ar.style.opacity=peek||/поранений|полоні/.test(u.ar.title)?1:0; }
   if(!CALM.hinted&&G.state==='play'&&!G.talk&&G.time>12){ CALM.hinted=true; toast(isTouch?'Торкнись завдання вгорі, щоб побачити все':'Тримай Z: завдання, Воля, загін і стан персів'); } }
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); calmTick(real); }; }
 { const n=setEl.querySelector('[data-k="names"]'); if(n){ const l=n.closest('label'), c=l.cloneNode(true); c.firstChild.textContent='Чистий екран (все за Z)'; c.querySelector('input').dataset.k='calm'; l.after(c); } }
@@ -8933,7 +8925,7 @@ function calmTick(real){ const on=SETS.calm&&!NET.on; if(document.body.classList
    REAL SOUND: recordings instead of oscillators. One file holds every one-shot (sfx/bank.mp3 + bank.json),
    five seamless beds (wind, birds, river, rain, fire) follow the place and the weather, and the music follows
    what is going on: the ride, the stealth, the fight. Until a file has loaded, or if it cannot be read,
-   the old synthesised sound plays, so nothing ever goes silent. Sources and licences: CREDITS.txt.
+   the game is silent there: synthesised sounds are gone for good. Sources and licences: CREDITS.txt.
    ===================================================================================================== */
 const BANK={buf:null,map:null,shift:0,last:{},pick:{},voices:0,asked:false};
 let SPOS=null;                      /* whose sound this is while an entity is being updated; null = the hero's own */
@@ -8983,11 +8975,14 @@ function FIST_ON(){ const e=D.foe; return !!(typeof FIST!=='undefined'&&FIST.on)
 { const _n=noise; noise=function(dur,f0,f1,q,vol){
     if(f0>=600&&f0<=1000&&f1>=1600&&f1<=2600&&dur<=0.19&&play('swing',clamp(vol*3.6,0.2,0.8))) return;
     if(f0<=320&&f1<=180&&vol>=0.1&&play(FIST_ON()?'punch':'thud',clamp(vol*3,0.3,0.9))) return;
+    if(f0===2600&&f1===5200){ play('unsheathe',0.6); return; }
+    if(f0===3000&&f1===1800&&q===3&&dur>0.2){ play('leather',0.5); return; }
     _n(dur,f0,f1,q,vol); };
   const _t=tone; tone=function(type,f0,f1,dur,vol,delay){
     if(type==='square'&&f1===900&&dur===0.09&&play('smith',0.5)) return;
     if(type==='square'&&f1===600&&dur===0.06&&play('shield',0.35)) return;
     if(type==='triangle'&&(f1===120||f1===140)&&dur<=0.15&&play('bow',0.75)) return;
+    if(type==='square'&&((f0===1400&&f1===700)||f0===1750)&&play('clash',0.7)) return;   /* a clean parry */
     _t(type,f0,f1,dur,vol,delay); }; }
 
 /* ---------- everything an entity does is heard from where it stands; its steps and its horse too ---------- */
@@ -9012,6 +9007,7 @@ function stepSound(at,vol,pos){ const w=waterDepth(at.x,at.z); if(w>0.05) return
 /* ---------- the camp and the steppe ---------- */
 { const amb=(n,g,v)=>{ const old=SND[n]; SND[n]=(vol,pn,x)=>{ if(!play(g,v*vol,{pan:pn,own:true})) old(vol,pn,x); }; };
   amb('cow','cow',0.7); amb('moo','cow',0.7); amb('sheep','sheep',0.6); amb('bleat','sheep',0.6); amb('snort','snort',0.7); amb('chop','chop',0.6); amb('thump','thud',0.4); amb('creak','creak',0.7);
+  SND.drum=(v,pn)=>{ [0,0.42,0.63,1.05,1.47,1.68].forEach((d,i)=>{ BANK.last.thud=-9; play('thud',(i%3?0.3:0.5)*v,{pan:pn,own:true,delay:d,rate:i%3?0.85:0.62}); }); };
   for(const [n,k] of [['lark','birds'],['crackle','fire']]){ const old=SND[n]; SND[n]=(v,pn,x)=>{ if(!LOOPS[k].src) old(v,pn,x); }; }
   const _f=FEAT.sound; FEAT.sound=function(real){ SOUNDBED.amb=true; try{ _f(real); } finally{ SOUNDBED.amb=false; } }; }
 { const _t=thunder; thunder=function(delay,big){ if(!play('thunder',big?1:0.6,{delay,own:true})) _t(delay,big); };
@@ -9212,7 +9208,7 @@ let memT=0;
 /* =====================================================================================================
    FEET ON THE GROUND: the sand of a duelling ground lies a little above the earth, and a fighter with bent knees
    used to sink into both. The soles (a few vertices of the skin) are measured after the pose and the figure is lifted.
-   KEEPERS ARE EASY TO FIND: the people Argis can talk to in his own words carry a speech mark at all times.
+   KEEPERS: the people Argis can talk to in his own words carry a small quiet mark, seen only from nearby.
    ===================================================================================================== */
 const SAND_H=0.078, SOLES=new WeakMap(), _sv=new V();
 function solesOf(h){ let r=SOLES.get(h); if(r&&r.every(q=>q[0].geometry===q[2])) return r; /* the body is dressed anew: other vertices */ r=[]; let lo=1e9; const all=[];
@@ -9229,15 +9225,15 @@ function feetTick(){ if(G.state==='title'||G.state==='win') return; if(!P.mounte
   for(const k in DUELS){ const e=DUELS[k].foe; if(e&&!e.dead&&ents.includes(e)&&dP(e.pos)<22) plantFeet(e.h,e.pos); } if(D.pair) for(const e of D.pair) if(!e.dead&&e!==D.foe) plantFeet(e.h,e.pos); }
 
 /* ---------- speech marks over the keepers ---------- */
-{ const st=document.createElement('style'); st.textContent='.talkmk{position:absolute;transform:translate(-50%,-100%);display:grid;justify-items:center;gap:3px;pointer-events:none;font:700 13px/1.1 var(--body);color:#dff1ff;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap}.talkmk i{font:800 15px/1 var(--body);background:#9fd4ff;color:#10202c;border-radius:9px 9px 9px 2px;padding:3px 8px 4px;text-shadow:none;box-shadow:0 1px 6px rgba(0,0,0,.6)}.talkmk[hidden]{display:none}.qmark.lore-q{display:none}'; document.head.appendChild(st); }
+{ const st=document.createElement('style'); st.textContent='.talkmk{position:absolute;transform:translate(-50%,-100%);display:grid;justify-items:center;gap:2px;pointer-events:none;font:600 12px/1.1 var(--body);color:#efe4cc;text-shadow:0 1px 3px #000;white-space:nowrap;opacity:.8}.talkmk i{font:700 15px/.6 var(--body);font-style:normal;letter-spacing:1px}.talkmk[hidden]{display:none}.qmark.lore-q{display:none}'; document.head.appendChild(st); }
 const TALKMK=KEEPERS.map(()=>{ const d=document.createElement('div'); d.className='talkmk'; d.innerHTML='<i>…</i><span></span>'; d.hidden=true; fxLayer.appendChild(d); return d; });
-function talkMarks(){ for(const u of sideUI) if(!u.mk.hidden&&/^Клеон/.test(u.mk.lastChild.textContent)) u.mk.hidden=true;   /* the speech mark already names him */
+function talkMarks(){
   const play=G.state==='play'&&!G.talk&&!G.cine&&!G.duelOn&&!G.night;
   KEEPERS.forEach((K,i)=>{ const m=TALKMK[i], e=K.e, known=!K.secret||LORE.seen[K.id]; let on=!!(play&&e&&e.root.visible); const d=on?dP(e.pos):0;
-    if(on&&d>(known?95:26)) on=false;
-    if(on){ const s=toScreen(e.pos.x,e.pos.y+(e.job==='sit'?2.0:2.5),e.pos.z); on=s.z<1&&Math.abs(s.nx)<1&&Math.abs(s.ny)<1; if(on){ m.style.left=s.x+'px'; m.style.top=s.y+'px'; setT(m.firstChild,known?'Аа…':'?'); setT(m.lastChild,known?K.short+(d>8?' · '+Math.round(d)+' м':''):''); } }
+    if(on&&d>(known?16:10)) on=false;
+    if(on){ const s=toScreen(e.pos.x,e.pos.y+(e.job==='sit'?2.0:2.5),e.pos.z); on=s.z<1&&Math.abs(s.nx)<1&&Math.abs(s.ny)<1; if(on){ m.style.left=s.x+'px'; m.style.top=s.y+'px'; setT(m.firstChild,'…'); setT(m.lastChild,known&&d<9?K.short:''); } }
     m.hidden=!on; }); }
-/* until he has been spoken to, the historian is also a side goal with an arrow at the edge of the screen */
+/* until he has been spoken to, the historian is one line in the list of side goals, with no arrows or beams */
 let kleonAsked=false;
 function kleonGoal(){ const met=LORE.asked['kleon:met']; if(kleonAsked){ if(met===1&&kleonAsked!=='done'){ kleonAsked='done'; setOpt('kleon','done'); } return; }
   if(met||G.phase!=='mount'||G.talk||sayDone||NET.on) return; kleonAsked=true; addOpt('kleon','Клеон біля головного вогнища: запитай його своїми словами'); }
@@ -9870,6 +9866,107 @@ function ultraTick(real){ if(!ULTRA.on) return; const S=todSample(TOD.cur), n=S.
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); ultraTick(real);
     if(ULTRA.on&&!ULTRA.told&&G.state==='play'&&!G.cine){ ULTRA.slowT=Math.max(0,ULTRA.slowT+(real>1/22?real:-real)); if(ULTRA.slowT>12){ ULTRA.told=true; toast('«Ультра» заважка для цієї відеокарти. Легшу графіку можна обрати в налаштуваннях'); } } }; }
 if(QUAL.mode==='ultra') ultraSwitch(true);
+/* ================= «Ультра», step two: real sod underfoot and a sea of feather grass ================= */
+// The sod is a photograph (ambientCG Ground037, CC0). The feather grass is grown in the vertex shader: every plant finds its own place on a
+// grid that slides with the camera, so nothing is uploaded while riding. Near the eye each plant is real leaves and plumes, farther away it
+// is a pair of cards photographed from the same plant when the mode is switched on.
+const STEP={on:false,ready:false,uReal:{value:0},uMask:{value:null},uSod:{value:null},uRel:{value:null},meshes:[],mats:new Set()};
+{ const px=new T3.DataTexture(new Uint8Array([128,128,128,255]),1,1,T3.RGBAFormat); px.needsUpdate=true; STEP.uMask.value=STEP.uSod.value=STEP.uRel.value=px; }
+const STEP_NX=GROUND_MESH?GROUND_MESH.geometry.parameters.widthSegments+1:2, STEP_NZ=GROUND_MESH?GROUND_MESH.geometry.parameters.heightSegments+1:2;
+const STEP_UV=p=>`((${p}+240.0)/2.0+0.5)/vec2(${STEP_NX}.0,${STEP_NZ}.0)`;
+
+// ---------- the ground: photographed sod, greener or drier by place, bare where feet and hooves have passed ----------
+if(GROUND_MESH){ const gm=GROUND_MESH.material, prev=gm.onBeforeCompile;
+  const patch=function(sh,r){ prev.call(this,sh,r); STEP.mats.add(this.isMaterial?this:gm); if(!STEP.on) return; /* the lighter levels keep their light shader */ Object.assign(sh.uniforms,{uReal:STEP.uReal,uMask:STEP.uMask,uSod:STEP.uSod,uRel:STEP.uRel});
+    sh.fragmentShader='uniform float uReal; uniform sampler2D uMask,uSod,uRel; vec2 sodN;\n'+sh.fragmentShader.replace('diffuseColor.rgb*=1.0-cloudShade(vCloudP);',`sodN=vec2(0.0);
+      if(uReal>0.5){ vec2 w=vCloudP, dx=dFdx(w), dy=dFdy(w), wa=w*0.42, wb=mat2(0.809,0.588,-0.588,0.809)*w*0.173+0.37;
+        vec4 mk=textureGrad(uMask,${STEP_UV('w')},vec2(0.0),vec2(0.0)); float n1=texture2D(uCloudTex,w*0.013).r, n2=texture2D(uCloudTex,w*0.083+0.31).r, n3=texture2D(uCloudTex,w*0.31+0.7).r;
+        vec3 a=texture2D(uSod,wa).rgb, b=texture2D(uSod,wb).rgb, ra=texture2D(uRel,wa).rgb, rb=texture2D(uRel,wb).rgb; float mx=smoothstep(0.35,0.65,n2+(ra.b-rb.b)*0.35); vec3 s=mix(a,b,mx); vec3 rl=mix(ra,rb,mx);
+        float L=dot(s,vec3(0.3,0.59,0.11)), gr=smoothstep(-0.02,0.16,s.g-s.r*0.92), wet=clamp(mk.a*0.9+(n1-0.5)*0.9+(n2-0.5)*0.35,0.0,1.0);
+        vec3 soil=vec3(0.335,0.262,0.182)*(0.30+2.9*L), dry=vec3(0.44,0.375,0.225)*(0.28+2.9*L), grn=mix(vec3(dot(s,vec3(0.33))),s,0.55)*vec3(0.80,0.86,0.86);
+        vec3 turf=mix(dry,grn,clamp(gr*(0.25+wet*0.75),0.0,1.0)*0.85); float bare=clamp(mk.b+(n3-0.5)*0.55*step(0.02,mk.b)+(0.5-rl.b)*0.5*mk.b,0.0,1.0); vec3 g=mix(turf,soil,smoothstep(0.25,0.8,bare));
+        /* far away the eye sees the tops of the grass rather than the soil under it */
+        float far=length(vViewPosition), cv=mk.g*smoothstep(14.0,80.0,far); g=mix(g,mix(vec3(0.34,0.29,0.17),vec3(0.21,0.225,0.11),wet)*(0.95+0.6*n2),cv*0.8);
+        g*=(0.74+0.52*mix(n1,n2,0.5))*vec3(0.335,0.285,0.205)*(1.0-0.42*mk.g*(1.0-smoothstep(40.0,130.0,far))); float q=dot(vColor.rgb,vec3(0.3,0.59,0.11))/0.235; diffuseColor.rgb=g*clamp(q,0.06,1.12)/max(vColor.rgb,vec3(0.02)); sodN=(rl.rg-0.5)*2.0*(1.0-smoothstep(18.0,60.0,far))*1.15; }
+      diffuseColor.rgb*=1.0-cloudShade(vCloudP);`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n if(uReal>0.5) normal=normalize(normal+(viewMatrix*vec4(sodN.x,0.0,-sodN.y,0.0)).xyz);'); };
+  gm.onBeforeCompile=patch; gm.customProgramCacheKey=()=>'ground|sod'+STEP.on; gm.needsUpdate=true; STEP.patch=patch; }
+
+function steppeBuild(){
+  const load=(u,srgb)=>{ const t=new T3.TextureLoader().load(u); t.wrapS=t.wrapT=T3.RepeatWrapping; t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); if(srgb) t.colorSpace=T3.SRGBColorSpace; return t; };
+  STEP.uSod.value=load('textures/sod.webp',true); STEP.uRel.value=load('textures/sod-relief.webp');
+  // height, feather grass, bare earth, moisture for every second metre
+  const pos=GROUND_MESH.geometry.attributes.position, H=new Uint16Array(STEP_NX*STEP_NZ*4), hf=T3.DataUtils.toHalfFloat;
+  for(let i=0;i<STEP_NX*STEP_NZ;i++){ const x=pos.getX(i), z=pos.getZ(i), dc=Math.hypot(x-CAMP.x,z-CAMP.z), dp=Math.hypot(x-PCAMP.x,z-PCAMP.z), vd=Math.abs(z-riverZ(x)), td=trailDist(x,z), sc=scorchAt(x,z), n=0.5+0.5*Math.sin(x*0.19+Math.sin(z*0.13)*2.1)*Math.cos(z*0.17-x*0.05);
+    let k=1; k*=smooth(66,84,dc)*smooth(18,26,Math.hypot(x-CAMP.x-80,z-CAMP.z+12))*smooth(18,27,dp)*smooth(1.6,3.6,td)*smooth(11.5,17,vd)*(1-smooth(0.15,0.4,sc))*smooth(7.5,11,Math.hypot(x-SHRINE.x,z-SHRINE.z)); if(inArena(x,z)) k=0;
+    let b=1-smooth(1.1,3.1,td); b=Math.max(b,(1-smooth(20,66,dc))*(0.20+0.46*n),(1-smooth(8,14,dc))*0.75,(1-smooth(12,24,dp))*(0.4+0.4*n),1-smooth(5,10.5,vd)); if(inArena(x,z)) b=Math.max(b,0.8);
+    H[i*4]=hf(pos.getY(i)); H[i*4+1]=hf(k); H[i*4+2]=hf(b); H[i*4+3]=hf(clamp(1-smooth(12,46,vd)*0.72-sc+0.3*(1-smooth(50,80,dc)),0,1)); }
+  const tx=new T3.DataTexture(H,STEP_NX,STEP_NZ,T3.RGBAFormat,T3.HalfFloatType); tx.magFilter=tx.minFilter=T3.LinearFilter; tx.needsUpdate=true; STEP.uMask.value=tx;
+
+  // a feather for the plumes; the left half of the picture is plain and serves the leaves
+  const feather=canvasTex(128,256,(x,w,h)=>{ x.clearRect(0,0,w,h); x.fillStyle='#fff'; x.fillRect(0,0,56,h); const cx=96; x.strokeStyle='rgba(255,255,255,1)'; x.lineWidth=3; x.beginPath(); x.moveTo(cx,h); x.lineTo(cx,8); x.stroke();
+    for(let i=0;i<330;i++){ const y=h-6-i*0.74, t=i/330, l=(5+20*Math.sin(Math.PI*Math.min(1,t*0.93+0.06)))*rand(0.7,1), s=i%2?1:-1; x.strokeStyle='rgba(255,255,255,'+rand(0.45,0.9)+')'; x.lineWidth=rand(0.9,1.7); x.beginPath(); x.moveTo(cx,y); x.quadraticCurveTo(cx+s*l*0.55,y-7,cx+s*l,y-18); x.stroke(); } },false);
+  feather.generateMipmaps=true; feather.minFilter=T3.LinearMipmapLinearFilter;
+
+  // one plant: leaves that arch outwards, and plumes that lean with the wind. aK: height along the blade, kind (0 leaf, 1 plume), a number of its own
+  const plant=(leaves,plumes,seg)=>{ const P0=[], K0=[], U0=[], I0=[]; let v=0; const N=leaves+plumes; for(let b=0;b<N;b++){ const pl=b>=leaves, a=b*2.39996+0.4, r=0.03+0.07*Math.random(), R=Math.random(), h=pl?0.72+0.28*R:0.34+0.30*R, out=pl?0.10+0.12*R:0.16+0.26*R, w=pl?0.0165:0.0062, s=seg+(pl?1:0), dx=Math.cos(a+1.2), dz=Math.sin(a+1.2);
+      for(let i=0;i<=s;i++){ const t=i/s, ox=Math.sin(a)*(r+out*t*t), oz=Math.cos(a)*(r+out*t*t), y=h*(pl?t-0.10*t*t*t:t*(1-0.30*t*t)); let wd=pl?(t<0.42?0.0032:w*Math.min(1,(t-0.36)/0.14)*(1.12-0.45*t)):w*(1-t*0.92);
+        for(const e of [-1,1]){ P0.push(ox+dx*wd*e,y,oz+dz*wd*e); K0.push(t,pl?1:0,R); U0.push(pl&&t>=0.42?(e<0?0.52:0.98):(e<0?0.1:0.3),pl?Math.max(0,(t-0.42)/0.58):t); } if(i<s){ I0.push(v,v+1,v+2,v+1,v+3,v+2); } v+=2; } }
+    return {P0,K0,U0,I0}; };
+  const COL=`vec3 stipa(vec3 k,float rn,float wet){ vec3 leaf=mix(mix(vec3(0.095,0.085,0.035),vec3(0.31,0.26,0.125),k.x),mix(vec3(0.055,0.070,0.024),vec3(0.185,0.21,0.080),k.x),clamp(wet+k.z*0.5-0.2,0.0,1.0)); vec3 pl=mix(vec3(0.16,0.125,0.05),vec3(0.70,0.60,0.41),smoothstep(0.25,0.75,k.x)); return mix(leaf,pl,k.y)*(0.80+0.36*rn)*vec3(0.47,0.40,0.29); }`;
+  const U=STEP.U={uTurf:STEP.uMask,uCam:{value:new T3.Vector2()},uCamF:{value:new T3.Vector2()},uEye:{value:new V()},uWindT:WIND_T,uStorm:STORM_U,uP:{value:new T3.Vector4(0,0,0,1)},uSunV:{value:new V(0,1,0)},uGlowC:{value:new T3.Color()}};
+  const place=(L,cam,hs)=>`vec2 wp=${cam}+mod(aOff.xy*${L.toFixed(1)}-${cam},${L.toFixed(1)})-${(L/2).toFixed(1)}; float ds=length(wp-${cam}), de=length(wp-uEye.xz); vec4 gd=textureLod(uTurf,${STEP_UV('wp')},0.0);
+      vec2 inw=step(abs(wp-vec2(0.0,160.0)),vec2(238.0,398.0)); gd.g*=inw.x*inw.y; float an=aOff.w*43.0, ca=cos(an), sa=sin(an), edge=1.0-smoothstep(${(L*0.36).toFixed(1)},${(L*0.495).toFixed(1)},ds);
+      vec4 bq=texture2D(uBurn,${BURN_UV('wp')}); gd.g*=1.0-smoothstep(0.2,0.8,bq.r); float patchy=smoothstep(0.30,0.62,texture2D(uCloudTex,wp*0.021+0.13).r*0.7+texture2D(uCloudTex,wp*0.077).r*0.3); wetV=clamp(gd.a*0.9+(texture2D(uCloudTex,wp*0.013).r-0.5)*0.9,0.0,1.0);
+      float roll=sin(dot(wp,vec2(0.86,0.5))*0.075-uWindT*(1.25+uStorm*1.4)+sin(wp.x*0.013+wp.y*0.021)*1.9), gust=0.5+0.5*sin(uWindT*(0.42+uStorm*0.9)+wp.x*0.022-wp.y*0.017), flut=sin(uWindT*(3.1+aOff.z*1.3)+aOff.z*40.0); ${hs}`;
+  const WIND=`float bend=(0.13+0.40*gust+0.30*max(roll,0.0)+0.05*flut)*(1.0+uStorm*1.2);`;
+  const make=(g,m,L,vs,fs,mask)=>{ m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); cloudify(sh,false); sh.vertexShader='attribute vec4 aOff; attribute vec3 aK; uniform sampler2D uBurn,uTurf,uCloudTex; uniform vec2 uCam,uCamF; uniform vec3 uEye; uniform float uWindT,uStorm; uniform vec4 uP; varying vec3 vG; varying float vTip; varying float wetV;\n'+COL+'\n'+sh.vertexShader.replace('#include <begin_vertex>',vs).replace(' vCloudP=','\n vCloudP=');
+      if(/#include <begin_vertex>/.test(sh.vertexShader)) console.warn('steppe vs'); sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>','vCloudP=transformed.xz;\n#include <project_vertex>');
+      sh.fragmentShader='varying vec3 vG; varying float vTip; varying float wetV; uniform vec3 uSunV,uGlowC;\n'+COL+'\n'+sh.fragmentShader.replace('#include <map_fragment>',fs)
+        .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);')
+        .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*uGlowC*vTip*(0.18+0.82*pow(max(dot(-normalize(vViewPosition),uSunV),0.0),5.0));'); }; m.customProgramCacheKey=()=>'stipa|'+mask;
+    const o=new T3.Mesh(g,m); o.frustumCulled=false; o.receiveShadow=true; o.castShadow=false; o.visible=false; scene.add(o); STEP.meshes.push(o); return o; };
+  const grid=(g,n)=>{ const off=new Float32Array(n*n*4); let q=0; const ord=Array.from({length:n*n},(_,i)=>i); for(let i=ord.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [ord[i],ord[j]]=[ord[j],ord[i]]; } for(const i of ord){ off[q++]=((i%n)+Math.random())/n; off[q++]=((i/n|0)+Math.random())/n; off[q++]=Math.random(); off[q++]=Math.random(); } g.setAttribute('aOff',new T3.InstancedBufferAttribute(off,4)); g.instanceCount=n*n; g.boundingSphere=new T3.Sphere(new V(),1e4); };
+  const geo=p=>{ const g=new T3.InstancedBufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(p.P0,3)); g.setAttribute('normal',new T3.Float32BufferAttribute(p.P0.map((q,i)=>i%3===1?1:0),3)); g.setAttribute('uv',new T3.Float32BufferAttribute(p.U0,2)); g.setAttribute('aK',new T3.Float32BufferAttribute(p.K0,3)); g.setIndex(p.I0); return g; };
+
+  // ---- near: whole plants, 26 m round the eye
+  const p1=plant(12,8,3), g1=geo(p1), L1=50; grid(g1,92);
+  const m1=new T3.MeshLambertMaterial({map:feather,side:T3.DoubleSide,alphaTest:0.42}); m1.alphaToCoverage=true;
+  make(g1,m1,L1,`${place(L1,'uCam',`float on=smoothstep(aOff.z*0.8,aOff.z*0.8+0.15,gd.g*(0.30+0.70*patchy))*edge*(1.0-smoothstep(17.0,25.0,de)*step(0.0,de));`)} ${WIND}
+      float sz=(0.62+0.42*aOff.w+0.12*wetV)*on; vec3 q=vec3(position.x*ca-position.z*sa,position.y,position.x*sa+position.z*ca); float t=aK.x, hh=position.y; q.xz*=1.0+de*0.05;
+      vec2 aw=wp-uP.xy; float pd=length(aw), push=(1.0-smoothstep(uP.w*0.35,uP.w*1.25,pd))*step(0.01,hh); vec2 lean=vec2(0.86,0.5)*bend*hh*hh*(0.75+0.55*aK.y)+aw/max(pd,0.05)*push*0.55*hh+vec2(cos(an*3.0),sin(an*3.0))*flut*0.02*hh; float dn=dot(lean,lean)*0.42+push*0.45*hh;
+      vec3 transformed=vec3(wp.x+(q.x+lean.x)*sz,gd.r-0.02+(q.y-dn)*sz,wp.y+(q.z+lean.y)*sz); vG=stipa(aK,aOff.z,wetV)*(0.55+0.45*smoothstep(0.0,0.4,hh))*(1.0+0.30*max(roll,0.0)*aK.y); vTip=smoothstep(0.1,0.7,hh)*(0.5+0.7*aK.y);`,
+    ` vec4 ft=texture2D(map,vMapUv); diffuseColor=vec4(vG*mix(0.72,1.12,smoothstep(0.35,1.0,ft.a)),min(1.0,ft.a*(1.0+0.16*max(0.0,length(vViewPosition)-2.5))));\n #include <alphatest_fragment>\n`,'near');
+
+  // ---- far: the same plants as pictures
+  const bake=new T3.WebGLRenderTarget(512,256,{type:T3.HalfFloatType,generateMipmaps:true,minFilter:T3.LinearMipmapLinearFilter,magFilter:T3.LinearFilter,samples:4}), bs=new T3.Scene();
+  const bm=new T3.ShaderMaterial({uniforms:{map:{value:feather}},side:T3.DoubleSide,vertexShader:`attribute vec3 aK; varying vec3 vK; varying vec2 vU; varying float vH; void main(){ vK=aK; vU=uv; vH=position.y; vec3 p=position; p.x+=0.24*p.y*p.y; p.y-=0.05*p.x*p.x; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0); }`,
+    fragmentShader:`varying vec3 vK; varying vec2 vU; varying float vH; uniform sampler2D map; ${COL} void main(){ if(texture2D(map,vU).a<0.35) discard; gl_FragColor=vec4(stipa(vK,0.5,0.30)*(0.80+0.20*smoothstep(0.0,0.45,vH)),1.0); }`});
+  for(let c=0;c<2;c++) for(let k=0;k<5;k++){ const p=plant(15,7,4), g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(p.P0,3)); g.setAttribute('uv',new T3.Float32BufferAttribute(p.U0,2)); g.setAttribute('aK',new T3.Float32BufferAttribute(p.K0,3)); g.setIndex(p.I0); const o=new T3.Mesh(g,bm); o.position.set(c*2+rand(-0.5,0.32),0,rand(-0.4,0.4)); o.rotation.y=rand(0,TAU); o.scale.setScalar(rand(0.72,1.0)); bs.add(o); }
+  { const cam=new T3.OrthographicCamera(-1,3,1.12,-0.02,-5,5), old=renderer.getRenderTarget(), cc=renderer.getClearColor(new T3.Color()).clone(), ca=renderer.getClearAlpha(); renderer.setRenderTarget(bake); renderer.setClearColor(new T3.Color(0.26,0.225,0.12),0); renderer.clear(); const ac=renderer.autoClear; renderer.autoClear=false; renderer.render(bs,cam); renderer.autoClear=ac; renderer.setRenderTarget(old); renderer.setClearColor(cc,ca); bs.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); }
+  const card=(L,n,big,lo,hi,cam,key)=>{ const P0=[], U0=[], K0=[], I0=[]; let v=0; for(let c=0;c<2;c++){ const a=c*1.35+0.3, dx=Math.cos(a), dz=Math.sin(a); for(const [s,y] of [[-1,0],[1,0],[-1,1],[1,1]]){ P0.push(dx*s,y*1.12,dz*s); U0.push((c+(s+1)/2)*0.5,y); K0.push(y,0,0); } I0.push(v,v+1,v+2,v+1,v+3,v+2); v+=4; } const g=geo({P0,K0,U0,I0}); grid(g,n);
+    const m=new T3.MeshLambertMaterial({map:bake.texture,side:T3.DoubleSide,alphaTest:0.38}); m.alphaToCoverage=true;
+    return make(g,m,L,`${place(L,cam,`float on=smoothstep(aOff.z*0.8,aOff.z*0.8+0.15,gd.g*(0.30+0.70*patchy))*edge*smoothstep(${lo[0].toFixed(1)},${lo[1].toFixed(1)},de)*(1.0-smoothstep(${hi[0].toFixed(1)},${hi[1].toFixed(1)},de));`)} ${WIND}
+      float sz=(0.66+0.40*aOff.w)*on*${big.toFixed(2)}, hh=position.y; vec3 q=vec3(position.x*ca-position.z*sa,position.y/${Math.sqrt(big).toFixed(3)},position.x*sa+position.z*ca); vec2 lean=vec2(0.86,0.5)*(bend-0.2)*hh*hh*0.9;
+      vec3 transformed=vec3(wp.x+(q.x+lean.x)*sz,gd.r-0.03+(q.y-dot(lean,lean)*0.4)*sz,wp.y+(q.z+lean.y)*sz); vG=mix(vec3(1.0),vec3(0.60,0.83,0.55),clamp(wetV*0.9-0.1,0.0,1.0))*(0.86+0.26*aOff.z)*(1.0+0.26*max(roll,0.0)*hh)*mix(1.45,1.85,smoothstep(16.0,60.0,de)); vTip=smoothstep(0.1,0.8,hh);`,
+      ` vec4 ft=texture2D(map,vMapUv); diffuseColor=vec4(ft.rgb*vG,min(1.0,ft.a*1.5));\n #include <alphatest_fragment>\n`,key); };
+  card(120,172,1.0,[15,24],[44,58],'uCam','mid'); card(330,255,1.75,[42,56],[128,162],'uCamF','far');
+
+  // ---- short grass between the plants, thicker than on the lighter levels
+  { const P0=[], K0=[], U0=[], I0=[]; let v=0; for(let b=0;b<6;b++){ const a=b*2.4+0.3, r=0.03+0.13*Math.random(), cx=Math.sin(a)*r, cz=Math.cos(a)*r, dx=Math.cos(a*2.1), dz=Math.sin(a*2.1), h=0.55+0.45*Math.random(), R=Math.random(); for(const [s,y] of [[-1,0],[1,0],[-0.7,0.55],[0.7,0.55],[0,1]]){ P0.push(cx+dx*0.0052*s+Math.sin(a)*0.09*y*y,y*h,cz+dz*0.0052*s+Math.cos(a)*0.09*y*y); K0.push(y,0,R); U0.push(0.2,y); } I0.push(v,v+1,v+2,v+1,v+3,v+2,v+2,v+3,v+4); v+=5; }
+    const g=geo({P0,K0,U0,I0}); grid(g,175); const m=new T3.MeshLambertMaterial({map:feather,side:T3.DoubleSide});
+    make(g,m,40,`${place(40,'uCam',`float dens=(1.0-0.94*smoothstep(0.30,0.75,gd.b+(texture2D(uCloudTex,wp*0.23).r-0.5)*0.5))*step(-0.35,gd.r); float on=smoothstep(aOff.z*0.85,aOff.z*0.85+0.12,dens*(0.55+0.45*texture2D(uCloudTex,wp*0.11).r))*edge*(1.0-smoothstep(0.2,0.8,bq.r));`)} ${WIND}
+      float sz=(0.085+0.13*aOff.w*(0.5+0.8*wetV))*on; vec3 q=vec3(position.x*ca-position.z*sa,position.y,position.x*sa+position.z*ca); q.xz*=(1.0+de*0.10)*on; float hh=position.y; vec2 lean=vec2(0.86,0.5)*bend*hh*hh*0.5; vec2 aw=wp-uP.xy; float pd=length(aw); lean+=aw/max(pd,0.05)*(1.0-smoothstep(0.15,0.55,pd))*hh*0.9;
+      vec3 transformed=vec3(wp.x+q.x+lean.x*sz,gd.r-0.012+q.y*sz,wp.y+q.z+lean.y*sz); vG=mix(mix(vec3(0.10,0.082,0.036),vec3(0.29,0.245,0.125),hh),mix(vec3(0.042,0.055,0.018),vec3(0.155,0.180,0.066),hh),clamp(wetV*1.1+aK.z*0.7-0.25,0.0,1.0))*(0.75+0.45*aOff.z)*vec3(0.40,0.35,0.25); vTip=hh*0.7;`,
+      ` diffuseColor=vec4(vG,1.0);\n`,'turf'); }
+  STEP.ready=true; }
+
+function steppeSwitch(on){ on=!!on&&!!GROUND_MESH; if(on===STEP.on) return; if(on&&!STEP.ready){ try{ steppeBuild(); }catch(err){ console.warn('steppe',err); return; } }
+  STEP.on=on; STEP.uReal.value=on?1:0; for(const m of STEP.mats) m.needsUpdate=true; for(const m of STEP.meshes) m.visible=on; for(const m of WISPY_SET) m.visible=!on; if(QUAL.onGrass) QUAL.onGrass(); }
+{ const _s=ultraSwitch; ultraSwitch=function(on){ _s(on); if(ULTRA.far&&ULTRA.far.material._sod!==true&&STEP.patch){ const m=ULTRA.far.material; m._sod=true; m.onBeforeCompile=STEP.patch; m.customProgramCacheKey=()=>'ground|sod'+STEP.on; m.needsUpdate=true; } steppeSwitch(ULTRA.on); }; }
+const _sf=new V();
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(!STEP.on) return; if(TURF.mesh) TURF.mesh.visible=false; const U=STEP.U, c=camera.position; camera.getWorldDirection(_sf); const l=Math.hypot(_sf.x,_sf.z)||1, fx=_sf.x/l, fz=_sf.z/l;
+    U.uCam.value.set(c.x+fx*13,c.z+fz*13); U.uCamF.value.set(c.x+fx*62,c.z+fz*62); U.uEye.value.copy(c); U.uP.value.set(P.pos.x,P.pos.z,0,P.mounted?1.7:0.75); U.uSunV.value.copy(ULTRA.skyDir).transformDirection(camera.matrixWorldInverse); U.uGlowC.value.copy(sun.color).multiplyScalar(0.55*(1-todSample(TOD.cur).night)*(1-STORM_U.value)); }; }
+if(QUAL.mode==='ultra'){ ULTRA.on?ultraSwitch(true):0; }
 requestAnimationFrame(frame);
 
 }

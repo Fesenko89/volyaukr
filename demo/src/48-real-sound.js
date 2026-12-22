@@ -2,7 +2,7 @@
    REAL SOUND: recordings instead of oscillators. One file holds every one-shot (sfx/bank.mp3 + bank.json),
    five seamless beds (wind, birds, river, rain, fire) follow the place and the weather, and the music follows
    what is going on: the ride, the stealth, the fight. Until a file has loaded, or if it cannot be read,
-   the old synthesised sound plays, so nothing ever goes silent. Sources and licences: CREDITS.txt.
+   the game is silent there: synthesised sounds are gone for good. Sources and licences: CREDITS.txt.
    ===================================================================================================== */
 const BANK={buf:null,map:null,shift:0,last:{},pick:{},voices:0,asked:false};
 let SPOS=null;                      /* whose sound this is while an entity is being updated; null = the hero's own */
@@ -52,11 +52,14 @@ function FIST_ON(){ const e=D.foe; return !!(typeof FIST!=='undefined'&&FIST.on)
 { const _n=noise; noise=function(dur,f0,f1,q,vol){
     if(f0>=600&&f0<=1000&&f1>=1600&&f1<=2600&&dur<=0.19&&play('swing',clamp(vol*3.6,0.2,0.8))) return;
     if(f0<=320&&f1<=180&&vol>=0.1&&play(FIST_ON()?'punch':'thud',clamp(vol*3,0.3,0.9))) return;
+    if(f0===2600&&f1===5200){ play('unsheathe',0.6); return; }
+    if(f0===3000&&f1===1800&&q===3&&dur>0.2){ play('leather',0.5); return; }
     _n(dur,f0,f1,q,vol); };
   const _t=tone; tone=function(type,f0,f1,dur,vol,delay){
     if(type==='square'&&f1===900&&dur===0.09&&play('smith',0.5)) return;
     if(type==='square'&&f1===600&&dur===0.06&&play('shield',0.35)) return;
     if(type==='triangle'&&(f1===120||f1===140)&&dur<=0.15&&play('bow',0.75)) return;
+    if(type==='square'&&((f0===1400&&f1===700)||f0===1750)&&play('clash',0.7)) return;   /* a clean parry */
     _t(type,f0,f1,dur,vol,delay); }; }
 
 /* ---------- everything an entity does is heard from where it stands; its steps and its horse too ---------- */
@@ -81,6 +84,7 @@ function stepSound(at,vol,pos){ const w=waterDepth(at.x,at.z); if(w>0.05) return
 /* ---------- the camp and the steppe ---------- */
 { const amb=(n,g,v)=>{ const old=SND[n]; SND[n]=(vol,pn,x)=>{ if(!play(g,v*vol,{pan:pn,own:true})) old(vol,pn,x); }; };
   amb('cow','cow',0.7); amb('moo','cow',0.7); amb('sheep','sheep',0.6); amb('bleat','sheep',0.6); amb('snort','snort',0.7); amb('chop','chop',0.6); amb('thump','thud',0.4); amb('creak','creak',0.7);
+  SND.drum=(v,pn)=>{ [0,0.42,0.63,1.05,1.47,1.68].forEach((d,i)=>{ BANK.last.thud=-9; play('thud',(i%3?0.3:0.5)*v,{pan:pn,own:true,delay:d,rate:i%3?0.85:0.62}); }); };
   for(const [n,k] of [['lark','birds'],['crackle','fire']]){ const old=SND[n]; SND[n]=(v,pn,x)=>{ if(!LOOPS[k].src) old(v,pn,x); }; }
   const _f=FEAT.sound; FEAT.sound=function(real){ SOUNDBED.amb=true; try{ _f(real); } finally{ SOUNDBED.amb=false; } }; }
 { const _t=thunder; thunder=function(delay,big){ if(!play('thunder',big?1:0.6,{delay,own:true})) _t(delay,big); };
