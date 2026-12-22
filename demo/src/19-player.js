@@ -22,10 +22,10 @@ function updatePlayer(dt){
       const turn=lerp(3.8,2.3,clamp(P.speed/17,0,1))*(1-P.fear/250);
       P.heading=turnTo(P.heading,want,turn*dt);
       const align=Math.max(0.25,Math.cos(angDiff(P.heading,want)));
-      target=inp.len*(gallop?17:11)*align;
+      target=inp.len*(gallop?17:11)*align*P.ride.v;
     }
     const acc=target>P.speed?8:13; P.speed+=clamp(target-P.speed,-acc*dt,acc*dt);
-    if(gallop&&P.speed>11.5){ P.stamina-=(G.horseLvl===2?14:22)*(P.horseFed>0?0.7:1)*dt; if(P.stamina<=0){ P.stamina=0; P.tired=true; toast('Кінь видихся',true); } }
+    if(gallop&&P.speed>11.5){ P.stamina-=(G.horseLvl===2?14:22)*(P.horseFed>0?0.7:1)*P.ride.st*dt; if(P.stamina<=0){ P.stamina=0; P.tired=true; toast('Кінь видихся',true); } }
     else P.stamina=Math.min(100,P.stamina+(P.speed<11.5?13:6)*dt);
     if(P.tired&&P.stamina>30) P.tired=false;
     // fear
@@ -34,7 +34,7 @@ function updatePlayer(dt){
     for(const f of fires){ if(!f.fear||G.time-f.born<1.5) continue; const d=Math.hypot(f.x-P.pos.x,f.z-P.pos.z); if(d<7){ const gg=(1-d/7)*40+8; gain+=gg; if(gg>best){best=gg; P.fearSrc={x:f.x,z:f.z};} } }
     let crowd=0, cx=0, cz=0; for(const e of combatants()){ if(dist2(e.pos,P.pos)<8){ crowd++; cx+=e.pos.x; cz+=e.pos.z; } }
     if(crowd>=3){ gain+=(crowd-2)*10; if(best===0) P.fearSrc={x:cx/crowd,z:cz/crowd}; }
-    gain*=(1-P.will/150); if(G.blessed) gain*=0.75; if(G.amulet) gain*=0.85;
+    gain*=(1-P.will/150)*P.ride.f; if(G.blessed) gain*=0.75; if(G.amulet) gain*=0.85;
     if(P.fearCalm>0){ P.fearCalm-=dt; gain=0; }
     if(gain>0) P.fear=Math.min(100,P.fear+gain*dt); else P.fear=Math.max(0,P.fear-(P.fearCalm>0?30:14)*(1+P.will/60)*dt);
     if(P.fear>=100&&P.rearT<=0&&P.boltT<=0){ P.rearT=1.0; P.fear=60; P.speed*=0.15; sfx.neigh(); toast('Кінь стає дибки!',true); if(P.drawing){P.drawing=false;aimLine.visible=false;}

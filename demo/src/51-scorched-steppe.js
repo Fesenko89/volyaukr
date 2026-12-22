@@ -8,39 +8,61 @@
    The fire is real: it spreads over a grid of 4 m cells with the wind, eats the grass and leaves black earth.
    ===================================================================================================== */
 const STP={on:false,done:false,stage:'',t:0,lit:0,van:[],wag:[],wave:0,man:null};
-const BF={U:0,ig:new Float32Array(BURN.nx*BURN.nz).fill(1e9),st:new Uint8Array(BURN.nx*BURN.nz),at:new Float32Array(BURN.nx*BURN.nz),live:[],wx:0,wz:-1,v:3,t:0,near:0,nd:99,hurt:0,on:false};
+const BF={U:0,ig:new Float32Array(BURN.nx*BURN.nz).fill(1e9),st:new Uint8Array(BURN.nx*BURN.nz),at:new Float32Array(BURN.nx*BURN.nz),live:[],wx:0,wz:-1,v:0.4,v0:0.4,v1:2.6,T0:0,TR:28,k:0,t:0,near:0,nd:99,hurt:0,on:false};
 const bIdx=(x,z)=>{ const i=Math.floor((x-BURN.x0)/BURN.cell), j=Math.floor((z-BURN.z0)/BURN.cell); return i<0||j<0||i>=BURN.nx||j>=BURN.nz?-1:j*BURN.nx+i; };
 const bX=k=>BURN.x0+(k%BURN.nx+0.5)*BURN.cell, bZ=k=>BURN.z0+(Math.floor(k/BURN.nx)+0.5)*BURN.cell;
 function fuelAt(x,z){ return x>-170&&x<88+Math.sin(z*0.21)*6&&z<riverZ(x)-14&&Math.hypot(x-FORD.x,z-FORD.z)>44&&scorchAt(x,z)<0.35&&!inArena(x,z)&&Math.hypot(x-LOOK.x,z-LOOK.z)>15; }
 /* a cell that catches fire tells its neighbours when their turn comes: fast before the wind, slow against it */
 function bSpread(k,now){ const i=k%BURN.nx, j=(k/BURN.nx)|0; for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++){ if(!a&&!b) continue; const x=i+a, z=j+b; if(x<0||z<0||x>=BURN.nx||z>=BURN.nz) continue; const n=z*BURN.nx+x; if(BF.st[n]) continue;
     const l=Math.hypot(a,b), d=(a*BF.wx+b*BF.wz)/l, v=BF.v*(0.1+0.9*Math.pow(Math.max(0,(d+0.25)/1.25),1.4)), t=now+l*BURN.cell/v*rand(0.75,1.3); if(t<BF.ig[n]) BF.ig[n]=t; } }
-function ignite(x,z){ const k=bIdx(x,z); if(k<0||BF.st[k]) return; BF.on=true; BF.ig[k]=Math.min(BF.ig[k],BF.t); }
-function turnWind(x,z,v){ const l=Math.hypot(x,z)||1; BF.wx=x/l; BF.wz=z/l; BF.v=v; for(let k=0;k<BF.st.length;k++) if(BF.st[k]===1||BF.st[k]===2&&BF.t-BF.at[k]<30) bSpread(k,BF.t); }
+function ignite(x,z,wait){ const k=bIdx(x,z); if(k<0||BF.st[k]) return; BF.on=true; BF.ig[k]=Math.min(BF.ig[k],BF.t+(wait||0)); }
+/* a grass fire starts small and creeps; once it is wide and hot it runs: from speed a to speed b in sec seconds */
+function fireRamp(a,b,sec){ BF.v0=BF.v=a; BF.v1=b; BF.T0=BF.t; BF.TR=sec; }
+function turnWind(x,z){ const l=Math.hypot(x,z)||1; BF.wx=x/l; BF.wz=z/l; for(let k=0;k<BF.st.length;k++) if(BF.st[k]===1||BF.st[k]===2&&BF.t-BF.at[k]<30) bSpread(k,BF.t); }
 let bTick=0;
-function burnTick(dt){ if(!BF.on) return; BF.t+=dt; bTick-=dt; if(bTick>0) return; bTick=0.1; const D=BURN.data, live=[]; let any=false;
+function burnTick(dt){ if(!BF.on) return; BF.t+=dt; { const q=clamp((BF.t-BF.T0)/BF.TR,0,1); BF.v=lerp(BF.v0,BF.v1,q*q); BF.k=Math.max(BF.k,clamp((BF.v-0.4)/2,0,1)); } bTick-=dt; if(bTick>0) return; bTick=0.1; const D=BURN.data, live=[]; let any=false;
   for(let k=0;k<BF.st.length;k++){ const s=BF.st[k]; if(!s){ if(BF.ig[k]<=BF.t){ if(!fuelAt(bX(k),bZ(k))){ BF.st[k]=3; continue; } BF.st[k]=1; BF.at[k]=BF.t; bSpread(k,BF.t); any=true; } else continue; }
     if(s===3) continue; const age=BF.t-BF.at[k]; if(BF.st[k]===1){ any=true; if(age>5.5) BF.st[k]=2; else live.push(k); }
     const r=Math.min(255,age/3*255)|0, g=(clamp(age/1.5,0,1)*Math.max(0,1-age/26)*255)|0; if(D[k*4]!==r||D[k*4+1]!==g){ D[k*4]=r; D[k*4+1]=g; any=true; } }
   BF.live=live; if(any) BURN.tex.needsUpdate=true; else if(!live.length) BF.on=BF.ig.some((t,k)=>!BF.st[k]&&t<1e8); }
 const burning=(x,z)=>{ const k=bIdx(x,z); return k>=0&&BF.st[k]===1&&BF.t-BF.at[k]>0.5&&BF.t-BF.at[k]<4.6; };
 
-/* ---------- the flames: one draw call of cards that face the camera; the noise comes from a ready texture, so it is cheap ---------- */
-const FLM=(()=>{ const N=isTouch?150:300, g=new T3.InstancedBufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute([-0.5,0,0,0.5,0,0,-0.5,1,0,0.5,1,0],3)); g.setIndex([0,1,2,1,3,2]);
+/* ---------- the flames: cards that face the camera and play a sheet of 32 frames (textures/flame.webp, computed beforehand by a fluid
+   simulation, tools/flame_sim.py: red is heat, green is smoke). One draw call for the flames and one for the smoke ---------- */
+const FLAME_TEX=(()=>{ const t=new T3.Texture(); t.flipY=false; t.generateMipmaps=false; t.minFilter=t.magFilter=T3.LinearFilter; t.colorSpace=T3.NoColorSpace; const im=new Image(); im.onload=()=>{ t.image=im; t.needsUpdate=true; }; im.src='textures/flame.webp'; return t; })();
+function cardLayer(N,vs,fs,uni,order){ const g=new T3.InstancedBufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute([-0.5,0,0,0.5,0,0,-0.5,1,0,0.5,1,0],3)); g.setIndex([0,1,2,1,3,2]);
   const a=new T3.InstancedBufferAttribute(new Float32Array(N*4),4), b=new T3.InstancedBufferAttribute(new Float32Array(N*2),2); a.setUsage(T3.DynamicDrawUsage); b.setUsage(T3.DynamicDrawUsage); g.setAttribute('aP',a); g.setAttribute('aS',b); g.instanceCount=0; g.boundingSphere=new T3.Sphere(new V(),1e5);
-  const m=new T3.ShaderMaterial({uniforms:{uT:FIRE_T,uN:{value:CLOUD_TEX},uW:{value:new T3.Vector2(0,1)}},transparent:true,depthWrite:false,blending:T3.CustomBlending,blendSrc:T3.OneFactor,blendDst:T3.OneMinusSrcAlphaFactor,side:T3.DoubleSide,
-    vertexShader:'attribute vec4 aP; attribute vec2 aS; uniform vec2 uW; uniform float uT; varying vec2 vU; varying float vS; varying float vA; void main(){ vec3 c=aP.xyz; vec2 d=normalize(cameraPosition.xz-c.xz); float k=uv2y(position.y); vec3 w=c+vec3(d.y,0.0,-d.x)*position.x*(4.6+aP.w*1.6)+vec3(0.0,position.y*aP.w,0.0); w.xz+=uW*k*aP.w*(0.42+0.12*sin(uT*3.1+aS.x*7.0)); vU=vec2(position.x+0.5,position.y); vS=aS.x; float ds=distance(cameraPosition,c); vA=aS.y*(1.0-smoothstep(150.0,235.0,ds))*smoothstep(1.0,4.5,ds); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.0); }'.replace('void main','float uv2y(float y){ return y*y; } void main'),
-    fragmentShader:'uniform sampler2D uN; uniform float uT; varying vec2 vU; varying float vS; varying float vA; void main(){ float t=uT*0.42+vS; float n=texture2D(uN,vec2(vU.x*0.42+vS*3.7,vU.y*0.3-t)).r, q=texture2D(uN,vec2(vU.x*0.95+vS*1.3,vU.y*0.62-t*1.9)).r; float e=smoothstep(0.0,0.24,vU.x)*smoothstep(1.0,0.76,vU.x); float h=vU.y+(0.5-n)*0.95+(0.5-q)*0.5; float I=(1.0-smoothstep(0.12,0.7,h))*e*smoothstep(0.0,0.05,vU.y)*vA; vec3 c=mix(vec3(0.34,0.035,0.004),vec3(0.95,0.24,0.015),smoothstep(0.08,0.5,I)); c=mix(c,vec3(1.25,0.62,0.12),smoothstep(0.45,0.95,I)); I=smoothstep(0.03,0.5,I); gl_FragColor=vec4(c*I,I*0.86); }'});
-  const o=new T3.Mesh(g,m); o.frustumCulled=false; o.renderOrder=3; o.visible=false; scene.add(o); return {o,g,a,b,m,N}; })();
+  const m=new T3.ShaderMaterial({uniforms:uni,vertexShader:vs,fragmentShader:fs,transparent:true,depthWrite:false,blending:T3.CustomBlending,blendSrc:T3.OneFactor,blendDst:T3.OneMinusSrcAlphaFactor,side:T3.DoubleSide}), o=new T3.Mesh(g,m); o.frustumCulled=false; o.renderOrder=order; o.visible=false; scene.add(o); return {o,g,a,b,m,N}; }
+const FLM=cardLayer(isTouch?150:360,`attribute vec4 aP; attribute vec2 aS; uniform vec2 uW; uniform float uT; varying vec2 vU; varying vec3 vF; varying float vA;
+  void main(){ vec3 c=aP.xyz; vec2 d=normalize(cameraPosition.xz-c.xz); float y=position.y, m=fract(aS.x*7.31)<0.5?-1.0:1.0; vec3 w=c+vec3(d.y,0.0,-d.x)*position.x*(1.9+aP.w*0.56)+vec3(0.0,y*aP.w,0.0); w.xz+=uW*y*y*aP.w*0.26;
+    float f=mod(uT*15.0*(0.85+0.3*fract(aS.x*3.7))+aS.x*32.0,32.0); vF=vec3(floor(f),mod(floor(f)+1.0,32.0),fract(f)); vU=vec2(position.x*m+0.5,1.0-y); float ds=distance(cameraPosition,c); vA=aS.y*(1.0-smoothstep(150.0,235.0,ds))*smoothstep(1.0,4.0,ds); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.0); }`,
+  `uniform sampler2D uN; varying vec2 vU; varying vec3 vF; varying float vA; vec2 fr(float f){ return texture2D(uN,(vec2(mod(f,8.0),floor(f/8.0))+clamp(vU,0.012,0.988))/vec2(8.0,4.0)).rg; }
+  void main(){ vec2 q=mix(fr(vF.x),fr(vF.y),vF.z); float t=q.x*(0.55+0.45*vA), foot=smoothstep(1.0,0.84,vU.y+0.05*sin(vU.x*17.0+vF.x)+0.16*(vU.x-0.5)*(vU.x-0.5)*4.0);
+    vec3 c=mix(vec3(0.22,0.012,0.0),vec3(0.95,0.17,0.008),smoothstep(0.04,0.3,t)); c=mix(c,vec3(1.35,0.52,0.05),smoothstep(0.26,0.58,t)); c=mix(c,vec3(1.75,1.12,0.42),smoothstep(0.62,0.98,t));
+    float a=smoothstep(0.03,0.26,t)*vA*foot, s=smoothstep(0.05,0.6,q.y)*(1.0-a)*0.34*vA*foot; gl_FragColor=vec4(c*a+vec3(0.035,0.027,0.022)*s,a*0.92+s); }`,
+  {uT:FIRE_T,uN:{value:FLAME_TEX},uW:{value:new T3.Vector2(0,1)}},4);
+/* smoke: big soft puffs torn by noise, lit from below by the fire */
+const SMK=cardLayer(isTouch?26:76,`attribute vec4 aP; attribute vec2 aS; varying vec2 vU; varying float vS; varying float vA; varying float vH; void main(){ vec4 c=viewMatrix*vec4(aP.xyz,1.0); float r=aS.x*6.283+aS.y*0.5; vec2 p=vec2(position.x,position.y-0.5); vU=p*2.0; p=mat2(cos(r),sin(r),-sin(r),cos(r))*p; c.xy+=p*aP.w; vS=aS.x; float k=aS.y; vA=smoothstep(0.0,0.18,k)*(1.0-smoothstep(0.45,1.0,k))*smoothstep(5.0,20.0,-c.z)*(1.0-smoothstep(170.0,240.0,-c.z)); vH=1.0-smoothstep(0.0,0.4,k); gl_Position=projectionMatrix*c; }`,
+  `uniform sampler2D uN; uniform float uT; varying vec2 vU; varying float vS; varying float vA; varying float vH; void main(){ float r=length(vU); if(r>1.0) discard; float n=texture2D(uN,vU*0.21+vec2(vS*3.1,vS*7.7-uT*0.012)).r*0.65+texture2D(uN,vU*0.55+vec2(vS*9.1,uT*0.02)).r*0.35; float a=smoothstep(0.05,0.95,(1.0-r)*0.9+n-0.42)*(1.0-r*r)*vA*0.62; vec3 c=mix(vec3(0.075,0.064,0.058),vec3(0.17,0.15,0.135),smoothstep(0.3,0.8,n)); c+=vec3(0.42,0.12,0.02)*vH*(0.35+n*0.5); gl_FragColor=vec4(c*a,a); }`,
+  {uT:FIRE_T,uN:{value:CLOUD_TEX}},3);
+const PUFF=Array.from({length:SMK.N},()=>({t:9,T:1,x:0,y:0,z:0,s:0,r:Math.random()})); let puffT=0;
 let smkT=0;
-function flamesDraw(dt){ const L=BF.live; FLM.o.visible=L.length>0; BF.nd=99; if(!L.length){ FLM.g.instanceCount=0; BF.near=Math.max(0,BF.near-dt*0.4); return; } FLM.m.uniforms.uW.value.set(BF.wx,BF.wz);
-  const A=FLM.a.array, B=FLM.b.array, cx=camera.position.x, cz=camera.position.z, many=L.length>FLM.N; let n=0;
-  /* too many cells: all of the near ones, and every third or fourth of the far ones */
-  for(let pass=many?0:2;pass<3;pass++) for(let q=0;q<L.length&&n<FLM.N;q++){ const k=L[q]; if(pass<2){ const near=Math.abs(bX(k)-cx)+Math.abs(bZ(k)-cz)<80; if(pass?near||k*7%4:!near) continue; } else if(many) break; const h1=Math.sin(k*12.9898)*43758.5453, r1=h1-Math.floor(h1), h2=Math.sin(k*78.233)*12345.678, r2=h2-Math.floor(h2), x=bX(k)+(r1-0.5)*2.6, z=bZ(k)+(r2-0.5)*2.6, age=BF.t-BF.at[k], g=clamp(age/0.8,0,1)*clamp((5.5-age)/2,0,1);
-    A[n*4]=x; A[n*4+1]=groundH(x,z)-0.1; A[n*4+2]=z; A[n*4+3]=(2.1+r1*2.6)*(0.4+0.6*g); B[n*2]=r2*9; B[n*2+1]=g; n++;
-    const d=Math.hypot(x-P.pos.x,z-P.pos.z); if(d<BF.nd) BF.nd=d; }
-  FLM.g.instanceCount=n; FLM.a.needsUpdate=true; FLM.b.needsUpdate=true; BF.near=lerp(BF.near,clamp(1.25-BF.nd/55,0,1),Math.min(1,dt*3));
-  smkT+=dt*(QUAL.level>=3?10:22); while(smkT>1){ smkT--; const k=L[(Math.random()*L.length)|0], x=bX(k), z=bZ(k); if(Math.hypot(x-cx,z-cz)>170) continue; const y=groundH(x,z); smoke.emit(x+rand(-2,2),y+2.6,z+rand(-2,2),BF.wx*rand(2,4.5),rand(2,3.8),BF.wz*rand(2,4.5),rand(4,7),0.11,0.095,0.085,0); if(Math.random()<0.6) sparks.emit(x+rand(-2,2),y+rand(0.5,2),z+rand(-2,2),BF.wx*rand(2,6),rand(2,5),BF.wz*rand(2,6),rand(0.7,1.6),1,0.5,0.15,-0.2); } }
+function smokeDraw(dt){ const L=BF.live, cx=camera.position.x, cz=camera.position.z; puffT+=dt*Math.min(13,L.length*0.5); let n=0; const A=SMK.a.array, B=SMK.b.array;
+  const cap=QUAL.level>=3?30:QUAL.level>=2?50:99; let used=0;
+  for(const p of PUFF){ if(p.t>=p.T){ if(++used>cap) continue; if(puffT<1||!L.length) continue; puffT--; let k=L[(Math.random()*L.length)|0]; for(let i=0;i<4&&Math.hypot(bX(k)-cx,bZ(k)-cz)>120;i++) k=L[(Math.random()*L.length)|0]; p.x=bX(k)+rand(-2,2); p.z=bZ(k)+rand(-2,2); p.y=groundH(p.x,p.z)+2.4; p.t=0; p.T=rand(5.5,9); p.s=rand(4.5,7.5)*(0.55+0.45*BF.k); p.r=Math.random(); }
+    p.t+=dt; const k=p.t/p.T, up=(3.4-1.9*k)*(0.6+0.4*BF.k); p.x+=BF.wx*dt*(2.2+3.5*k); p.z+=BF.wz*dt*(2.2+3.5*k); p.y+=up*dt; A[n*4]=p.x; A[n*4+1]=p.y; A[n*4+2]=p.z; A[n*4+3]=p.s*(1+2.6*k); B[n*2]=p.r; B[n*2+1]=k; n++; }
+  if(puffT>3) puffT=3; SMK.o.visible=n>0; SMK.g.instanceCount=n; if(n){ SMK.a.needsUpdate=true; SMK.b.needsUpdate=true; } }
+const CARD_Y=new Float32Array(BURN.nx*BURN.nz*3).fill(NaN);
+function flamesDraw(dt){ const L=BF.live; smokeDraw(dt); FLM.o.visible=L.length>0; BF.nd=99; if(!L.length){ FLM.g.instanceCount=0; BF.near=Math.max(0,BF.near-dt*0.4); return; } FLM.m.uniforms.uW.value.set(BF.wx,BF.wz);
+  const A=FLM.a.array, B=FLM.b.array, cx=camera.position.x, cz=camera.position.z, many=L.length*3>FLM.N; let n=0;
+  /* two cards for every near cell, one for the far ones; when there are too many, only some of the far */
+  for(let pass=0;pass<2;pass++) for(let q=0;q<L.length&&n<FLM.N-2;q++){ const k=L[q], X=bX(k), Z=bZ(k), near=Math.abs(X-cx)+Math.abs(Z-cz)<75; if(pass?near:!near) continue; if(many&&!near&&k*7%3) continue;
+    const age=BF.t-BF.at[k], g=clamp(age/(3.4-1.8*BF.k),0,1)*clamp((5.5-age)/2.2,0,1), G2=g*g*(3-2*g);
+    for(let c=0;c<(near?3:1);c++){ const s=k+c*7919, h1=Math.sin(s*12.9898)*43758.5453, r1=h1-Math.floor(h1), h2=Math.sin(s*78.233)*12345.678, r2=h2-Math.floor(h2), x=X+(r1-0.5)*3.8, z=Z+(r2-0.5)*3.8;
+      A[n*4]=x; const gi=k*3+c; let gy=CARD_Y[gi]; if(gy!==gy) gy=CARD_Y[gi]=groundH(x,z)-0.42; A[n*4+1]=gy; A[n*4+2]=z; A[n*4+3]=(3.1+r1*r2*5.2)*(0.2+0.8*G2)*(0.5+0.5*BF.k); B[n*2]=r2; B[n*2+1]=Math.min(1,G2*1.6); n++; }
+    const d=Math.hypot(X-P.pos.x,Z-P.pos.z); if(d<BF.nd) BF.nd=d; }
+  FLM.g.instanceCount=n; FLM.a.needsUpdate=true; FLM.b.needsUpdate=true; BF.near=lerp(BF.near,clamp(1.25-BF.nd/55,0,1)*(0.35+0.65*BF.k),Math.min(1,dt*3));
+  smkT+=dt*Math.min(20,L.length*0.6); while(smkT>1){ smkT--; const k=L[(Math.random()*L.length)|0], x=bX(k), z=bZ(k); if(Math.hypot(x-cx,z-cz)>90) continue; sparks.emit(x+rand(-2,2),groundH(x,z)+rand(0.5,2.5),z+rand(-2,2),BF.wx*rand(1,5)+rand(-1,1),rand(2.5,6),BF.wz*rand(1,5)+rand(-1,1),rand(0.8,2),1,0.45,0.1,-0.3); } }
 /* the fire burns whoever rides into it, and a horse dreads it */
 function fireHurts(dt){ BF.hurt-=dt; if(P.dead||!BF.live.length) return; if(P.mounted&&BF.nd<9) addFear(dt*(9-BF.nd)*1.1);
   if(burning(P.pos.x,P.pos.z)&&BF.hurt<=0){ BF.hurt=0.8; hurtPlayer(7,8,P.pos.x-BF.wx,P.pos.z-BF.wz,{unblockable:true,fire:true}); if(!STP.burnTip){ STP.burnTip=true; toast('Вогонь палить! Обминай полум\'я або проскакуй там, де воно вузьке',true); } } }
@@ -60,15 +82,17 @@ function startSteppe(){ if(STP.on||NET.on) return; STP.on=true; STP.stage='intro
     if(!G.squad.length&&!NIGHT.built) spawnSquad(); if(!P.mounted){ P.pos.set(-24,0,124); HS.pos.set(-22,0,124); mountHorse(); }
     P.dead=false; P.hp=100; P.fear=0; P.speed=0; P.arrows=MAXA; P.pos.set(-24,0,124); P.heading=Math.PI; CAM.yaw=Math.PI; G.checkpoint={x:-24,z:128};
     squadFollow(); G.squad.forEach((e,i)=>{ e.hpS=SQ_HP; e.pos.set(-30+i*4,0,130); e.facing=Math.PI; });
-    BF.wx=0.12; BF.wz=-1; BF.v=2.6;
+    BF.wx=0.12; BF.wz=-1; BF.k=0;
     for(let i=0;i<9;i++){ const x=-64+i*13, e=mkEnt('rider',x,-22-(i%3)*7,0,{hostile:true,hp:40,free:true,coat:['#2a2018','#4a3626','#1f1812'][i%3],cloth:'#b8443a'}); e.state='van'; e.post={x,z:-60}; STP.van.push(e); }
     const go=()=>{ STP.stage='burn'; STP.van.forEach((e,i)=>{ e.pos.z=-22-(i%3)*7; }); CAM.yaw=Math.PI; banner('Глава III · Випалений степ','Перська кіннота йде слідом. Лишимо їй попіл',4.5); setObjective('Підпали траву перед перською кіннотою: 0 / 5',null); addOpt('van','Встигни, поки вершники далеко'); };
     STP.stage='scene'; playScene([
       {d:5.4,p:[[22,1.5,4],[16,2.4,8]],l:[[-4,2.2,-26],[-6,2.4,-10]],each:dt=>vanWalk(dt),say:[['Літопис',LINE('steppe.litopys.01'),5.2]]},
       {d:4,p:[[-31,1.5,113],[-28,2.1,115]],l:[[-24,2.5,124],[-23,2.6,125]],say:[['Табіт',LINE('steppe.tabit.01'),4.2]].filter(l=>sqHas(l[0]))},
       {d:4,p:[[-20,4.5,136],[-24,9,142]],l:[[-24,2,110],[-24,1,60]],say:[['Аргіс',LINE('steppe.arhis.01'),3.8]]}],go); }); }
-function lightSpot(s){ if(s.lit) return; s.lit=true; STP.lit++; for(const d of [-4,0,4]) ignite(s.x+d,s.z); BF.on=true; noise(0.5,200,900,0.6,0.25); tone('sine',180,120,0.3,0.05); setObjective('Підпали траву перед перською кіннотою: '+STP.lit+' / 5',null); if(STP.lit===1) sayAll([['Борт',LINE('steppe.bort.01'),2.4]]); if(STP.lit>=5){ setOpt('van','done'); wallUp(); } }
-function wallUp(){ if(STP.stage!=='burn') return; STP.stage='wall'; STP.t=0; addWill(8,'випалив степ перед ворогом'); hitRes('horses',12); hitRes('food',8); const V4=STP.van.filter(e=>!e.dead); V4.forEach((e,i)=>{ if(i<6){ e.pos.set(-36+i*9,0,62+(i%2)*4); e.state='van'; } else e.state='flee'; });
+function lightSpot(s){ if(s.lit) return; s.lit=true; STP.lit++; if(STP.lit===1) fireRamp(0.4,2.6,30); ignite(s.x,s.z); ignite(s.x-4,s.z,2.5); ignite(s.x+4,s.z,4); BF.on=true; noise(0.5,200,900,0.6,0.25); tone('sine',180,120,0.3,0.05); setObjective('Підпали траву перед перською кіннотою: '+STP.lit+' / 5',null); if(STP.lit===1) sayAll([['Борт',LINE('steppe.bort.01'),2.4]]); if(STP.lit>=5){ setOpt('van','done'); wallUp(); } }
+function wallUp(){ if(STP.stage!=='burn') return; STP.stage='wall'; STP.t=0;
+  /* the scene is a jump in time: by now the small fires have grown into a wall */
+  BF.T0=Math.min(BF.T0,BF.t-15); for(let i=0;i<110&&BF.live.length<60;i++){ bTick=0; burnTick(0.1); } addWill(8,'випалив степ перед ворогом'); hitRes('horses',12); hitRes('food',8); const V4=STP.van.filter(e=>!e.dead); V4.forEach((e,i)=>{ if(i<6){ e.pos.set(-36+i*9,0,62+(i%2)*4); e.state='van'; } else e.state='flee'; });
   const back=()=>{ for(const e of STP.van) if(!e.dead) e.state='flee'; }; playScene([
     {d:4.4,p:[[36,2.6,60],[31,2.2,64]],l:[[-4,2.4,70],[-8,2.6,80]],each:(dt,k)=>{ if(k<0.5) vanWalk(dt); else back(); },say:[['Аршак',LINE('steppe.arshak.01'),3]].filter(l=>sqHas(l[0]))},
     {d:5,on:()=>{ back(); windTurns(); },p:[[-24,7,146],[-30,15,156]],l:[[-24,3,108],[-24,2,112]],say:[['Токсаріс',LINE('steppe.toksaris.01'),3]].filter(l=>sqHas(l[0]))},
@@ -81,7 +105,7 @@ function vanTick(dt){ let near=1e9; for(const e of STP.van){ if(e.dead||e.state!
 
 /* ---------- 2. flee ---------- */
 const MANP={x:-84,z:182};
-function windTurns(){ STP.stage='flee'; G.phase='flee'; STP.t=0; turnWind(0.05,1,5); for(let x=-150;x<=110;x+=8) if(Math.random()<0.75){ const z=106+rand(-4,4); ignite(x,z); } G.checkpoint={x:FORD.x,z:FORD.z-22}; G.shake=0.25; banner('Вітер повернув','Вогонь іде на вас',3.4); setObjective('Тікай від вогню до броду',{x:FORD.x,z:FORD.z-20});
+function windTurns(){ STP.stage='flee'; G.phase='flee'; STP.t=0; fireRamp(0.9,5.2,17); turnWind(0.05,1); for(let x=-150;x<=80;x+=8) if(Math.random()<0.75){ const n=FSPOT.reduce((m,q)=>Math.min(m,Math.abs(q.x-x)),99); ignite(x,106+rand(-4,4),n*0.11+rand(0,2.5)); } G.checkpoint={x:FORD.x,z:FORD.z-22}; G.shake=0.25; banner('Вітер повернув','Вогонь іде на вас',3.4); setObjective('Тікай від вогню до броду',{x:FORD.x,z:FORD.z-20});
   STP.man=mkEnt('npc',MANP.x,MANP.z,0,{look:{tunic:'#d8c7a3',pants:'#7a6a4a',skin:'#d9a27a',hat:'wrap',hatC:'#8a9ab0',belt:'#30508f',beard:'#4a3020'},job:'lost',who:'Чужинець'}); addOpt('man','Хтось кличе на допомогу на заході'); STP.callT=2.5; }
 function takeMan(){ const k=STP.man; if(!k||k.riding) return; if(!P.mounted){ toast('Пішки з ним не втечеш: свисни коня (R)',true); return; } const seat=P.H.saddle||P.H.body; seat.add(k.h.root); k.h.root.position.set(0,(k.h.seatY!=null?SEAT_Y+0.99*C_SCALE-0.975*PERSON_K+0.03:P.H.saddle?SEAT_Y:0.83)+0.04,-0.62); k.h.root.rotation.set(0,0,0); k.riding=true; k.h.riding=true; k.h.legL.rotation.z=0.45; k.h.legR.rotation.z=-0.45; addWill(10,'не лишив людину у вогні'); optText('man','Довези чужинця до броду'); lines([['Чужинець',LINE('steppe.chuzhynets.02'),2.4]]); }
 function manOff(){ const k=STP.man; if(!k||!k.riding) return; scene.add(k.h.root); k.riding=false; k.h.riding=false; k.h.legL.rotation.z=0; k.h.legR.rotation.z=0; k.h.root.scale.setScalar(1); k.pos.set(P.pos.x+2,0,P.pos.z+1); k.h.root.rotation.y=k.facing=0; k.job=null; k.state='idle'; }
@@ -186,9 +210,8 @@ let stSaveT=0;
 { const _cc=curChapter; curChapter=function(){ return STP.on?'steppe':_cc(); }; }
 { const _rn=rememberNow; rememberNow=function(){ _rn(); if(DEEDS.o&&!NET.on&&G.phase!=='free') DEEDS.o.res=[R.food,R.water,R.horses,R.morale].map(Math.round); }; }
 { const _as=applySave; applySave=function(s){ if(s.ch!=='steppe'){ _as(s); return; } _as(Object.assign({},s,{ch:'kurgan'})); const o=DEEDS.o||{}; G.choice={killed:0,freed:1,message:2}[DEEDS.prisoner]??G.choice; if(DEEDS.arshama){ G.duel='won'; G.champBlade=true; } if(o.herd) G.herd=o.herd; if(o.ref) J.ref=o.ref; if(o.well) G.well=true; if(o.plan!=null) PLAN.k=o.plan; if(o.night){ G.nightDone=true; G.nightHorses=o.night; NIGHT.alarmed=!o.quiet; } if(o.res) [R.food,R.water,R.horses,R.morale]=o.res; J.dozorDone=J.tarpDone=true; G.hunters=G.hunters||3; for(const e of ents.slice()) if(e.kind==='rider'&&e.hostile&&!e.camp) removeEnt(e); startSteppe(); }; }
-/* those who have finished the campaign may go straight to the new chapter; ?chapter=steppe does the same */
-{ const box=document.querySelector('#title .actions'), sb=document.querySelector('#startBtn'), begin=()=>{ sb.click(); setTimeout(()=>{ try{ applySave(Object.assign({will:55,won:{}},LOADED||{},{ch:'steppe'})); }catch(err){ console.error(err); } },60); };
-  if(box&&sb&&(LOADED&&LOADED.done||/[?&]chapter=steppe/.test(location.search))){ const b=document.createElement('button'); b.className='btn ghost'; b.type='button'; b.textContent='Глава III: Випалений степ'; box.appendChild(b); b.addEventListener('click',begin); } }
+/* the chapter comes by itself after the night raid; ?chapter=steppe is only a short cut for testing */
+if(/[?&]chapter=steppe/.test(location.search)){ const box=document.querySelector('#title .actions'), sb=document.querySelector('#startBtn'), b=document.createElement('button'); b.className='btn ghost'; b.type='button'; b.textContent='Перевірка: Випалений степ'; box.appendChild(b); b.addEventListener('click',()=>{ sb.click(); setTimeout(()=>{ try{ applySave(Object.assign({will:55,won:{}},LOADED||{},{ch:'steppe'})); }catch(err){ console.error(err); } },60); }); }
 CODEX.push({id:'danube',t:'Міст на Дунаї',s:'Геродот, IV.97–98, 133–142',x:'Дарій перейшов Істр, тобто Дунай, мостом із човнів і лишив стерегти його іонійців. Він дав їм ремінь із шістдесятьма вузлами: щодня розв\'язувати один, а коли вузли скінчаться, пливти додому. Скіфи приїхали до мосту раніше за нього й просили розібрати переправу. Мілтіад радив послухати їх і звільнити Іонію, але Гістіей з Мілета нагадав, що тирани тримаються при владі лише завдяки Дарієві. Іонійці розібрали міст на відстань польоту стріли, щоб скіфи повірили, а коли Дарій повернувся, навели його знову. Скіфи потім казали, що іонійці найгірші з вільних людей і найвірніші з рабів.'});
 { const _lg=FEAT.legacy; FEAT.legacy=function(L){ _lg(L); if(!STP.done) return; const o=DEEDS.o||{}, d=DEEDS; L.push('Степ від кургану до ріки став попелом, і персам не було чим годувати коней.'); if(o.wagons!=null) L.push(o.wagons===4?'Усі чотири вози роду перейшли брід.':o.wagons?'Через брід перейшло возів: '+o.wagons+' з 4.':'Вози роду лишилися за рікою, але люди врятувалися.');
     L.push(d.fire==='saved'?'Іонієць Лісій, якого Аргіс вивіз із вогню, більше не служив персам.':'У вогні лишився чужинець, чийого імені Аргіс так і не дізнався.');

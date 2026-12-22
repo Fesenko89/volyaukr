@@ -8,6 +8,7 @@ const P={jv:0,pos:new V(0,0,96),heading:Math.PI,speed:0,hp:100,stamina:100,tired
   strikeCd:0,strikeT:-1,struck:false,rearT:0,boltT:0,fearCalm:0,fearSrc:{x:0,z:0},iframes:0,flash:0,dead:false,deadT:0,will:10,lastDealt:-99,lastClose:-99,hurtSince:false,hrCd:0,hrCount:0,vx:0,vz:0,hoofAcc:0};
 let MAXA=24;
 P.H=makeHorse('#6b4428','#2a1a10','#8e2f22'); scene.add(P.H.root);
+P.ride={v:1,st:1,f:1};   // what the horse under Argis is good at: speed, how fast it tires, how easily it takes fright (53-horse-and-eagle.js)
 P.h=makeHumanoid({hero:true,tunic:'#8e3b24',pants:'#3e4b57',skin:'#d9a27a',hat:'hood',hatC:'#6a4426',belt:'#e0b04a',beard:'#4a2c18'});
 seatRider(P.h,P.H);
 P.sword=weaponSword('#cfd3d6','#e0b04a'); P.h.handR.add(P.sword);

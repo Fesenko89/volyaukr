@@ -31,6 +31,9 @@ const isTouch=window.matchMedia&&window.matchMedia('(pointer: coarse)').matches;
 
 /* ================= Renderer ================= */
 let canvas=$('#scene');
+/* a triangle seen edge-on can give a pixel that is not a number; the glow then smears it over the whole screen, and the picture turns
+   grey for a moment. Such pixels are painted black in every material before anything else sees them */
+T3.ShaderChunk.opaque_fragment+='\nif(any(isnan(gl_FragColor))||any(isinf(gl_FragColor))) gl_FragColor=vec4(0.0,0.0,0.0,1.0);\n';
 // Every texture the game paints itself (ground, felt, grass) must live in ordinary memory: a canvas kept on the graphics card is wiped
 // when the driver resets, and after the game recovers the whole camp is black. This also saves video memory.
 { const P2=HTMLCanvasElement.prototype, g0=P2.getContext; if(!g0.volya){ const g1=function(type,o){ return type==='2d'?g0.call(this,type,Object.assign({willReadFrequently:true},o)):g0.call(this,type,o); }; g1.volya=true; P2.getContext=g1; } }
@@ -276,8 +279,8 @@ BURN.tex=new T3.DataTexture(BURN.data,BURN.nx,BURN.nz,T3.RGBAFormat); BURN.tex.m
 const BURN_U={uBurn:{value:BURN.tex}}, BURN_UV=p=>'(('+p+'-vec2('+BURN.x0.toFixed(1)+','+BURN.z0.toFixed(1)+'))/vec2('+(BURN.nx*BURN.cell).toFixed(1)+','+(BURN.nz*BURN.cell).toFixed(1)+'))';
 function cloudify(sh,instanced){ sh.uniforms.uBurn=BURN_U.uBurn; sh.uniforms.uCloudOff=CLOUD_OFF; sh.uniforms.uCloudK=CLOUD_K; sh.uniforms.uCloudTex={value:CLOUD_TEX};
   sh.vertexShader='varying vec2 vCloudP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+(instanced?'#ifdef USE_INSTANCING\n vCloudP=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xz;\n#else\n vCloudP=(modelMatrix*vec4(transformed,1.0)).xz;\n#endif':' vCloudP=(modelMatrix*vec4(transformed,1.0)).xz;'));
-  sh.fragmentShader=CLOUD_GLSL+'\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=1.0-cloudShade(vCloudP); vec4 brn=texture2D(uBurn,'+BURN_UV('vCloudP')+'); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.021,0.017,0.014)*(0.6+diffuseColor.g*2.0),brn.r*0.93);')
-    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=vec3(1.0,0.2,0.02)*brn.g*0.5*smoothstep(0.62,0.85,fract(sin(dot(floor(vCloudP*5.0),vec2(12.9898,78.233)))*43758.5453));').replace('#include <common>','#include <common>\nuniform sampler2D uBurn;'); }
+  sh.fragmentShader=CLOUD_GLSL+'\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=1.0-cloudShade(vCloudP); vec2 bq=vCloudP+vec2(sin(vCloudP.y*1.9)+sin(vCloudP.y*0.73+vCloudP.x),sin(vCloudP.x*1.7)+sin(vCloudP.x*0.81-vCloudP.y))*0.75; vec4 brn=texture2D(uBurn,'+BURN_UV('bq')+'); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.021,0.017,0.014)*(0.6+diffuseColor.g*2.0),brn.r*0.93);')
+    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=vec3(1.0,0.3,0.05)*smoothstep(0.7,1.0,brn.g)*0.3+vec3(1.0,0.2,0.02)*brn.g*0.5*smoothstep(0.7,0.95,fract(sin(dot(floor(vCloudP*11.0),vec2(12.9898,78.233)))*43758.5453))*smoothstep(-0.2,0.9,sin(vCloudP.x*2.3+sin(vCloudP.y*1.7)*2.0)*sin(vCloudP.y*2.9+sin(vCloudP.x*1.3)*2.0))*1.7;').replace('#include <common>','#include <common>\nuniform sampler2D uBurn;'); }
 let GRASS_UPDATE=()=>{}, RIDGE=null, GROUND_MESH=null;
 const WIND_DIR=new V(0.86,0,0.5).normalize();
 const obstacles=[];
@@ -1105,6 +1108,7 @@ const P={jv:0,pos:new V(0,0,96),heading:Math.PI,speed:0,hp:100,stamina:100,tired
   strikeCd:0,strikeT:-1,struck:false,rearT:0,boltT:0,fearCalm:0,fearSrc:{x:0,z:0},iframes:0,flash:0,dead:false,deadT:0,will:10,lastDealt:-99,lastClose:-99,hurtSince:false,hrCd:0,hrCount:0,vx:0,vz:0,hoofAcc:0};
 let MAXA=24;
 P.H=makeHorse('#6b4428','#2a1a10','#8e2f22'); scene.add(P.H.root);
+P.ride={v:1,st:1,f:1};   // what the horse under Argis is good at: speed, how fast it tires, how easily it takes fright (53-horse-and-eagle.js)
 P.h=makeHumanoid({hero:true,tunic:'#8e3b24',pants:'#3e4b57',skin:'#d9a27a',hat:'hood',hatC:'#6a4426',belt:'#e0b04a',beard:'#4a2c18'});
 seatRider(P.h,P.H);
 P.sword=weaponSword('#cfd3d6','#e0b04a'); P.h.handR.add(P.sword);
@@ -2072,7 +2076,7 @@ function hurtPlayer(dmg,fear,fx,fz,o){
   if(P.hp<=0){ P.hp=0; P.dead=true; P.deadT=0; P.drawing=false; G.slow=0.8; }
   return true;
 }
-function addFear(n){ P.fear=clamp(P.fear+n*(P.horseFed>0?0.75:1)*(1-P.will/150)*(G.blessed?0.75:1)*(G.amulet?0.85:1)*(G.oath?0.85:1),0,100); }
+function addFear(n){ P.fear=clamp(P.fear+n*P.ride.f*(P.horseFed>0?0.75:1)*(1-P.will/150)*(G.blessed?0.75:1)*(G.amulet?0.85:1)*(G.oath?0.85:1),0,100); }
 
 /* ================= Herd event ================= */
 let herders=[], herdRiders=[], herdT=0;
@@ -3195,10 +3199,10 @@ function updatePlayer(dt){
       const turn=lerp(3.8,2.3,clamp(P.speed/17,0,1))*(1-P.fear/250);
       P.heading=turnTo(P.heading,want,turn*dt);
       const align=Math.max(0.25,Math.cos(angDiff(P.heading,want)));
-      target=inp.len*(gallop?17:11)*align;
+      target=inp.len*(gallop?17:11)*align*P.ride.v;
     }
     const acc=target>P.speed?8:13; P.speed+=clamp(target-P.speed,-acc*dt,acc*dt);
-    if(gallop&&P.speed>11.5){ P.stamina-=(G.horseLvl===2?14:22)*(P.horseFed>0?0.7:1)*dt; if(P.stamina<=0){ P.stamina=0; P.tired=true; toast('Кінь видихся',true); } }
+    if(gallop&&P.speed>11.5){ P.stamina-=(G.horseLvl===2?14:22)*(P.horseFed>0?0.7:1)*P.ride.st*dt; if(P.stamina<=0){ P.stamina=0; P.tired=true; toast('Кінь видихся',true); } }
     else P.stamina=Math.min(100,P.stamina+(P.speed<11.5?13:6)*dt);
     if(P.tired&&P.stamina>30) P.tired=false;
     // fear
@@ -3207,7 +3211,7 @@ function updatePlayer(dt){
     for(const f of fires){ if(!f.fear||G.time-f.born<1.5) continue; const d=Math.hypot(f.x-P.pos.x,f.z-P.pos.z); if(d<7){ const gg=(1-d/7)*40+8; gain+=gg; if(gg>best){best=gg; P.fearSrc={x:f.x,z:f.z};} } }
     let crowd=0, cx=0, cz=0; for(const e of combatants()){ if(dist2(e.pos,P.pos)<8){ crowd++; cx+=e.pos.x; cz+=e.pos.z; } }
     if(crowd>=3){ gain+=(crowd-2)*10; if(best===0) P.fearSrc={x:cx/crowd,z:cz/crowd}; }
-    gain*=(1-P.will/150); if(G.blessed) gain*=0.75; if(G.amulet) gain*=0.85;
+    gain*=(1-P.will/150)*P.ride.f; if(G.blessed) gain*=0.75; if(G.amulet) gain*=0.85;
     if(P.fearCalm>0){ P.fearCalm-=dt; gain=0; }
     if(gain>0) P.fear=Math.min(100,P.fear+gain*dt); else P.fear=Math.max(0,P.fear-(P.fearCalm>0?30:14)*(1+P.will/60)*dt);
     if(P.fear>=100&&P.rearT<=0&&P.boltT<=0){ P.rearT=1.0; P.fear=60; P.speed*=0.15; sfx.neigh(); toast('Кінь стає дибки!',true); if(P.drawing){P.drawing=false;aimLine.visible=false;}
@@ -6151,16 +6155,19 @@ const DEEDS={};
 const DEED_WORDS={father:['guard','hunters','free'],ref:['fed','watch','sent'],arshama:['killed','spared'],prisoner:['killed','freed','message'],asked:['name','guards','king'],home:['brothers','fear','peace'],fire:['saved','left'],bridge:['freedom','threat','witness','knots','peace'],watch:['believed','watched','cut']};
 function cleanDeeds(d){ const r={}; if(!d||typeof d!=='object') return r; for(const k in DEED_WORDS) if(DEED_WORDS[k].includes(d[k])) r[k]=d[k];
   const o=d.o; if(o&&typeof o==='object'){ const q=r.o={}, who=a=>Array.isArray(a)?a.filter(w=>['Табіт','Борт','Аршак','Токсаріс'].includes(w)):[]; for(const k of ['herd','ref']) if(o[k]==='saved'||o[k]==='lost') q[k]=o[k]; if(o.well) q.well=true; if(o.quiet) q.quiet=true; if([0,1,2].includes(o.plan)) q.plan=o.plan; if(o.wagons!=null) q.wagons=Math.max(0,Math.min(4,o.wagons|0)); if(Array.isArray(o.res)&&o.res.length===4) q.res=o.res.map(v=>clamp(+v||0,0,100)); q.night=Math.max(0,Math.min(8,o.night|0)); q.taken=who(o.taken); q.freed=who(o.freed); } return r; }
+/* tamed horses {own:{white:'name'},cur:'white'} and the best hunt with the eagle (53-horse-and-eagle.js) */
+const WILD_NAMES={white:['Сніг','Іней','Хмара'],dun:['Промінь','Ковила','Мед'],black:['Ворон','Грім','Ніч']}, STABLE={own:{},cur:'bay',hawk:0,data(){ return {own:STABLE.own,cur:STABLE.cur,hawk:STABLE.hawk}; }};
+function cleanStable(d){ const r={own:{},cur:'bay',hawk:0}; if(!d||typeof d!=='object') return r; for(const k in WILD_NAMES) if(d.own&&WILD_NAMES[k].includes(d.own[k])) r.own[k]=d.own[k]; if(r.own[d.cur]) r.cur=d.cur; r.hawk=clamp(Math.floor(+d.hawk||0),0,99); return r; }
 let SAVE_BLOCKED=false;              // a save from a newer version of the game: leave it alone instead of overwriting it
 const CHAPTERS={camp:'Табір',march:'Похід до кургану',kurgan:'Курган предків',steppe:'Випалений степ',free:'Вільна гра'};
 function curChapter(){ const ph=G.phase; if(['camp','talk'].includes(ph)) return 'camp'; if(ph==='mount') return 'march'; if(ph==='scout') return (J.crossed||dP(LOOK)<120)?'kurgan':'march'; return 'kurgan'; }
 function writeSave(){ if(NET.on) return; if(G.state!=='play'&&G.state!=='win') return; try{ const won={}; for(const k in DUELS) if(DUELS[k].won) won[k]=DUELS[k].won;
-  const s={v:SAVE_VERSION,ch:curChapter(),will:Math.round(P.will),oath:!!G.oath,leg:LEG.n,won,weapon:P.weapon,trained:!!G.trained,fistWin:!!G.fistWin,shrine:!!J.shrineDone,oats:P.oats|0,fedOnce:!!(FEED.first||(LOADED&&LOADED.fedOnce)),done:G.state==='win'||!!(LOADED&&LOADED.done),deeds:DEEDS,t:Date.now()};
+  const s={v:SAVE_VERSION,ch:curChapter(),will:Math.round(P.will),oath:!!G.oath,leg:LEG.n,won,weapon:P.weapon,trained:!!G.trained,fistWin:!!G.fistWin,shrine:!!J.shrineDone,oats:P.oats|0,fedOnce:!!(FEED.first||(LOADED&&LOADED.fedOnce)),done:G.state==='win'||!!(LOADED&&LOADED.done),deeds:DEEDS,stable:STABLE.data(),t:Date.now()};
   if(SAVE_BLOCKED) return; const prev=localStorage.getItem(SAVE_KEY); if(prev) localStorage.setItem(SAVE_PREV,prev); localStorage.setItem(SAVE_KEY,JSON.stringify(s)); }catch(err){} }
 // every field checked and clamped: a hand-edited or half-written save must not break the game
 function sanitizeSave(s){ const won={}; if(s.won&&typeof s.won==='object') for(const k in s.won){ const n=Math.floor(+s.won[k]); if(n>0) won[k]=Math.min(99,n); }
   return {v:SAVE_VERSION,ch:CHAPTERS[s.ch]?s.ch:'camp',will:clamp(+s.will||0,0,100),oath:!!s.oath,leg:Math.max(0,Math.floor(+s.leg||0)),won,
-    weapon:typeof s.weapon==='string'?s.weapon:'akinak',trained:!!s.trained,fistWin:!!s.fistWin,shrine:!!s.shrine,oats:s.oats==null?null:clamp(Math.floor(+s.oats||0),0,4),fedOnce:!!s.fedOnce,done:!!s.done,deeds:cleanDeeds(s.deeds),t:+s.t||0}; }
+    weapon:typeof s.weapon==='string'?s.weapon:'akinak',trained:!!s.trained,fistWin:!!s.fistWin,shrine:!!s.shrine,oats:s.oats==null?null:clamp(Math.floor(+s.oats||0),0,4),fedOnce:!!s.fedOnce,done:!!s.done,deeds:cleanDeeds(s.deeds),stable:cleanStable(s.stable),t:+s.t||0}; }
 // parse, refuse a newer version, migrate an older one step by step, then sanitize; null when there is nothing usable
 function readSave(key){ try{ const raw=localStorage.getItem(key); if(!raw) return null; let s=JSON.parse(raw); if(!s||typeof s!=='object'||Array.isArray(s)) return null;
     let v=Number.isInteger(s.v)?s.v:0; if(v>SAVE_VERSION) return {newer:v};
@@ -6699,7 +6706,7 @@ function dietRefs(){ const keep=new Set(), seen=new Set();
     if(Array.isArray(v)){ for(const x of v) visit(x,d+1); return; } if(v instanceof Map||v instanceof Set){ for(const x of v.values()) visit(x,d+1); return; } for(const k in v){ try{ visit(v[k],d+1); }catch(err){} } };
   const roots={G:()=>G,J:()=>J,NIGHT:()=>NIGHT,CT:()=>CT,PROPS:()=>PROPS,fires:()=>fires,pWagons:()=>pWagons,PLAQUES:()=>PLAQUES,campNPC:()=>campNPC,D:()=>D,DUELS:()=>DUELS,COWS:()=>COWS,
     ARENA_TORCHES:()=>ARENA_TORCHES,ARENA_RIBBONS:()=>ARENA_RIBBONS,ARENA_INCENSE:()=>ARENA_INCENSE,HS:()=>HS,RACK:()=>RACK,flock:()=>flock,dogs:()=>dogs,OXEN:()=>OXEN,SENTRY:()=>SENTRY,BARROWS:()=>BARROWS,
-    grazers:()=>grazers,NARROWS:()=>NARROWS,stuckArrows:()=>stuckArrows,MIST:()=>MIST,CLOUDS:()=>CLOUDS,FACE:()=>FACE,LMGR:()=>LMGR,FIRE_LIGHTS:()=>FIRE_LIGHTS,VET:()=>VET,FALC:()=>FALC,NET:()=>NET,TRIZNA:()=>TRIZNA};
+    grazers:()=>grazers,NARROWS:()=>NARROWS,stuckArrows:()=>stuckArrows,MIST:()=>MIST,CLOUDS:()=>CLOUDS,FACE:()=>FACE,LMGR:()=>LMGR,FIRE_LIGHTS:()=>FIRE_LIGHTS,VET:()=>VET,FALC:()=>FALC,NET:()=>NET,TRIZNA:()=>TRIZNA,WILD:()=>WILD,HAWK:()=>HAWK,BRG:()=>BRG,STP:()=>STP};
   for(const k in roots){ try{ visit(roots[k](),0); }catch(err){} }
   return keep; }
 // runs as a job a few milliseconds per frame: merging all ~300 prop groups at once froze the game for most of a second
@@ -8169,6 +8176,7 @@ const WORLD=[
  {id:'look',n:'оглядовий курган',k:['оглядов','подивит на перс','звідки видно'],d:'З кургану за річкою, на півдні, видно перський табір.',pos:()=>LOOK},
  {id:'persians',n:'перський табір',k:['перськ табір','табір перс','табір дарі','=перси','персів','ворог'],d:'Перси стали табором далеко на півдні, за річкою. Шлях туди лише через брід.',pos:()=>PCAMP},
  {id:'well',n:'перська криниця',k:['криниц','колодяз'],d:'Криниця, з якої п\'ють перси, на південь, за річкою, біля їхнього табору.',pos:()=>WELL},
+ {id:'wildhorses',n:'дикі коні',k:['дик кон','дикі кон','диких кон','приборк','білий кінь','білі коні','тарпан'],d:'Дикі коні пасуться в степу між табором і річкою, осторонь дороги. Підходь пішки й завмирай, коли вони піднімають голови.',pos:()=>WILDP},
  {id:'saiga',n:'сайгаки',k:['сайгак','полюв','мисливст'],d:'Сайгаки пасуться далеко на північному заході, в голому степу.',pos:()=>SAIGA},
  {id:'camp',n:'табір',k:['=табір','табор','=дім','=дому','=додому','=юрти','повернут'],d:'Наш табір: юрти в колі возів, посередині вогнище й велика юрта старійшини.',pos:()=>CAMP},
  {id:'gate',n:'прохід у возах',k:['брам','ворот','вихід','вартов'],d:'З кола возів є три проходи, біля кожного стоїть вартовий.',pos:()=>{ let b=null,bd=1e9; for(const a of [Math.PI,0,1.72]){ const q={x:CAMP.x+Math.sin(a)*64,z:CAMP.z+Math.cos(a)*64}, d=dP(q); if(d<bd){ bd=d; b=q; } } return b; }},
@@ -9030,7 +9038,7 @@ function ask(q){ if(ASK.open||NET.on) return false; ASK.open=q; ASK.cool=perform
   askEl.hidden=false; document.body.classList.add('asking'); return true; }
 /* while an answer is chosen the speaker stands in the upper half of the screen, above the box */
 { const _uc=updateCamera; updateCamera=function(real){ _uc(real); const q=ASK.open; if(!q) return; const S=q.e.pos, sc=(q.e.h&&q.e.h.root.scale.y)||1, low=q.e.kind==='prisoner'||q.e.kind==='elder'||q.e.cstate==='yield'; let ux=S.x-P.pos.x, uz=S.z-P.pos.z; const l=Math.hypot(ux,uz)||1; ux/=l; uz/=l; if(q.e.cstate!=='yield'&&Math.sin(q.e.facing)*-ux+Math.cos(q.e.facing)*-uz<0.2){ ux=-Math.sin(q.e.facing); uz=-Math.cos(q.e.facing); }
-  const h=(low?1.15:1.55)*sc, d=2.7, sx=uz*0.75, sz=-ux*0.75, y=Math.max(S.y||0,floorAt(S.x,S.z)); camera.position.set(S.x-ux*d+sx,Math.max(y+h+0.35,floorAt(S.x-ux*d+sx,S.z-uz*d+sz)+0.9),S.z-uz*d+sz); camLook.set(S.x,y+h-(low?1.15:0.7),S.z); camera.lookAt(camLook); P.h.root.visible=l>d+1.2; duelHud.hidden=duelBottom.hidden=duelSign.hidden=true; CAM.soft=1.2; }; }
+  const h=(low?1.15:1.55)*sc, d=q.e.far||2.7, sx=uz*0.75, sz=-ux*0.75, y=Math.max(S.y||0,floorAt(S.x,S.z)); camera.position.set(S.x-ux*d+sx,Math.max(y+h+(q.e.far?1.5:0.35),floorAt(S.x-ux*d+sx,S.z-uz*d+sz)+0.9),S.z-uz*d+sz); camLook.set(S.x,y+h-(low?1.15:0.7),S.z); camera.lookAt(camLook); P.h.root.visible=l>d+1.2; duelHud.hidden=duelBottom.hidden=duelSign.hidden=true; CAM.soft=1.2; }; }
 function pickAsk(i){ const q=ASK.open; if(!q||!q.opts[i]||performance.now()<ASK.cool) return; ASK.open=null; askEl.hidden=true; document.body.classList.remove('asking'); P.h.root.visible=true; G.state='play'; q.e.talking=false; G.talk=null; canvas.focus(); lockMouse(); tone('sine',300,340,0.06,0.03); q.opts[i].go(); }
 function deed(k,v,note){ DEEDS[k]=v; if(note) toast(note); writeSave(); }
 /* a talk that keeps the camera on the speaker while the lines run */
@@ -9194,39 +9202,61 @@ function kleonGoal(){ const met=LORE.asked['kleon:met']; if(kleonAsked){ if(met=
    The fire is real: it spreads over a grid of 4 m cells with the wind, eats the grass and leaves black earth.
    ===================================================================================================== */
 const STP={on:false,done:false,stage:'',t:0,lit:0,van:[],wag:[],wave:0,man:null};
-const BF={U:0,ig:new Float32Array(BURN.nx*BURN.nz).fill(1e9),st:new Uint8Array(BURN.nx*BURN.nz),at:new Float32Array(BURN.nx*BURN.nz),live:[],wx:0,wz:-1,v:3,t:0,near:0,nd:99,hurt:0,on:false};
+const BF={U:0,ig:new Float32Array(BURN.nx*BURN.nz).fill(1e9),st:new Uint8Array(BURN.nx*BURN.nz),at:new Float32Array(BURN.nx*BURN.nz),live:[],wx:0,wz:-1,v:0.4,v0:0.4,v1:2.6,T0:0,TR:28,k:0,t:0,near:0,nd:99,hurt:0,on:false};
 const bIdx=(x,z)=>{ const i=Math.floor((x-BURN.x0)/BURN.cell), j=Math.floor((z-BURN.z0)/BURN.cell); return i<0||j<0||i>=BURN.nx||j>=BURN.nz?-1:j*BURN.nx+i; };
 const bX=k=>BURN.x0+(k%BURN.nx+0.5)*BURN.cell, bZ=k=>BURN.z0+(Math.floor(k/BURN.nx)+0.5)*BURN.cell;
 function fuelAt(x,z){ return x>-170&&x<88+Math.sin(z*0.21)*6&&z<riverZ(x)-14&&Math.hypot(x-FORD.x,z-FORD.z)>44&&scorchAt(x,z)<0.35&&!inArena(x,z)&&Math.hypot(x-LOOK.x,z-LOOK.z)>15; }
 /* a cell that catches fire tells its neighbours when their turn comes: fast before the wind, slow against it */
 function bSpread(k,now){ const i=k%BURN.nx, j=(k/BURN.nx)|0; for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++){ if(!a&&!b) continue; const x=i+a, z=j+b; if(x<0||z<0||x>=BURN.nx||z>=BURN.nz) continue; const n=z*BURN.nx+x; if(BF.st[n]) continue;
     const l=Math.hypot(a,b), d=(a*BF.wx+b*BF.wz)/l, v=BF.v*(0.1+0.9*Math.pow(Math.max(0,(d+0.25)/1.25),1.4)), t=now+l*BURN.cell/v*rand(0.75,1.3); if(t<BF.ig[n]) BF.ig[n]=t; } }
-function ignite(x,z){ const k=bIdx(x,z); if(k<0||BF.st[k]) return; BF.on=true; BF.ig[k]=Math.min(BF.ig[k],BF.t); }
-function turnWind(x,z,v){ const l=Math.hypot(x,z)||1; BF.wx=x/l; BF.wz=z/l; BF.v=v; for(let k=0;k<BF.st.length;k++) if(BF.st[k]===1||BF.st[k]===2&&BF.t-BF.at[k]<30) bSpread(k,BF.t); }
+function ignite(x,z,wait){ const k=bIdx(x,z); if(k<0||BF.st[k]) return; BF.on=true; BF.ig[k]=Math.min(BF.ig[k],BF.t+(wait||0)); }
+/* a grass fire starts small and creeps; once it is wide and hot it runs: from speed a to speed b in sec seconds */
+function fireRamp(a,b,sec){ BF.v0=BF.v=a; BF.v1=b; BF.T0=BF.t; BF.TR=sec; }
+function turnWind(x,z){ const l=Math.hypot(x,z)||1; BF.wx=x/l; BF.wz=z/l; for(let k=0;k<BF.st.length;k++) if(BF.st[k]===1||BF.st[k]===2&&BF.t-BF.at[k]<30) bSpread(k,BF.t); }
 let bTick=0;
-function burnTick(dt){ if(!BF.on) return; BF.t+=dt; bTick-=dt; if(bTick>0) return; bTick=0.1; const D=BURN.data, live=[]; let any=false;
+function burnTick(dt){ if(!BF.on) return; BF.t+=dt; { const q=clamp((BF.t-BF.T0)/BF.TR,0,1); BF.v=lerp(BF.v0,BF.v1,q*q); BF.k=Math.max(BF.k,clamp((BF.v-0.4)/2,0,1)); } bTick-=dt; if(bTick>0) return; bTick=0.1; const D=BURN.data, live=[]; let any=false;
   for(let k=0;k<BF.st.length;k++){ const s=BF.st[k]; if(!s){ if(BF.ig[k]<=BF.t){ if(!fuelAt(bX(k),bZ(k))){ BF.st[k]=3; continue; } BF.st[k]=1; BF.at[k]=BF.t; bSpread(k,BF.t); any=true; } else continue; }
     if(s===3) continue; const age=BF.t-BF.at[k]; if(BF.st[k]===1){ any=true; if(age>5.5) BF.st[k]=2; else live.push(k); }
     const r=Math.min(255,age/3*255)|0, g=(clamp(age/1.5,0,1)*Math.max(0,1-age/26)*255)|0; if(D[k*4]!==r||D[k*4+1]!==g){ D[k*4]=r; D[k*4+1]=g; any=true; } }
   BF.live=live; if(any) BURN.tex.needsUpdate=true; else if(!live.length) BF.on=BF.ig.some((t,k)=>!BF.st[k]&&t<1e8); }
 const burning=(x,z)=>{ const k=bIdx(x,z); return k>=0&&BF.st[k]===1&&BF.t-BF.at[k]>0.5&&BF.t-BF.at[k]<4.6; };
 
-/* ---------- the flames: one draw call of cards that face the camera; the noise comes from a ready texture, so it is cheap ---------- */
-const FLM=(()=>{ const N=isTouch?150:300, g=new T3.InstancedBufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute([-0.5,0,0,0.5,0,0,-0.5,1,0,0.5,1,0],3)); g.setIndex([0,1,2,1,3,2]);
+/* ---------- the flames: cards that face the camera and play a sheet of 32 frames (textures/flame.webp, computed beforehand by a fluid
+   simulation, tools/flame_sim.py: red is heat, green is smoke). One draw call for the flames and one for the smoke ---------- */
+const FLAME_TEX=(()=>{ const t=new T3.Texture(); t.flipY=false; t.generateMipmaps=false; t.minFilter=t.magFilter=T3.LinearFilter; t.colorSpace=T3.NoColorSpace; const im=new Image(); im.onload=()=>{ t.image=im; t.needsUpdate=true; }; im.src='textures/flame.webp'; return t; })();
+function cardLayer(N,vs,fs,uni,order){ const g=new T3.InstancedBufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute([-0.5,0,0,0.5,0,0,-0.5,1,0,0.5,1,0],3)); g.setIndex([0,1,2,1,3,2]);
   const a=new T3.InstancedBufferAttribute(new Float32Array(N*4),4), b=new T3.InstancedBufferAttribute(new Float32Array(N*2),2); a.setUsage(T3.DynamicDrawUsage); b.setUsage(T3.DynamicDrawUsage); g.setAttribute('aP',a); g.setAttribute('aS',b); g.instanceCount=0; g.boundingSphere=new T3.Sphere(new V(),1e5);
-  const m=new T3.ShaderMaterial({uniforms:{uT:FIRE_T,uN:{value:CLOUD_TEX},uW:{value:new T3.Vector2(0,1)}},transparent:true,depthWrite:false,blending:T3.CustomBlending,blendSrc:T3.OneFactor,blendDst:T3.OneMinusSrcAlphaFactor,side:T3.DoubleSide,
-    vertexShader:'attribute vec4 aP; attribute vec2 aS; uniform vec2 uW; uniform float uT; varying vec2 vU; varying float vS; varying float vA; void main(){ vec3 c=aP.xyz; vec2 d=normalize(cameraPosition.xz-c.xz); float k=uv2y(position.y); vec3 w=c+vec3(d.y,0.0,-d.x)*position.x*(4.6+aP.w*1.6)+vec3(0.0,position.y*aP.w,0.0); w.xz+=uW*k*aP.w*(0.42+0.12*sin(uT*3.1+aS.x*7.0)); vU=vec2(position.x+0.5,position.y); vS=aS.x; float ds=distance(cameraPosition,c); vA=aS.y*(1.0-smoothstep(150.0,235.0,ds))*smoothstep(1.0,4.5,ds); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.0); }'.replace('void main','float uv2y(float y){ return y*y; } void main'),
-    fragmentShader:'uniform sampler2D uN; uniform float uT; varying vec2 vU; varying float vS; varying float vA; void main(){ float t=uT*0.42+vS; float n=texture2D(uN,vec2(vU.x*0.42+vS*3.7,vU.y*0.3-t)).r, q=texture2D(uN,vec2(vU.x*0.95+vS*1.3,vU.y*0.62-t*1.9)).r; float e=smoothstep(0.0,0.24,vU.x)*smoothstep(1.0,0.76,vU.x); float h=vU.y+(0.5-n)*0.95+(0.5-q)*0.5; float I=(1.0-smoothstep(0.12,0.7,h))*e*smoothstep(0.0,0.05,vU.y)*vA; vec3 c=mix(vec3(0.34,0.035,0.004),vec3(0.95,0.24,0.015),smoothstep(0.08,0.5,I)); c=mix(c,vec3(1.25,0.62,0.12),smoothstep(0.45,0.95,I)); I=smoothstep(0.03,0.5,I); gl_FragColor=vec4(c*I,I*0.86); }'});
-  const o=new T3.Mesh(g,m); o.frustumCulled=false; o.renderOrder=3; o.visible=false; scene.add(o); return {o,g,a,b,m,N}; })();
+  const m=new T3.ShaderMaterial({uniforms:uni,vertexShader:vs,fragmentShader:fs,transparent:true,depthWrite:false,blending:T3.CustomBlending,blendSrc:T3.OneFactor,blendDst:T3.OneMinusSrcAlphaFactor,side:T3.DoubleSide}), o=new T3.Mesh(g,m); o.frustumCulled=false; o.renderOrder=order; o.visible=false; scene.add(o); return {o,g,a,b,m,N}; }
+const FLM=cardLayer(isTouch?150:360,`attribute vec4 aP; attribute vec2 aS; uniform vec2 uW; uniform float uT; varying vec2 vU; varying vec3 vF; varying float vA;
+  void main(){ vec3 c=aP.xyz; vec2 d=normalize(cameraPosition.xz-c.xz); float y=position.y, m=fract(aS.x*7.31)<0.5?-1.0:1.0; vec3 w=c+vec3(d.y,0.0,-d.x)*position.x*(1.9+aP.w*0.56)+vec3(0.0,y*aP.w,0.0); w.xz+=uW*y*y*aP.w*0.26;
+    float f=mod(uT*15.0*(0.85+0.3*fract(aS.x*3.7))+aS.x*32.0,32.0); vF=vec3(floor(f),mod(floor(f)+1.0,32.0),fract(f)); vU=vec2(position.x*m+0.5,1.0-y); float ds=distance(cameraPosition,c); vA=aS.y*(1.0-smoothstep(150.0,235.0,ds))*smoothstep(1.0,4.0,ds); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.0); }`,
+  `uniform sampler2D uN; varying vec2 vU; varying vec3 vF; varying float vA; vec2 fr(float f){ return texture2D(uN,(vec2(mod(f,8.0),floor(f/8.0))+clamp(vU,0.012,0.988))/vec2(8.0,4.0)).rg; }
+  void main(){ vec2 q=mix(fr(vF.x),fr(vF.y),vF.z); float t=q.x*(0.55+0.45*vA), foot=smoothstep(1.0,0.84,vU.y+0.05*sin(vU.x*17.0+vF.x)+0.16*(vU.x-0.5)*(vU.x-0.5)*4.0);
+    vec3 c=mix(vec3(0.22,0.012,0.0),vec3(0.95,0.17,0.008),smoothstep(0.04,0.3,t)); c=mix(c,vec3(1.35,0.52,0.05),smoothstep(0.26,0.58,t)); c=mix(c,vec3(1.75,1.12,0.42),smoothstep(0.62,0.98,t));
+    float a=smoothstep(0.03,0.26,t)*vA*foot, s=smoothstep(0.05,0.6,q.y)*(1.0-a)*0.34*vA*foot; gl_FragColor=vec4(c*a+vec3(0.035,0.027,0.022)*s,a*0.92+s); }`,
+  {uT:FIRE_T,uN:{value:FLAME_TEX},uW:{value:new T3.Vector2(0,1)}},4);
+/* smoke: big soft puffs torn by noise, lit from below by the fire */
+const SMK=cardLayer(isTouch?26:76,`attribute vec4 aP; attribute vec2 aS; varying vec2 vU; varying float vS; varying float vA; varying float vH; void main(){ vec4 c=viewMatrix*vec4(aP.xyz,1.0); float r=aS.x*6.283+aS.y*0.5; vec2 p=vec2(position.x,position.y-0.5); vU=p*2.0; p=mat2(cos(r),sin(r),-sin(r),cos(r))*p; c.xy+=p*aP.w; vS=aS.x; float k=aS.y; vA=smoothstep(0.0,0.18,k)*(1.0-smoothstep(0.45,1.0,k))*smoothstep(5.0,20.0,-c.z)*(1.0-smoothstep(170.0,240.0,-c.z)); vH=1.0-smoothstep(0.0,0.4,k); gl_Position=projectionMatrix*c; }`,
+  `uniform sampler2D uN; uniform float uT; varying vec2 vU; varying float vS; varying float vA; varying float vH; void main(){ float r=length(vU); if(r>1.0) discard; float n=texture2D(uN,vU*0.21+vec2(vS*3.1,vS*7.7-uT*0.012)).r*0.65+texture2D(uN,vU*0.55+vec2(vS*9.1,uT*0.02)).r*0.35; float a=smoothstep(0.05,0.95,(1.0-r)*0.9+n-0.42)*(1.0-r*r)*vA*0.62; vec3 c=mix(vec3(0.075,0.064,0.058),vec3(0.17,0.15,0.135),smoothstep(0.3,0.8,n)); c+=vec3(0.42,0.12,0.02)*vH*(0.35+n*0.5); gl_FragColor=vec4(c*a,a); }`,
+  {uT:FIRE_T,uN:{value:CLOUD_TEX}},3);
+const PUFF=Array.from({length:SMK.N},()=>({t:9,T:1,x:0,y:0,z:0,s:0,r:Math.random()})); let puffT=0;
 let smkT=0;
-function flamesDraw(dt){ const L=BF.live; FLM.o.visible=L.length>0; BF.nd=99; if(!L.length){ FLM.g.instanceCount=0; BF.near=Math.max(0,BF.near-dt*0.4); return; } FLM.m.uniforms.uW.value.set(BF.wx,BF.wz);
-  const A=FLM.a.array, B=FLM.b.array, cx=camera.position.x, cz=camera.position.z, many=L.length>FLM.N; let n=0;
-  /* too many cells: all of the near ones, and every third or fourth of the far ones */
-  for(let pass=many?0:2;pass<3;pass++) for(let q=0;q<L.length&&n<FLM.N;q++){ const k=L[q]; if(pass<2){ const near=Math.abs(bX(k)-cx)+Math.abs(bZ(k)-cz)<80; if(pass?near||k*7%4:!near) continue; } else if(many) break; const h1=Math.sin(k*12.9898)*43758.5453, r1=h1-Math.floor(h1), h2=Math.sin(k*78.233)*12345.678, r2=h2-Math.floor(h2), x=bX(k)+(r1-0.5)*2.6, z=bZ(k)+(r2-0.5)*2.6, age=BF.t-BF.at[k], g=clamp(age/0.8,0,1)*clamp((5.5-age)/2,0,1);
-    A[n*4]=x; A[n*4+1]=groundH(x,z)-0.1; A[n*4+2]=z; A[n*4+3]=(2.1+r1*2.6)*(0.4+0.6*g); B[n*2]=r2*9; B[n*2+1]=g; n++;
-    const d=Math.hypot(x-P.pos.x,z-P.pos.z); if(d<BF.nd) BF.nd=d; }
-  FLM.g.instanceCount=n; FLM.a.needsUpdate=true; FLM.b.needsUpdate=true; BF.near=lerp(BF.near,clamp(1.25-BF.nd/55,0,1),Math.min(1,dt*3));
-  smkT+=dt*(QUAL.level>=3?10:22); while(smkT>1){ smkT--; const k=L[(Math.random()*L.length)|0], x=bX(k), z=bZ(k); if(Math.hypot(x-cx,z-cz)>170) continue; const y=groundH(x,z); smoke.emit(x+rand(-2,2),y+2.6,z+rand(-2,2),BF.wx*rand(2,4.5),rand(2,3.8),BF.wz*rand(2,4.5),rand(4,7),0.11,0.095,0.085,0); if(Math.random()<0.6) sparks.emit(x+rand(-2,2),y+rand(0.5,2),z+rand(-2,2),BF.wx*rand(2,6),rand(2,5),BF.wz*rand(2,6),rand(0.7,1.6),1,0.5,0.15,-0.2); } }
+function smokeDraw(dt){ const L=BF.live, cx=camera.position.x, cz=camera.position.z; puffT+=dt*Math.min(13,L.length*0.5); let n=0; const A=SMK.a.array, B=SMK.b.array;
+  const cap=QUAL.level>=3?30:QUAL.level>=2?50:99; let used=0;
+  for(const p of PUFF){ if(p.t>=p.T){ if(++used>cap) continue; if(puffT<1||!L.length) continue; puffT--; let k=L[(Math.random()*L.length)|0]; for(let i=0;i<4&&Math.hypot(bX(k)-cx,bZ(k)-cz)>120;i++) k=L[(Math.random()*L.length)|0]; p.x=bX(k)+rand(-2,2); p.z=bZ(k)+rand(-2,2); p.y=groundH(p.x,p.z)+2.4; p.t=0; p.T=rand(5.5,9); p.s=rand(4.5,7.5)*(0.55+0.45*BF.k); p.r=Math.random(); }
+    p.t+=dt; const k=p.t/p.T, up=(3.4-1.9*k)*(0.6+0.4*BF.k); p.x+=BF.wx*dt*(2.2+3.5*k); p.z+=BF.wz*dt*(2.2+3.5*k); p.y+=up*dt; A[n*4]=p.x; A[n*4+1]=p.y; A[n*4+2]=p.z; A[n*4+3]=p.s*(1+2.6*k); B[n*2]=p.r; B[n*2+1]=k; n++; }
+  if(puffT>3) puffT=3; SMK.o.visible=n>0; SMK.g.instanceCount=n; if(n){ SMK.a.needsUpdate=true; SMK.b.needsUpdate=true; } }
+const CARD_Y=new Float32Array(BURN.nx*BURN.nz*3).fill(NaN);
+function flamesDraw(dt){ const L=BF.live; smokeDraw(dt); FLM.o.visible=L.length>0; BF.nd=99; if(!L.length){ FLM.g.instanceCount=0; BF.near=Math.max(0,BF.near-dt*0.4); return; } FLM.m.uniforms.uW.value.set(BF.wx,BF.wz);
+  const A=FLM.a.array, B=FLM.b.array, cx=camera.position.x, cz=camera.position.z, many=L.length*3>FLM.N; let n=0;
+  /* two cards for every near cell, one for the far ones; when there are too many, only some of the far */
+  for(let pass=0;pass<2;pass++) for(let q=0;q<L.length&&n<FLM.N-2;q++){ const k=L[q], X=bX(k), Z=bZ(k), near=Math.abs(X-cx)+Math.abs(Z-cz)<75; if(pass?near:!near) continue; if(many&&!near&&k*7%3) continue;
+    const age=BF.t-BF.at[k], g=clamp(age/(3.4-1.8*BF.k),0,1)*clamp((5.5-age)/2.2,0,1), G2=g*g*(3-2*g);
+    for(let c=0;c<(near?3:1);c++){ const s=k+c*7919, h1=Math.sin(s*12.9898)*43758.5453, r1=h1-Math.floor(h1), h2=Math.sin(s*78.233)*12345.678, r2=h2-Math.floor(h2), x=X+(r1-0.5)*3.8, z=Z+(r2-0.5)*3.8;
+      A[n*4]=x; const gi=k*3+c; let gy=CARD_Y[gi]; if(gy!==gy) gy=CARD_Y[gi]=groundH(x,z)-0.42; A[n*4+1]=gy; A[n*4+2]=z; A[n*4+3]=(3.1+r1*r2*5.2)*(0.2+0.8*G2)*(0.5+0.5*BF.k); B[n*2]=r2; B[n*2+1]=Math.min(1,G2*1.6); n++; }
+    const d=Math.hypot(X-P.pos.x,Z-P.pos.z); if(d<BF.nd) BF.nd=d; }
+  FLM.g.instanceCount=n; FLM.a.needsUpdate=true; FLM.b.needsUpdate=true; BF.near=lerp(BF.near,clamp(1.25-BF.nd/55,0,1)*(0.35+0.65*BF.k),Math.min(1,dt*3));
+  smkT+=dt*Math.min(20,L.length*0.6); while(smkT>1){ smkT--; const k=L[(Math.random()*L.length)|0], x=bX(k), z=bZ(k); if(Math.hypot(x-cx,z-cz)>90) continue; sparks.emit(x+rand(-2,2),groundH(x,z)+rand(0.5,2.5),z+rand(-2,2),BF.wx*rand(1,5)+rand(-1,1),rand(2.5,6),BF.wz*rand(1,5)+rand(-1,1),rand(0.8,2),1,0.45,0.1,-0.3); } }
 /* the fire burns whoever rides into it, and a horse dreads it */
 function fireHurts(dt){ BF.hurt-=dt; if(P.dead||!BF.live.length) return; if(P.mounted&&BF.nd<9) addFear(dt*(9-BF.nd)*1.1);
   if(burning(P.pos.x,P.pos.z)&&BF.hurt<=0){ BF.hurt=0.8; hurtPlayer(7,8,P.pos.x-BF.wx,P.pos.z-BF.wz,{unblockable:true,fire:true}); if(!STP.burnTip){ STP.burnTip=true; toast('Вогонь палить! Обминай полум\'я або проскакуй там, де воно вузьке',true); } } }
@@ -9246,15 +9276,17 @@ function startSteppe(){ if(STP.on||NET.on) return; STP.on=true; STP.stage='intro
     if(!G.squad.length&&!NIGHT.built) spawnSquad(); if(!P.mounted){ P.pos.set(-24,0,124); HS.pos.set(-22,0,124); mountHorse(); }
     P.dead=false; P.hp=100; P.fear=0; P.speed=0; P.arrows=MAXA; P.pos.set(-24,0,124); P.heading=Math.PI; CAM.yaw=Math.PI; G.checkpoint={x:-24,z:128};
     squadFollow(); G.squad.forEach((e,i)=>{ e.hpS=SQ_HP; e.pos.set(-30+i*4,0,130); e.facing=Math.PI; });
-    BF.wx=0.12; BF.wz=-1; BF.v=2.6;
+    BF.wx=0.12; BF.wz=-1; BF.k=0;
     for(let i=0;i<9;i++){ const x=-64+i*13, e=mkEnt('rider',x,-22-(i%3)*7,0,{hostile:true,hp:40,free:true,coat:['#2a2018','#4a3626','#1f1812'][i%3],cloth:'#b8443a'}); e.state='van'; e.post={x,z:-60}; STP.van.push(e); }
     const go=()=>{ STP.stage='burn'; STP.van.forEach((e,i)=>{ e.pos.z=-22-(i%3)*7; }); CAM.yaw=Math.PI; banner('Глава III · Випалений степ','Перська кіннота йде слідом. Лишимо їй попіл',4.5); setObjective('Підпали траву перед перською кіннотою: 0 / 5',null); addOpt('van','Встигни, поки вершники далеко'); };
     STP.stage='scene'; playScene([
       {d:5.4,p:[[22,1.5,4],[16,2.4,8]],l:[[-4,2.2,-26],[-6,2.4,-10]],each:dt=>vanWalk(dt),say:[['Літопис',LINE('steppe.litopys.01'),5.2]]},
       {d:4,p:[[-31,1.5,113],[-28,2.1,115]],l:[[-24,2.5,124],[-23,2.6,125]],say:[['Табіт',LINE('steppe.tabit.01'),4.2]].filter(l=>sqHas(l[0]))},
       {d:4,p:[[-20,4.5,136],[-24,9,142]],l:[[-24,2,110],[-24,1,60]],say:[['Аргіс',LINE('steppe.arhis.01'),3.8]]}],go); }); }
-function lightSpot(s){ if(s.lit) return; s.lit=true; STP.lit++; for(const d of [-4,0,4]) ignite(s.x+d,s.z); BF.on=true; noise(0.5,200,900,0.6,0.25); tone('sine',180,120,0.3,0.05); setObjective('Підпали траву перед перською кіннотою: '+STP.lit+' / 5',null); if(STP.lit===1) sayAll([['Борт',LINE('steppe.bort.01'),2.4]]); if(STP.lit>=5){ setOpt('van','done'); wallUp(); } }
-function wallUp(){ if(STP.stage!=='burn') return; STP.stage='wall'; STP.t=0; addWill(8,'випалив степ перед ворогом'); hitRes('horses',12); hitRes('food',8); const V4=STP.van.filter(e=>!e.dead); V4.forEach((e,i)=>{ if(i<6){ e.pos.set(-36+i*9,0,62+(i%2)*4); e.state='van'; } else e.state='flee'; });
+function lightSpot(s){ if(s.lit) return; s.lit=true; STP.lit++; if(STP.lit===1) fireRamp(0.4,2.6,30); ignite(s.x,s.z); ignite(s.x-4,s.z,2.5); ignite(s.x+4,s.z,4); BF.on=true; noise(0.5,200,900,0.6,0.25); tone('sine',180,120,0.3,0.05); setObjective('Підпали траву перед перською кіннотою: '+STP.lit+' / 5',null); if(STP.lit===1) sayAll([['Борт',LINE('steppe.bort.01'),2.4]]); if(STP.lit>=5){ setOpt('van','done'); wallUp(); } }
+function wallUp(){ if(STP.stage!=='burn') return; STP.stage='wall'; STP.t=0;
+  /* the scene is a jump in time: by now the small fires have grown into a wall */
+  BF.T0=Math.min(BF.T0,BF.t-15); for(let i=0;i<110&&BF.live.length<60;i++){ bTick=0; burnTick(0.1); } addWill(8,'випалив степ перед ворогом'); hitRes('horses',12); hitRes('food',8); const V4=STP.van.filter(e=>!e.dead); V4.forEach((e,i)=>{ if(i<6){ e.pos.set(-36+i*9,0,62+(i%2)*4); e.state='van'; } else e.state='flee'; });
   const back=()=>{ for(const e of STP.van) if(!e.dead) e.state='flee'; }; playScene([
     {d:4.4,p:[[36,2.6,60],[31,2.2,64]],l:[[-4,2.4,70],[-8,2.6,80]],each:(dt,k)=>{ if(k<0.5) vanWalk(dt); else back(); },say:[['Аршак',LINE('steppe.arshak.01'),3]].filter(l=>sqHas(l[0]))},
     {d:5,on:()=>{ back(); windTurns(); },p:[[-24,7,146],[-30,15,156]],l:[[-24,3,108],[-24,2,112]],say:[['Токсаріс',LINE('steppe.toksaris.01'),3]].filter(l=>sqHas(l[0]))},
@@ -9267,7 +9299,7 @@ function vanTick(dt){ let near=1e9; for(const e of STP.van){ if(e.dead||e.state!
 
 /* ---------- 2. flee ---------- */
 const MANP={x:-84,z:182};
-function windTurns(){ STP.stage='flee'; G.phase='flee'; STP.t=0; turnWind(0.05,1,5); for(let x=-150;x<=110;x+=8) if(Math.random()<0.75){ const z=106+rand(-4,4); ignite(x,z); } G.checkpoint={x:FORD.x,z:FORD.z-22}; G.shake=0.25; banner('Вітер повернув','Вогонь іде на вас',3.4); setObjective('Тікай від вогню до броду',{x:FORD.x,z:FORD.z-20});
+function windTurns(){ STP.stage='flee'; G.phase='flee'; STP.t=0; fireRamp(0.9,5.2,17); turnWind(0.05,1); for(let x=-150;x<=80;x+=8) if(Math.random()<0.75){ const n=FSPOT.reduce((m,q)=>Math.min(m,Math.abs(q.x-x)),99); ignite(x,106+rand(-4,4),n*0.11+rand(0,2.5)); } G.checkpoint={x:FORD.x,z:FORD.z-22}; G.shake=0.25; banner('Вітер повернув','Вогонь іде на вас',3.4); setObjective('Тікай від вогню до броду',{x:FORD.x,z:FORD.z-20});
   STP.man=mkEnt('npc',MANP.x,MANP.z,0,{look:{tunic:'#d8c7a3',pants:'#7a6a4a',skin:'#d9a27a',hat:'wrap',hatC:'#8a9ab0',belt:'#30508f',beard:'#4a3020'},job:'lost',who:'Чужинець'}); addOpt('man','Хтось кличе на допомогу на заході'); STP.callT=2.5; }
 function takeMan(){ const k=STP.man; if(!k||k.riding) return; if(!P.mounted){ toast('Пішки з ним не втечеш: свисни коня (R)',true); return; } const seat=P.H.saddle||P.H.body; seat.add(k.h.root); k.h.root.position.set(0,(k.h.seatY!=null?SEAT_Y+0.99*C_SCALE-0.975*PERSON_K+0.03:P.H.saddle?SEAT_Y:0.83)+0.04,-0.62); k.h.root.rotation.set(0,0,0); k.riding=true; k.h.riding=true; k.h.legL.rotation.z=0.45; k.h.legR.rotation.z=-0.45; addWill(10,'не лишив людину у вогні'); optText('man','Довези чужинця до броду'); lines([['Чужинець',LINE('steppe.chuzhynets.02'),2.4]]); }
 function manOff(){ const k=STP.man; if(!k||!k.riding) return; scene.add(k.h.root); k.riding=false; k.h.riding=false; k.h.legL.rotation.z=0; k.h.legR.rotation.z=0; k.h.root.scale.setScalar(1); k.pos.set(P.pos.x+2,0,P.pos.z+1); k.h.root.rotation.y=k.facing=0; k.job=null; k.state='idle'; }
@@ -9372,9 +9404,8 @@ let stSaveT=0;
 { const _cc=curChapter; curChapter=function(){ return STP.on?'steppe':_cc(); }; }
 { const _rn=rememberNow; rememberNow=function(){ _rn(); if(DEEDS.o&&!NET.on&&G.phase!=='free') DEEDS.o.res=[R.food,R.water,R.horses,R.morale].map(Math.round); }; }
 { const _as=applySave; applySave=function(s){ if(s.ch!=='steppe'){ _as(s); return; } _as(Object.assign({},s,{ch:'kurgan'})); const o=DEEDS.o||{}; G.choice={killed:0,freed:1,message:2}[DEEDS.prisoner]??G.choice; if(DEEDS.arshama){ G.duel='won'; G.champBlade=true; } if(o.herd) G.herd=o.herd; if(o.ref) J.ref=o.ref; if(o.well) G.well=true; if(o.plan!=null) PLAN.k=o.plan; if(o.night){ G.nightDone=true; G.nightHorses=o.night; NIGHT.alarmed=!o.quiet; } if(o.res) [R.food,R.water,R.horses,R.morale]=o.res; J.dozorDone=J.tarpDone=true; G.hunters=G.hunters||3; for(const e of ents.slice()) if(e.kind==='rider'&&e.hostile&&!e.camp) removeEnt(e); startSteppe(); }; }
-/* those who have finished the campaign may go straight to the new chapter; ?chapter=steppe does the same */
-{ const box=document.querySelector('#title .actions'), sb=document.querySelector('#startBtn'), begin=()=>{ sb.click(); setTimeout(()=>{ try{ applySave(Object.assign({will:55,won:{}},LOADED||{},{ch:'steppe'})); }catch(err){ console.error(err); } },60); };
-  if(box&&sb&&(LOADED&&LOADED.done||/[?&]chapter=steppe/.test(location.search))){ const b=document.createElement('button'); b.className='btn ghost'; b.type='button'; b.textContent='Глава III: Випалений степ'; box.appendChild(b); b.addEventListener('click',begin); } }
+/* the chapter comes by itself after the night raid; ?chapter=steppe is only a short cut for testing */
+if(/[?&]chapter=steppe/.test(location.search)){ const box=document.querySelector('#title .actions'), sb=document.querySelector('#startBtn'), b=document.createElement('button'); b.className='btn ghost'; b.type='button'; b.textContent='Перевірка: Випалений степ'; box.appendChild(b); b.addEventListener('click',()=>{ sb.click(); setTimeout(()=>{ try{ applySave(Object.assign({will:55,won:{}},LOADED||{},{ch:'steppe'})); }catch(err){ console.error(err); } },60); }); }
 CODEX.push({id:'danube',t:'Міст на Дунаї',s:'Геродот, IV.97–98, 133–142',x:'Дарій перейшов Істр, тобто Дунай, мостом із човнів і лишив стерегти його іонійців. Він дав їм ремінь із шістдесятьма вузлами: щодня розв\'язувати один, а коли вузли скінчаться, пливти додому. Скіфи приїхали до мосту раніше за нього й просили розібрати переправу. Мілтіад радив послухати їх і звільнити Іонію, але Гістіей з Мілета нагадав, що тирани тримаються при владі лише завдяки Дарієві. Іонійці розібрали міст на відстань польоту стріли, щоб скіфи повірили, а коли Дарій повернувся, навели його знову. Скіфи потім казали, що іонійці найгірші з вільних людей і найвірніші з рабів.'});
 { const _lg=FEAT.legacy; FEAT.legacy=function(L){ _lg(L); if(!STP.done) return; const o=DEEDS.o||{}, d=DEEDS; L.push('Степ від кургану до ріки став попелом, і персам не було чим годувати коней.'); if(o.wagons!=null) L.push(o.wagons===4?'Усі чотири вози роду перейшли брід.':o.wagons?'Через брід перейшло возів: '+o.wagons+' з 4.':'Вози роду лишилися за рікою, але люди врятувалися.');
     L.push(d.fire==='saved'?'Іонієць Лісій, якого Аргіс вивіз із вогню, більше не служив персам.':'У вогні лишився чужинець, чийого імені Аргіс так і не дізнався.');
@@ -9419,6 +9450,143 @@ document.querySelector('#startBtn').addEventListener('click',()=>{ if(SCN.seen||
 { const _as=applySave; applySave=function(s){ SCN.seen=true; sceneDrop(); hush(); _as(s); }; }
 { const _b=bark; bark=function(...a){ if(!SCN.on) return _b(...a); }; }
 FEAT.scene={play:playScene,skip:sceneEnd,SCN};
+/* =====================================================================================================
+   TWO PASTIMES OF THE STEPPE
+   A. The wild horses (Herodotus IV.52: wild white horses graze by the lake from which the Hypanis flows).
+      Come up on foot and freeze while the horse looks at you, then stay on its back until it gives in.
+      The horse is yours for good, with a name and a gift of its own; the others wait in the camp.
+   B. The hunt with the berkut: Argis stays by the falconer, and the player flies the eagle.
+   ===================================================================================================== */
+/* a small panel at the bottom for both games: a title, a bar and a mark that moves along it */
+const miniEl=(()=>{ const st=document.createElement('style'); st.textContent='#mini{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:4;width:min(320px,70vw);text-align:center;pointer-events:none;color:var(--ink);font:600 15px var(--body);text-shadow:0 1px 3px #000}#mini[hidden]{display:none}#mini .b{position:relative;height:8px;margin-top:7px;background:rgba(14,10,15,.6);border:1px solid rgba(242,232,213,.35)}#mini .b i{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:0 50%;background:#f2c65c}#mini .b u{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 4px #000}#mini .b em{position:absolute;top:0;bottom:0;left:32%;width:36%;background:rgba(120,200,110,.5)}#mini small{display:block;margin-top:6px;font-weight:400;color:#d8ccb4}'; document.head.appendChild(st);
+  const d=document.createElement('div'); d.id='mini'; d.hidden=true; d.innerHTML='<span></span><div class="b"><em></em><i></i><u></u></div><small></small>'; document.body.appendChild(d); const q=s=>d.querySelector(s); return {d,t:q('span'),z:q('em'),i:q('i'),u:q('u'),s:q('small')}; })();
+/* fill 0..1 or null, mark -1..1 or null */
+function mini(title,fill,mark,note,col){ miniEl.d.hidden=false; setT(miniEl.t,title); setT(miniEl.s,note||''); miniEl.i.hidden=fill==null; if(fill!=null){ setS(miniEl.i,'transform','scaleX('+clamp(fill,0,1).toFixed(3)+')'); setS(miniEl.i,'background',col||'#f2c65c'); } miniEl.u.hidden=miniEl.z.hidden=mark==null; if(mark!=null) setS(miniEl.u,'left',(50+clamp(mark,-1,1)*50).toFixed(1)+'%'); }
+const miniOff=()=>{ if(!miniEl.d.hidden) miniEl.d.hidden=true; };
+const steerIn=()=>clamp((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x,-1,1);
+
+/* ---------- A. horses ---------- */
+const WILDP={x:108,z:364};
+const HKIND={
+  bay:{n:'Гнідий',coat:'#6b4428',mane:'#2a1a10',v:1,st:1,f:1},
+  white:{t:'Білий дикий кінь',coat:'#b9b09e',mane:'#a89d88',v:1.02,st:0.9,f:0.35,hard:1,perk:'майже не боїться вогню й натовпу'},
+  dun:{t:'Буланий дикий кінь',coat:'#c39a55',mane:'#33241a',v:1,st:0.45,f:0.85,hard:0.82,perk:'удвічі довше тримає галоп'},
+  black:{t:'Вороний дикий кінь',coat:'#25201f',mane:'#0e0c0c',v:1.13,st:1,f:1,hard:1.22,perk:'найшвидший у степу'}};
+HKIND.bay.H=P.H; HKIND.bay.at=null;
+const TAM={wild:[],ride:null,built:false,seen:false,tip:0,tick:0};
+const horseName=k=>k==='bay'?'Гнідий':STABLE.own[k]||HKIND[k].t;
+const wildOn=()=>['mount','scout','free'].includes(G.phase)&&!NET.on&&!G.duelOn&&!G.night;
+function kindHorse(k){ const K=HKIND[k]; if(!K.H){ K.H=makeHorse(K.coat,K.mane,null); K.H.root.visible=false; scene.add(K.H.root); } return K.H; }
+function buildWild(){ if(TAM.built) return; TAM.built=true; [['dun',-9,-6],['white',7,3],['black',-3,13]].forEach(([k,x,z],i)=>{ if(STABLE.own[k]) return; const p=new V(WILDP.x+x,0,WILDP.z+z); TAM.wild.push({k,H:kindHorse(k),home:{x:p.x,z:p.z},pos:p,facing:rand(0,TAU),sp:0,st:'graze',t:rand(2,5),wary:0}); }); }
+/* the horse under the saddle changes: everything else in the game keeps using P.H */
+function swapHorse(k){ const H=kindHorse(k), was=P.mounted, old=P.H; if(was&&P.h.root.parent) P.h.root.parent.remove(P.h.root); P.H=H; H.root.visible=true; if(H.root.parent!==scene) scene.add(H.root); H.rig.rotation.set(0,0,0); const K=HKIND[k]; P.ride={v:K.v,st:K.st,f:K.f}; if(was) seatRider(P.h,H); if(old!==H) old.rig.rotation.set(0,0,0); }
+function setHorse(k){ STABLE.cur=k; swapHorse(k); standHorses(); }
+/* the horses that rest stand by the hitching rail in the camp */
+const STALL=(()=>{ const a=0.28, r0=TETHER.length?Math.hypot(TETHER[0].H.root.position.x-CAMP.x,TETHER[0].H.root.position.z-CAMP.z):48; return i=>{ const r=r0-7.5, x=CAMP.x+Math.sin(a)*r+Math.cos(a)*(5.5+i*3), z=CAMP.z+Math.cos(a)*r-Math.sin(a)*(5.5+i*3); return {x,z}; }; })();
+function standHorses(){ let i=0; for(const k in HKIND){ const K=HKIND[k]; if(k===STABLE.cur||k!=='bay'&&!STABLE.own[k]){ K.at=null; continue; } if(TAM.ride) continue; K.at=STALL(i++); const H=kindHorse(k); H.root.visible=true; H.root.position.set(K.at.x,groundH(K.at.x,K.at.z),K.at.z); H.root.rotation.y=0.28+Math.PI*0.85; } }
+function changeTo(k){ const K=HKIND[k], at=K.at; if(!at||P.mounted) return; const from=STABLE.cur; setHorse(k); HS.pos.set(at.x,0,at.z); HS.heading=0.28+Math.PI*0.85; HS.speed=0; HS.called=false; P.stamina=100; P.tired=false; P.horseFed=0; sfx.neigh(); toast(horseName(k)+' під сідлом'+(K.perk?': '+K.perk:'')); if(from!==k) writeSave(); }
+
+function scareWild(w,n){ w.wary=0; w.st='flee'; w.t=3.4; w.dir=Math.atan2(w.pos.x-P.pos.x,w.pos.z-P.pos.z)+rand(-0.4,0.4); if(!n){ sfx.neigh(); for(const o of TAM.wild) if(o!==w&&Math.hypot(o.pos.x-w.pos.x,o.pos.z-w.pos.z)<16) scareWild(o,true); } }
+function wildTick(dt){ if(!TAM.built){ if(wildOn()&&Math.hypot(P.pos.x-WILDP.x,P.pos.z-WILDP.z)<170) buildWild(); else return; }
+  const cd=Math.hypot(WILDP.x-camera.position.x,WILDP.z-camera.position.z), show=cd<230&&!HAWK.on; let near=null, nd=27;
+  for(const w of TAM.wild){ if(TAM.ride&&TAM.ride.w===w) continue; w.H.root.visible=show; if(!show) continue; const dx=P.pos.x-w.pos.x, dz=P.pos.z-w.pos.z, d=Math.hypot(dx,dz), on=wildOn()&&G.state==='play'&&!TAM.ride&&!G.cine&&!P.dead; let sp=0; w.t-=dt;
+    if(w.st==='flee'){ sp=12; w.facing=turnTo(w.facing,w.dir,3*dt); if(w.t<=0||Math.hypot(w.pos.x-WILDP.x,w.pos.z-WILDP.z)>70){ w.st='back'; w.t=rand(4,7); } }
+    else if(w.st==='back'){ if(w.t<0){ const hx=w.home.x-w.pos.x, hz=w.home.z-w.pos.z; w.facing=turnTo(w.facing,Math.atan2(hx,hz),2*dt); sp=3.2; if(Math.hypot(hx,hz)<3||d<20){ w.st='graze'; w.t=rand(3,5); } } }
+    else if(w.st==='graze'){ if(w.t<0.5&&!w.snort&&d<30){ w.snort=true; if(!playSample('snort',0.4,1)) noise(0.12,300,900,0.7,0.1); } if(w.t<=0){ w.st='look'; w.t=rand(1.7,2.7); w.snort=false; } }
+    else { if(d<34) w.facing=turnTo(w.facing,Math.atan2(dx,dz),2.6*dt); if(w.t<=0){ w.st='graze'; w.t=rand(3,5.2)/HKIND[w.k].hard; } }
+    if(on&&(w.st==='graze'||w.st==='look')&&d<34){ if(P.mounted){ if(d<30){ scareWild(w); if(!TAM.tip||G.time-TAM.tip>25){ TAM.tip=G.time; toast('Дикі коні бояться вершника. Злізь і підійди пішки'); } } }
+      else if(d<27){ const v=P.footSpeed!=null?P.footSpeed:0, hard=HKIND[w.k].hard; w.wary+=dt*hard*(w.st==='look'?(v>0.5?(26+v*9)*(1.25-d/45):d<6?5:-2):v>4.2?46:v>0.5?6:-7); w.wary=Math.max(0,w.wary); if(w.wary>=100) scareWild(w); else if(d<nd){ nd=d; near=w; } } }
+    else w.wary=Math.max(0,w.wary-dt*10);
+    w.sp=lerp(w.sp,sp,Math.min(1,dt*3)); w.pos.x+=Math.sin(w.facing)*w.sp*dt; w.pos.z+=Math.cos(w.facing)*w.sp*dt; if(w.sp>0.2) pushOut(w.pos,1); w.pos.y=groundH(w.pos.x,w.pos.z); w.H.root.position.copy(w.pos); w.H.root.rotation.y=w.facing; animHorse(w.H,dt,w.sp,w.st==='graze'); }
+  TAM.near=near; if(near) mini(near.st==='look'?'Дивиться на тебе: завмри':'Пасеться: підходь',near.wary/100,null,HKIND[near.k].t+' · '+HKIND[near.k].perk,near.wary>65?'#d8523a':'#f2c65c'); else if(!TAM.ride&&!HAWK.on) miniOff();
+  if(!TAM.seen&&TAM.wild.length&&wildOn()&&Math.hypot(P.pos.x-WILDP.x,P.pos.z-WILDP.z)<95){ TAM.seen=true; codexOpen('wildhorses'); addOpt('wild','Приборкай дикого коня'); bark('Аргіс',LINE('games.arhis.01'),3.6); } }
+
+/* on its back: lean against the pull, it tires sooner while you sit straight */
+function rideWild(w){ if(P.mounted||TAM.ride) return; const k=w.k; TAM.ride={w,k,t:0,bal:0,vb:0,left:100,buck:0.8,from:STABLE.cur,old:{x:HS.pos.x,z:HS.pos.z,h:HS.heading}}; miniOff(); const o=kindHorse(STABLE.cur); HS.called=false; TAM.stay=o; HS.pos.copy(w.pos); HS.heading=w.facing; w.H.root.rotation.y=w.facing; swapHorse(k); P.ride={v:1,st:0,f:0}; mountHorse(); P.jv=4; P.air=true; CAM.yaw=P.heading; sfx.neigh(); G.shake=0.3; banner('Тримайся!',isTouch?'Відхиляй стік проти нахилу':'A і D: відхиляйся проти нахилу',2.6); }
+function tameTick(dt){ const R=TAM.ride, K=HKIND[R.k], hard=K.hard; R.t+=dt; const ox=P.pos.x, oz=P.pos.z, p=basePose(); P.iframes=1; P.fear=0;
+  R.buck-=dt; if(R.buck<=0){ R.buck=rand(0.95,1.7)/hard; R.vb+=(Math.random()<0.5?-1:1)*rand(0.7,1.25)*hard; R.hop=0.5; R.turn=rand(-2.2,2.2); if(!P.air){ P.jv=rand(2.6,4.2); P.air=true; } if(Math.random()<0.25) sfx.neigh(); }
+  R.vb+=(R.bal*1.25*hard+steerIn()*3.6)*dt; R.vb*=Math.exp(-1.1*dt); R.bal+=R.vb*dt; const a=Math.abs(R.bal); R.left-=dt*(a<0.36?8:a<0.7?4:0)/hard;
+  const hx=WILDP.x-P.pos.x, hz=WILDP.z-P.pos.z; let want=P.heading+(R.turn||0)*0.5; if(Math.hypot(hx,hz)>48) want=Math.atan2(hx,hz); P.heading=turnTo(P.heading,want,1.9*dt); P.speed=lerp(P.speed,5+R.left*0.07,Math.min(1,dt*2));
+  finishRide(p,dt,ox,oz); R.hop=Math.max(0,(R.hop||0)-dt); P.H.rig.rotation.x=Math.sin(R.t*9)*(0.1+R.hop*0.75)*(0.4+R.left/140); P.h.root.rotation.z=-R.bal*0.62; P.h.root.rotation.x=-Math.sin(R.t*9)*0.12;
+  if(performance.now()-CAM.lastInput>700) CAM.yaw=turnTo(CAM.yaw,P.heading,1.6*dt); mini(a>0.7?'Падаєш! Тягни в інший бік':'Тримай рівновагу',null,R.bal,'Норов коня: '+Math.max(0,Math.ceil(R.left))+'%');
+  if(a>=1) thrown(); else if(R.left<=0) tamed(); }
+function unseat(){ const R=TAM.ride; P.h.root.rotation.set(0,0,0); P.speed=0; P.air=false; P.jv=0; P.pos.y=groundH(P.pos.x,P.pos.z); dismountHorse(); P.H.rig.rotation.set(0,0,0); R.w.pos.copy(HS.pos); return R; }
+function thrown(){ const R=unseat(); const side=R.bal>0?-1:1; swapHorse(R.from); HS.pos.set(R.old.x,0,R.old.z); HS.heading=R.old.h; HS.speed=0; TAM.ride=null; TAM.stay=null; P.pos.x+=side*Math.cos(P.heading)*1.4; P.pos.z-=side*Math.sin(P.heading)*1.4; P.hp=Math.max(15,P.hp-10); P.flash=1; G.shake=0.6; sfx.hurt(); hoofDust(P.pos,P.heading,12); scareWild(R.w,true); miniOff(); TAM.falls=(TAM.falls||0)+1; toast('Кінь скинув тебе. Зачекай, поки він заспокоїться',true); if(TAM.falls===1) bark('Аргіс',LINE('games.arhis.02'),2.8); }
+function tamed(){ const R=TAM.ride, k=R.k, w=R.w; P.speed=0; P.h.root.rotation.set(0,0,0); P.H.rig.rotation.set(0,0,0); P.air=false; P.jv=0; miniOff(); TAM.wild=TAM.wild.filter(o=>o!==w); TAM.ride=null; TAM.stay=null; STABLE.own[k]=WILD_NAMES[k][0]; setHorse(k); P.fear=0; P.stamina=100; sfx.neigh(); for(const o of TAM.wild) if(o.st!=='flee') scareWild(o,true);
+  const h=P.heading, fx=Math.sin(h), fz=Math.cos(h), x=P.pos.x, z=P.pos.z, e={pos:P.pos,facing:h,far:5.4,h:null};
+  playScene([{d:4.4,p:[[x+fx*6+fz*3,1.5,z+fz*6-fx*3],[x+fx*4.6+fz*3.4,2.1,z+fz*4.6-fx*3.4]],l:[[x,2,z],[x+fx*0.6,2.2,z+fz*0.6]],say:[['Аргіс',LINE('games.arhis.03'),4]]}],()=>{
+    const pick=n=>()=>{ STABLE.own[k]=n; setOpt('wild','done'); addWill(12,'приборкав дикого коня'); banner(n,'Твій кінь: '+HKIND[k].perk,3.6); toast('Старий кінь сам піде до табору. Змінити коня можна там, біля конов\'язі'); writeSave(); };
+    ask({e,who:HKIND[k].t,text:'Кінь стих і слухає твій голос. Як ти його назвеш?',opts:WILD_NAMES[k].map(n=>({t:n,go:pick(n)}))}); }); }
+{ const _u=updatePlayer; updatePlayer=function(dt){ if(TAM.ride&&!P.dead){ if(P.mounted) tameTick(dt); return; } const x=P.pos.x, z=P.pos.z; _u(dt); if(!P.mounted) P.footSpeed=lerp(P.footSpeed||0,Math.hypot(P.pos.x-x,P.pos.z-z)/Math.max(dt,1e-3),Math.min(1,dt*9)); }; }
+const busyGame=()=>!!TAM.ride||HAWK.on;
+{ const _t=toggleHorse; toggleHorse=function(){ if(!busyGame()) _t(); }; const _j=doJump; doJump=function(){ if(!busyGame()) _j(); }; const _b=bowDown; bowDown=function(){ if(!busyGame()) _b(); }; const _a=FEAT.atkDown; FEAT.atkDown=function(){ if(!busyGame()) _a(); }; const _q=toggleArcher; toggleArcher=function(){ if(!busyGame()) _q(); }; }
+{ const _s=scoreWanted; scoreWanted=function(real){ return TAM.ride&&G.state==='play'?'battle':_s(real); }; }
+CODEX.push({id:'wildhorses',t:'Дикі білі коні',s:'Геродот, IV.52',x:'Річка Гіпаніс, нинішній Південний Буг, за словами Геродота витікає з великого озера, а довкола нього пасуться дикі білі коні. Озеро справедливо звуть матір\'ю Гіпаніса. Прирученого коня скіф не міняв легко: у курганах вождів коней ховали поруч із господарем. Клички коней у грі вигадані.'});
+
+/* ---------- B. the eagle ---------- */
+const HAWK={on:false,t:0,pts:0,prey:[],pos:new V(),h:0,y:15,vy:0,sp:14,dive:0,hold:null}, HGR={x:112,z:466,r:52};
+const HAWKT=75, HAWKGOAL=5;
+function mkPrey(fox){ const g=new T3.Group(), fur=mat(fox?'#b8602a':'#a08a66'), lt=mat('#e8dfcc'), k=fox?1.35:1; const add=(geo,m,x,y,z,sx,sy,sz)=>{ const o=new T3.Mesh(geo,m); o.position.set(x,y,z); o.scale.set(sx||1,sy||1,sz||1); g.add(o); return o; }, sp=new T3.SphereGeometry(0.16,7,5);
+  add(sp,fur,0,0.2,0,0.85,0.9,1.6); add(sp,fur,0,0.32,0.27,0.6,0.6,0.75); if(fox){ add(sp,fur,0,0.24,-0.42,0.45,0.45,1.5); add(sp,lt,0,0.24,-0.66,0.35,0.35,0.6); } else add(sp,lt,0,0.26,-0.24,0.4,0.4,0.4); for(const s of [-1,1]) add(new T3.ConeGeometry(0.035,fox?0.12:0.26,4),fur,s*0.06,fox?0.44:0.52,0.22);
+  const ring=new T3.Mesh(new T3.RingGeometry(0.62,0.78,24).rotateX(-Math.PI/2),new T3.MeshBasicMaterial({color:fox?'#ff9a4a':'#ffe9a8',transparent:true,opacity:0.75,depthTest:false})); ring.position.y=0.15; ring.renderOrder=5; g.scale.setScalar(k*1.25); g.add(ring); g.visible=false; scene.add(g); return {g,ring,fox,pos:new V(),h:0,st:'sit',t:0,sp:0,zig:0,gone:0}; }
+function placePrey(q){ for(let i=0;i<30;i++){ const a=rand(0,TAU), r=Math.sqrt(Math.random())*HGR.r; q.pos.set(HGR.x+Math.sin(a)*r,0,HGR.z+Math.cos(a)*r); if(Math.hypot(q.pos.x-HAWK.pos.x,q.pos.z-HAWK.pos.z)>16&&Math.abs(q.pos.x)<205&&q.pos.z<540) break; } q.st='sit'; q.t=rand(1,5); q.sp=0; q.h=rand(0,TAU); q.gone=0; q.g.visible=true; }
+let aimRing=null;
+function hawkBuild(){ if(!HAWK.b){ HAWK.b=makeEagle(); HAWK.b.g.scale.setScalar(1.25); scene.add(HAWK.b.g); for(let i=0;i<10;i++) HAWK.prey.push(mkPrey(i>7)); aimRing=new T3.Mesh(new T3.RingGeometry(1.5,1.85,32).rotateX(-Math.PI/2),new T3.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.6,depthTest:false})); aimRing.renderOrder=6; aimRing.visible=HAWK.b.g.visible=false; scene.add(aimRing); } }
+hawkBuild();   /* made with the world, so that the first flight does not begin without the bird */
+function hawkStart(){ if(HAWK.on) return; hawkBuild();
+  if(P.drawing){ P.drawing=false; aimLine.visible=false; } HAWK.on=true; HAWK.t=HAWKT; HAWK.pts=0; HAWK.n=0; HAWK.dive=0; HAWK.y=17; HAWK.vy=0; HAWK.hold=null; HAWK.h=Math.atan2(HGR.x-FALC.e.pos.x,HGR.z-FALC.e.pos.z); HAWK.pos.set(HGR.x-Math.sin(HAWK.h)*46,0,HGR.z-Math.cos(HAWK.h)*46); HAWK.bank=0; for(const q of HAWK.prey) placePrey(q); HAWK.b.g.visible=true; for(const o of [HAWK.b.g,...HAWK.prey.map(q=>q.g)]) o.traverse(m=>m.layers.set(0)); /* the far-away culling had put them aside */ HAWK.yaw=CAM.yaw; HAWK.roll=0;
+  FALC.state='perch'; FALC.t=60; FALC.fly.g.visible=false; HAWK.cine=G.cine={t:0,dur:99,pos:new V(),look:new V()}; CAM.init=false; document.body.classList.add('hunt'); codexOpen('hare'); if(SND.eagle) SND.eagle(1,0); hawkCam(1); banner('Полювання з беркутом',isTouch?'Стік: повертай. «Дія»: падай на здобич':'A, D або миша: повертай. Пробіл: падай на здобич',2.6); }
+{ const st=document.createElement('style'); st.textContent='body.hunt #hud .vitals,body.hunt #hud .objective,body.hunt #hud .will,body.hunt .qmark,body.hunt .talkmk,body.hunt .ind,body.hunt .sidemk{opacity:0!important}'; document.head.appendChild(st); }
+const diveKey=()=>keys.Space||keys.KeyE||keys.KeyS||HAWK.mouse||actHeld;
+const NEARBY=m=>{ m.layers.set(0); };
+function hawkTick(dt){ const B=HAWK.b, H=HAWK, S=G.cine; if(S!==H.cine){ hawkStop(false); return; } H.t-=dt; P.iframes=1;
+  const dy=clamp(angDiff(H.yaw,CAM.yaw)*-1,-0.25,0.25); H.yaw=CAM.yaw; H.roll=clamp((H.roll||0)*Math.exp(-5*dt)+dy*2.6,-1,1); const turn=clamp(steerIn()+H.roll,-1,1); H.bank=lerp(H.bank,turn,Math.min(1,dt*4)); H.h-=H.bank*(H.dive?1.15:1.55)*dt;
+  const gd=Math.hypot(H.pos.x-HGR.x,H.pos.z-HGR.z); if(gd>HGR.r+26&&!H.dive){ H.h=turnTo(H.h,Math.atan2(HGR.x-H.pos.x,HGR.z-H.pos.z),1.6*dt); }
+  if(!H.dive&&H.y>9&&diveKey()&&!H.hold){ H.dive=1; noise(0.7,300,1800,0.8,0.12); } if(H.dive){ H.vy=lerp(H.vy,-15,Math.min(1,dt*4)); H.sp=lerp(H.sp,20,Math.min(1,dt*3)); } else { H.vy=lerp(H.vy,H.y<16?7:H.y>18?-3:0,Math.min(1,dt*2.4)); H.sp=lerp(H.sp,H.y<12?11:14,Math.min(1,dt*2)); }
+  const fall=H.dive?H.y/Math.max(4,-H.vy):H.y/12.5, rx=H.pos.x+Math.sin(H.h)*fall*(H.dive?H.sp:17.5), rz=H.pos.z+Math.cos(H.h)*fall*(H.dive?H.sp:17.5); let best=null, bd=7;
+  for(const q of H.prey){ if(q.gone>0) continue; const d=Math.hypot(q.pos.x-rx,q.pos.z-rz); if(d<bd){ bd=d; best=q; } }
+  if(H.dive&&best){ H.h=turnTo(H.h,Math.atan2(best.pos.x-H.pos.x,best.pos.z-H.pos.z),1.5*dt); const dl=Math.hypot(best.pos.x-H.pos.x,best.pos.z-H.pos.z); H.sp=lerp(H.sp,clamp(dl/Math.max(0.15,fall),8,24),Math.min(1,dt*5)); }
+  H.pos.x+=Math.sin(H.h)*H.sp*dt; H.pos.z+=Math.cos(H.h)*H.sp*dt; H.y+=H.vy*dt;
+  if(H.dive&&H.y<1.9) for(const q of H.prey) if(!q.gone&&Math.hypot(q.pos.x-H.pos.x,q.pos.z-H.pos.z)<2.5){ q.gone=99; H.hold=q; H.holdT=1.7; H.dive=0; H.vy=6; const n=q.fox?2:1; H.pts+=n; H.n++; H.t+=1.5; floatText(q.pos.x,groundH(q.pos.x,q.pos.z)+2.2,q.pos.z,q.fox?'Лисиця +2':'Заєць +1','info'); if(!playSample('thud',0.6,1)) noise(0.12,200,700,1,0.25); if(SND.eagle) SND.eagle(0.8,0); hoofDust(q.pos,H.h,8); q.ring.visible=false; break; }
+  if(H.dive&&H.y<0.7){ H.dive=0; H.vy=5; hoofDust(H.pos,H.h,8); noise(0.15,200,800,0.8,0.16); } H.y=Math.max(0.6,H.y);
+  const gy=groundH(H.pos.x,H.pos.z); H.pos.y=Math.max(gy,WATER_Y)+H.y; B.g.traverse(NEARBY); B.g.position.copy(H.pos); B.g.rotation.set(0,H.h,0); B.g.rotateX(H.dive?0.75:-clamp(H.vy*0.05,-0.3,0.4)); B.g.rotateZ(H.bank*0.65);
+  if(H.dive){ for(const w of B.W){ w.sh.rotation.z=w.s*0.25; w.sh.rotation.y=w.s*0.85; } } else { for(const w of B.W) w.sh.rotation.y=lerp(w.sh.rotation.y,0,Math.min(1,dt*6)); const f=H.vy>1.5||H.hold; B.flap(f?Math.sin(G.clock*11):Math.sin(G.clock*1.1)*0.05,f?0.05:0.15); }
+  if(H.hold){ const q=H.hold; H.holdT-=dt; q.g.position.set(H.pos.x,H.pos.y-0.55,H.pos.z); q.g.rotation.set(0.5,H.h,0); if(H.holdT<=0){ H.hold=null; q.ring.visible=true; placePrey(q); } }
+  for(const q of H.prey){ if(q.gone) continue; q.t-=dt; const d=Math.hypot(q.pos.x-H.pos.x,q.pos.z-H.pos.z); if(q.st!=='run'&&(d<9&&H.y<11||H.dive&&d<15&&H.y<9)){ q.st='run'; q.t=rand(1.8,3); q.h=Math.atan2(q.pos.x-H.pos.x,q.pos.z-H.pos.z)+rand(-0.9,0.9); }
+    let v=0; if(q.st==='run'){ q.zig+=dt*6; v=q.fox?8:6.8; q.h+=Math.cos(q.zig)*2.4*dt; if(q.t<=0){ q.st='sit'; q.t=rand(1,3); } } else if(q.st==='hop'){ v=2.2; if(q.t<=0){ q.st='sit'; q.t=rand(1.5,4); } } else if(q.t<=0){ q.st='hop'; q.t=rand(0.8,1.8); q.h+=rand(-1.4,1.4); }
+    if(Math.hypot(q.pos.x-HGR.x,q.pos.z-HGR.z)>HGR.r+8) q.h=turnTo(q.h,Math.atan2(HGR.x-q.pos.x,HGR.z-q.pos.z),5*dt); q.sp=lerp(q.sp,v,Math.min(1,dt*7)); q.pos.x+=Math.sin(q.h)*q.sp*dt; q.pos.z+=Math.cos(q.h)*q.sp*dt; pushOut(q.pos,0.4); const hop=Math.abs(Math.sin(G.clock*(q.sp>4?11:7)+q.zig))*Math.min(0.35,q.sp*0.08); q.g.position.set(q.pos.x,groundH(q.pos.x,q.pos.z)+hop,q.pos.z); q.g.rotation.set(q.sp>2?-0.2+hop:0,q.h,0); q.ring.position.y=0.15-hop; q.ring.material.opacity=q===best?1:0.6; }
+  aimRing.visible=!H.hold&&H.y>3; aimRing.position.set(best&&bd<3?best.pos.x:rx,groundH(rx,rz)+0.25,best&&bd<3?best.pos.z:rz); aimRing.material.color.set(best&&bd<3?'#ff6a4a':'#ffffff');
+  hawkCam(Math.min(1,dt*5)); mini('Здобич: '+H.pts+' / '+HAWKGOAL+' · '+Math.max(0,Math.ceil(H.t))+' с',H.t/HAWKT,null,best&&bd<3?'Падай!':isTouch?'Наведи коло на здобич':'Наведи коло на здобич · X: завершити',H.t<12?'#d8523a':'#f2c65c'); if(H.t<=0&&!H.dive||keys.KeyX) hawkStop(true); }
+function hawkCam(k){ const H=HAWK, C=H.cine, fx=Math.sin(H.h), fz=Math.cos(H.h), gy=Math.max(groundH(H.pos.x,H.pos.z),WATER_Y), y=gy+H.y; H.cy=k>=1||H.cy==null?y:lerp(H.cy,y,k); H.ch=k>=1||H.ch==null?H.h:H.ch+angDiff(H.ch,H.h)*k; const cx=Math.sin(H.ch), cz=Math.cos(H.ch), px=H.pos.x-cx*7.5, pz=H.pos.z-cz*7.5; C.pos.set(px,Math.max(H.cy+3.4,groundH(px,pz)+1.6),pz); C.look.set(H.pos.x+fx*7,H.cy-H.y*0.42+0.4,H.pos.z+fz*7); }
+function hawkStop(done){ const H=HAWK; if(!H.on) return; H.on=false; H.cy=H.ch=null; document.body.classList.remove('hunt'); H.b.g.visible=false; aimRing.visible=false; for(const q of H.prey) q.g.visible=false; if(G.cine===H.cine) G.cine=null; H.cine=null; CAM.init=false; CAM.soft=0; miniOff(); FALC.per.g.visible=true; H.mouse=false; for(const k in keys) keys[k]=false; actHeld=false; if(!done) return;
+  const n=H.pts, rec=n>STABLE.hawk, first=STABLE.hawk<HAWKGOAL&&n>=HAWKGOAL; if(rec) STABLE.hawk=n; if(first) addWill(8,'полював із беркутом'); writeSave(); if(P.mounted) dismountHorse();
+  const L=[['Беркутник',n>=12?LINE('games.berkutnyk.01'):n>=HAWKGOAL?LINE('games.berkutnyk.02'):n>0?LINE('games.berkutnyk.03'):LINE('games.berkutnyk.04'),4.4]]; if(first) L.push(['Беркутник',LINE('games.berkutnyk.05'),4]);
+  speak(FALC.e,L,()=>{ if(rec) toast('Найкраще полювання: '+n); if(first) banner('Беркут із тобою','Птах кружляє над Аргісом і кричить, коли бачить ворогів',4); }); }
+window.addEventListener('pointerdown',e=>{ if(HAWK.on&&G.state==='play'&&e.pointerType==='mouse'&&e.button===0) HAWK.mouse=true; },true);
+window.addEventListener('pointerup',()=>{ HAWK.mouse=false; },true);
+function falconerTalk(){ const e=FALC.e; if(P.mounted) return; ask({e,who:'Беркутник',text:STABLE.hawk?LINE('games.berkutnyk.06'):LINE('games.berkutnyk.07'),opts:[
+  {t:LINE('games.arhis.04'),s:'Полювання: '+HAWKGOAL+' здобичей за '+HAWKT+' секунд'+(STABLE.hawk?'. Найкраще: '+STABLE.hawk:''),go:hawkStart},
+  {t:LINE('games.arhis.05'),s:'Розпитати',go:()=>speak(e,[['Беркутник',LINE('games.berkutnyk.08'),5]])},
+  {t:LINE('games.arhis.06'),s:'',go:()=>{}}]}); }
+CODEX.push({id:'hare',t:'Заєць перед битвою',s:'Геродот, IV.134',x:'Одного разу скіфи вишикувалися проти персів до бою. Між лавами вибіг заєць, і скіфи з криком кинулися його ловити. Дарій спитав, що то за галас, а почувши відповідь, сказав: «Ці люди нас зневажають». Того ж дня він вирішив відступати. Полювання з ловчим птахом у грі: художня вільність.'});
+/* a tamed eagle circles over Argis and cries out when it sees riders */
+let cryT=0;
+{ const _w=wildEagle; wildEagle=function(dt,day){ if(HAWK.on){ WILD.g.visible=false; return; } const mine=STABLE.hawk>=HAWKGOAL&&!NET.on; if(mine&&G.state==='play'){ const k=Math.min(1,dt*0.35); WE.cx=lerp(WE.cx,P.pos.x,k); WE.cz=lerp(WE.cz,P.pos.z,k); } _w(dt,day); if(mine&&WILD.g.visible){ const k=0.42, x=WE.cx+(WILD.g.position.x-WE.cx)*k, z=WE.cz+(WILD.g.position.z-WE.cz)*k; WILD.g.position.set(x,groundH(WE.cx,WE.cz)+30+Math.sin(G.clock*0.1)*4,z);
+      cryT-=dt; if(cryT<=0&&G.state==='play'&&!G.cine){ cryT=2; for(const e of ents){ if(!e.hostile||e.dead||e.eagled||!e.root||!e.root.visible||G.alarm||G.night||!['scout','mount','burn'].includes(G.phase)) continue; const d=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z); if(d<130&&d>25){ for(const o of ents) if(o.hostile&&Math.hypot(o.pos.x-e.pos.x,o.pos.z-e.pos.z)<40) o.eagled=true; ambient('eagle',WILD.g.position.x,WILD.g.position.z,200,1.6); toast('Беркут кричить: чужі '+dirOf(e.pos).dir+', '+dirOf(e.pos).n+' м'); cryT=12; break; } } } } }; }
+
+/* ---------- joints ---------- */
+{ const _in=FEAT.inter; FEAT.inter=function(list){ _in(list); if(G.talk||G.cine||P.dead||NET.on||busyGame()) return; if(P.mounted) return;
+    const w=TAM.near; if(w&&w.st!=='flee'&&Math.hypot(w.pos.x-P.pos.x,w.pos.z-P.pos.z)<3.6) list.push({x:w.pos.x,z:w.pos.z,r:3.6,label:'Скочити на спину',go:()=>rideWild(w)});
+    if(FALC&&!FALC.e.asleep&&FALC.e.root.visible&&!sayDone&&!G.night&&!G.duelOn){ const i=list.findIndex(q=>q.label==='Говорити: беркутник'); if(i>=0) list.splice(i,1); list.push({x:FALC.e.pos.x,z:FALC.e.pos.z,r:4.8,label:'Говорити: беркутник',go:falconerTalk}); }
+    for(const k in HKIND){ const K=HKIND[k]; if(K.at&&Math.hypot(K.at.x-P.pos.x,K.at.z-P.pos.z)<3.4) list.push({x:K.at.x,z:K.at.z,r:3.4,label:'Осідлати: '+horseName(k),go:()=>changeTo(k)}); } }; }
+{ const _sm=FEAT.sideMarks; FEAT.sideMarks=function(list){ if(busyGame()){ list.length=0; return; } _sm(list); if(!STP.on&&TAM.wild.length&&['mount','free'].includes(G.phase)&&!NET.on){ const d=Math.hypot(P.pos.x-WILDP.x,P.pos.z-WILDP.z); if(d>30&&(G.phase==='free'||d<150)) list.push({x:WILDP.x,z:WILDP.z,label:'Дикі коні',h:3}); } }; }
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(TAM.ride&&TAM.stay){ const o=TAM.ride.old; TAM.stay.root.visible=true; TAM.stay.root.position.set(o.x,groundH(o.x,o.z),o.z); TAM.stay.root.rotation.y=o.h; animHorse(TAM.stay,real,0,true); } if(TAM.ride&&(P.dead||G.duelOn||NET.on)){ const R=unseat(); swapHorse(R.from); TAM.ride=null; TAM.stay=null; miniOff(); }
+    if(G.state!=='play'){ if(G.state!=='choice'&&G.state!=='paused') miniOff(); return; } if(HAWK.on) hawkTick(Math.min(real,0.05)); if(HAWK.on) FALC.per.g.visible=false; wildTick(Math.min(real,0.05));
+    TAM.tick-=real; if(TAM.tick<=0){ TAM.tick=0.5; for(const k in HKIND){ const K=HKIND[k]; if(K.at) K.show=Math.hypot(K.at.x-camera.position.x,K.at.z-camera.position.z)<120; } } for(const k in HKIND){ const K=HKIND[k]; if(K.at&&K.show){ K.gz=(K.gz||0)-real; if(K.gz<=0){ K.gz=rand(4,9); K.eat=Math.random()<0.6; } animHorse(K.H,real,0,K.eat); } } }; }
+{ const _as=applySave; applySave=function(s){ const d=cleanStable(s.stable); STABLE.own=d.own; STABLE.hawk=d.hawk; setHorse(d.cur); _as(s); }; }
+{ const _lg=FEAT.legacy; FEAT.legacy=function(L){ _lg(L); const n=Object.values(STABLE.own); if(n.length) L.push(n.length>1?'Дикі коні слухали Аргіса: '+n.join(', ')+'.':'Дикий кінь на ім\'я '+n[0]+' прийняв Аргіса за свого.'); if(STABLE.hawk>=HAWKGOAL) L.push('Беркут кружляв над Аргісом до самого Дунаю.'); }; }
+{ const old=RECALL['Хлопчик']; RECALL['Хлопчик']=()=>Object.keys(STABLE.own).length?[LINE('games.khlopchyk.01'),LINE('games.arhis.07')]:old?old():null; }
+FEAT.games={TAM,HAWK,STABLE,hawkStart,rideWild,setHorse};
 requestAnimationFrame(frame);
 
 }
