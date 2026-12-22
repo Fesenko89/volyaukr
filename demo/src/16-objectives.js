@@ -58,10 +58,11 @@ function talkElder(){
   lines([
     ['Спаргапіс',LINE('objectives.sparhapis.01'),4.5],
     ['Спаргапіс',LINE('objectives.sparhapis.02'),4.8],
-    ['Спаргапіс',LINE('objectives.sparhapis.03'),4],
+    ['Спаргапіс',LINE('objectives.sparhapis.03'),4]
+  ],()=>askFather(()=>{ G.talk={e:elder}; lines([
     ['Спаргапіс',LINE('objectives.sparhapis.04'),4],
     ['Аргіс',LINE('objectives.arhis.01'),2.5]
-  ],()=>{ G.talk=null; G.phase='mount'; spawnSquad(); setObjective(isTouch?'Сідай на коня: кнопка коня':'Сідай на коня: клавіша R',HS.pos); toast(isTouch?'Кнопка коня: сісти в сідло або покликати коня':'R: сісти на коня або свистом покликати його'); toast('У таборі ще є кому допомогти: шукай знак «!»'); });
+  ],()=>{ G.talk=null; G.phase='mount'; spawnSquad(); setObjective(isTouch?'Сідай на коня: кнопка коня':'Сідай на коня: клавіша R',HS.pos); toast(isTouch?'Кнопка коня: сісти в сідло або покликати коня':'R: сісти на коня або свистом покликати його'); toast('У таборі ще є кому допомогти: шукай знак «!»'); }); }));
 }
 function scoutReveal(){
   G.phase='reveal'; setObjective('Огляд',null);
