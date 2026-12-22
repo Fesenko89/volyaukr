@@ -1,0 +1,4 @@
+"Name","DisplayName","DamageMul","PostureMul","StaminaRegenMul","ParryWindowMul","BlockCostMul","MoveMul","AttackTimeMul","AttackStaminaMul"
+"Stance_0","рівновага","1","1","1","1","1","1","1","1"
+"Stance_1","натиск","1.25","1.25","0.8","0.8","1.2","1.08","0.86","1.15"
+"Stance_2","оборона","0.8","0.9","1.15","1.45","0.65","0.88","1.12","0.9"
