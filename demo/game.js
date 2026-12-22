@@ -2301,7 +2301,7 @@ function updateEnt(e,dt){
       const active=(G.alarm||dist<26)&&pOk;
       if(active&&!G.alarm&&dist<26) raiseAlarm();
       if(e.state==='idle'){ e.facing=turnTo(e.facing,active?toA:e.baseFacing,3*dt); if(active && dist<36 && e.cd<=0){ e.state='aim'; e.t=0; } }
-      else if(e.state==='aim'){ e.facing=turnTo(e.facing,toA,5*dt); p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35; p.uy=-0.25;
+      else if(e.state==='aim'){ e.facing=turnTo(e.facing,toA,5*dt); p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35; p.uy=-0.95; p.hy=0.9; e.aim=e.facing; e.aimD=e.t*1.3;
         if(e.t>=1.0){ const tt=dist/26; const tx=P.pos.x+P.vx*tt*0.8, tz=P.pos.z+P.vz*tt*0.8; const ax=tx-e.pos.x, az=tz-e.pos.z, al=Math.hypot(ax,az)||1;
           spawnArrow('enemy',e.pos.x+ax/al*0.8,e.pos.y+1.6,e.pos.z+az/al*0.8,ax/al,az/al,26,9); tone('triangle',260,120,0.15,0.1);
           e.state='idle'; e.cd=rand(2.4,3.6); } }
@@ -2367,9 +2367,9 @@ function updateEnt(e,dt){
           const dd=Math.hypot(t.pos.x-e.pos.x,t.pos.z-e.pos.z); if(dd<bd){bd=dd;best=t;} }
         if(e.ord==='volley'&&SQ.focus&&!SQ.focus.dead&&SQ.focus.hostile){ const dd=Math.hypot(SQ.focus.pos.x-e.pos.x,SQ.focus.pos.z-e.pos.z); if(dd<50){ bd=dd; best=SQ.focus; } }
         if(best){ const tt=bd/30, sp2=best.kind==='rider'?(best.speed||0):0, txx=best.pos.x+Math.sin(best.facing)*sp2*tt, tzz=best.pos.z+Math.cos(best.facing)*sp2*tt, ax=txx-e.pos.x, az=tzz-e.pos.z, al=Math.hypot(ax,az)||1;
-          spawnArrow('ally',e.pos.x+ax/al,e.pos.y+2.4,e.pos.z+az/al,ax/al,az/al,30,best.kind==='spear'?14:11,{any:true}); tone('triangle',300,140,0.12,0.06); e.shootT=0.5; e.cd=rand(2.0,3.2); }
+          spawnArrow('ally',e.pos.x+ax/al,e.pos.y+2.4,e.pos.z+az/al,ax/al,az/al,30,best.kind==='spear'?14:11,{any:true}); tone('triangle',300,140,0.12,0.06); e.shootT=0.5; e.shootA=Math.atan2(ax,az); e.cd=rand(2.0,3.2); }
         else e.cd=0.4; }
-      if(e.shootT>0){ e.shootT-=dt; p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35; }
+      if(e.shootT>0||e.shootA!==undefined&&e.ord==='volley'&&e.cd<0.8){ const loosed=e.shootT>0; e.shootT-=dt; p.aLx=-1.57; p.aRx=loosed?-1.0:-1.45; p.aRz=-0.35; e.aim=e.shootA; e.aimD=loosed?0:1-e.cd/0.8; p.uy=clamp(angDiff(e.facing,e.shootA)-0.95,-2.4,2.4); p.hy=0.9; }
       sp=0; mvx=0; mvz=0;
       break;}
     case 'sentry':{
@@ -2392,7 +2392,7 @@ function updateEnt(e,dt){
       else if(e.state==='caught'){ p.aLx=-2.8; p.aRx=-2.8; }
       break;}
     case 'hunter':{
-      e.facing=turnTo(e.facing,toA,3*dt); p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35;
+      e.facing=turnTo(e.facing,toA,3*dt); p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35; p.uy=-0.95; p.hy=0.9; e.aim=e.facing; e.aimD=clamp(1.2-e.cd,0,1);
       if(e.cd<=0){ let best=null,bd=40; for(const r of ents){ if(r.kind!=='rider'||r.dead||!r.pursuer) continue; const d=Math.hypot(r.pos.x-e.pos.x,r.pos.z-e.pos.z); if(d<bd){bd=d;best=r;} }
         if(best){ const tt=bd/30, tx=best.pos.x+Math.sin(best.facing)*best.speed*tt, tz=best.pos.z+Math.cos(best.facing)*best.speed*tt, ax=tx-e.pos.x, az=tz-e.pos.z, al=Math.hypot(ax,az)||1;
           e.facing=Math.atan2(ax,az); spawnArrow('ally',e.pos.x+ax/al,e.pos.y+1.6,e.pos.z+az/al,ax/al,az/al,30,16); }
@@ -2423,7 +2423,7 @@ function updateEnt(e,dt){
         if(fl>1){ mvx=fx/fl; mvz=fz/fl; sp=Math.min(fl*1.8,7.5); e.facing=turnTo(e.facing,Math.atan2(fx,fz),6*dt); } }
       else if(job==='lost'){ p.lL=-1.45; p.lR=-1.35; p.by=-0.52; p.ux=0.5; p.aLx=-2.2; p.aRx=-2.2; }
       else if(job==='archery'){ const tg=e.target, c=(ck*0.3)%1; e.facing=Math.atan2(tg.x-e.pos.x,tg.z-e.pos.z);
-        if(c<0.55){ p.aLx=-1.57; p.aRx=-1.45; p.aRz=0.35; p.uy=0.2; }
+        if(c<0.55){ p.aLx=-1.57; p.aRx=-1.45; p.aRz=0.35; p.uy=-0.95; p.hy=0.9; e.aim=e.facing; e.aimD=c<0.5?c/0.4:0; }
         if(c>=0.5&&!e.shot){ e.shot=true; const ax=tg.x-e.pos.x, az=tg.z-e.pos.z, al=Math.hypot(ax,az); spawnArrow('ally',e.pos.x+ax/al,e.pos.y+1.35,e.pos.z+az/al,ax/al,az/al,32,0,{life:(al-1.62)/32,stick:true,harmless:true,stickY:groundH(tg.x,tg.z)+1.3+rand(-0.3,0.3)}); }
         if(c<0.4) e.shot=false; }
       else if(job&&FEAT.job(job,e,p,dt,ck,dist)){}
@@ -10159,22 +10159,35 @@ const POTS=campNPC.filter(e=>e&&e.potM&&e.h&&e.h.real&&e.h.ikB); for(const e of 
 /* ======================================================================
    60. ARGIS'S BOW: the string follows the fingers, the arrow lies on it, the right hand really holds it; the same bow looks out of the gorytos.
    ====================================================================== */
-const PBOW={d:0,w:0,dy:-0.02,turn:0,T:new V(),F:new V(),A:new V(),S:new V(),X:new V(),Y:new V(),Z:new V(),M:new T3.Matrix4(),q:new T3.Quaternion(),q2:new T3.Quaternion(),q3:new T3.Quaternion()};
+const PBOW={d:0,w:0,dy:-0.02,T:new V(),F:new V(),A:new V(),X:new V(),Y:new V(),Z:new V(),M:new T3.Matrix4(),q:new T3.Quaternion(),q2:new T3.Quaternion(),q3:new T3.Quaternion()};
 { const red=mat('#8e2f22'), ew=mat('#e8dcc0'); P.nock.clear(); const A=(geo,m,z,rx)=>{ const o=new T3.Mesh(geo,m); o.position.z=z; if(rx) o.rotation.x=rx; P.nock.add(o); return o; };
   /* an arrow 0.8 m long: the tail at z=0, the bronze three-bladed head at the front */
   A(new T3.CylinderGeometry(0.0048,0.0048,0.78,6).rotateX(Math.PI/2),mat('#c9a878'),0.39); A(new T3.ConeGeometry(0.0125,0.05,3).rotateX(Math.PI/2),new T3.MeshStandardMaterial({color:'#a8792c',metalness:0.8,roughness:0.4}),0.8);
   for(let i=0;i<3;i++){ const f=A(new T3.PlaneGeometry(0.02,0.1).rotateX(Math.PI/2).translate(0.013,0,0),i?ew:red,0.09); f.material=f.material.clone(); f.material.side=T3.DoubleSide; f.rotation.z=i*TAU/3; } P.nock.position.set(0.012,0.15,0); P.nock.rotation.set(Math.PI/2,0,0); }
 if(P.h.hero&&P.stowBow){ const g=bowGeo('#6e4426',true).clone().applyMatrix4(new T3.Matrix4().makeBasis(new V(0,0,1),new V(-1,0,0),new V(0,1,0))); g.scale(0.85,0.85,0.85); g.translate(0.02,0,0); P.stowBow.geometry=g; P.stowBow.material=bowMat(); }
 P.bow.userData.limbs.geometry=bowGeo('#6e4426');
+// an archer's arms: the left holds the bow at the target, the arrow and the string follow; wl: how far the arm has risen
+function bowArm(h,bow,aim,wl){
+  /* the string comes to the right corner of the mouth; the left hand is as far before it as the bow is drawn, so no arm has to pass through the chest */
+  const F=PBOW.F.set(Math.sin(aim),0,Math.cos(aim)), A=h.headH.getWorldPosition(PBOW.A), k=h.root.scale.x||1; A.addScaledVector(F,0.07*k); A.x-=Math.cos(aim)*0.055*k; A.z+=Math.sin(aim)*0.055*k; A.y+=PBOW.dy*k;
+  PBOW.T.copy(A).addScaledVector(F,0.60*k);  osHand(h,'L',PBOW.T,{w:wl,out:0.7,yaw:aim});
+  /* the bow stands almost upright, the arrow looks at the target; the wrist and the forearm share the turn */
+  const Y=PBOW.Y.copy(F).negate(), Z=PBOW.Z.set(-Math.cos(aim)*0.16,1,Math.sin(aim)*0.16).normalize(), X=PBOW.X.crossVectors(Y,Z).normalize(); Z.crossVectors(X,Y); PBOW.M.makeBasis(X,Y,Z); PBOW.q.setFromRotationMatrix(PBOW.M); bow.getWorldQuaternion(PBOW.q2); PBOW.q.multiply(PBOW.q2.invert()); 
+  const B=h.ikB.L[2]; B.getWorldQuaternion(PBOW.q2); PBOW.q2.premultiply(PBOW.q); B.parent.getWorldQuaternion(PBOW.q3).invert(); B.quaternion.slerp(PBOW.q3.multiply(PBOW.q2),wl); B.updateMatrixWorld(true); }
+function bowString(h,bow,aim,y,d){ PBOW.T.set(0,y+0.015,0); bow.localToWorld(PBOW.T); osHand(h,'R',PBOW.T,{w:smooth(0.0,0.25,d+0.12),out:1.9,yaw:aim}); }
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(!P.bow.visible) { PBOW.d=0; PBOW.w=0; return; } const h=P.h, want=P.drawing?smooth(0,1,clamp(P.drawT||0,0,1)):0; PBOW.d=want>PBOW.d?lerp(PBOW.d,want,1-Math.exp(-18*real)):P.drawing?want:lerp(PBOW.d,0,1-Math.exp(-60*real)); const y=bowPull(P.bow,PBOW.d); P.nock.position.y=y;
     if(!(P.drawing||P.shootPose>0)||!h.ikB||P.dead) return; h.root.updateMatrixWorld(true); const aim=P.drawing?P.aimAng:P.lastAim; if(!Number.isFinite(aim)) return;
-    /* the string comes to the right corner of the mouth; the left hand is as far before it as the bow is drawn, so no arm has to pass through the chest */
-    const F=PBOW.F.set(Math.sin(aim),0,Math.cos(aim)), A=h.headH.getWorldPosition(PBOW.A), Sh=h.ikB.L[0].getWorldPosition(PBOW.S), k=h.root.scale.x||1; A.addScaledVector(F,0.07*k); A.x-=Math.cos(aim)*0.055*k; A.z+=Math.sin(aim)*0.055*k; A.y+=PBOW.dy*k;
-    PBOW.T.copy(A).addScaledVector(F,0.60*k); const wl=PBOW.w=Math.min(1,(PBOW.w||0)+real*9); osHand(h,'L',PBOW.T,{w:wl,out:0.7,yaw:aim});
-    /* the bow stands almost upright, the arrow looks at the target; the wrist and the forearm share the turn */
-    const Y=PBOW.Y.copy(F).negate(), Z=PBOW.Z.set(-Math.cos(aim)*0.16,1,Math.sin(aim)*0.16).normalize(), X=PBOW.X.crossVectors(Y,Z).normalize(); Z.crossVectors(X,Y); PBOW.M.makeBasis(X,Y,Z); PBOW.q.setFromRotationMatrix(PBOW.M); P.bow.getWorldQuaternion(PBOW.q2); PBOW.q.multiply(PBOW.q2.invert()); 
-    const B=h.ikB.L[2]; B.getWorldQuaternion(PBOW.q2); PBOW.turn=2*Math.acos(Math.min(1,Math.abs(PBOW.q.w)))*57.3; PBOW.q2.premultiply(PBOW.q); B.parent.getWorldQuaternion(PBOW.q3).invert(); B.quaternion.slerp(PBOW.q3.multiply(PBOW.q2),wl); B.updateMatrixWorld(true);
-    if(!P.drawing) return; PBOW.T.set(0,y+0.015,0); P.bow.localToWorld(PBOW.T); osHand(h,'R',PBOW.T,{w:smooth(0.0,0.25,PBOW.d+0.12),out:1.9,yaw:aim}); }; }
+    PBOW.w=Math.min(1,(PBOW.w||0)+real*9); bowArm(h,P.bow,aim,PBOW.w); if(P.drawing) bowString(h,P.bow,aim,y,PBOW.d); }; }
+/* every other archer: the AI only says whom the arrow is for (e.aim) and how far the string is back (e.aimD), the arms are the same as Argis's. At rest the bow hangs beside the skirt, not in it */
+{ const AR_G=new T3.CylinderGeometry(0.0045,0.0045,0.74,5).translate(0,-0.37,0), AR_M=new T3.MeshStandardMaterial({color:'#b89560',roughness:0.8}), T=new V(), Q=new T3.Quaternion(), S=new V();
+  const one=(e,real)=>{ const h=e.h, aim=e.aim, d1=e.aimD; e.aim=undefined; if(e.dead||e.asleep||!h||!h.ikB||!h.root.visible||e===P||Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>45) return; let b=e.bowG; if(b===undefined) b=e.bowG=h.handL.children.find(o=>o.userData.limbs)||null; if(!b||!b.visible) return;
+    if(!b.userData.rest){ b.userData.rest=b.quaternion.clone(); const a=b.userData.nock=new T3.Mesh(AR_G,AR_M); a.visible=false; b.add(a); } h.root.updateMatrixWorld(true); const N=b.userData.nock;
+    if(aim!==undefined){ e.bowW=Math.min(1,(e.bowW||0)+real*6); b.quaternion.copy(b.userData.rest); b.updateMatrixWorld(true); const d=clamp(d1,0,1)*e.bowW, y=bowPull(b,d); N.position.y=y; N.visible=d>0.1; bowArm(h,b,aim,e.bowW); bowString(h,b,aim,y,d1>0?Math.max(d,0.2):0); return; }
+    if(e.bowW){ e.bowW=Math.max(0,e.bowW-real*5); bowPull(b,0); N.visible=false; }
+    const ride=!!(h.riding||e.H), f=ride?e.facing:h.root.rotation.y, k=h.root.scale.x||1; h.handL.getWorldPosition(T); S.copy(T).sub(e.pos); const out=S.x*Math.cos(f)-S.z*Math.sin(f), add=(ride?0.56:0.40)*k-out; if((ride||S.y<1.15*k)&&add>0){ if(ride) T.y+=0.10; T.x+=Math.cos(f)*add; T.z-=Math.sin(f)*add; osHand(h,'L',T,{out:0.5,yaw:f}); }
+    /* the limbs along the step, turned a little outward, the string up along the forearm */
+    const a=f+(ride?0.42:0.30), Z=PBOW.Z.set(Math.sin(a),ride?0.30:-0.28,Math.cos(a)).normalize(), X=PBOW.X.set(Math.cos(a),0,-Math.sin(a)), Y=PBOW.Y.crossVectors(Z,X).normalize(); PBOW.M.makeBasis(X,Y,Z); Q.setFromRotationMatrix(PBOW.M); h.handL.getWorldQuaternion(PBOW.q3).invert(); b.quaternion.copy(PBOW.q3.multiply(Q)); };
+  const _p=FEAT.post; FEAT.post=function(real){ _p(real); for(const e of ents) if(e.h) one(e,real); for(const e of campNPC) if(e&&e.pos&&e.job==='archery'&&!ents.includes(e)) one(e,real); }; }
 /* ---------- the same bow in the aiming view, held by Argis's own hands: his forearms are copied once out of the body, already closed on the grip and on the string ---------- */
 const FPV={ready:false};
 function fpArm(side,frame){ const h=P.h, inv=new T3.Matrix4().copy(frame.matrixWorld).invert(), M3=new T3.Matrix3(), out=[], v=new V(), a=new V(), sk=side==='L'?'_l':'_r'; h.root.traverse(o=>{ if(!o.isSkinnedMesh||!o.visible) return; const g=o.geometry, S=o.skeleton, B=S.bones, own=new Set(); const B2=h.ikB[side]; B.forEach((b,i)=>{ let q=b; while(q){ if(q===B2[1]){ own.add(i); break; } q=q.parent; } }); if(!own.size) return;
