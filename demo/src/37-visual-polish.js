@@ -7,7 +7,7 @@
 if(FIN){ const m=FIN.material; let fs=m.fragmentShader;
   fs=fs.replace('c=c+(0.07-c*0.07)*(1.-smoothstep(0.,0.35,l));','c=c+(0.025-c*0.025)*(1.-smoothstep(0.,0.35,l));')
        .replace('c=pow(c,vec3(0.94))*1.04;','c=pow(c,vec3(0.98))*1.02;')
-       .replace('c=mix(vec3(l),c,uSat);','c=mix(vec3(l),c,uSat*1.03);');
+       .replace('c=mix(vec3(l),c,uSat);','c=mix(vec3(l),c,uSat*0.85);');
   if(fs!==m.fragmentShader){ m.fragmentShader=fs; m.needsUpdate=true; } }
 
 // ---------- ground dust: its own small particles ----------

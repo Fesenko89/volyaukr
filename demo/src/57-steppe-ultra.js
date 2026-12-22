@@ -7,9 +7,17 @@ const STEP={on:false,ready:false,uReal:{value:0},uMask:{value:null},uSod:{value:
 const STEP_NX=GROUND_MESH?GROUND_MESH.geometry.parameters.widthSegments+1:2, STEP_NZ=GROUND_MESH?GROUND_MESH.geometry.parameters.heightSegments+1:2;
 const STEP_UV=p=>`((${p}+240.0)/2.0+0.5)/vec2(${STEP_NX}.0,${STEP_NZ}.0)`;
 
+// ---------- the ground of the lighter levels: the same photograph, small and already tinted. It takes the place of the painted tile, so a pixel costs what it did ----------
+const SOD_LITE={tex:null};
+if(TURF.tx) new T3.TextureLoader().load('textures/sod-lite.webp',t=>{ t.wrapS=t.wrapT=T3.RepeatWrapping; t.colorSpace=T3.SRGBColorSpace; t.anisotropy=4; SOD_LITE.tex=t; for(const m of STEP.mats) m.needsUpdate=true; });
+function steppeLight(sh){ if(!SOD_LITE.tex) return; Object.assign(sh.uniforms,{uSod:{value:SOD_LITE.tex},uMask:{value:TURF.tx}}); const f=sh.fragmentShader, i=f.indexOf(' { vec3 far=texture2D(map,vMapUv*0.137)'), j=f.indexOf('\n',i); if(i<0) return;
+  sh.fragmentShader='uniform sampler2D uSod,uMask;\n'+(f.slice(0,i)+`{ vec2 w=vCloudP; vec3 s=texture2D(uSod,w*0.40).rgb, s2=texture2D(uSod,mat2(0.809,0.588,-0.588,0.809)*w*0.071).rgb; float n2=texture2D(uCloudTex,w*0.071+0.31).r, n=texture2D(uCloudTex,w*0.019).r, bare=texture2D(uMask,${STEP_UV('w')}).a, q=dot(vColor.rgb,vec3(0.3,0.59,0.11))/0.235;
+     float gr=smoothstep(0.36,0.68,n*0.6+n2*0.4+(vColor.g-vColor.r)*1.6)*(1.0-bare); vec3 t=mix(vec3(0.335,0.262,0.150),vec3(0.205,0.222,0.098),gr); t=mix(t,vec3(0.300,0.218,0.142),smoothstep(0.2,0.75,bare+(n2-0.5)*0.4*step(0.02,bare)));
+     diffuseColor.rgb=t*s*(0.55+0.9*s2.g)*0.92*clamp(q,0.08,1.15)/max(vColor.rgb,vec3(0.02)); }`+f.slice(j)).replace('#include <map_fragment>',''); }
+
 // ---------- the ground: photographed sod, greener or drier by place, bare where feet and hooves have passed ----------
 if(GROUND_MESH){ const gm=GROUND_MESH.material, prev=gm.onBeforeCompile;
-  const patch=function(sh,r){ prev.call(this,sh,r); STEP.mats.add(this.isMaterial?this:gm); if(!STEP.on) return; /* the lighter levels keep their light shader */ Object.assign(sh.uniforms,{uReal:STEP.uReal,uMask:STEP.uMask,uSod:STEP.uSod,uRel:STEP.uRel});
+  const patch=function(sh,r){ prev.call(this,sh,r); STEP.mats.add(this.isMaterial?this:gm); if(!STEP.on){ steppeLight(sh); return; } Object.assign(sh.uniforms,{uReal:STEP.uReal,uMask:STEP.uMask,uSod:STEP.uSod,uRel:STEP.uRel});
     sh.fragmentShader='uniform float uReal; uniform sampler2D uMask,uSod,uRel; vec2 sodN;\n'+sh.fragmentShader.replace('diffuseColor.rgb*=1.0-cloudShade(vCloudP);',`sodN=vec2(0.0);
       if(uReal>0.5){ vec2 w=vCloudP, dx=dFdx(w), dy=dFdy(w), wa=w*0.42, wb=mat2(0.809,0.588,-0.588,0.809)*w*0.173+0.37;
         vec4 mk=textureGrad(uMask,${STEP_UV('w')},vec2(0.0),vec2(0.0)); float n1=texture2D(uCloudTex,w*0.013).r, n2=texture2D(uCloudTex,w*0.083+0.31).r, n3=texture2D(uCloudTex,w*0.31+0.7).r;
@@ -21,7 +29,7 @@ if(GROUND_MESH){ const gm=GROUND_MESH.material, prev=gm.onBeforeCompile;
         float far=length(vViewPosition), cv=mk.g*smoothstep(14.0,80.0,far); g=mix(g,mix(vec3(0.34,0.29,0.17),vec3(0.21,0.225,0.11),wet)*(0.95+0.6*n2),cv*0.8);
         g*=(0.74+0.52*mix(n1,n2,0.5))*vec3(0.335,0.285,0.205)*(1.0-0.42*mk.g*(1.0-smoothstep(40.0,130.0,far))); float q=dot(vColor.rgb,vec3(0.3,0.59,0.11))/0.235; diffuseColor.rgb=g*clamp(q,0.06,1.12)/max(vColor.rgb,vec3(0.02)); sodN=(rl.rg-0.5)*2.0*(1.0-smoothstep(18.0,60.0,far))*1.15; }
       diffuseColor.rgb*=1.0-cloudShade(vCloudP);`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n if(uReal>0.5) normal=normalize(normal+(viewMatrix*vec4(sodN.x,0.0,-sodN.y,0.0)).xyz);'); };
-  gm.onBeforeCompile=patch; gm.customProgramCacheKey=()=>'ground|sod'+STEP.on; gm.needsUpdate=true; STEP.patch=patch; }
+  gm.onBeforeCompile=patch; gm.customProgramCacheKey=()=>'ground|sod'+STEP.on+!!SOD_LITE.tex; gm.needsUpdate=true; STEP.patch=patch; }
 
 function steppeBuild(){
   const load=(u,srgb)=>{ const t=new T3.TextureLoader().load(u); t.wrapS=t.wrapT=T3.RepeatWrapping; t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); if(srgb) t.colorSpace=T3.SRGBColorSpace; return t; };

@@ -7,7 +7,8 @@ if(GROUND_MESH&&!isTouch) try{ (function(){
   for(let i=0;i<nx*nz;i++){ const x=pos.getX(i), z=pos.getZ(i), dc=Math.hypot(x-CAMP.x,z-CAMP.z), vd=Math.abs(z-riverZ(x)); let k=1;
     if(dc<72) k=(dc<12?0.2:0.85)*smooth(0.3,0.75,noise(x,z)); if(Math.hypot(x-PCAMP.x,z-PCAMP.z)<22) k=0.25*noise(x,z); if(trailDist(x,z)<2.2) k=0; if(vd<9) k=0; else if(vd<12) k*=(vd-9)/3; if(scorchAt(x,z)>0.25) k=0; if(inArena(x,z)) k=0; if(Math.hypot(x-SHRINE.x,z-SHRINE.z)<5) k=0;
     // height in red, density in green, how green the turf is in blue
-    H[i*4]=hf(pos.getY(i)); H[i*4+1]=hf(k); H[i*4+2]=hf(clamp((col.getY(i)-col.getX(i))*6+0.5,0,1)); H[i*4+3]=hf(1); }
+    H[i*4]=hf(pos.getY(i)); H[i*4+1]=hf(k); H[i*4+2]=hf(clamp((col.getY(i)-col.getX(i))*6+0.5,0,1)); // bare earth in alpha: trails, the camp, the river banks
+    { const td=trailDist(x,z), n=noise(x*0.8,z*0.8); let b=1-smooth(1.1,3.1,td); b=Math.max(b,(1-smooth(20,66,dc))*(0.20+0.46*n),(1-smooth(8,14,dc))*0.75,(1-smooth(12,24,Math.hypot(x-PCAMP.x,z-PCAMP.z)))*(0.4+0.4*n),1-smooth(5,10.5,vd)); if(inArena(x,z)) b=Math.max(b,0.8); H[i*4+3]=hf(b); } }
   const tx=new T3.DataTexture(H,nx,nz,T3.RGBAFormat,T3.HalfFloatType); tx.magFilter=tx.minFilter=T3.LinearFilter; tx.needsUpdate=true;
   const MAXN=15000, L=46, g=new T3.InstancedBufferGeometry(), P0=[], I=[]; let v=0;   // a tuft: four bent blades of three triangles
   for(let b=0;b<4;b++){ const a=b*1.7+0.3, r=0.05+0.03*b, cx=Math.sin(a)*r, cz=Math.cos(a)*r, dx=Math.cos(a*2.1), dz=Math.sin(a*2.1), h=0.75+0.25*((b*7)%4)/3, w=0.013; for(const [s,y] of [[-1,0],[1,0],[-0.75,0.55],[0.75,0.55],[0,1]]) P0.push(cx+dx*w*s+Math.sin(a)*0.07*y*y,y*h,cz+dz*w*s+Math.cos(a)*0.07*y*y); I.push(v,v+1,v+2,v+1,v+3,v+2,v+2,v+3,v+4); v+=5; }
@@ -23,11 +24,11 @@ if(GROUND_MESH&&!isTouch) try{ (function(){
       vec3 q=vec3(position.x*ca-position.z*sa,position.y,position.x*sa+position.z*ca); q.xz*=wd*on;
       float sway=(0.35+uStorm)*sin(uWindT*2.1+wp.x*0.35+wp.y*0.22)+0.5*sin(uWindT*0.7+wp.x*0.05); q.xz+=vec2(0.86,0.5)*sway*0.11*position.y*position.y*on;
       vec3 transformed=vec3(wp.x+q.x,gd.r-0.015+q.y*hg,wp.y+q.z);
-      float gr=clamp(gd.b*0.7+aOff.z*0.3,0.0,1.0); vTurf=mix(vec3(0.27,0.205,0.085),vec3(0.115,0.145,0.04),gr)*(0.6+0.75*position.y)+vec3(0.045,0.032,0.008)*position.y*position.y;`)
+      float gr=clamp(gd.b*0.7+aOff.z*0.3,0.0,1.0); vTurf=mix(vec3(0.27,0.215,0.105),vec3(0.145,0.160,0.062),gr)*(0.6+0.75*position.y)+vec3(0.045,0.032,0.008)*position.y*position.y;`)
       .replace(' vCloudP=','\n vCloudP=');
     if(!/vCloudP=\(modelMatrix/.test(sh.vertexShader)) sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>','vCloudP=transformed.xz;\n#include <project_vertex>');
     sh.fragmentShader='varying vec3 vTurf;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=vTurf;').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);'); };
-  const im=new T3.Mesh(g,m); im.frustumCulled=false; im.receiveShadow=true; im.castShadow=false; im.renderOrder=0; scene.add(im); TURF.mesh=im; TURF.U=U; TURF.g=g; TURF.max=MAXN;
+  const im=new T3.Mesh(g,m); im.frustumCulled=false; im.receiveShadow=true; im.castShadow=false; im.renderOrder=0; scene.add(im); TURF.mesh=im; TURF.U=U; TURF.tx=tx; TURF.g=g; TURF.max=MAXN;
 })(); }catch(err){ console.warn('turf',err); }
 const _td=new V();
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); crowdLod(); wagonLod(); if(TURF.mesh){ const lv=DIET.weak?4:QUAL.level, n=Math.round(TURF.max*[1,0.75,0.5,0.28,0][lv]); TURF.g.instanceCount=n; TURF.mesh.visible=n>0; camera.getWorldDirection(_td); TURF.U.uCam.value.set(camera.position.x+_td.x*14,camera.position.z+_td.z*14); } }; }

@@ -49,19 +49,16 @@ function groundTex(){
     x.lineCap='round'; for(let i=0;i<1500;i++){ const l=3+Math.random()*9, a=Math.random()*TAU, k=Math.random(), c=k<0.45?'240,228,190':k<0.8?'128,118,78':'104,112,62', lw=0.5+Math.random()*0.8, al=0.25+Math.random()*0.35; wrap(Math.random()*w,Math.random()*h,14,(px,py)=>{ x.strokeStyle='rgba('+c+','+al+')'; x.lineWidth=lw; x.beginPath(); x.moveTo(px,py); x.quadraticCurveTo(px+Math.cos(a)*l*0.5+1.5,py+Math.sin(a)*l*0.5,px+Math.cos(a)*l,py+Math.sin(a)*l); x.stroke(); }); } });
   t.wrapS=t.wrapT=T3.RepeatWrapping; t.repeat.set(96,160); t.anisotropy=8; return t;
 }
+// a feather grass plant: thin leaves arching out of one root, silver plumes above them
 function grassTex(){
-  return canvasTex(128,128,(x,w,h)=>{
-    x.clearRect(0,0,w,h); x.lineCap='round';
-    for(let i=0;i<26;i++){
-      const bx=w*0.5+rand(-30,30), lean=rand(-26,26), top=rand(10,46);
-      const v=Math.random(); x.strokeStyle=v<0.5?'#cdb47a':v<0.8?'#a99a5c':'#e9dcb6'; x.lineWidth=rand(1.4,2.6);
-      x.beginPath(); x.moveTo(bx,h); x.quadraticCurveTo(bx+lean*0.3,h*0.55,bx+lean,top); x.stroke();
-      if(Math.random()<0.45){ x.strokeStyle='rgba(250,245,232,.9)'; x.lineWidth=rand(2.5,4); x.beginPath(); x.moveTo(bx+lean,top); x.quadraticCurveTo(bx+lean*1.4,top-6,bx+lean*1.9+rand(-4,4),top-rand(6,14)); x.stroke(); }
-    }
-  });
+  return canvasTex(256,256,(x,w,h)=>{ x.clearRect(0,0,w,h); x.lineCap='round';
+    const bez=(a,b,c,t)=>(1-t)*(1-t)*a+2*t*(1-t)*b+t*t*c;
+    for(let i=0;i<58;i++){ const s=rand(-1,1), bx=w*0.5+s*26+rand(-8,8), ex=bx+s*rand(30,84), top=h*rand(0.30,0.78), g=x.createLinearGradient(0,h,0,top), v=Math.random(); g.addColorStop(0,'#5d5836'); g.addColorStop(1,v<0.45?'#a8a164':v<0.8?'#c2b079':'#8b9252'); x.strokeStyle=g; x.lineWidth=rand(2.0,3.4); x.beginPath(); x.moveTo(bx,h); x.quadraticCurveTo(bx+s*14,top,ex,top+rand(0,26)); x.stroke(); }
+    for(let i=0;i<21;i++){ const s=(i+0.5)/10.5-1+rand(-0.1,0.1), bx=w*0.5+s*20, ex=bx+s*rand(40,88)+rand(-6,10), top=8+s*s*46+rand(0,64), cx=bx+s*10, cy=top+50; x.strokeStyle='#a89a66'; x.lineWidth=2.2; x.beginPath(); x.moveTo(bx,h); x.quadraticCurveTo(cx,cy,ex,top); x.stroke();
+      const n=54; for(let k=0;k<n;k++){ const t=0.52+0.48*k/n, px=bez(bx,cx,ex,t), py=bez(h,cy,top,t), l=0.7+1.9*Math.sin(Math.PI*Math.min(1,k/n*0.9+0.08)), d=k%2?1:-1; x.strokeStyle=k%3?'#d9c89c':'#bda877'; x.lineWidth=1.5; x.beginPath(); x.moveTo(px,py); x.lineTo(px+d*l*0.8,py-l*1.15); x.stroke(); } } });
 }
 function tuftGeo(){
-  const parts=[0,Math.PI/3,2*Math.PI/3,Math.PI,4*Math.PI/3,5*Math.PI/3].map(r=>{ const g=new T3.PlaneGeometry(1.3,1.1); g.translate(0,0.55,0); g.rotateY(r); return g.toNonIndexed(); });
+  const parts=[0,Math.PI/2,Math.PI,3*Math.PI/2].map(r=>{ const g=new T3.PlaneGeometry(1.3,1.1); g.translate(0,0.55,0); g.rotateY(r); return g.toNonIndexed(); });
   const pos=[],uv=[],nor=[];
   for(const g of parts){ pos.push(...g.attributes.position.array); uv.push(...g.attributes.uv.array); for(let i=0;i<g.attributes.position.count;i++) nor.push(0,1,0); }
   const out=new T3.BufferGeometry(); out.setAttribute('position',new T3.Float32BufferAttribute(pos,3)); out.setAttribute('uv',new T3.Float32BufferAttribute(uv,2)); out.setAttribute('normal',new T3.Float32BufferAttribute(nor,3));
@@ -112,10 +109,10 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   { const sh=new T3.Shape([new T3.Vector2(-1800,-1900),new T3.Vector2(1800,-1900),new T3.Vector2(1800,1500),new T3.Vector2(-1800,1500)]); sh.holes.push(new T3.Path([new T3.Vector2(-239,-559),new T3.Vector2(-239,239),new T3.Vector2(239,239),new T3.Vector2(239,-559)]));
     const ag=new T3.ShapeGeometry(sh); ag.rotateX(-Math.PI/2); const ap=new T3.Mesh(ag,new T3.MeshStandardMaterial({color:'#a08a58',roughness:1})); ap.position.y=-0.02; ap.renderOrder=-5; scene.add(ap); }
   // feather grass (ковила): crossed alpha-cards with up-facing normals so backlight never turns them black
-  const N=isTouch?7000:14000;
+  const N=isTouch?10500:21000;
   const gmat=new T3.MeshStandardMaterial({map:grassTex(),alphaTest:0.45,side:T3.FrontSide,roughness:1});
   gmat.onBeforeCompile=sh=>{ sh.uniforms.uWindT=WIND_T; sh.uniforms.uStorm=STORM_U; cloudify(sh,true);
-    sh.fragmentShader='varying float vSheen;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.98,0.96,0.9),vSheen);');
+    sh.fragmentShader='varying float vSheen;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.80,0.74,0.58),vSheen*0.6);');
     sh.vertexShader='uniform float uWindT; uniform float uStorm; uniform sampler2D uBurn; varying float vSheen;\n'+sh.vertexShader.replace('#include <project_vertex>',`
       vec4 mvPosition = vec4( transformed, 1.0 );
       #ifdef USE_INSTANCING
@@ -134,7 +131,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   // grass is streamed in 16 m cells around the camera, so the whole long steppe stays covered without a huge instance count
   const GR=7, CELL=16, SLOTS=(GR*2+1)*(GR*2+1), PER=Math.floor(N/SLOTS);
   const grass=new T3.InstancedMesh(tuftGeo(),gmat,SLOTS*PER); grass.frustumCulled=false;
-  const d=new T3.Object3D(); const gc=[new T3.Color('#e8d3a0'),new T3.Color('#c9c08a'),new T3.Color('#f2e2b4'),new T3.Color('#d8b878')], gReed=[new T3.Color('#8a9a4a'),new T3.Color('#6f8a3a')];
+  const d=new T3.Object3D(); const gc=[new T3.Color('#d9cdaa'),new T3.Color('#bfbb93'),new T3.Color('#e2d8bc'),new T3.Color('#c9b488')], gReed=[new T3.Color('#8a9a4a'),new T3.Color('#6f8a3a')];
   const zero=new T3.Matrix4().makeScale(0,0,0);
   const seeded=sd=>()=>{ sd=(Math.imul(sd,1664525)+1013904223)|0; return (sd>>>0)/4294967296; };
   // every cell keeps its tufts here; only those of the cells in front of the camera go to the graphics card
@@ -152,8 +149,8 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
       const vd=Math.abs(z-riverZ(x)), reed=vd>7.5&&vd<11.5&&Math.abs(x-FORD.x)>8;
       if(!reed&&(STEP_ON()||vd<12||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))) continue;
       d.position.set(x,groundH(x,z)-0.05,z); d.rotation.set((ra-0.5)*0.24,rb*TAU,(rc-0.5)*0.24);
-      const ts=(reed?1.25:0.7)+rd*0.7; d.scale.set(ts*(0.9+re*0.4),ts*(reed?1.3:0.8+rf*0.45),ts*(0.9+re*0.4)); d.updateMatrix(); d.matrix.toArray(GM,i*16);
-      t.copy(reed?gReed[k%2]:gc[k%4]).multiplyScalar(0.85+rf*0.25).toArray(GCOL,i*3); cnt++; } GCNT[slot]=cnt; }
+      const ts=(reed?1.25:0.62)+rd*0.75, tw=reed?1:1.12; d.scale.set(ts*tw*(0.9+re*0.4),ts*(reed?1.3:0.72+rf*0.4),ts*tw*(0.9+re*0.4)); d.updateMatrix(); d.matrix.toArray(GM,i*16);
+      t.copy(reed?gReed[k%2]:gc[k%4]).multiplyScalar(0.72+rf*0.25).toArray(GCOL,i*3); cnt++; } GCNT[slot]=cnt; }
   const STEP_ON=()=>ULTRA.on;   // «ультра» grows its own feather grass (57-steppe-ultra.js); only the reeds stay here
   const slotCell=new Array(SLOTS).fill(null), cellSlot=new Map(); let lastC=null;
   QUAL.onGrass=()=>{ slotCell.fill(null); cellSlot.clear(); lastC=null; };   // refill every cell at the new density on the next update
