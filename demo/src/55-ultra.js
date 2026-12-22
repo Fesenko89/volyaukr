@@ -122,6 +122,7 @@ function ultraSwitch(on){ on=!!on&&!!composer&&!!FIN&&!DIET.weak&&!CTX_FLOOR&&!R
   camera.far=on?3200:600; camera.updateProjectionMatrix(); STARS.scale.setScalar(1); DIET.entFar=on?260:(DIET.weak?80:140); if(!on) sunSprite.visible=true;
   const q=on?74:42, ms=on?Math.min(4096,renderer.capabilities.maxTextureSize):(QUAL.level>=2?1024:2048); Object.assign(sun.shadow.camera,{left:-q,right:q,top:q,bottom:-q,far:on?260:150}); sun.shadow.camera.updateProjectionMatrix(); if(sun.shadow.mapSize.x!==ms){ sun.shadow.mapSize.set(ms,ms); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } renderer.shadowMap.needsUpdate=true; }
 { const _aq=applyQuality; applyQuality=function(level){ _aq(level); if(ULTRA.on){ ULTRA.on=false; ultraSwitch(QUAL.mode==='ultra'); if(!ULTRA.on){ ULTRA.on=true; ultraSwitch(false); } } else if(QUAL.mode==='ultra') ultraSwitch(true); }; }
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); HORSE_LIFT.value=ULTRA.on?1:3.2; }; }
 { const _da=dietApply; dietApply=function(){ _da(); ultraSwitch(QUAL.mode==='ultra'); if(ULTRA.on) DIET.entFar=260; }; }
 
 function ultraTick(real){ if(!ULTRA.on) return; const S=todSample(TOD.cur), n=S.night, el=S.el, U=ULTRA, ce=Math.cos(el);

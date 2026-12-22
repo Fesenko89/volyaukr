@@ -74,7 +74,7 @@ function finishRide(p,dt,ox,oz){
   applyPose(P.h,p,dt);
   bowVis();
   animHorse(P.H,dt,P.speed,false);
-  P.H.rig.rotation.x=lerp(P.H.rig.rotation.x,P.rearT>0?-0.75:P.stopRearT>0?-0.55*Math.sin(P.stopRearT/0.8*Math.PI):(P.air?-clamp(P.jv*0.05,-0.25,0.3):0),Math.min(1,dt*8));
+  P.H.rig.rotation.x=lerp(P.H.rig.rotation.x,P.rearT>0?-0.75:P.stopRearT>0?-0.55*Math.sin(P.stopRearT/0.8*Math.PI):(P.air?-clamp(P.jv*0.03,-0.14,0.14):0),Math.min(1,dt*8));
   if(!horseDie(P.H,P.dead)) P.H.rig.rotation.z=lerp(P.H.rig.rotation.z,P.dead?0.25:(P.leanZ||0),Math.min(1,dt*3));
   P.H.root.position.copy(P.pos); P.H.root.rotation.y=P.heading;
   setFlash(P.h,P.flash*0.8,true);
