@@ -56,10 +56,40 @@ const prop={
     for(let i=0;i<3;i++){ const a=i/3*TAU; const l=new T3.Mesh(new T3.CylinderGeometry(0.04,0.04,2.2,4),w); l.position.set(Math.sin(a)*0.5,1.0,Math.cos(a)*0.5); l.rotation.set(Math.cos(a)*0.25,0,-Math.sin(a)*0.25); g.add(l); }
     const pot=new T3.Mesh(new T3.SphereGeometry(0.42,10,6,0,TAU,Math.PI*0.35,Math.PI*0.65),new T3.MeshStandardMaterial({color:'#6a5a48',metalness:0.5,roughness:0.5,flatShading:true,side:T3.DoubleSide})); pot.position.y=1.15; g.add(pot);
     g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); g.position.set(x,groundH(x,z),z); scene.add(g); obstacles.push({x,z,r:0.7}); },
-  anvil(x,z){ const g=new T3.Group(); const st=new T3.Mesh(new T3.CylinderGeometry(0.33,0.4,0.6,14),mat('#6a4c30')); st.position.y=0.3; g.add(st);
-    const an=new T3.Mesh(new T3.BoxGeometry(0.32,0.22,0.7),new T3.MeshStandardMaterial({color:'#3a3a3e',metalness:0.7,roughness:0.4,flatShading:true})); an.position.y=0.72; g.add(an);
-    const fg=new T3.Mesh(new T3.CylinderGeometry(0.7,0.8,0.5,8),mat('#7a6a5a')); fg.position.set(1.6,0.25,0.8); g.add(fg);
-    g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}}); g.position.set(x,groundH(x,z),z); scene.add(g); obstacles.push({x,z,r:0.6},{x:x+1.6,z:z+0.8,r:0.9}); },
+  /* the smithy: a clay hearth with a wind wall, bellows, an anvil on an oak stump, a water trough, tools on a rail, finished work on a felt, a felt roof over the fire */
+  anvil(x,z){ const g=new T3.Group(), wood=mat('#5a3e26'), oak=mat('#6e4c2e'), clay=mat('#8d6a4c'), clay2=mat('#6f5139'), iron=new T3.MeshStandardMaterial({color:'#4c4e54',metalness:0.75,roughness:0.42}), steel=new T3.MeshStandardMaterial({color:'#9aa0a6',metalness:0.8,roughness:0.3}), bronze=new T3.MeshStandardMaterial({color:'#b08038',metalness:0.75,roughness:0.35}), lea=mat('#7a4a2a');
+    const M=(geo,m,X,Y,Z,rx,ry,rz)=>{ const o=new T3.Mesh(geo,m); o.position.set(X,Y,Z); o.rotation.set(rx||0,ry||0,rz||0); g.add(o); return o; }, L=(q,n)=>new T3.LatheGeometry(q.map(v=>new T3.Vector2(v[0],v[1])),n||18);
+    const rough=(geo,k)=>{ const p=geo.attributes.position; for(let i=0;i<p.count;i++){ const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i), w=1+k*(Math.sin(X*9+Y*7)+Math.sin(Z*11-Y*5)+Math.sin(X*4-Z*6)); p.setXYZ(i,X*w,Y,Z*w); } geo.computeVertexNormals(); return geo; };
+    M(rough(L([[0.36,0],[0.34,0.1],[0.31,0.3],[0.32,0.56],[0.3,0.6],[0,0.6]],16),0.02),oak,0,0,0); for(const y of [0.14,0.47]) M(new T3.TorusGeometry(0.335,0.018,5,22),iron,0,y,0,Math.PI/2);
+    { const s=new T3.Shape(); s.moveTo(-0.24,0.26); s.lineTo(0.2,0.26); s.quadraticCurveTo(0.34,0.25,0.42,0.2); s.quadraticCurveTo(0.24,0.17,0.17,0.12); s.lineTo(0.15,0.05); s.lineTo(0.2,0); s.lineTo(-0.2,0); s.lineTo(-0.15,0.06); s.lineTo(-0.16,0.14); s.lineTo(-0.24,0.18); s.closePath(); const e=new T3.ExtrudeGeometry(s,{depth:0.16,bevelEnabled:true,bevelSize:0.012,bevelThickness:0.012,bevelSegments:1}); e.translate(0,0,-0.08); M(e,iron,0,0.61,0); }
+    /* hearth: the bowl, the wall against the wind, charcoal and embers */
+    const hx=1.6, hz=0.8; M(rough(L([[0.84,0],[0.8,0.16],[0.72,0.42],[0.66,0.56],[0.56,0.6],[0.5,0.54],[0.42,0.47],[0,0.45]],22),0.022),clay,hx,0,hz);
+    { const w=new T3.CylinderGeometry(0.74,0.8,1.02,24,4,true,-0.1,Math.PI*0.95), q=w.attributes.position; for(let i=0;i<q.count;i++) if(q.getY(i)>0.5) q.setY(i,0.5-0.07*(1+Math.sin(q.getX(i)*8+q.getZ(i)*5))-0.12*Math.abs(Math.sin(Math.atan2(q.getX(i),q.getZ(i))*0.5+0.6)));
+      for(const s of [1,0.86]){ const c=M(rough(w.clone(),0.03),new T3.MeshStandardMaterial({color:s<1?'#4a372a':'#8d6a4c',roughness:1,side:T3.DoubleSide}),hx,0.51,hz,0,-0.35); c.scale.set(s,1,s); } }
+    const coal=mat('#1c1714'), ember=new T3.MeshBasicMaterial({color:new T3.Color(0.95,0.17,0.02)}); for(let i=0;i<34;i++){ const a=i*2.4, r=0.46*Math.sqrt(i/34); M(new T3.DodecahedronGeometry(rand(0.05,0.09),0),i%3?coal:ember,hx+Math.sin(a)*r,0.5+rand(0,0.05),hz+Math.cos(a)*r,rand(0,3),rand(0,3)); }
+    for(let i=0;i<9;i++) M(new T3.DodecahedronGeometry(rand(0.12,0.2),0),mat('#857a6a'),hx+Math.sin(i*0.7)*0.9,0.07,hz+Math.cos(i*0.7)*0.9,rand(0,3),rand(0,3));
+    /* the blast pipe and the stand of the bellows; the bags themselves are made in 54-camp-life.js, they breathe */
+    M(new T3.CylinderGeometry(0.05,0.09,0.75,10),clay2,hx+1.02,0.36,hz,0,0,Math.PI/2-0.22); M(new T3.BoxGeometry(0.5,0.1,0.62),oak,hx+1.52,0.12,hz);
+    /* charcoal heap and basket */
+    for(let i=0;i<26;i++){ const a=i*2.4, r=0.42*Math.sqrt(i/26); M(new T3.DodecahedronGeometry(rand(0.05,0.1),0),coal,hx+0.1+Math.sin(a)*r,0.05+0.16*(1-r/0.42),hz+1.35+Math.cos(a)*r,rand(0,3),rand(0,3)); }
+    /* water trough hollowed from a log */
+    { const s=new T3.Shape(); s.absarc(0,0.27,0.27,Math.PI,TAU,false); s.lineTo(0.2,0.27); s.absarc(0,0.27,0.2,0,Math.PI,true); s.closePath(); const e=new T3.ExtrudeGeometry(s,{depth:1.2,bevelEnabled:false,curveSegments:10}); e.translate(0,0.06,-0.6); M(e,oak,-0.85,0,0.75,0,0.25);
+      const cap=new T3.Shape(); cap.absarc(0,0.27,0.26,Math.PI,TAU,false); cap.closePath(); for(const q of [-0.6,0.56]){ const c=new T3.ExtrudeGeometry(cap,{depth:0.04,bevelEnabled:false}); c.translate(0,0.06,q); M(c,wood,-0.85,0,0.75,0,0.25); M(new T3.BoxGeometry(0.5,0.12,0.1),wood,-0.85+Math.sin(0.25)*q*0.6,0.05,0.75+Math.cos(0.25)*q*0.6,0,0.25); }
+      M(new T3.PlaneGeometry(0.37,1.14).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:'#2e4148',metalness:0.1,roughness:0.12}),-0.85,0.27,0.75,0,0.25); }
+    /* tools on a rail */
+    const T=new T3.Group(); T.position.set(-0.35,0,1.95); T.rotation.y=Math.PI-0.12; g.add(T); const t=(geo,m,X,Y,Z,rx,ry,rz)=>{ const o=new T3.Mesh(geo,m); o.position.set(X,Y,Z); o.rotation.set(rx||0,ry||0,rz||0); T.add(o); return o; };
+    for(const s of [-0.85,0.85]) t(new T3.CylinderGeometry(0.045,0.06,1.55,7),wood,s,0.77,0); t(new T3.CylinderGeometry(0.035,0.035,1.95,7),wood,0,1.42,0,0,0,Math.PI/2);
+    const hang=(X,f)=>{ t(new T3.CylinderGeometry(0.006,0.006,0.12,4),lea,X,1.35,0.05); f(X); };
+    hang(-0.65,X=>{ t(new T3.CylinderGeometry(0.016,0.02,0.44,6),oak,X,1.08,0.05); t(new T3.BoxGeometry(0.17,0.075,0.075),iron,X,0.87,0.05); }); hang(-0.4,X=>{ t(new T3.CylinderGeometry(0.014,0.016,0.36,6),oak,X,1.12,0.05); t(new T3.BoxGeometry(0.11,0.05,0.05),iron,X,0.94,0.05); });
+    hang(-0.12,X=>{ for(const s of [-1,1]) t(new T3.CylinderGeometry(0.009,0.011,0.62,5),iron,X+s*0.02,1.0,0.05,0,0,s*0.07); });
+    const blade=(X,l,w)=>{ const s=new T3.Shape(); s.moveTo(-w,0); s.lineTo(w,0); s.lineTo(w*0.8,-l*0.8); s.lineTo(0,-l); s.lineTo(-w*0.8,-l*0.8); s.closePath(); const e=new T3.ExtrudeGeometry(s,{depth:0.008,bevelEnabled:false}); t(e,steel,X,1.16,0.045); t(new T3.BoxGeometry(w*4.4,0.035,0.035),bronze,X,1.17,0.05); t(new T3.CylinderGeometry(0.015,0.015,0.11,6),lea,X,1.24,0.05); t(new T3.BoxGeometry(w*3.6,0.03,0.03),bronze,X,1.3,0.05); }; blade(0.2,0.42,0.028); blade(0.46,0.36,0.026); blade(0.68,0.56,0.03);
+    /* finished work laid out on a felt: arrowheads, spearheads */
+    M(new T3.BoxGeometry(1.0,0.34,0.5),oak,-1.55,0.17,-0.35,0,0.5); M(new T3.BoxGeometry(0.92,0.02,0.44),mat('#7a2a20'),-1.55,0.35,-0.35,0,0.5); for(let i=0;i<14;i++){ const u=(i%7)*0.12-0.36, v=((i/7)|0)*0.11-0.1, c=Math.cos(0.5), s=Math.sin(0.5); M(new T3.ConeGeometry(0.016,0.075,3),bronze,-1.55+u*c+v*s,0.372,-0.35-u*s+v*c,Math.PI/2,0.5); }
+    for(let i=0;i<3;i++){ const v=0.1+i*0.045; M(new T3.ConeGeometry(0.024,0.26,4),steel,-1.55+(-0.1+i*0.2)*0.88+0.15*0.48,0.375,-0.35-(-0.1+i*0.2)*0.48+0.15*0.88,Math.PI/2,0.5); }
+    /* the roof: felt on poles, the high side to the anvil */
+    const P0=[[1.0,2.7,-0.85],[3.75,2.05,-0.85],[1.0,2.7,2.45],[3.75,2.05,2.45]]; for(const q of P0) M(new T3.CylinderGeometry(0.045,0.06,q[1],7),wood,q[0],q[1]/2,q[2]); g.add(poleAB(new V(...P0[0]),new V(...P0[1]),0.035,wood)); g.add(poleAB(new V(...P0[2]),new V(...P0[3]),0.035,wood)); g.add(poleAB(new V(...P0[0]),new V(...P0[2]),0.035,wood)); g.add(poleAB(new V(...P0[1]),new V(...P0[3]),0.035,wood));
+    { const n=12, geo=new T3.PlaneGeometry(3.3,3.8,n,n).rotateX(-Math.PI/2), p=geo.attributes.position; for(let i=0;i<p.count;i++){ const X=p.getX(i), Z=p.getZ(i), u=(X+1.65)/3.3, v=(Z+1.9)/3.8; p.setY(i,lerp(2.86,1.98,u)-0.17*Math.sin(Math.PI*clamp(u,0,1))*Math.sin(Math.PI*v)-(Math.max(0,Math.abs(v-0.5)-0.43)*2.4)+0.015*Math.sin(X*9+Z*4)); } geo.computeVertexNormals(); M(geo,new T3.MeshStandardMaterial({color:'#a8977a',map:feltTex(),roughness:1,side:T3.DoubleSide}),2.4,0,0.8); }
+    g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}}); g.position.set(x,groundH(x,z),z); scene.add(g); obstacles.push({x,z,r:0.6},{x:x+1.6,z:z+0.8,r:0.9},{x:x+3.1,z:z+0.8,r:0.35},{x:x-0.85,z:z+0.75,r:0.55},{x:x-0.35,z:z+1.95,r:0.6},{x:x-1.55,z:z-0.35,r:0.6}); for(const q of P0) obstacles.push({x:x+q[0],z:z+q[2],r:0.12}); },
   rack(x,z){ const g=new T3.Group(); const w=mat('#5a3e26');
     [-1.2,1.2].forEach(dx=>{ const p=new T3.Mesh(new T3.CylinderGeometry(0.05,0.05,2.2,5),w); p.position.set(dx,1.1,0); g.add(p); });
     const bar=new T3.Mesh(new T3.CylinderGeometry(0.04,0.04,2.6,5).rotateZ(Math.PI/2),w); bar.position.y=2.1; g.add(bar);
@@ -407,16 +437,29 @@ function altar(x,z){
   const cloth=new T3.Mesh(new T3.PlaneGeometry(0.5,0.25),new T3.MeshStandardMaterial({color:'#9a2a1c',side:T3.DoubleSide})); cloth.position.set(0.02,1.6,0.05); g.add(cloth);
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); g.position.set(x,groundH(x,z),z); g.rotation.y=0.6; (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x,z,r:1.4}); return g;
 }
-/* a vertical loom with a half-woven striped cloth */
+/* an upright loom: the warp hangs from the top beam and is pulled straight by clay rings, the cloth grows from the top down;
+   wool in a basket, balls of dyed yarn, finished cloth on a stand */
+let LOOM_TEX=null;
+function loomTex(){ return LOOM_TEX||(LOOM_TEX=canvasTex(512,640,(c,W,H)=>{ c.clearRect(0,0,W,H); const cl=['#7a241b','#b98a3c','#241a16','#cfc0a0','#2f4560'], fell=H*0.47;
+    for(let i=0;i<W;i+=6){ c.fillStyle=i%12?'#d9ccb0':'#c4b594'; c.fillRect(i,fell-4,2.6,H-fell+4); }
+    c.fillStyle=cl[0]; c.fillRect(0,0,W,fell); const band=(y,h,k)=>{ c.fillStyle=cl[k]; c.fillRect(0,y,W,h); };
+    let y=0; const rh=(yy,h,n,a,b)=>{ for(let i=0;i<n;i++){ const w=W/n, x=(i+0.5)*w; for(const [s,k] of [[1,a],[0.62,b],[0.28,a]]){ c.fillStyle=cl[k]; c.beginPath(); c.moveTo(x-w/2*s,yy+h/2); c.lineTo(x,yy+h/2-h/2*s); c.lineTo(x+w/2*s,yy+h/2); c.lineTo(x,yy+h/2+h/2*s); c.fill(); } } };
+    const zz=(yy,h,n,k)=>{ c.strokeStyle=cl[k]; c.lineWidth=6; c.beginPath(); for(let i=0;i<=n*2;i++) c.lineTo(i*W/n/2,yy+(i%2?4:h-4)); c.stroke(); };
+    band(0,14,2); band(14,8,1); zz(24,30,12,3); band(58,8,1); band(66,64,4); rh(68,60,7,1,0); band(130,8,1); zz(142,30,12,1); band(176,8,3); band(184,70,2); rh(187,64,6,0,3); band(254,8,1); zz(265,28,12,3);
+    for(let i=0;i<14000;i++){ const a=Math.random()*W, b=Math.random()*fell; c.fillStyle=Math.random()<0.5?'rgba(0,0,0,0.10)':'rgba(255,240,210,0.08)'; c.fillRect(a,b,5,1.4); } })); }
 function loom(x,z,face){
-  const g=new T3.Group(), w=mat('#5a3e26');
-  [-0.8,0.8].forEach(xx=>{ const p=new T3.Mesh(new T3.CylinderGeometry(0.05,0.06,2.3,5),w); p.position.set(xx,1.15,0); g.add(p); });
-  [2.15,0.35].forEach(yy=>{ const b=new T3.Mesh(new T3.CylinderGeometry(0.04,0.04,1.8,5).rotateZ(Math.PI/2),w); b.position.y=yy; g.add(b); });
-  const t=canvasTex(64,128,(c,W2,H2)=>{ c.fillStyle='rgba(232,220,192,0.55)'; for(let i=0;i<W2;i+=3) c.fillRect(i,0,1,H2);
-    const cols=['#8e2f22','#d9a441','#2a1d14','#e8dcc0','#30508f']; for(let y=H2*0.45;y<H2;y+=6){ c.fillStyle=cols[((y/6)|0)%cols.length]; c.fillRect(0,y,W2,5); } });
-  const cl=new T3.Mesh(new T3.PlaneGeometry(1.55,1.75),new T3.MeshStandardMaterial({map:t,transparent:true,alphaTest:0.1,side:T3.DoubleSide,roughness:1})); cl.position.y=1.25; g.add(cl);
-  for(let i=0;i<6;i++){ const wt=new T3.Mesh(new T3.SphereGeometry(0.05,5,4),mat('#7a6a5a')); wt.position.set(-0.7+i*0.28,0.28,0.02); g.add(wt); }
-  g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); g.position.set(x,groundH(x,z),z); g.rotation.y=face; (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x,z,r:0.9}); return g;
+  const g=new T3.Group(), w=mat('#5a3e26'), w2=mat('#74522f'), clay=mat('#8a6a50'), M=(geo,m,X,Y,Z,rx,ry,rz)=>{ const o=new T3.Mesh(geo,m); o.position.set(X,Y,Z); o.rotation.set(rx||0,ry||0,rz||0); g.add(o); return o; };
+  for(const s of [-1,1]){ g.add(poleAB(new V(s*0.92,0,0.16),new V(s*0.92,2.35,-0.14),0.055,w)); g.add(poleAB(new V(s*0.92,0,-0.75),new V(s*0.92,1.9,-0.1),0.04,w)); g.add(poleAB(new V(s*0.92,1.16,0.02),new V(s*0.9,1.2,0.26),0.024,w2)); }
+  M(new T3.CylinderGeometry(0.065,0.065,2.1,10),w2,0,2.2,-0.1,0,0,Math.PI/2); M(new T3.CylinderGeometry(0.022,0.022,1.95,6),w2,0,1.19,0.2,0,0,Math.PI/2); M(new T3.CylinderGeometry(0.018,0.018,1.75,6),w2,0,0.62,0.09,0,0,Math.PI/2);
+  const cm=new T3.MeshStandardMaterial({map:loomTex(),alphaTest:0.4,side:T3.DoubleSide,roughness:1}); M(new T3.PlaneGeometry(1.6,1.86),cm,0,1.27,0.03,-0.124); M(new T3.CylinderGeometry(0.085,0.085,1.6,12),mat('#7a241b'),0,2.2,-0.1,0,0,Math.PI/2);
+  for(let i=0;i<13;i++) M(new T3.TorusGeometry(0.045,0.024,6,10),clay,-0.75+i*0.125,0.27+(i%2)*0.035,0.13+(i%2)*0.05,0,Math.PI/2+0.2*(i%3));
+  /* basket with fleece, balls of yarn */
+  const bk=M(new T3.LatheGeometry([[0,0],[0.2,0],[0.26,0.14],[0.27,0.26],[0.25,0.27],[0.24,0.14]].map(q=>new T3.Vector2(q[0],q[1])),14),new T3.MeshStandardMaterial({color:'#9a7442',map:BURLAP,roughness:1,side:T3.DoubleSide}),1.38,0,0.45); for(let i=0;i<6;i++) M(new T3.IcosahedronGeometry(0.12,1),mat(i%2?'#cfc4ac':'#bfb298'),1.38+Math.sin(i)*0.12,0.25+(i%2)*0.05,0.45+Math.cos(i)*0.12);
+  ['#7a241b','#b98a3c','#2f4560','#cfc0a0'].forEach((c,i)=>M(new T3.IcosahedronGeometry(0.085,2),mat(c),0.98+(i%2)*0.19,0.085,0.62+((i/2)|0)*0.2));
+  /* finished cloth over a trestle */
+  for(const s of [-1,1]) for(const k of [-1,1]) g.add(poleAB(new V(-1.75+s*0.5,0,k*0.28),new V(-1.75+s*0.5,0.95,-k*0.05),0.028,w)); M(new T3.CylinderGeometry(0.03,0.03,1.25,6),w,-1.75,0.93,0,0,0,Math.PI/2);
+  { const s=canvasTex(128,256,(c,W,H)=>{ const cl=['#2f4560','#b98a3c','#7a241b','#cfc0a0','#241a16']; for(let y=0;y<H;y+=16){ c.fillStyle=cl[((y/16)|0)%5]; c.fillRect(0,y,W,16); } for(let i=0;i<3000;i++){ c.fillStyle='rgba(0,0,0,0.12)'; c.fillRect(Math.random()*W,Math.random()*H,3,1); } }), geo=new T3.PlaneGeometry(0.85,1.3,1,14), p=geo.attributes.position; for(let i=0;i<p.count;i++){ const v=p.getY(i), a=Math.abs(v), sg=v<0?-1:1; if(a<0.06){ p.setY(i,0.97); p.setZ(i,v); } else { p.setY(i,0.97-(a-0.04)); p.setZ(i,sg*(0.06+(a-0.06)*0.16)); } } geo.computeVertexNormals(); M(geo,new T3.MeshStandardMaterial({map:s,side:T3.DoubleSide,roughness:1}),-1.75,0,0); }
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); g.position.set(x,groundH(x,z),z); g.rotation.y=face; (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x,z,r:0.75}); return g;
 }
 /* a horse-gear corner: a soft Scythian saddle with its felt cloth on a trestle, a bridle with gold cheek-plates on a peg post,
    and a fresh hide laced into a drying frame */
@@ -601,11 +644,11 @@ function buildCamp(){
   npc('npc',C(-8,8),0,WL[1],{job:'walk',path:[C(-8,8),C(-3,20),C(0,36),C(2,54),C(0,36),C(-3,20)],spd:1.5,jug:true,who:'Жінка з глеком',line:'Криниці на півдні вже засипали. Води лишилось на два дні.',reply:'Беріть воду з річки, поки можна. Південь лишимо персам сухим.'});
   // smith at the anvil
   const sm=C(8,7); prop.anvil(sm.x,sm.z); addFire(sm.x+1.6,sm.z+0.8,0.28,{small:true,smoke:false});
-  npc('npc',C(8,5.9),0,{tunic:'#4a3a30',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#3a2a20',belt:'#2a1d14',beard:'#2a1a10'},{job:'hammer',tool:'hammer',anvil:sm,who:'Коваль',line:'Наконечники вже гострі. Бери скільки треба.',reply:'Візьму. Сьогодні вони знадобляться.'});
-  npc('kid',C(10,4.6),-0.8,SCY[1],{scale:0.58,who:'Хлопчик',line:'Я теж буду ковалем. А потім вершником!',reply:'Спершу навчись тримати молот. Кінь почекає.'});
+  npc('npc',C(7.98,6.26),0,{tunic:'#4a3a30',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#3a2a20',belt:'#2a1d14',beard:'#2a1a10'},{job:'forge',tool:'hammer',anvil:sm,who:'Коваль',line:'Наконечники вже гострі. Бери скільки треба.',reply:'Візьму. Сьогодні вони знадобляться.'});
+  npc('kid',C(11.62,7.8),-Math.PI/2,SCY[1],{scale:0.58,job:'bellows',who:'Хлопчик',line:'Я теж буду ковалем. А потім вершником!',reply:'Спершу навчись тримати молот. Кінь почекає.'});
   // hide scraping at a drying rack
   const rk=C(-9,-6); prop.rack(rk.x,rk.z);
-  npc('npc',C(-9,-4.6),Math.PI,WL[2],{job:'stir'});
+  npc('npc',C(-8.45,-5.42),Math.PI,WL[2],{job:'groom'});
   // archery practice outside the wagons
   const tg=archeryRange(); G.target=tg; strongmanMaul();
   G.archer=npc('npc',C(46.6,88.6),Math.PI/2,SCY[0],{job:'archery',target:tg,who:'Лучник',line:'Три з трьох. Перс не встигне й щита підняти.',reply:'Стріляй так само, коли перс стрілятиме у відповідь.'});
@@ -631,7 +674,7 @@ function buildCamp(){
   G.mother=npc('npc',C(-6,-15),0.4,{tunic:'#7a3a4a',pants:'#5a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#e8dcc0',belt:'#c9a227'},{who:'Мати',line:'Аргісе, допоможи! Мій син пропав.',quest:questKid});
   // two warriors sparring, a fletcher at work
   npc('npc',C(5,-19),-0.6,SCY[3],{job:'spar',phase:0}); npc('npc',C(3.6,-17.2),2.55,SCY[0],{job:'spar',phase:1.4});
-  npc('npc',C(-9,-20),0.6,SCY[2],{job:'sit',who:'Майстер стріл',line:'Пір\'я з орлиного крила. Така стріла сама знає, куди летіти.',reply:'Дай мені десяток таких.'});
+  npc('npc',C(-9,-20),0.6,SCY[2],{job:'sew',who:'Майстер стріл',line:'Пір\'я з орлиного крила. Така стріла сама знає, куди летіти.',reply:'Дай мені десяток таких.'});
   // cats: on a wagon cover, by the cauldron, by the smithy, by the elder's fire
   { const w=CAMP_WAGONS[3]; makeCat(w.x,groundH(w.x,w.z)+w.top,w.z,w.a,null); }
   makeCat(CAMP.x-5.8,groundH(CAMP.x-5.8,CAMP.z+4.2),CAMP.z+4.2,0.8,'#d8b48a');
@@ -649,11 +692,20 @@ function buildCamp(){
   { const r2=C(13,-2); prop.rack(r2.x,r2.z); const c2=C(-14,-8); bronzeCauldron(c2.x,c2.z,0.66); addFire(c2.x,c2.z,0.22,{pit:true,smoke:false}); }
   // pen for the most valuable horses and oxen on the central square
   const pen=C(-25,4); G.pen=pen; const wood=mat('#5a3e26');
-  for(let i=0;i<14;i++){ const a=i/14*TAU, a2=(i+1)/14*TAU; if(i===3) continue; const x=pen.x+Math.sin(a)*7, z=pen.z+Math.cos(a)*7, x2=pen.x+Math.sin(a2)*7, z2=pen.z+Math.cos(a2)*7;
-    const p=new T3.Mesh(new T3.CylinderGeometry(0.08,0.1,1.5,5),wood); p.position.set(x,groundH(x,z)+0.75,z); p.castShadow=true; scene.add(p);
-    const len=Math.hypot(x2-x,z2-z); [0.55,1.15].forEach(hh=>{ const rl=new T3.Mesh(new T3.CylinderGeometry(0.04,0.04,len,4),wood); rl.rotation.z=Math.PI/2; rl.rotation.y=-Math.atan2(z2-z,x2-x); rl.position.set((x+x2)/2,(groundH(x,z)+groundH(x2,z2))/2+hh,(z+z2)/2); scene.add(rl); }); }
-  for(let i=0;i<3;i++){ const c=cow(pen.x+rand(-3,3),pen.z+rand(-3,3),['#5a4030','#e0d6c0','#3a2a20'][i]); c.g.rotation.y=rand(0,TAU); }
-  for(let i=0;i<5;i++){ const H=makeHorse(['#7a5232','#3a2a20','#a07850','#c9a27a','#2a201a'][i],'#1a120c',null); const a=rand(0,TAU), r=rand(1,4.8), x=pen.x+Math.sin(a)*r, z=pen.z+Math.cos(a)*r; H.root.position.set(x,groundH(x,z),z); H.root.rotation.y=rand(0,TAU); scene.add(H.root); campNPC.push({grazeHorse:H,at:{x,z}}); }
+  { const fg=new T3.Group(), R=7, stake=mat('#5a4028'), wi=[mat('#7a5a38'),mat('#6a4c2e'),mat('#8a6a44')], at=a=>{ const x=pen.x+Math.sin(a)*R, z=pen.z+Math.cos(a)*R; return new V(x,groundH(x,z),z); };
+    const N=14*5; for(let i=0;i<=N;i++){ if(i>15&&i<20) continue; const p=at(i/N*TAU), big=i%5===0, h=big?1.42:1.18+0.07*Math.sin(i*2.3); if(i===N) break; const m=new T3.Mesh(new T3.CylinderGeometry(big?0.055:0.028,big?0.075:0.036,h+0.2,big?7:5),stake); m.position.set(p.x,p.y+h/2-0.1,p.z); m.rotation.set(0.05*Math.sin(i*1.7),0,0.05*Math.cos(i*2.9)); fg.add(m); }
+    /* each withy goes in front of one stake and behind the next */
+    for(let r=0;r<11;r++){ const y=0.1+r*0.098; for(let k=0;k<11;k++){ const i0=20+k*6+(r%3)*2, i1=Math.min(N+15,i0+7); if(i0>=N+15) continue; const pts=[]; for(let i=Math.max(20,i0);i<=i1;i++){ const a=i/N*TAU, q=at(a), o=((i+r)%2?1:-1)*0.045; pts.push(new V(q.x+Math.sin(a)*o,q.y+y+0.018*Math.sin(i*1.9+r*2.2),q.z+Math.cos(a)*o)); } if(pts.length<2) continue; const m=new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts),pts.length*3,0.031,4),wi[(r+k)%3]); fg.add(m); } if(r%3===0){ const pts=[]; for(let i=20;i<=22;i++){ const a=i/N*TAU, q=at(a), o=((i+r)%2?1:-1)*0.045; pts.push(new V(q.x+Math.sin(a)*o,q.y+y,q.z+Math.cos(a)*o)); } fg.add(new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts),6,0.026,4),wi[0])); } }
+    /* the gate: three rails and a brace, swung outwards */
+    { const gt=new T3.Group(), p=at(20/N*TAU), M=(a,b,r)=>gt.add(poleAB(new V(...a),new V(...b),r,stake)); for(const y of [0.3,0.72,1.12]) M([0,y,0],[0,y,2.5],0.036); M([0,0.15,0.03],[0,1.28,0.03],0.04); M([0,0.15,2.46],[0,1.28,2.46],0.04); M([0.02,0.28,0.05],[0.02,1.12,2.42],0.028); gt.position.copy(p); gt.rotation.y=20/N*TAU+0.35; fg.add(gt); }
+    /* a trough and a heap of hay by the fence */
+    { const a=2.9, q=at(a), tx=pen.x+Math.sin(a)*5.9, tz=pen.z+Math.cos(a)*5.9, ty=groundH(tx,tz), t=new T3.Group(), wd=mat('#6e4c2e'), M=(geo,m,X,Y,Z)=>{ const o=new T3.Mesh(geo,m); o.position.set(X,Y,Z); t.add(o); }; for(const s of [-1,1]){ M(new T3.BoxGeometry(2.2,0.36,0.07),wd,0,0.36,s*0.3); M(new T3.BoxGeometry(0.07,0.36,0.6),wd,s*1.08,0.36,0); M(new T3.BoxGeometry(0.12,0.2,0.75),stake,s*0.8,0.1,0); } M(new T3.BoxGeometry(2.1,0.04,0.56),new T3.MeshStandardMaterial({color:'#33505a',metalness:0.1,roughness:0.12}),0,0.44,0); t.position.set(tx,ty,tz); t.rotation.y=a; fg.add(t); }
+    { const a=4.2, hx=pen.x+Math.sin(a)*5.4, hz=pen.z+Math.cos(a)*5.4, geo=new T3.SphereGeometry(1,16,8,0,TAU,0,Math.PI/2), p=geo.attributes.position; for(let i=0;i<p.count;i++){ const w=1+0.09*Math.sin(p.getX(i)*13+p.getZ(i)*9)+0.06*Math.sin(p.getY(i)*19+p.getX(i)*7); p.setXYZ(i,p.getX(i)*w*1.25,p.getY(i)*w*0.75,p.getZ(i)*w); } geo.computeVertexNormals(); const m=new T3.Mesh(geo,new T3.MeshStandardMaterial({color:'#a8893f',map:BURLAP,roughness:1})); m.position.set(hx,groundH(hx,hz)-0.03,hz); fg.add(m); for(let i=0;i<40;i++){ const s=new T3.Mesh(new T3.ConeGeometry(0.012,rand(0.3,0.55),3),mat(i%2?'#c0a050':'#94782e')), b=rand(0,TAU), rr=rand(0.7,1.35); s.position.set(hx+Math.sin(b)*rr,groundH(hx,hz)+Math.max(0.03,0.6*(1-rr/1.35)),hz+Math.cos(b)*rr); s.rotation.set(rand(0.6,1.6),rand(0,TAU),rand(-0.6,0.6)); fg.add(s); } }
+    fg.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); (STATIC_G||(STATIC_G=[])).push(fg); scene.add(fg); }
+  /* every animal has a place of its own, so that they do not stand inside one another */
+  const stall=k=>{ const a=k/8*TAU+0.25+rand(-0.08,0.08), r=k%2?3.9:3.3; return {x:pen.x+Math.sin(a)*r,z:pen.z+Math.cos(a)*r,f:a+Math.PI/2+rand(-0.35,0.35)}; };
+  for(let i=0;i<3;i++){ const q=stall([1,4,6][i]), c=cow(q.x,q.z,['#5a4030','#e0d6c0','#3a2a20'][i]); c.g.rotation.y=q.f; }
+  for(let i=0;i<5;i++){ const H=makeHorse(['#7a5232','#3a2a20','#a07850','#c9a27a','#2a201a'][i],'#1a120c',null); const q=stall([0,2,3,5,7][i]), x=q.x, z=q.z; H.root.position.set(x,groundH(x,z),z); H.root.rotation.y=q.f; scene.add(H.root); campNPC.push({grazeHorse:H,at:{x,z}}); }
   // racers: two young riders by the pen
   G.racers=[]; [['Колаксай','#8a3a2a','#6b4428'],['Ліпоксай','#5e6e3a','#a07850']].forEach((q,k)=>{ const p=C(-2+k*3.2,-24-k*1.5);
     const e=mkEnt('scy',p.x,p.z,Math.PI*0.85,{look:Object.assign({},SCY[k*2],{tunic:q[1],beard:null}),coat:q[2],mode:'idle',who:'Юний '+q[0],name:q[0]}); G.racers.push(e); });
@@ -661,7 +713,7 @@ function buildCamp(){
   // ---- more people: inside the yurts and around the camp ----
   { const inY=(Y,lx,lz)=>{ const w=yWorld(Y,lx,lz); return {x:w.x,z:w.z}; }, Yf=Y=>Y.f;
     const [Y1,Y2,Y3,Y4]=G.yurts;
-    npc('npc',inY(Y1,-2.2,-2.0),Yf(Y1)+0.5,{tunic:'#8a4a5a',pants:'#5a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#e8dcc0',belt:'#d9a441'},{job:'stir',who:'Дружина Спаргапіса',line:'Він не спав усю ніч. Думає про персів.',reply:'Я принесу йому добрі вісті.'});
+    npc('npc',inY(Y1,-2.2,-2.0),Yf(Y1)+0.5,{tunic:'#8a4a5a',pants:'#5a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#e8dcc0',belt:'#d9a441'},{job:'sew',who:'Дружина Спаргапіса',line:'Він не спав усю ніч. Думає про персів.',reply:'Я принесу йому добрі вісті.'});
     const guard=npc('npc',inY(Y1,2.3,3.6),Yf(Y1)+Math.PI*0.75,{tunic:'#5a3a24',pants:'#3e4b57',skin:'#d0a07c',hat:'hood',hatC:'#3a2a20',belt:'#c9a227',beard:'#2a1a10'},{who:'Охоронець',line:'Батько чекає тебе, Аргісе. Заходь.',reply:'Дякую, брате.'}); guard.h.handR.add(weaponSpear(2.6,'#b9bec2'));
     npc('kid',inY(Y2,1.6,-2.2),Yf(Y2)-0.5,{tunic:'#5a2a3a',pants:'#3a3028',skin:'#e0ad86',hat:'wrap',hatC:'#3e3a4a',belt:'#d9a441'},{scale:0.72,job:'sit',who:'Учениця віщунки',line:'Я вже вмію читати дим. Він каже, що ти повернешся.',reply:'Хай твій дим не бреше.'});
     npc('npc',inY(Y3,-2.0,-2.6),Yf(Y3)+0.4,{sex:'f',tunic:'#6a5a8a',pants:'#5a4a3a',skin:'#d9a27a',hat:'wrap',hatC:'#d8c7a3',belt:'#e0b04a'},{job:'sit',who:'Молода мати',line:'Тихо, мала спить. Перси її не розбудять, правда?',reply:'Не розбудять. Обіцяю.'});

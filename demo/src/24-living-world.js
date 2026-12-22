@@ -243,17 +243,21 @@ FEAT.job=function(job,e,p,dt,ck,dist){ const f=FJOBS[job]; if(!f) return false; 
   const meal=CC(-7,5), fa=a=>Math.atan2(meal.x-(meal.x+Math.sin(a)*2.6),meal.z-(meal.z+Math.cos(a)*2.6));
   const seat=a=>({x:meal.x+Math.sin(a)*2.6,z:meal.z+Math.cos(a)*2.6});
   // milkmaid: breakfast, then the cow in the pen
-  const cw=COWS[0]?COWS[0].g.position:G.pen; const ms={x:cw.x+1.1,z:cw.z+0.6};
-  const pail=new T3.Mesh(new T3.CylinderGeometry(0.16,0.13,0.28,10),mat('#8a6a42')); pail.position.set(cw.x+0.6,groundH(cw.x,cw.z)+0.14,cw.z+0.2); scene.add(pail);
-  npc(seat(0.4),W[0],{job:'sched',who:'Доярка',line:'Молоко сьогодні густе. Кобилячого кумису на всю дорогу вистачить.',reply:'Бережи стадо, сестро.',sched:[{from:0,at:seat(0.4),face:fa(0.4),job:'eat'},{from:70,at:ms,face:Math.atan2(cw.x-ms.x,cw.z-ms.z),job:'milk'}]});
+  const cw=COWS[0]?COWS[0].g.position:G.pen; const cwf=COWS[0]?COWS[0].g.rotation.y:0, ms={x:cw.x+Math.cos(cwf)*0.95-Math.sin(cwf)*0.5,z:cw.z-Math.sin(cwf)*0.95-Math.cos(cwf)*0.5};
+  const pail=new T3.Mesh(new T3.CylinderGeometry(0.16,0.13,0.28,10),mat('#8a6a42')); pail.position.set(cw.x+Math.cos(cwf)*0.3-Math.sin(cwf)*0.5,groundH(cw.x,cw.z)+0.14,cw.z-Math.sin(cwf)*0.3-Math.cos(cwf)*0.5); scene.add(pail);
+  npc(seat(0.4),W[0],{job:'sched',who:'Доярка',line:'Молоко сьогодні густе. Кобилячого кумису на всю дорогу вистачить.',reply:'Бережи стадо, сестро.',sched:[{from:0,at:seat(0.4),face:fa(0.4),job:'eat'},{from:70,at:ms,face:cwf-Math.PI/2,job:'milk'}]});
   // hide scraper
-  const hf=CC(-19,-13); { const fr=new T3.Group(); const wd=mat('#5a3e26'); for(const sx of [-0.8,0.8]){ const po=new T3.Mesh(new T3.CylinderGeometry(0.04,0.05,1.6,5),wd); po.position.set(sx,0.8,0); fr.add(po); }
-    const hide=new T3.Mesh(new T3.PlaneGeometry(1.4,1.2),new T3.MeshStandardMaterial({color:'#b08a5a',side:T3.DoubleSide,roughness:1})); hide.position.y=0.85; fr.add(hide); fr.position.set(hf.x,groundH(hf.x,hf.z),hf.z); fr.rotation.y=0.4; scene.add(fr); obstacles.push({x:hf.x,z:hf.z,r:0.8}); }
-  const hs={x:hf.x+Math.sin(0.4)*0.9,z:hf.z+Math.cos(0.4)*0.9};
+  const hf=CC(-19,-13); { const fr=new T3.Group(), wd=mat('#5a3e26'), cord=mat('#b8a888'); for(const sx of [-0.85,0.85]){ fr.add(poleAB(new V(sx,0,0.1),new V(sx,1.75,-0.16),0.045,wd)); fr.add(poleAB(new V(sx,0,-0.75),new V(sx,1.45,-0.12),0.035,wd)); } for(const y of [0.22,1.58]) fr.add(poleAB(new V(-1,y,0.1-y*0.15),new V(1,y,0.1-y*0.15),0.035,wd));
+    const pl=new T3.Group(); pl.position.set(0,0.9,-0.02); pl.rotation.x=-0.148; fr.add(pl); const hide=new T3.Mesh(hideGeo(),new T3.MeshStandardMaterial({color:'#c8a070',map:hideTex(),side:T3.DoubleSide,roughness:1})); hide.scale.set(1.15,0.95,1); pl.add(hide);
+    for(const q of [[0.35,0.6,0.3,0.68],[-0.35,0.6,-0.3,0.68],[0.02,0.57,0,0.68],[0.65,0.08,0.84,0.12],[-0.65,0.08,-0.84,0.12],[0.55,-0.54,0.84,-0.6],[-0.55,-0.54,-0.84,-0.6],[0.44,0.47,0.84,0.5],[-0.44,0.47,-0.84,0.5],[0.46,-0.33,0.84,-0.3],[-0.46,-0.33,-0.84,-0.3],[0.1,-0.6,0.12,-0.68],[-0.1,-0.6,-0.12,-0.68]]) pl.add(poleAB(new V(q[0],q[1],0),new V(q[2],q[3],0),0.008,cord));
+    fr.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); fr.position.set(hf.x,groundH(hf.x,hf.z),hf.z); fr.rotation.y=0.4; scene.add(fr); obstacles.push({x:hf.x,z:hf.z,r:0.6}); }
+  const hs={x:hf.x+Math.sin(0.4)*0.6,z:hf.z+Math.cos(0.4)*0.6};
   npc(seat(2.0),W[1],{job:'sched',who:'Кожум\'ячка',line:'Шкура сайгака на нові горити. Ще день, і буде м\'яка, як вовна.',reply:'Добра робота.',sched:[{from:0,at:seat(2.0),face:fa(2.0),job:'eat'},{from:80,at:hs,face:0.4+Math.PI,job:'scrape'}]});
   // woodcutter with a sagaris
-  const wc=CC(19,14); { const lg=new T3.Mesh(new T3.CylinderGeometry(0.3,0.32,0.5,8),mat('#6e4e30')); lg.position.set(wc.x,groundH(wc.x,wc.z)+0.25,wc.z); scene.add(lg); obstacles.push({x:wc.x,z:wc.z,r:0.5});
-    for(let i=0;i<6;i++){ const l=new T3.Mesh(new T3.CylinderGeometry(0.1,0.1,0.9,6).rotateZ(Math.PI/2),mat('#7a5a38')); l.position.set(wc.x+1.4,groundH(wc.x,wc.z)+0.1+((i/3)|0)*0.2,wc.z-0.4+(i%3)*0.22); scene.add(l); } }
+  const wc=CC(19,14); { const g=new T3.Group(), bark=mat('#4e3826'), cutw=mat('#a8814f'), ring=mat('#7d5a34'), log=(r,l,x,y,z,ry,half)=>{ const o=new T3.Group(), a=new T3.Mesh(new T3.CylinderGeometry(r,r*1.05,l,half?7:10,1,true,0,half?Math.PI:TAU),bark); a.material.side=T3.DoubleSide; o.add(a); if(half){ const f=new T3.Mesh(new T3.PlaneGeometry(r*2,l),cutw); f.rotation.y=-Math.PI/2; o.add(f); } for(const s of [-1,1]) for(const [q,m] of [[1,cutw],[0.62,ring],[0.52,cutw],[0.2,ring]]){ const c=new T3.Mesh(new T3.CircleGeometry(r*q,half?7:10,half?0:0,half?Math.PI:TAU),m); c.rotation.x=-s*Math.PI/2; c.rotation.z=half?(s>0?-Math.PI/2:Math.PI/2):0; c.position.y=s*(l/2+0.002*(1.1-q)); o.add(c); } o.rotation.set(Math.PI/2,0,ry||0); o.position.set(x,y,z); g.add(o); return o; };
+    { const st=log(0.33,0.5,0,0.25,0); st.rotation.set(0,0,0); } for(let r=0;r<4;r++) for(let i=0;i<6-r;i++) log(rand(0.09,0.115),0.85,1.75,0.11+r*0.185,-0.55+i*0.215+r*0.107,Math.PI/2+rand(-0.05,0.05),(i+r)%3===1);
+    for(const s of [-1,1]) g.add(poleAB(new V(1.75,0,0.1+s*0.75),new V(1.75,0.95,0.1+s*0.82),0.035,mat('#5a3e26'))); for(let i=0;i<5;i++) log(0.1,rand(0.4,0.6),rand(-0.7,0.9),0.08,(i%2?-1:1)*rand(0.65,1.1),rand(0,3),true); for(let i=0;i<22;i++){ const c=new T3.Mesh(new T3.BoxGeometry(rand(0.05,0.12),0.012,rand(0.03,0.05)),cutw); const a=rand(0,TAU), d=rand(0.4,1); c.position.set(Math.sin(a)*d,0.012,Math.cos(a)*d); c.rotation.y=rand(0,3); g.add(c); }
+    g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); g.position.set(wc.x,groundH(wc.x,wc.z),wc.z); scene.add(g); obstacles.push({x:wc.x,z:wc.z,r:0.5},{x:wc.x+1.75,z:wc.z,r:0.75}); }
   const wcp={x:wc.x-0.9,z:wc.z};
   const cutter=npc(seat(3.4),{tunic:'#6a4a2a',pants:'#3a3028',skin:'#d9a27a',hat:'hood',hatC:'#5a3a22',belt:'#6a4426',beard:'#5a3a22'},{job:'sched',who:'Дроворуб',line:'Сухого терну на три ночі. Далі паліть кізяк.',reply:'Ми повернемось раніше.',sched:[{from:0,at:seat(3.4),face:fa(3.4),job:'eat'},{from:60,at:wcp,face:Math.PI/2,job:'chop'}]});
   { const ax=new T3.Group(); const hd=new T3.Mesh(new T3.CylinderGeometry(0.025,0.03,0.7,5),mat('#5a3e26')); hd.position.y=-0.25; ax.add(hd); const bl=new T3.Mesh(new T3.BoxGeometry(0.22,0.12,0.04),new T3.MeshStandardMaterial({color:'#7a7a80',metalness:0.6,roughness:0.4})); bl.position.set(0.08,-0.55,0); ax.add(bl); cutter.h.handR.add(ax); }
@@ -261,7 +265,7 @@ FEAT.job=function(job,e,p,dt,ck,dist){ const f=FJOBS[job]; if(!f) return false; 
   npc(seat(5.0),W[2],{job:'eat',jobFace:fa(5.0),who:'Стара Тамі',line:'Їж, Аргісе, поки гаряче. У поході такого не буде.',reply:'Дякую, бабусю.'});
   // drummer and a dancer by the central fire
   const dp=CC(-2.4,-3.6); G.drummer=npc(dp,{tunic:'#7a2a2a',pants:'#3a3028',skin:'#d9a27a',hat:'hood',hatC:'#7a4a2a',belt:'#c9a227',beard:'#3a2a1a'},{job:'drum',jobFace:Math.atan2(CAMP.x-dp.x,CAMP.z-dp.z),who:'Бубнар',line:'Бубон кличе предків. Хай почують, що ми ще тут.',reply:'Бий голосніше.'});
-  { const dr=new T3.Mesh(new T3.CylinderGeometry(0.32,0.32,0.07,16),new T3.MeshStandardMaterial({color:'#d8c090',roughness:0.9})); dr.rotation.x=Math.PI/2-0.5; dr.position.set(0,-0.1,0.15); G.drummer.h.handL.add(dr); }
+  if(!MODELS.moves){ const dr=new T3.Mesh(new T3.CylinderGeometry(0.32,0.32,0.07,16),new T3.MeshStandardMaterial({color:'#d8c090',roughness:0.9})); dr.rotation.x=Math.PI/2-0.5; dr.position.set(0,-0.1,0.15); G.drummer.h.handL.add(dr); }
   npc(CC(0,3.6),W[0],{job:'dance',who:'Танцівниця',line:'Танцюю, щоб сонце швидше пройшло небо й повернуло вас додому.',reply:'Танцюй за нас.'});
   // kids playing tag
   const tc=CC(15,-19); G.kidsTag={c:tc,kids:[],it:0,cool:0};

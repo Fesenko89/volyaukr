@@ -14,6 +14,12 @@ Run in this folder (`UBC` is the unpacked character pack, `UAL` the animation fi
 - `outfit.mjs`: the clothes. Colours and patterns are in `build.mjs`.
 - `moves.mjs`: `S_*` are the blows, a path for the hand and the blade; the impact is always at 0.42 of the clip.
 
+## Everyday movement
+
+`UAL=path/UAL1_Standard.glb node camp.mjs` builds `demo/models/moves.glb`: 21 clips for the people of the camp (forging, weaving,
+sitting cross-legged, milking and so on). Two come from the Universal Animation Library, the rest are staged in the file itself: each is a
+function of time that says where the hips, feet and hands are. The game chooses them in `src/54-camp-life.js`.
+
 ## People
 
 `node people.mjs` builds `people.glb`: the clothes and bodies of everyone but Argis, on the same skeleton as `hero.glb`.
