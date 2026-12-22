@@ -142,12 +142,6 @@ function updateEnt(e,dt){
       if(job==='sit'){ p.lL=-1.45; p.lR=-1.35; p.by=-0.52; p.ux=0.18; p.aLx=-0.5; p.aRx=-0.5;
         if(Math.sin(ck*0.6)>0.55){ p.aRx=-1.3+Math.sin(ck*5)*0.35; p.uy=Math.sin(ck*0.9)*0.3; } e.facing=turnTo(e.facing,e.baseFacing,2*dt); }
       else if(job==='stir'){ p.aRx=-1.15+Math.sin(ck*2.2)*0.18; p.aRz=-0.25+Math.cos(ck*2.2)*0.3; p.aLx=-0.8; p.ux=0.35; e.facing=e.baseFacing; }
-      else if(job==='hammer'&&(ck%18)>12.5){ const r=(ck%18)-12.5; p.aRx=-0.15; p.aRz=-0.05; p.aLx=r<2.2?-2.7:-0.25; p.aLz=r<2.2?-0.3:0.1; p.uy=r>2.2?Math.sin(ck*0.9)*0.55:0; p.ux=-0.08; e.facing=turnTo(e.facing,e.baseFacing+(r>2.2?0.9:0),2*dt);
-        if(r<0.05&&G.state==='play'&&dist<14&&!e.sighed){ e.sighed=true; bark('Коваль',['Ух... Перепочину трохи.','Руки гудуть. Ще трохи, і за роботу.','Спека біля горна, як у пеклі.'][(Math.random()*3)|0],2.4); } if(r>1) e.sighed=false; }
-      else if(job==='hammer'){ const c=(ck*1.5)%1; p.aRx=c<0.62?lerp(-0.5,-2.7,c/0.62):lerp(-2.7,-0.5,clamp((c-0.62)/0.1,0,1)); p.ux=0.35; p.aLx=-0.9; e.facing=e.baseFacing;
-        if(c>=0.72&&!e.hit){ e.hit=true; const a=e.anvil; for(let i=0;i<6;i++) sparks.emit(a.x,groundH(a.x,a.z)+0.9,a.z,rand(-2,2),rand(1,3),rand(-2,2),rand(0.2,0.45),1,0.7,0.3,9);
-          if(G.state==='play'&&dist<26) tone('square',1200+rand(-80,80),900,0.09,0.05*(1-dist/26)); }
-        if(c<0.6) e.hit=false; }
       else if(job==='walk'){
         if(e.wait>0){ e.wait-=dt; } else { const tg=e.path[e.wp||0], fx=tg.x-e.pos.x, fz=tg.z-e.pos.z, fl=Math.hypot(fx,fz);
           if(fl<0.6){ e.wp=((e.wp||0)+1)%e.path.length; if(!e.led) e.wait=rand(1,3); } else { mvx=fx/fl; mvz=fz/fl; sp=e.spd; e.facing=turnTo(e.facing,Math.atan2(fx,fz),4*dt); } }

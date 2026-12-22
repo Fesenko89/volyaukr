@@ -797,10 +797,10 @@ function recolor(model,mats,colorFor){
     o.material=Array.isArray(o.material)?o.material.map(fix):fix(o.material); });
 }
 function makePlayer(mixer,clips){
-  const acts={}; for(const n in clips) acts[n]=mixer.clipAction(clips[n]);
+  const acts={};   /* a movement is prepared the first time somebody needs it: most people use four or five out of forty */
   let cur=null;
   const fn=function(name,fade,once){
-    if(!acts[name]) return; const a=acts[name];
+    if(!acts[name]){ if(!clips[name]) return; acts[name]=mixer.clipAction(clips[name]); } const a=acts[name];
     if(cur===name){ if(once){ a.reset(); a.setEffectiveTimeScale(1); a.setLoop(T3.LoopOnce,1); a.clampWhenFinished=true; a.play(); } return; }
     a.reset(); a.enabled=true; a.setEffectiveWeight(1); a.setEffectiveTimeScale(1);
     if(name==='Death'||once){ a.setLoop(T3.LoopOnce,1); a.clampWhenFinished=true; } else a.setLoop(T3.LoopRepeat,Infinity);
@@ -999,7 +999,7 @@ const PEOPLE=HERO&&MODELS.people&&MODELS.people.scene&&T3.SkeletonUtils?(()=>{ c
 const PERSON_K=1.05, WOMAN_K=1.02, PERSON_CACHE=new Map();
 let _pclips=null;
 function peopleClips(){ if(_pclips) return _pclips; _pclips={}; const have=new Set(); PEOPLE.root.m.traverse(o=>have.add(nmz(o.name)));
-  const all=clipsOf(HERO); for(const n in all){ const c=all[n]; _pclips[n]=new T3.AnimationClip(c.name,c.duration,c.tracks.filter(t=>have.has(nmz(t.name.slice(0,t.name.lastIndexOf('.')))))); } return _pclips; }
+  const all=Object.assign({},clipsOf(HERO),MODELS.moves?clipsOf(MODELS.moves):{}); for(const n in all){ const c=all[n]; _pclips[n]=new T3.AnimationClip(c.name,c.duration,c.tracks.filter(t=>have.has(nmz(t.name.slice(0,t.name.lastIndexOf('.')))))); } return _pclips; }
 const WOMAN_RE=/Жінка|мати|Мати|Баба|Стара |Дівчинка|Учениця|Танцівниц|Дружина|Віщунка|Доярка|Аміта/;
 /* Everyone gets a wardrobe of their own: the cut (short, knee-long, a robe), something over it (a fur jerkin, a cape, a cloak, an apron, a veil),
    one of several caps and a woven pattern. The choice follows from the name, so a person looks the same every day. */
@@ -1045,7 +1045,7 @@ function personGeo(cfg,far){ const {f,L}=personParts(cfg), key=(far?'far ':'')+(
   g.addGroup(0,cut,0); g.addGroup(cut,ni-cut,1); g.boundingSphere=new T3.Sphere(new V(0,0.95,0),1.7); r={g,f}; PERSON_CACHE.set(key,r); return r; }
 // a spear or a staff stands upright beside a person at ease and lies along the fist in a fight
 const _sq=new T3.Quaternion(), _sz=new T3.Quaternion().setFromAxisAngle(new V(1,0,0),-Math.PI/2), _sg=new T3.Quaternion().setFromAxisAngle(new V(1,0,0),Math.PI/2);
-function holdShaft(h){ for(const s of h.handR.children){ const ax=s.userData.shaft; if(!ax) continue; const fight=h.stance||h.clip||h.anim==='Death'||(h.armR.rotation.x<-0.9);
+function holdShaft(h){ for(const s of h.handR.children){ const ax=s.userData.shaft; if(!ax) continue; const fight=h.stance||h.clip&&!h.clip.camp||h.anim==='Death'||(h.armR.rotation.x<-0.9);
     if(fight){ s.quaternion.slerp(ax==='z'?_sg:_sq.identity(),0.25); s.position.set(0,0.1,0); }
     else { h.handR.updateWorldMatrix(true,false); h.handR.getWorldQuaternion(_sq).invert(); h.root.getWorldQuaternion(_q2); _sq.multiply(_q2); if(ax==='z') _sq.multiply(_sz); s.quaternion.slerp(_sq,0.35); s.position.set(0,0,0); } } }
 const PERSON_PROTO={};
@@ -1346,10 +1346,40 @@ const prop={
     for(let i=0;i<3;i++){ const a=i/3*TAU; const l=new T3.Mesh(new T3.CylinderGeometry(0.04,0.04,2.2,4),w); l.position.set(Math.sin(a)*0.5,1.0,Math.cos(a)*0.5); l.rotation.set(Math.cos(a)*0.25,0,-Math.sin(a)*0.25); g.add(l); }
     const pot=new T3.Mesh(new T3.SphereGeometry(0.42,10,6,0,TAU,Math.PI*0.35,Math.PI*0.65),new T3.MeshStandardMaterial({color:'#6a5a48',metalness:0.5,roughness:0.5,flatShading:true,side:T3.DoubleSide})); pot.position.y=1.15; g.add(pot);
     g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); g.position.set(x,groundH(x,z),z); scene.add(g); obstacles.push({x,z,r:0.7}); },
-  anvil(x,z){ const g=new T3.Group(); const st=new T3.Mesh(new T3.CylinderGeometry(0.33,0.4,0.6,14),mat('#6a4c30')); st.position.y=0.3; g.add(st);
-    const an=new T3.Mesh(new T3.BoxGeometry(0.32,0.22,0.7),new T3.MeshStandardMaterial({color:'#3a3a3e',metalness:0.7,roughness:0.4,flatShading:true})); an.position.y=0.72; g.add(an);
-    const fg=new T3.Mesh(new T3.CylinderGeometry(0.7,0.8,0.5,8),mat('#7a6a5a')); fg.position.set(1.6,0.25,0.8); g.add(fg);
-    g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}}); g.position.set(x,groundH(x,z),z); scene.add(g); obstacles.push({x,z,r:0.6},{x:x+1.6,z:z+0.8,r:0.9}); },
+  /* the smithy: a clay hearth with a wind wall, bellows, an anvil on an oak stump, a water trough, tools on a rail, finished work on a felt, a felt roof over the fire */
+  anvil(x,z){ const g=new T3.Group(), wood=mat('#5a3e26'), oak=mat('#6e4c2e'), clay=mat('#8d6a4c'), clay2=mat('#6f5139'), iron=new T3.MeshStandardMaterial({color:'#4c4e54',metalness:0.75,roughness:0.42}), steel=new T3.MeshStandardMaterial({color:'#9aa0a6',metalness:0.8,roughness:0.3}), bronze=new T3.MeshStandardMaterial({color:'#b08038',metalness:0.75,roughness:0.35}), lea=mat('#7a4a2a');
+    const M=(geo,m,X,Y,Z,rx,ry,rz)=>{ const o=new T3.Mesh(geo,m); o.position.set(X,Y,Z); o.rotation.set(rx||0,ry||0,rz||0); g.add(o); return o; }, L=(q,n)=>new T3.LatheGeometry(q.map(v=>new T3.Vector2(v[0],v[1])),n||18);
+    const rough=(geo,k)=>{ const p=geo.attributes.position; for(let i=0;i<p.count;i++){ const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i), w=1+k*(Math.sin(X*9+Y*7)+Math.sin(Z*11-Y*5)+Math.sin(X*4-Z*6)); p.setXYZ(i,X*w,Y,Z*w); } geo.computeVertexNormals(); return geo; };
+    M(rough(L([[0.36,0],[0.34,0.1],[0.31,0.3],[0.32,0.56],[0.3,0.6],[0,0.6]],16),0.02),oak,0,0,0); for(const y of [0.14,0.47]) M(new T3.TorusGeometry(0.335,0.018,5,22),iron,0,y,0,Math.PI/2);
+    { const s=new T3.Shape(); s.moveTo(-0.24,0.26); s.lineTo(0.2,0.26); s.quadraticCurveTo(0.34,0.25,0.42,0.2); s.quadraticCurveTo(0.24,0.17,0.17,0.12); s.lineTo(0.15,0.05); s.lineTo(0.2,0); s.lineTo(-0.2,0); s.lineTo(-0.15,0.06); s.lineTo(-0.16,0.14); s.lineTo(-0.24,0.18); s.closePath(); const e=new T3.ExtrudeGeometry(s,{depth:0.16,bevelEnabled:true,bevelSize:0.012,bevelThickness:0.012,bevelSegments:1}); e.translate(0,0,-0.08); M(e,iron,0,0.61,0); }
+    /* hearth: the bowl, the wall against the wind, charcoal and embers */
+    const hx=1.6, hz=0.8; M(rough(L([[0.84,0],[0.8,0.16],[0.72,0.42],[0.66,0.56],[0.56,0.6],[0.5,0.54],[0.42,0.47],[0,0.45]],22),0.022),clay,hx,0,hz);
+    { const w=new T3.CylinderGeometry(0.74,0.8,1.02,24,4,true,-0.1,Math.PI*0.95), q=w.attributes.position; for(let i=0;i<q.count;i++) if(q.getY(i)>0.5) q.setY(i,0.5-0.07*(1+Math.sin(q.getX(i)*8+q.getZ(i)*5))-0.12*Math.abs(Math.sin(Math.atan2(q.getX(i),q.getZ(i))*0.5+0.6)));
+      for(const s of [1,0.86]){ const c=M(rough(w.clone(),0.03),new T3.MeshStandardMaterial({color:s<1?'#4a372a':'#8d6a4c',roughness:1,side:T3.DoubleSide}),hx,0.51,hz,0,-0.35); c.scale.set(s,1,s); } }
+    const coal=mat('#1c1714'), ember=new T3.MeshBasicMaterial({color:new T3.Color(0.95,0.17,0.02)}); for(let i=0;i<34;i++){ const a=i*2.4, r=0.46*Math.sqrt(i/34); M(new T3.DodecahedronGeometry(rand(0.05,0.09),0),i%3?coal:ember,hx+Math.sin(a)*r,0.5+rand(0,0.05),hz+Math.cos(a)*r,rand(0,3),rand(0,3)); }
+    for(let i=0;i<9;i++) M(new T3.DodecahedronGeometry(rand(0.12,0.2),0),mat('#857a6a'),hx+Math.sin(i*0.7)*0.9,0.07,hz+Math.cos(i*0.7)*0.9,rand(0,3),rand(0,3));
+    /* the blast pipe and the stand of the bellows; the bags themselves are made in 54-camp-life.js, they breathe */
+    M(new T3.CylinderGeometry(0.05,0.09,0.75,10),clay2,hx+1.02,0.36,hz,0,0,Math.PI/2-0.22); M(new T3.BoxGeometry(0.5,0.1,0.62),oak,hx+1.52,0.12,hz);
+    /* charcoal heap and basket */
+    for(let i=0;i<26;i++){ const a=i*2.4, r=0.42*Math.sqrt(i/26); M(new T3.DodecahedronGeometry(rand(0.05,0.1),0),coal,hx+0.1+Math.sin(a)*r,0.05+0.16*(1-r/0.42),hz+1.35+Math.cos(a)*r,rand(0,3),rand(0,3)); }
+    /* water trough hollowed from a log */
+    { const s=new T3.Shape(); s.absarc(0,0.27,0.27,Math.PI,TAU,false); s.lineTo(0.2,0.27); s.absarc(0,0.27,0.2,0,Math.PI,true); s.closePath(); const e=new T3.ExtrudeGeometry(s,{depth:1.2,bevelEnabled:false,curveSegments:10}); e.translate(0,0.06,-0.6); M(e,oak,-0.85,0,0.75,0,0.25);
+      const cap=new T3.Shape(); cap.absarc(0,0.27,0.26,Math.PI,TAU,false); cap.closePath(); for(const q of [-0.6,0.56]){ const c=new T3.ExtrudeGeometry(cap,{depth:0.04,bevelEnabled:false}); c.translate(0,0.06,q); M(c,wood,-0.85,0,0.75,0,0.25); M(new T3.BoxGeometry(0.5,0.12,0.1),wood,-0.85+Math.sin(0.25)*q*0.6,0.05,0.75+Math.cos(0.25)*q*0.6,0,0.25); }
+      M(new T3.PlaneGeometry(0.37,1.14).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:'#2e4148',metalness:0.1,roughness:0.12}),-0.85,0.27,0.75,0,0.25); }
+    /* tools on a rail */
+    const T=new T3.Group(); T.position.set(-0.35,0,1.95); T.rotation.y=Math.PI-0.12; g.add(T); const t=(geo,m,X,Y,Z,rx,ry,rz)=>{ const o=new T3.Mesh(geo,m); o.position.set(X,Y,Z); o.rotation.set(rx||0,ry||0,rz||0); T.add(o); return o; };
+    for(const s of [-0.85,0.85]) t(new T3.CylinderGeometry(0.045,0.06,1.55,7),wood,s,0.77,0); t(new T3.CylinderGeometry(0.035,0.035,1.95,7),wood,0,1.42,0,0,0,Math.PI/2);
+    const hang=(X,f)=>{ t(new T3.CylinderGeometry(0.006,0.006,0.12,4),lea,X,1.35,0.05); f(X); };
+    hang(-0.65,X=>{ t(new T3.CylinderGeometry(0.016,0.02,0.44,6),oak,X,1.08,0.05); t(new T3.BoxGeometry(0.17,0.075,0.075),iron,X,0.87,0.05); }); hang(-0.4,X=>{ t(new T3.CylinderGeometry(0.014,0.016,0.36,6),oak,X,1.12,0.05); t(new T3.BoxGeometry(0.11,0.05,0.05),iron,X,0.94,0.05); });
+    hang(-0.12,X=>{ for(const s of [-1,1]) t(new T3.CylinderGeometry(0.009,0.011,0.62,5),iron,X+s*0.02,1.0,0.05,0,0,s*0.07); });
+    const blade=(X,l,w)=>{ const s=new T3.Shape(); s.moveTo(-w,0); s.lineTo(w,0); s.lineTo(w*0.8,-l*0.8); s.lineTo(0,-l); s.lineTo(-w*0.8,-l*0.8); s.closePath(); const e=new T3.ExtrudeGeometry(s,{depth:0.008,bevelEnabled:false}); t(e,steel,X,1.16,0.045); t(new T3.BoxGeometry(w*4.4,0.035,0.035),bronze,X,1.17,0.05); t(new T3.CylinderGeometry(0.015,0.015,0.11,6),lea,X,1.24,0.05); t(new T3.BoxGeometry(w*3.6,0.03,0.03),bronze,X,1.3,0.05); }; blade(0.2,0.42,0.028); blade(0.46,0.36,0.026); blade(0.68,0.56,0.03);
+    /* finished work laid out on a felt: arrowheads, spearheads */
+    M(new T3.BoxGeometry(1.0,0.34,0.5),oak,-1.55,0.17,-0.35,0,0.5); M(new T3.BoxGeometry(0.92,0.02,0.44),mat('#7a2a20'),-1.55,0.35,-0.35,0,0.5); for(let i=0;i<14;i++){ const u=(i%7)*0.12-0.36, v=((i/7)|0)*0.11-0.1, c=Math.cos(0.5), s=Math.sin(0.5); M(new T3.ConeGeometry(0.016,0.075,3),bronze,-1.55+u*c+v*s,0.372,-0.35-u*s+v*c,Math.PI/2,0.5); }
+    for(let i=0;i<3;i++){ const v=0.1+i*0.045; M(new T3.ConeGeometry(0.024,0.26,4),steel,-1.55+(-0.1+i*0.2)*0.88+0.15*0.48,0.375,-0.35-(-0.1+i*0.2)*0.48+0.15*0.88,Math.PI/2,0.5); }
+    /* the roof: felt on poles, the high side to the anvil */
+    const P0=[[1.0,2.7,-0.85],[3.75,2.05,-0.85],[1.0,2.7,2.45],[3.75,2.05,2.45]]; for(const q of P0) M(new T3.CylinderGeometry(0.045,0.06,q[1],7),wood,q[0],q[1]/2,q[2]); g.add(poleAB(new V(...P0[0]),new V(...P0[1]),0.035,wood)); g.add(poleAB(new V(...P0[2]),new V(...P0[3]),0.035,wood)); g.add(poleAB(new V(...P0[0]),new V(...P0[2]),0.035,wood)); g.add(poleAB(new V(...P0[1]),new V(...P0[3]),0.035,wood));
+    { const n=12, geo=new T3.PlaneGeometry(3.3,3.8,n,n).rotateX(-Math.PI/2), p=geo.attributes.position; for(let i=0;i<p.count;i++){ const X=p.getX(i), Z=p.getZ(i), u=(X+1.65)/3.3, v=(Z+1.9)/3.8; p.setY(i,lerp(2.86,1.98,u)-0.17*Math.sin(Math.PI*clamp(u,0,1))*Math.sin(Math.PI*v)-(Math.max(0,Math.abs(v-0.5)-0.43)*2.4)+0.015*Math.sin(X*9+Z*4)); } geo.computeVertexNormals(); M(geo,new T3.MeshStandardMaterial({color:'#a8977a',map:feltTex(),roughness:1,side:T3.DoubleSide}),2.4,0,0.8); }
+    g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}}); g.position.set(x,groundH(x,z),z); scene.add(g); obstacles.push({x,z,r:0.6},{x:x+1.6,z:z+0.8,r:0.9},{x:x+3.1,z:z+0.8,r:0.35},{x:x-0.85,z:z+0.75,r:0.55},{x:x-0.35,z:z+1.95,r:0.6},{x:x-1.55,z:z-0.35,r:0.6}); for(const q of P0) obstacles.push({x:x+q[0],z:z+q[2],r:0.12}); },
   rack(x,z){ const g=new T3.Group(); const w=mat('#5a3e26');
     [-1.2,1.2].forEach(dx=>{ const p=new T3.Mesh(new T3.CylinderGeometry(0.05,0.05,2.2,5),w); p.position.set(dx,1.1,0); g.add(p); });
     const bar=new T3.Mesh(new T3.CylinderGeometry(0.04,0.04,2.6,5).rotateZ(Math.PI/2),w); bar.position.y=2.1; g.add(bar);
@@ -1697,16 +1727,29 @@ function altar(x,z){
   const cloth=new T3.Mesh(new T3.PlaneGeometry(0.5,0.25),new T3.MeshStandardMaterial({color:'#9a2a1c',side:T3.DoubleSide})); cloth.position.set(0.02,1.6,0.05); g.add(cloth);
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); g.position.set(x,groundH(x,z),z); g.rotation.y=0.6; (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x,z,r:1.4}); return g;
 }
-/* a vertical loom with a half-woven striped cloth */
+/* an upright loom: the warp hangs from the top beam and is pulled straight by clay rings, the cloth grows from the top down;
+   wool in a basket, balls of dyed yarn, finished cloth on a stand */
+let LOOM_TEX=null;
+function loomTex(){ return LOOM_TEX||(LOOM_TEX=canvasTex(512,640,(c,W,H)=>{ c.clearRect(0,0,W,H); const cl=['#7a241b','#b98a3c','#241a16','#cfc0a0','#2f4560'], fell=H*0.47;
+    for(let i=0;i<W;i+=6){ c.fillStyle=i%12?'#d9ccb0':'#c4b594'; c.fillRect(i,fell-4,2.6,H-fell+4); }
+    c.fillStyle=cl[0]; c.fillRect(0,0,W,fell); const band=(y,h,k)=>{ c.fillStyle=cl[k]; c.fillRect(0,y,W,h); };
+    let y=0; const rh=(yy,h,n,a,b)=>{ for(let i=0;i<n;i++){ const w=W/n, x=(i+0.5)*w; for(const [s,k] of [[1,a],[0.62,b],[0.28,a]]){ c.fillStyle=cl[k]; c.beginPath(); c.moveTo(x-w/2*s,yy+h/2); c.lineTo(x,yy+h/2-h/2*s); c.lineTo(x+w/2*s,yy+h/2); c.lineTo(x,yy+h/2+h/2*s); c.fill(); } } };
+    const zz=(yy,h,n,k)=>{ c.strokeStyle=cl[k]; c.lineWidth=6; c.beginPath(); for(let i=0;i<=n*2;i++) c.lineTo(i*W/n/2,yy+(i%2?4:h-4)); c.stroke(); };
+    band(0,14,2); band(14,8,1); zz(24,30,12,3); band(58,8,1); band(66,64,4); rh(68,60,7,1,0); band(130,8,1); zz(142,30,12,1); band(176,8,3); band(184,70,2); rh(187,64,6,0,3); band(254,8,1); zz(265,28,12,3);
+    for(let i=0;i<14000;i++){ const a=Math.random()*W, b=Math.random()*fell; c.fillStyle=Math.random()<0.5?'rgba(0,0,0,0.10)':'rgba(255,240,210,0.08)'; c.fillRect(a,b,5,1.4); } })); }
 function loom(x,z,face){
-  const g=new T3.Group(), w=mat('#5a3e26');
-  [-0.8,0.8].forEach(xx=>{ const p=new T3.Mesh(new T3.CylinderGeometry(0.05,0.06,2.3,5),w); p.position.set(xx,1.15,0); g.add(p); });
-  [2.15,0.35].forEach(yy=>{ const b=new T3.Mesh(new T3.CylinderGeometry(0.04,0.04,1.8,5).rotateZ(Math.PI/2),w); b.position.y=yy; g.add(b); });
-  const t=canvasTex(64,128,(c,W2,H2)=>{ c.fillStyle='rgba(232,220,192,0.55)'; for(let i=0;i<W2;i+=3) c.fillRect(i,0,1,H2);
-    const cols=['#8e2f22','#d9a441','#2a1d14','#e8dcc0','#30508f']; for(let y=H2*0.45;y<H2;y+=6){ c.fillStyle=cols[((y/6)|0)%cols.length]; c.fillRect(0,y,W2,5); } });
-  const cl=new T3.Mesh(new T3.PlaneGeometry(1.55,1.75),new T3.MeshStandardMaterial({map:t,transparent:true,alphaTest:0.1,side:T3.DoubleSide,roughness:1})); cl.position.y=1.25; g.add(cl);
-  for(let i=0;i<6;i++){ const wt=new T3.Mesh(new T3.SphereGeometry(0.05,5,4),mat('#7a6a5a')); wt.position.set(-0.7+i*0.28,0.28,0.02); g.add(wt); }
-  g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); g.position.set(x,groundH(x,z),z); g.rotation.y=face; (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x,z,r:0.9}); return g;
+  const g=new T3.Group(), w=mat('#5a3e26'), w2=mat('#74522f'), clay=mat('#8a6a50'), M=(geo,m,X,Y,Z,rx,ry,rz)=>{ const o=new T3.Mesh(geo,m); o.position.set(X,Y,Z); o.rotation.set(rx||0,ry||0,rz||0); g.add(o); return o; };
+  for(const s of [-1,1]){ g.add(poleAB(new V(s*0.92,0,0.16),new V(s*0.92,2.35,-0.14),0.055,w)); g.add(poleAB(new V(s*0.92,0,-0.75),new V(s*0.92,1.9,-0.1),0.04,w)); g.add(poleAB(new V(s*0.92,1.16,0.02),new V(s*0.9,1.2,0.26),0.024,w2)); }
+  M(new T3.CylinderGeometry(0.065,0.065,2.1,10),w2,0,2.2,-0.1,0,0,Math.PI/2); M(new T3.CylinderGeometry(0.022,0.022,1.95,6),w2,0,1.19,0.2,0,0,Math.PI/2); M(new T3.CylinderGeometry(0.018,0.018,1.75,6),w2,0,0.62,0.09,0,0,Math.PI/2);
+  const cm=new T3.MeshStandardMaterial({map:loomTex(),alphaTest:0.4,side:T3.DoubleSide,roughness:1}); M(new T3.PlaneGeometry(1.6,1.86),cm,0,1.27,0.03,-0.124); M(new T3.CylinderGeometry(0.085,0.085,1.6,12),mat('#7a241b'),0,2.2,-0.1,0,0,Math.PI/2);
+  for(let i=0;i<13;i++) M(new T3.TorusGeometry(0.045,0.024,6,10),clay,-0.75+i*0.125,0.27+(i%2)*0.035,0.13+(i%2)*0.05,0,Math.PI/2+0.2*(i%3));
+  /* basket with fleece, balls of yarn */
+  const bk=M(new T3.LatheGeometry([[0,0],[0.2,0],[0.26,0.14],[0.27,0.26],[0.25,0.27],[0.24,0.14]].map(q=>new T3.Vector2(q[0],q[1])),14),new T3.MeshStandardMaterial({color:'#9a7442',map:BURLAP,roughness:1,side:T3.DoubleSide}),1.38,0,0.45); for(let i=0;i<6;i++) M(new T3.IcosahedronGeometry(0.12,1),mat(i%2?'#cfc4ac':'#bfb298'),1.38+Math.sin(i)*0.12,0.25+(i%2)*0.05,0.45+Math.cos(i)*0.12);
+  ['#7a241b','#b98a3c','#2f4560','#cfc0a0'].forEach((c,i)=>M(new T3.IcosahedronGeometry(0.085,2),mat(c),0.98+(i%2)*0.19,0.085,0.62+((i/2)|0)*0.2));
+  /* finished cloth over a trestle */
+  for(const s of [-1,1]) for(const k of [-1,1]) g.add(poleAB(new V(-1.75+s*0.5,0,k*0.28),new V(-1.75+s*0.5,0.95,-k*0.05),0.028,w)); M(new T3.CylinderGeometry(0.03,0.03,1.25,6),w,-1.75,0.93,0,0,0,Math.PI/2);
+  { const s=canvasTex(128,256,(c,W,H)=>{ const cl=['#2f4560','#b98a3c','#7a241b','#cfc0a0','#241a16']; for(let y=0;y<H;y+=16){ c.fillStyle=cl[((y/16)|0)%5]; c.fillRect(0,y,W,16); } for(let i=0;i<3000;i++){ c.fillStyle='rgba(0,0,0,0.12)'; c.fillRect(Math.random()*W,Math.random()*H,3,1); } }), geo=new T3.PlaneGeometry(0.85,1.3,1,14), p=geo.attributes.position; for(let i=0;i<p.count;i++){ const v=p.getY(i), a=Math.abs(v), sg=v<0?-1:1; if(a<0.06){ p.setY(i,0.97); p.setZ(i,v); } else { p.setY(i,0.97-(a-0.04)); p.setZ(i,sg*(0.06+(a-0.06)*0.16)); } } geo.computeVertexNormals(); M(geo,new T3.MeshStandardMaterial({map:s,side:T3.DoubleSide,roughness:1}),-1.75,0,0); }
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); g.position.set(x,groundH(x,z),z); g.rotation.y=face; (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x,z,r:0.75}); return g;
 }
 /* a horse-gear corner: a soft Scythian saddle with its felt cloth on a trestle, a bridle with gold cheek-plates on a peg post,
    and a fresh hide laced into a drying frame */
@@ -1891,11 +1934,11 @@ function buildCamp(){
   npc('npc',C(-8,8),0,WL[1],{job:'walk',path:[C(-8,8),C(-3,20),C(0,36),C(2,54),C(0,36),C(-3,20)],spd:1.5,jug:true,who:'Жінка з глеком',line:'Криниці на півдні вже засипали. Води лишилось на два дні.',reply:'Беріть воду з річки, поки можна. Південь лишимо персам сухим.'});
   // smith at the anvil
   const sm=C(8,7); prop.anvil(sm.x,sm.z); addFire(sm.x+1.6,sm.z+0.8,0.28,{small:true,smoke:false});
-  npc('npc',C(8,5.9),0,{tunic:'#4a3a30',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#3a2a20',belt:'#2a1d14',beard:'#2a1a10'},{job:'hammer',tool:'hammer',anvil:sm,who:'Коваль',line:'Наконечники вже гострі. Бери скільки треба.',reply:'Візьму. Сьогодні вони знадобляться.'});
-  npc('kid',C(10,4.6),-0.8,SCY[1],{scale:0.58,who:'Хлопчик',line:'Я теж буду ковалем. А потім вершником!',reply:'Спершу навчись тримати молот. Кінь почекає.'});
+  npc('npc',C(7.98,6.26),0,{tunic:'#4a3a30',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#3a2a20',belt:'#2a1d14',beard:'#2a1a10'},{job:'forge',tool:'hammer',anvil:sm,who:'Коваль',line:'Наконечники вже гострі. Бери скільки треба.',reply:'Візьму. Сьогодні вони знадобляться.'});
+  npc('kid',C(11.62,7.8),-Math.PI/2,SCY[1],{scale:0.58,job:'bellows',who:'Хлопчик',line:'Я теж буду ковалем. А потім вершником!',reply:'Спершу навчись тримати молот. Кінь почекає.'});
   // hide scraping at a drying rack
   const rk=C(-9,-6); prop.rack(rk.x,rk.z);
-  npc('npc',C(-9,-4.6),Math.PI,WL[2],{job:'stir'});
+  npc('npc',C(-8.45,-5.42),Math.PI,WL[2],{job:'groom'});
   // archery practice outside the wagons
   const tg=archeryRange(); G.target=tg; strongmanMaul();
   G.archer=npc('npc',C(46.6,88.6),Math.PI/2,SCY[0],{job:'archery',target:tg,who:'Лучник',line:'Три з трьох. Перс не встигне й щита підняти.',reply:'Стріляй так само, коли перс стрілятиме у відповідь.'});
@@ -1921,7 +1964,7 @@ function buildCamp(){
   G.mother=npc('npc',C(-6,-15),0.4,{tunic:'#7a3a4a',pants:'#5a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#e8dcc0',belt:'#c9a227'},{who:'Мати',line:'Аргісе, допоможи! Мій син пропав.',quest:questKid});
   // two warriors sparring, a fletcher at work
   npc('npc',C(5,-19),-0.6,SCY[3],{job:'spar',phase:0}); npc('npc',C(3.6,-17.2),2.55,SCY[0],{job:'spar',phase:1.4});
-  npc('npc',C(-9,-20),0.6,SCY[2],{job:'sit',who:'Майстер стріл',line:'Пір\'я з орлиного крила. Така стріла сама знає, куди летіти.',reply:'Дай мені десяток таких.'});
+  npc('npc',C(-9,-20),0.6,SCY[2],{job:'sew',who:'Майстер стріл',line:'Пір\'я з орлиного крила. Така стріла сама знає, куди летіти.',reply:'Дай мені десяток таких.'});
   // cats: on a wagon cover, by the cauldron, by the smithy, by the elder's fire
   { const w=CAMP_WAGONS[3]; makeCat(w.x,groundH(w.x,w.z)+w.top,w.z,w.a,null); }
   makeCat(CAMP.x-5.8,groundH(CAMP.x-5.8,CAMP.z+4.2),CAMP.z+4.2,0.8,'#d8b48a');
@@ -1939,11 +1982,20 @@ function buildCamp(){
   { const r2=C(13,-2); prop.rack(r2.x,r2.z); const c2=C(-14,-8); bronzeCauldron(c2.x,c2.z,0.66); addFire(c2.x,c2.z,0.22,{pit:true,smoke:false}); }
   // pen for the most valuable horses and oxen on the central square
   const pen=C(-25,4); G.pen=pen; const wood=mat('#5a3e26');
-  for(let i=0;i<14;i++){ const a=i/14*TAU, a2=(i+1)/14*TAU; if(i===3) continue; const x=pen.x+Math.sin(a)*7, z=pen.z+Math.cos(a)*7, x2=pen.x+Math.sin(a2)*7, z2=pen.z+Math.cos(a2)*7;
-    const p=new T3.Mesh(new T3.CylinderGeometry(0.08,0.1,1.5,5),wood); p.position.set(x,groundH(x,z)+0.75,z); p.castShadow=true; scene.add(p);
-    const len=Math.hypot(x2-x,z2-z); [0.55,1.15].forEach(hh=>{ const rl=new T3.Mesh(new T3.CylinderGeometry(0.04,0.04,len,4),wood); rl.rotation.z=Math.PI/2; rl.rotation.y=-Math.atan2(z2-z,x2-x); rl.position.set((x+x2)/2,(groundH(x,z)+groundH(x2,z2))/2+hh,(z+z2)/2); scene.add(rl); }); }
-  for(let i=0;i<3;i++){ const c=cow(pen.x+rand(-3,3),pen.z+rand(-3,3),['#5a4030','#e0d6c0','#3a2a20'][i]); c.g.rotation.y=rand(0,TAU); }
-  for(let i=0;i<5;i++){ const H=makeHorse(['#7a5232','#3a2a20','#a07850','#c9a27a','#2a201a'][i],'#1a120c',null); const a=rand(0,TAU), r=rand(1,4.8), x=pen.x+Math.sin(a)*r, z=pen.z+Math.cos(a)*r; H.root.position.set(x,groundH(x,z),z); H.root.rotation.y=rand(0,TAU); scene.add(H.root); campNPC.push({grazeHorse:H,at:{x,z}}); }
+  { const fg=new T3.Group(), R=7, stake=mat('#5a4028'), wi=[mat('#7a5a38'),mat('#6a4c2e'),mat('#8a6a44')], at=a=>{ const x=pen.x+Math.sin(a)*R, z=pen.z+Math.cos(a)*R; return new V(x,groundH(x,z),z); };
+    const N=14*5; for(let i=0;i<=N;i++){ if(i>15&&i<20) continue; const p=at(i/N*TAU), big=i%5===0, h=big?1.42:1.18+0.07*Math.sin(i*2.3); if(i===N) break; const m=new T3.Mesh(new T3.CylinderGeometry(big?0.055:0.028,big?0.075:0.036,h+0.2,big?7:5),stake); m.position.set(p.x,p.y+h/2-0.1,p.z); m.rotation.set(0.05*Math.sin(i*1.7),0,0.05*Math.cos(i*2.9)); fg.add(m); }
+    /* each withy goes in front of one stake and behind the next */
+    for(let r=0;r<11;r++){ const y=0.1+r*0.098; for(let k=0;k<11;k++){ const i0=20+k*6+(r%3)*2, i1=Math.min(N+15,i0+7); if(i0>=N+15) continue; const pts=[]; for(let i=Math.max(20,i0);i<=i1;i++){ const a=i/N*TAU, q=at(a), o=((i+r)%2?1:-1)*0.045; pts.push(new V(q.x+Math.sin(a)*o,q.y+y+0.018*Math.sin(i*1.9+r*2.2),q.z+Math.cos(a)*o)); } if(pts.length<2) continue; const m=new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts),pts.length*3,0.031,4),wi[(r+k)%3]); fg.add(m); } if(r%3===0){ const pts=[]; for(let i=20;i<=22;i++){ const a=i/N*TAU, q=at(a), o=((i+r)%2?1:-1)*0.045; pts.push(new V(q.x+Math.sin(a)*o,q.y+y,q.z+Math.cos(a)*o)); } fg.add(new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts),6,0.026,4),wi[0])); } }
+    /* the gate: three rails and a brace, swung outwards */
+    { const gt=new T3.Group(), p=at(20/N*TAU), M=(a,b,r)=>gt.add(poleAB(new V(...a),new V(...b),r,stake)); for(const y of [0.3,0.72,1.12]) M([0,y,0],[0,y,2.5],0.036); M([0,0.15,0.03],[0,1.28,0.03],0.04); M([0,0.15,2.46],[0,1.28,2.46],0.04); M([0.02,0.28,0.05],[0.02,1.12,2.42],0.028); gt.position.copy(p); gt.rotation.y=20/N*TAU+0.35; fg.add(gt); }
+    /* a trough and a heap of hay by the fence */
+    { const a=2.9, q=at(a), tx=pen.x+Math.sin(a)*5.9, tz=pen.z+Math.cos(a)*5.9, ty=groundH(tx,tz), t=new T3.Group(), wd=mat('#6e4c2e'), M=(geo,m,X,Y,Z)=>{ const o=new T3.Mesh(geo,m); o.position.set(X,Y,Z); t.add(o); }; for(const s of [-1,1]){ M(new T3.BoxGeometry(2.2,0.36,0.07),wd,0,0.36,s*0.3); M(new T3.BoxGeometry(0.07,0.36,0.6),wd,s*1.08,0.36,0); M(new T3.BoxGeometry(0.12,0.2,0.75),stake,s*0.8,0.1,0); } M(new T3.BoxGeometry(2.1,0.04,0.56),new T3.MeshStandardMaterial({color:'#33505a',metalness:0.1,roughness:0.12}),0,0.44,0); t.position.set(tx,ty,tz); t.rotation.y=a; fg.add(t); }
+    { const a=4.2, hx=pen.x+Math.sin(a)*5.4, hz=pen.z+Math.cos(a)*5.4, geo=new T3.SphereGeometry(1,16,8,0,TAU,0,Math.PI/2), p=geo.attributes.position; for(let i=0;i<p.count;i++){ const w=1+0.09*Math.sin(p.getX(i)*13+p.getZ(i)*9)+0.06*Math.sin(p.getY(i)*19+p.getX(i)*7); p.setXYZ(i,p.getX(i)*w*1.25,p.getY(i)*w*0.75,p.getZ(i)*w); } geo.computeVertexNormals(); const m=new T3.Mesh(geo,new T3.MeshStandardMaterial({color:'#a8893f',map:BURLAP,roughness:1})); m.position.set(hx,groundH(hx,hz)-0.03,hz); fg.add(m); for(let i=0;i<40;i++){ const s=new T3.Mesh(new T3.ConeGeometry(0.012,rand(0.3,0.55),3),mat(i%2?'#c0a050':'#94782e')), b=rand(0,TAU), rr=rand(0.7,1.35); s.position.set(hx+Math.sin(b)*rr,groundH(hx,hz)+Math.max(0.03,0.6*(1-rr/1.35)),hz+Math.cos(b)*rr); s.rotation.set(rand(0.6,1.6),rand(0,TAU),rand(-0.6,0.6)); fg.add(s); } }
+    fg.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); (STATIC_G||(STATIC_G=[])).push(fg); scene.add(fg); }
+  /* every animal has a place of its own, so that they do not stand inside one another */
+  const stall=k=>{ const a=k/8*TAU+0.25+rand(-0.08,0.08), r=k%2?3.9:3.3; return {x:pen.x+Math.sin(a)*r,z:pen.z+Math.cos(a)*r,f:a+Math.PI/2+rand(-0.35,0.35)}; };
+  for(let i=0;i<3;i++){ const q=stall([1,4,6][i]), c=cow(q.x,q.z,['#5a4030','#e0d6c0','#3a2a20'][i]); c.g.rotation.y=q.f; }
+  for(let i=0;i<5;i++){ const H=makeHorse(['#7a5232','#3a2a20','#a07850','#c9a27a','#2a201a'][i],'#1a120c',null); const q=stall([0,2,3,5,7][i]), x=q.x, z=q.z; H.root.position.set(x,groundH(x,z),z); H.root.rotation.y=q.f; scene.add(H.root); campNPC.push({grazeHorse:H,at:{x,z}}); }
   // racers: two young riders by the pen
   G.racers=[]; [['Колаксай','#8a3a2a','#6b4428'],['Ліпоксай','#5e6e3a','#a07850']].forEach((q,k)=>{ const p=C(-2+k*3.2,-24-k*1.5);
     const e=mkEnt('scy',p.x,p.z,Math.PI*0.85,{look:Object.assign({},SCY[k*2],{tunic:q[1],beard:null}),coat:q[2],mode:'idle',who:'Юний '+q[0],name:q[0]}); G.racers.push(e); });
@@ -1951,7 +2003,7 @@ function buildCamp(){
   // ---- more people: inside the yurts and around the camp ----
   { const inY=(Y,lx,lz)=>{ const w=yWorld(Y,lx,lz); return {x:w.x,z:w.z}; }, Yf=Y=>Y.f;
     const [Y1,Y2,Y3,Y4]=G.yurts;
-    npc('npc',inY(Y1,-2.2,-2.0),Yf(Y1)+0.5,{tunic:'#8a4a5a',pants:'#5a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#e8dcc0',belt:'#d9a441'},{job:'stir',who:'Дружина Спаргапіса',line:'Він не спав усю ніч. Думає про персів.',reply:'Я принесу йому добрі вісті.'});
+    npc('npc',inY(Y1,-2.2,-2.0),Yf(Y1)+0.5,{tunic:'#8a4a5a',pants:'#5a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#e8dcc0',belt:'#d9a441'},{job:'sew',who:'Дружина Спаргапіса',line:'Він не спав усю ніч. Думає про персів.',reply:'Я принесу йому добрі вісті.'});
     const guard=npc('npc',inY(Y1,2.3,3.6),Yf(Y1)+Math.PI*0.75,{tunic:'#5a3a24',pants:'#3e4b57',skin:'#d0a07c',hat:'hood',hatC:'#3a2a20',belt:'#c9a227',beard:'#2a1a10'},{who:'Охоронець',line:'Батько чекає тебе, Аргісе. Заходь.',reply:'Дякую, брате.'}); guard.h.handR.add(weaponSpear(2.6,'#b9bec2'));
     npc('kid',inY(Y2,1.6,-2.2),Yf(Y2)-0.5,{tunic:'#5a2a3a',pants:'#3a3028',skin:'#e0ad86',hat:'wrap',hatC:'#3e3a4a',belt:'#d9a441'},{scale:0.72,job:'sit',who:'Учениця віщунки',line:'Я вже вмію читати дим. Він каже, що ти повернешся.',reply:'Хай твій дим не бреше.'});
     npc('npc',inY(Y3,-2.0,-2.6),Yf(Y3)+0.4,{sex:'f',tunic:'#6a5a8a',pants:'#5a4a3a',skin:'#d9a27a',hat:'wrap',hatC:'#d8c7a3',belt:'#e0b04a'},{job:'sit',who:'Молода мати',line:'Тихо, мала спить. Перси її не розбудять, правда?',reply:'Не розбудять. Обіцяю.'});
@@ -2262,12 +2314,6 @@ function updateEnt(e,dt){
       if(job==='sit'){ p.lL=-1.45; p.lR=-1.35; p.by=-0.52; p.ux=0.18; p.aLx=-0.5; p.aRx=-0.5;
         if(Math.sin(ck*0.6)>0.55){ p.aRx=-1.3+Math.sin(ck*5)*0.35; p.uy=Math.sin(ck*0.9)*0.3; } e.facing=turnTo(e.facing,e.baseFacing,2*dt); }
       else if(job==='stir'){ p.aRx=-1.15+Math.sin(ck*2.2)*0.18; p.aRz=-0.25+Math.cos(ck*2.2)*0.3; p.aLx=-0.8; p.ux=0.35; e.facing=e.baseFacing; }
-      else if(job==='hammer'&&(ck%18)>12.5){ const r=(ck%18)-12.5; p.aRx=-0.15; p.aRz=-0.05; p.aLx=r<2.2?-2.7:-0.25; p.aLz=r<2.2?-0.3:0.1; p.uy=r>2.2?Math.sin(ck*0.9)*0.55:0; p.ux=-0.08; e.facing=turnTo(e.facing,e.baseFacing+(r>2.2?0.9:0),2*dt);
-        if(r<0.05&&G.state==='play'&&dist<14&&!e.sighed){ e.sighed=true; bark('Коваль',['Ух... Перепочину трохи.','Руки гудуть. Ще трохи, і за роботу.','Спека біля горна, як у пеклі.'][(Math.random()*3)|0],2.4); } if(r>1) e.sighed=false; }
-      else if(job==='hammer'){ const c=(ck*1.5)%1; p.aRx=c<0.62?lerp(-0.5,-2.7,c/0.62):lerp(-2.7,-0.5,clamp((c-0.62)/0.1,0,1)); p.ux=0.35; p.aLx=-0.9; e.facing=e.baseFacing;
-        if(c>=0.72&&!e.hit){ e.hit=true; const a=e.anvil; for(let i=0;i<6;i++) sparks.emit(a.x,groundH(a.x,a.z)+0.9,a.z,rand(-2,2),rand(1,3),rand(-2,2),rand(0.2,0.45),1,0.7,0.3,9);
-          if(G.state==='play'&&dist<26) tone('square',1200+rand(-80,80),900,0.09,0.05*(1-dist/26)); }
-        if(c<0.6) e.hit=false; }
       else if(job==='walk'){
         if(e.wait>0){ e.wait-=dt; } else { const tg=e.path[e.wp||0], fx=tg.x-e.pos.x, fz=tg.z-e.pos.z, fl=Math.hypot(fx,fz);
           if(fl<0.6){ e.wp=((e.wp||0)+1)%e.path.length; if(!e.led) e.wait=rand(1,3); } else { mvx=fx/fl; mvz=fz/fl; sp=e.spd; e.facing=turnTo(e.facing,Math.atan2(fx,fz),4*dt); } }
@@ -3912,17 +3958,21 @@ FEAT.job=function(job,e,p,dt,ck,dist){ const f=FJOBS[job]; if(!f) return false; 
   const meal=CC(-7,5), fa=a=>Math.atan2(meal.x-(meal.x+Math.sin(a)*2.6),meal.z-(meal.z+Math.cos(a)*2.6));
   const seat=a=>({x:meal.x+Math.sin(a)*2.6,z:meal.z+Math.cos(a)*2.6});
   // milkmaid: breakfast, then the cow in the pen
-  const cw=COWS[0]?COWS[0].g.position:G.pen; const ms={x:cw.x+1.1,z:cw.z+0.6};
-  const pail=new T3.Mesh(new T3.CylinderGeometry(0.16,0.13,0.28,10),mat('#8a6a42')); pail.position.set(cw.x+0.6,groundH(cw.x,cw.z)+0.14,cw.z+0.2); scene.add(pail);
-  npc(seat(0.4),W[0],{job:'sched',who:'Доярка',line:'Молоко сьогодні густе. Кобилячого кумису на всю дорогу вистачить.',reply:'Бережи стадо, сестро.',sched:[{from:0,at:seat(0.4),face:fa(0.4),job:'eat'},{from:70,at:ms,face:Math.atan2(cw.x-ms.x,cw.z-ms.z),job:'milk'}]});
+  const cw=COWS[0]?COWS[0].g.position:G.pen; const cwf=COWS[0]?COWS[0].g.rotation.y:0, ms={x:cw.x+Math.cos(cwf)*0.95-Math.sin(cwf)*0.5,z:cw.z-Math.sin(cwf)*0.95-Math.cos(cwf)*0.5};
+  const pail=new T3.Mesh(new T3.CylinderGeometry(0.16,0.13,0.28,10),mat('#8a6a42')); pail.position.set(cw.x+Math.cos(cwf)*0.3-Math.sin(cwf)*0.5,groundH(cw.x,cw.z)+0.14,cw.z-Math.sin(cwf)*0.3-Math.cos(cwf)*0.5); scene.add(pail);
+  npc(seat(0.4),W[0],{job:'sched',who:'Доярка',line:'Молоко сьогодні густе. Кобилячого кумису на всю дорогу вистачить.',reply:'Бережи стадо, сестро.',sched:[{from:0,at:seat(0.4),face:fa(0.4),job:'eat'},{from:70,at:ms,face:cwf-Math.PI/2,job:'milk'}]});
   // hide scraper
-  const hf=CC(-19,-13); { const fr=new T3.Group(); const wd=mat('#5a3e26'); for(const sx of [-0.8,0.8]){ const po=new T3.Mesh(new T3.CylinderGeometry(0.04,0.05,1.6,5),wd); po.position.set(sx,0.8,0); fr.add(po); }
-    const hide=new T3.Mesh(new T3.PlaneGeometry(1.4,1.2),new T3.MeshStandardMaterial({color:'#b08a5a',side:T3.DoubleSide,roughness:1})); hide.position.y=0.85; fr.add(hide); fr.position.set(hf.x,groundH(hf.x,hf.z),hf.z); fr.rotation.y=0.4; scene.add(fr); obstacles.push({x:hf.x,z:hf.z,r:0.8}); }
-  const hs={x:hf.x+Math.sin(0.4)*0.9,z:hf.z+Math.cos(0.4)*0.9};
+  const hf=CC(-19,-13); { const fr=new T3.Group(), wd=mat('#5a3e26'), cord=mat('#b8a888'); for(const sx of [-0.85,0.85]){ fr.add(poleAB(new V(sx,0,0.1),new V(sx,1.75,-0.16),0.045,wd)); fr.add(poleAB(new V(sx,0,-0.75),new V(sx,1.45,-0.12),0.035,wd)); } for(const y of [0.22,1.58]) fr.add(poleAB(new V(-1,y,0.1-y*0.15),new V(1,y,0.1-y*0.15),0.035,wd));
+    const pl=new T3.Group(); pl.position.set(0,0.9,-0.02); pl.rotation.x=-0.148; fr.add(pl); const hide=new T3.Mesh(hideGeo(),new T3.MeshStandardMaterial({color:'#c8a070',map:hideTex(),side:T3.DoubleSide,roughness:1})); hide.scale.set(1.15,0.95,1); pl.add(hide);
+    for(const q of [[0.35,0.6,0.3,0.68],[-0.35,0.6,-0.3,0.68],[0.02,0.57,0,0.68],[0.65,0.08,0.84,0.12],[-0.65,0.08,-0.84,0.12],[0.55,-0.54,0.84,-0.6],[-0.55,-0.54,-0.84,-0.6],[0.44,0.47,0.84,0.5],[-0.44,0.47,-0.84,0.5],[0.46,-0.33,0.84,-0.3],[-0.46,-0.33,-0.84,-0.3],[0.1,-0.6,0.12,-0.68],[-0.1,-0.6,-0.12,-0.68]]) pl.add(poleAB(new V(q[0],q[1],0),new V(q[2],q[3],0),0.008,cord));
+    fr.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); fr.position.set(hf.x,groundH(hf.x,hf.z),hf.z); fr.rotation.y=0.4; scene.add(fr); obstacles.push({x:hf.x,z:hf.z,r:0.6}); }
+  const hs={x:hf.x+Math.sin(0.4)*0.6,z:hf.z+Math.cos(0.4)*0.6};
   npc(seat(2.0),W[1],{job:'sched',who:'Кожум\'ячка',line:'Шкура сайгака на нові горити. Ще день, і буде м\'яка, як вовна.',reply:'Добра робота.',sched:[{from:0,at:seat(2.0),face:fa(2.0),job:'eat'},{from:80,at:hs,face:0.4+Math.PI,job:'scrape'}]});
   // woodcutter with a sagaris
-  const wc=CC(19,14); { const lg=new T3.Mesh(new T3.CylinderGeometry(0.3,0.32,0.5,8),mat('#6e4e30')); lg.position.set(wc.x,groundH(wc.x,wc.z)+0.25,wc.z); scene.add(lg); obstacles.push({x:wc.x,z:wc.z,r:0.5});
-    for(let i=0;i<6;i++){ const l=new T3.Mesh(new T3.CylinderGeometry(0.1,0.1,0.9,6).rotateZ(Math.PI/2),mat('#7a5a38')); l.position.set(wc.x+1.4,groundH(wc.x,wc.z)+0.1+((i/3)|0)*0.2,wc.z-0.4+(i%3)*0.22); scene.add(l); } }
+  const wc=CC(19,14); { const g=new T3.Group(), bark=mat('#4e3826'), cutw=mat('#a8814f'), ring=mat('#7d5a34'), log=(r,l,x,y,z,ry,half)=>{ const o=new T3.Group(), a=new T3.Mesh(new T3.CylinderGeometry(r,r*1.05,l,half?7:10,1,true,0,half?Math.PI:TAU),bark); a.material.side=T3.DoubleSide; o.add(a); if(half){ const f=new T3.Mesh(new T3.PlaneGeometry(r*2,l),cutw); f.rotation.y=-Math.PI/2; o.add(f); } for(const s of [-1,1]) for(const [q,m] of [[1,cutw],[0.62,ring],[0.52,cutw],[0.2,ring]]){ const c=new T3.Mesh(new T3.CircleGeometry(r*q,half?7:10,half?0:0,half?Math.PI:TAU),m); c.rotation.x=-s*Math.PI/2; c.rotation.z=half?(s>0?-Math.PI/2:Math.PI/2):0; c.position.y=s*(l/2+0.002*(1.1-q)); o.add(c); } o.rotation.set(Math.PI/2,0,ry||0); o.position.set(x,y,z); g.add(o); return o; };
+    { const st=log(0.33,0.5,0,0.25,0); st.rotation.set(0,0,0); } for(let r=0;r<4;r++) for(let i=0;i<6-r;i++) log(rand(0.09,0.115),0.85,1.75,0.11+r*0.185,-0.55+i*0.215+r*0.107,Math.PI/2+rand(-0.05,0.05),(i+r)%3===1);
+    for(const s of [-1,1]) g.add(poleAB(new V(1.75,0,0.1+s*0.75),new V(1.75,0.95,0.1+s*0.82),0.035,mat('#5a3e26'))); for(let i=0;i<5;i++) log(0.1,rand(0.4,0.6),rand(-0.7,0.9),0.08,(i%2?-1:1)*rand(0.65,1.1),rand(0,3),true); for(let i=0;i<22;i++){ const c=new T3.Mesh(new T3.BoxGeometry(rand(0.05,0.12),0.012,rand(0.03,0.05)),cutw); const a=rand(0,TAU), d=rand(0.4,1); c.position.set(Math.sin(a)*d,0.012,Math.cos(a)*d); c.rotation.y=rand(0,3); g.add(c); }
+    g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); g.position.set(wc.x,groundH(wc.x,wc.z),wc.z); scene.add(g); obstacles.push({x:wc.x,z:wc.z,r:0.5},{x:wc.x+1.75,z:wc.z,r:0.75}); }
   const wcp={x:wc.x-0.9,z:wc.z};
   const cutter=npc(seat(3.4),{tunic:'#6a4a2a',pants:'#3a3028',skin:'#d9a27a',hat:'hood',hatC:'#5a3a22',belt:'#6a4426',beard:'#5a3a22'},{job:'sched',who:'Дроворуб',line:'Сухого терну на три ночі. Далі паліть кізяк.',reply:'Ми повернемось раніше.',sched:[{from:0,at:seat(3.4),face:fa(3.4),job:'eat'},{from:60,at:wcp,face:Math.PI/2,job:'chop'}]});
   { const ax=new T3.Group(); const hd=new T3.Mesh(new T3.CylinderGeometry(0.025,0.03,0.7,5),mat('#5a3e26')); hd.position.y=-0.25; ax.add(hd); const bl=new T3.Mesh(new T3.BoxGeometry(0.22,0.12,0.04),new T3.MeshStandardMaterial({color:'#7a7a80',metalness:0.6,roughness:0.4})); bl.position.set(0.08,-0.55,0); ax.add(bl); cutter.h.handR.add(ax); }
@@ -3930,7 +3980,7 @@ FEAT.job=function(job,e,p,dt,ck,dist){ const f=FJOBS[job]; if(!f) return false; 
   npc(seat(5.0),W[2],{job:'eat',jobFace:fa(5.0),who:'Стара Тамі',line:'Їж, Аргісе, поки гаряче. У поході такого не буде.',reply:'Дякую, бабусю.'});
   // drummer and a dancer by the central fire
   const dp=CC(-2.4,-3.6); G.drummer=npc(dp,{tunic:'#7a2a2a',pants:'#3a3028',skin:'#d9a27a',hat:'hood',hatC:'#7a4a2a',belt:'#c9a227',beard:'#3a2a1a'},{job:'drum',jobFace:Math.atan2(CAMP.x-dp.x,CAMP.z-dp.z),who:'Бубнар',line:'Бубон кличе предків. Хай почують, що ми ще тут.',reply:'Бий голосніше.'});
-  { const dr=new T3.Mesh(new T3.CylinderGeometry(0.32,0.32,0.07,16),new T3.MeshStandardMaterial({color:'#d8c090',roughness:0.9})); dr.rotation.x=Math.PI/2-0.5; dr.position.set(0,-0.1,0.15); G.drummer.h.handL.add(dr); }
+  if(!MODELS.moves){ const dr=new T3.Mesh(new T3.CylinderGeometry(0.32,0.32,0.07,16),new T3.MeshStandardMaterial({color:'#d8c090',roughness:0.9})); dr.rotation.x=Math.PI/2-0.5; dr.position.set(0,-0.1,0.15); G.drummer.h.handL.add(dr); }
   npc(CC(0,3.6),W[0],{job:'dance',who:'Танцівниця',line:'Танцюю, щоб сонце швидше пройшло небо й повернуло вас додому.',reply:'Танцюй за нас.'});
   // kids playing tag
   const tc=CC(15,-19); G.kidsTag={c:tc,kids:[],it:0,cool:0};
@@ -5644,7 +5694,7 @@ FJOBS.feltWater=(e,p,dt)=>{ const F=e.felt, t=G.clock*0.25, s=Math.sin(t); e.pos
 function feltTick(dt){ const F=FELTW; if(!F) return; const working=F.workers.some(w=>!w.asleep&&w.job==='feltRoll'); if(working) F.u=Math.sin(G.clock*0.75)*1.1; const y=groundH(F.c.x,F.c.z);
   F.roll.position.set(F.c.x+F.dx*F.u,y+0.3,F.c.z+F.dz*F.u); F.roll.rotation.set(0,F.ax,0); F.roll.rotateX(F.u/0.26); }
 // ---------- the daily round: up at dawn, work by day, gathering at the fires in the evening, asleep in the wagons at night ----------
-const WORK_JOBS=['chop','scrape','milk','hammer','spar','archery','stir','feltRoll','feltWater','sched'];
+const WORK_JOBS=['chop','scrape','milk','hammer','spar','archery','stir','feltRoll','feltWater','sched','forge','bellows','weave','sew','spin','quern','groom'];
 const keepAwake=e=>!!(e.quest||e===G.cook||e===G.mother||e===G.seer||e===G.bard||e===elder||e===G.archer||(G.racers&&G.racers.includes(e))||e===G.storyteller||(VET.npc===e)||e.sentry||e.H||e.mode!==undefined||(G.squad&&G.squad.includes(e))||e===herdBoy||insideYurt(e.pos,e.pos.y+0.5));
 const SENTRY=[]; for(const g of [[Math.PI,1],[0,1],[1.72,1]]){ for(const sd of [-1,1]){ const a=g[0]+sd*0.085, r=64, x=CAMP.x+Math.sin(a)*r, z=CAMP.z+Math.cos(a)*r;
   const e=mkEnt('npc',x,z,a,{look:SCY[(SENTRY.length)%4],job:'watch',watchPos:{x,z},watchFace:a,who:'Вартовий',line:sd<0?'Ворота під наглядом, Аргісе. Миша не проскочить.':null,reply:sd<0?'Не спи на варті.':null}); e.sentry=true; e.h.handR.add(weaponSpear(2.4,'#b9bec2'));
@@ -9587,6 +9637,94 @@ let cryT=0;
 { const _lg=FEAT.legacy; FEAT.legacy=function(L){ _lg(L); const n=Object.values(STABLE.own); if(n.length) L.push(n.length>1?'Дикі коні слухали Аргіса: '+n.join(', ')+'.':'Дикий кінь на ім\'я '+n[0]+' прийняв Аргіса за свого.'); if(STABLE.hawk>=HAWKGOAL) L.push('Беркут кружляв над Аргісом до самого Дунаю.'); }; }
 { const old=RECALL['Хлопчик']; RECALL['Хлопчик']=()=>Object.keys(STABLE.own).length?[LINE('games.khlopchyk.01'),LINE('games.arhis.07')]:old?old():null; }
 FEAT.games={TAM,HAWK,STABLE,hawkStart,rideWild,setHorse};
+
+/* ======================================================================
+   54. CAMP LIFE: people work, sit, talk and dance with real movements (models/moves.glb, made by tools/hero/camp.mjs) instead of
+   a few bent joints: the smith forges with a boy at the bellows, women weave, spin, grind and scrape, a groom brushes a horse,
+   a saddler sews. The clip is chosen here from what the person is doing; the job itself (where he walks, when he rests) stays as it was.
+   ====================================================================== */
+const CMOVES=MODELS.moves&&PEOPLE?clipsOf(MODELS.moves):{};
+const campFire=(()=>{ const m=new Map(); return e=>{ const k=e.uid||(e.uid=Math.random()), c=m.get(k); if(c&&c.x===e.pos.x&&c.z===e.pos.z) return c.v; const v=fires.some(f=>{ const p=f.g?f.g.position:f.pos||f; return p&&Math.hypot(p.x-e.pos.x,p.z-e.pos.z)<3.4; }); m.set(k,{x:e.pos.x,z:e.pos.z,v}); return v; }; })();
+/* what the hands hold while working; the left hand gets the same axes as the right one: -y leaves the fist on the thumb side */
+const LEFT_Q=(()=>{ try{ const h=P.h, b=findBone(h.root,'Fist.L')||h.ikB.L[2], w=n=>findBone(h.root,n).getWorldPosition(new V()); h.root.updateMatrixWorld(true); const D=w('index_01_l').sub(w('pinky_01_l')).normalize(), F=w('middle_01_l').sub(b.getWorldPosition(new V())).normalize(), X=F.addScaledVector(D,-F.dot(D)).normalize(), Y=D.negate(), Z=new V().crossVectors(X,Y); return b.getWorldQuaternion(new T3.Quaternion()).invert().multiply(new T3.Quaternion().setFromRotationMatrix(new T3.Matrix4().makeBasis(X,Y,Z))); }catch(err){ console.warn('left hand',err); return new T3.Quaternion(); } })();
+function handTool(e,side,parts){ const g=new T3.Group(); for(const [geo,m,x,y,z,rx,ry,rz] of parts){ const o=new T3.Mesh(geo,m); o.position.set(x||0,y||0,z||0); o.rotation.set(rx||0,ry||0,rz||0); o.castShadow=true; g.add(o); } if(side==='L') g.quaternion.copy(LEFT_Q); (side==='L'?e.h.handL:e.h.handR).add(g); return g; }
+const TM={wood:mat('#7a5530'),dark:mat('#4a3220'),iron:new T3.MeshStandardMaterial({color:'#54565c',metalness:0.7,roughness:0.4}),hot:new T3.MeshBasicMaterial({color:new T3.Color(1.25,0.34,0.05)}),bone:mat('#cfc0a0'),clay:mat('#8a5236')};
+const bowlGeo=()=>new T3.LatheGeometry([[0,0],[0.05,0.002],[0.085,0.03],[0.1,0.07],[0.093,0.07],[0.078,0.035],[0,0.015]].map(q=>new T3.Vector2(q[0],q[1])),14);
+const nearWho=(dx,dz,r)=>{ const x=CAMP.x+dx, z=CAMP.z+dz; let b=null, bd=r||0.6; for(const e of campNPC){ if(!e||!e.root||!e.pos) continue; const d=Math.hypot(e.pos.x-x,e.pos.z-z); if(d<bd){ bd=d; b=e; } } return b; };
+
+/* ---------- which movement goes with which job ---------- */
+const sway=(e,name,k)=>{ const c=CMOVES['C_'+name]; return ((G.clock*(k||1)+e.phase0*3)/(c?c.duration:3))%1; };
+function sitClip(e){ if(e.talking) return 'SitTalk'; const s=Math.floor((G.clock+e.phase0*11)/11), r=Math.abs(Math.sin(s*12.9898+e.phase0*78.233)*43758.5453)%1; return r<0.3?'SitTalk':r<0.62&&campFire(e)?'SitWarm':'SitIdle'; }
+const CJOB={ sit:e=>[sitClip(e)], eat:e=>[e.talking||Math.sin(G.clock*0.35+e.phase0*2.1)>0.55?'SitTalk':'SitEat'], sew:e=>[e.talking?'SitTalk':'SitSew'], drum:e=>['SitDrum',(G.clock*1.43/2)%1], mourn:e=>['SitMourn'],
+  milk:e=>['Milk'], scrape:e=>['Scrape'], feltRoll:e=>['Felt',(G.clock*1.5/TAU)%1], quern:e=>['Quern'], forge:e=>e.restT>0?null:['Hammer',e.cf||0], bellows:e=>['Bellows',(G.clock/1.7)%1], chop:e=>['Chop',e.cf||0], stir:e=>['Stir'], weave:e=>['Weave'], spin:e=>['Spin'], groom:e=>['Groom'], dance:e=>['Dance',(G.clock*0.7)%1],
+  chat:e=>{ const g=e.grp; if(!g||g.laughT>0) return null; const sp=((G.clock/4.5+g.seed)|0)%g.m.length; return e.gi===sp?['Talk']:e.gi%2?['Fold']:null; } };
+const freeHands=e=>!e.h.handR.children.length&&!e.h.handL.children.length;
+function campMove(e,p){ const h=e.h; if(!h||!h.real||h.riding||e.H||e.react||e.asleep||(e.kind!=='npc'&&e.kind!=='kid'&&e.kind!=='elder')) return null; if((p.walk||0)>0.05||p.bx<-0.4) return null;
+  let j=e.job; if(j==='sched'){ j=null; for(const s of e.sched) if(G.campT>=s.from||s===e.sched[0]) j=s.job; }
+  const seated=j==='sit'||j==='eat'||j==='sew'||j==='mourn'||j==='drum';
+  if(e.talking&&!seated) return e.kind==='kid'?null:['Talk'];
+  if(j&&CJOB[j]) return CJOB[j](e);
+  if(!j&&e.kind==='npc'&&freeHands(e)&&!h.woman) return Math.sin(G.clock*0.11+e.phase0*5)>0.1?['Fold']:null; return null; }
+{ const _ep=FEAT.entPose; FEAT.entPose=function(e,p,dt){ if(_ep) _ep(e,p,dt); const h=e.h; if(!h) return; if(e.phase0===undefined) e.phase0=(e.phase||0)%6; const c=h.clip; if(c&&!c.camp) return;
+    const m=campMove(e,p); if(!m||!CMOVES['C_'+m[0]]){ if(c) h.clip=null; return; } const n='C_'+m[0], hy=p.hy||0;
+    if(!c||c.name!==n) h.clip={name:n,t:0,ts:1,dur:1e9,hold:true,fade:0.4,camp:true,at:0}; h.clip.at=clamp(m[1]!=null?m[1]:sway(e,m[0]),0,0.9995);
+    /* the clip moves the whole body: what the old poses bent is taken back, only the turn of the head stays */
+    for(const k in p) if(typeof p[k]==='number') p[k]=0; p.hy=hy*0.5; }; }
+
+/* ---------- the smith ---------- */
+FJOBS.forge=(e,p,dt,ck,dist)=>{ const a=e.anvil, r=ck%26-19; e.restT=r>0?r:0;
+  if(r>0){ p.aRx=-0.15; p.aLx=r<2.2?-2.7:-0.25; p.aLz=r<2.2?-0.3:0.1; p.uy=r>2.2?Math.sin(ck*0.9)*0.4:0; e.facing=turnTo(e.facing,e.baseFacing+(r>2.2?0.7:0),2*dt); if(r<0.08&&G.state==='play'&&dist<14&&!e.sighed){ e.sighed=true; bark('Коваль',[LINE('camplife.koval.01'),LINE('camplife.koval.02'),LINE('camplife.koval.03')][(Math.random()*3)|0],2.4); } if(r>1) e.sighed=false; return null; }
+  e.facing=turnTo(e.facing,e.baseFacing,3*dt); const c=(ck/1.5)%1; e.cf=c; if(c<0.5) e.hit=false;
+  if(c>=0.56&&!e.hit&&e.h.clip&&e.h.clip.name==='C_Hammer'){ e.hit=true; const y=groundH(a.x,a.z)+0.94; if(dist<45) for(let i=0;i<9;i++) sparks.emit(a.x+0.02,y,a.z-0.08,rand(-2.4,2.4),rand(0.8,3),rand(-2.4,2.4),rand(0.2,0.5),1,0.7,0.3,9);
+    if(G.state==='play'&&dist<30){ const v=1-dist/30; if(!(typeof playSample==='function'&&playSample('anvil',0.5*v,rand(0.95,1.05)))) tone('square',1200+rand(-80,80),900,0.09,0.05*v); } } return null; };
+{ const e=campNPC.find(q=>q&&q.who==='Коваль'); if(e){ const L=0.52, t=handTool(e,'L',[[new T3.CylinderGeometry(0.009,0.011,L,5),TM.iron,0.012,-L/2+0.08,0,0,0,0.03],[new T3.CylinderGeometry(0.009,0.011,L,5),TM.iron,-0.012,-L/2+0.08,0,0,0,-0.03],[new T3.BoxGeometry(0.035,0.17,0.02),TM.hot,0,-L+0.0,0]]); e.tongs=t; } }
+/* the bellows: two goatskin bags, one falls while the other fills; the boy presses them in turn and the coals answer */
+const BEL=(()=>{ const a=campNPC.find(q=>q&&q.who==='Коваль'); if(!a||!a.anvil) return null; const x=a.anvil.x+3.12, z=a.anvil.z+0.8, y=groundH(a.anvil.x,a.anvil.z)+0.17, bags=[]; const m=new T3.MeshStandardMaterial({color:'#7d5534',roughness:0.95});
+  for(const s of [-1,1]){ const geo=new T3.SphereGeometry(0.17,14,10), p=geo.attributes.position; for(let i=0;i<p.count;i++){ const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i), w=1+0.07*Math.sin(X*31+Y*17)+0.05*Math.sin(Z*37); p.setXYZ(i,X*w*1.25,Y*w,Z*w*0.82); } geo.computeVertexNormals(); geo.translate(0,0.15,0); const b=new T3.Group(), o=new T3.Mesh(geo,m); o.castShadow=true; b.add(o); const st=new T3.Mesh(new T3.CylinderGeometry(0.02,0.02,0.2,6).rotateX(Math.PI/2),TM.dark); st.position.y=0.31; b.add(st); const nz=new T3.Mesh(new T3.CylinderGeometry(0.03,0.05,0.35,7).rotateZ(Math.PI/2),TM.clay); nz.position.set(-0.3,0.07,-s*0.05); b.add(nz); b.position.set(x,y,z+s*0.15); scene.add(b); bags.push(b); }
+  return {bags,x,z,sm:a}; })();
+function bellowsTick(){ if(!BEL||Math.hypot(camera.position.x-BEL.x,camera.position.z-BEL.z)>60) return; const s=Math.sin(((G.clock/1.7)%1)*TAU); BEL.bags[0].scale.y=1-0.26*s; BEL.bags[1].scale.y=1+0.26*s; }
+
+/* ---------- the others get their tools ---------- */
+{ const ladle=e=>e&&handTool(e,'R',[[new T3.CylinderGeometry(0.016,0.02,0.95,6),TM.wood,0,-0.32,0],[new T3.BoxGeometry(0.09,0.2,0.02),TM.wood,0,-0.86,0]]); ladle(G.cook);
+  if(G.drummer&&CMOVES.C_SitDrum) handTool(G.drummer,'L',[[new T3.CylinderGeometry(0.27,0.27,0.012,24),mat('#c9ae7e'),0.05,-0.12,0.03,Math.PI/2,0,0],[new T3.CylinderGeometry(0.28,0.28,0.075,24,1,true),TM.dark,0.05,-0.12,-0.005,Math.PI/2,0,0]]);
+  for(const e of campNPC){ if(!e||!e.h||!e.h.handL||e.H) continue; const js=e.sched?e.sched.map(s=>s.job):[e.job]; if(js.includes('eat')){ e.bowl=handTool(e,'L',[[bowlGeo(),TM.wood,0.09,-0.06,0,0,0,0]]); if(!e.h.handR.children.length) e.spoon=handTool(e,'R',[[new T3.CylinderGeometry(0.007,0.009,0.2,5),TM.bone,0,-0.08,0],[new T3.SphereGeometry(0.024,8,6),TM.bone,0,-0.19,0]]); } if(js.includes('scrape')) e.scraper=handTool(e,'R',[[new T3.BoxGeometry(0.2,0.05,0.02),TM.bone,0,-0.05,0]]); } }
+function toolsTick(){ for(const e of campNPC){ if(!e||!e.bowl) continue; const n=e.h.clip&&e.h.clip.camp?e.h.clip.name:''; e.bowl.visible=n==='C_SitEat'||n==='C_SitTalk'&&e.job==='eat'; if(e.spoon) e.spoon.visible=n==='C_SitEat'; if(e.scraper) e.scraper.visible=n==='C_Scrape'; } }
+
+/* ---------- new hands at work ---------- */
+const CRAFT=[];
+(function crafts(){ const F=(tunic,hatC,o)=>Object.assign({sex:'f',tunic,pants:'#5a4a3a',skin:'#e0ad86',hat:'wrap',hatC,belt:'#c9a227'},o||{}), M=(tunic,hatC,o)=>Object.assign({tunic,pants:'#3a3028',skin:'#d0a07c',hat:'hood',hatC,belt:'#6a4426',beard:'#3a2412'},o||{});
+  const put=(x,z,face,look,o)=>{ const e=mkEnt('npc',x,z,face,Object.assign({look},o)); campNPC.push(e); CRAFT.push(e); return e; };
+  const ring=a=>({x:CAMP.x+Math.sin(a)*45,z:CAMP.z+Math.cos(a)*45});
+  /* a weaver at each loom, a spinner beside the first */
+  [[2.75,'#7a3a4a','#cfc0a0'],[5.5,'#4a5a72','#a8443a']].forEach((q,i)=>{ const l=ring(q[0]), f=q[0]+Math.PI, x=l.x+Math.sin(f)*0.56, z=l.z+Math.cos(f)*0.56;
+    put(x,z,f+Math.PI,F(q[1],q[2]),i?{job:'weave',who:'Мала ткаля',line:LINE('camplife.mala-tkalia.01'),reply:LINE('camplife.arhis.01')}:{job:'weave',who:'Ткаля',line:LINE('camplife.tkalia.01'),reply:LINE('camplife.arhis.02')});
+    if(!i){ const e=put(l.x+Math.sin(f)*1.9+Math.cos(f)*1.9,l.z+Math.cos(f)*1.9-Math.sin(f)*1.9,f+0.5,F('#8a6a3a','#8e2f22'),{job:'spin',who:'Пряха',line:LINE('camplife.priakha.01'),reply:LINE('camplife.arhis.03')});
+      const g=new T3.Group(); g.add(new T3.Mesh(new T3.CylinderGeometry(0.008,0.008,0.26,5),TM.wood)); const w=new T3.Mesh(new T3.CylinderGeometry(0.05,0.05,0.022,12),TM.clay); w.position.y=-0.09; g.add(w); const y=new T3.Mesh(new T3.SphereGeometry(0.035,8,8),mat('#d8ccb0')); y.scale.y=1.7; y.position.y=0; g.add(y); e.root.add(g); e.spindle=g; const th=new T3.Mesh(new T3.CylinderGeometry(0.004,0.004,1,4),mat('#d8ccb0')); e.root.add(th); e.thread=th; handTool(e,'L',[[new T3.CylinderGeometry(0.012,0.014,0.55,6),TM.wood,0,-0.12,0],[new T3.SphereGeometry(0.075,10,8),mat('#d8ccb0'),0,-0.33,0]]); } });
+  /* the saddler by the horse gear */
+  { const a=1.45, h=ring(a), f=a+Math.PI, x=h.x+Math.sin(f)*1.5+Math.cos(f)*-1.0, z=h.z+Math.cos(f)*1.5-Math.sin(f)*-1.0; put(x,z,f-0.35,M('#6a4a2a','#4a3020'),{job:'sew',who:'Лимар',line:LINE('camplife.lymar.01'),reply:LINE('camplife.arhis.04')}); }
+  /* grain ground on a stone */
+  { const x=CAMP.x-12.4, z=CAMP.z+8.6, f=2.2, sx=x+Math.sin(f)*0.52, sz=z+Math.cos(f)*0.52, y=groundH(sx,sz); put(x,z,f,F('#9a6a3a','#cfc0a0'),{job:'quern',who:'Мірошниця',line:LINE('camplife.miroshnytsia.01'),reply:LINE('camplife.arhis.05')});
+    const g=new T3.Group(), st=new T3.MeshStandardMaterial({color:'#7f7a70',roughness:0.95,flatShading:true}), a=new T3.Mesh(new T3.SphereGeometry(0.3,12,8),st); a.scale.set(0.8,0.42,1.35); a.position.y=0.04; g.add(a); const fl=new T3.Mesh(new T3.CircleGeometry(0.2,16).rotateX(-Math.PI/2),mat('#d8c8a0')); fl.scale.set(0.8,1,1.4); fl.position.y=0.172; g.add(fl); const cl=new T3.Mesh(new T3.PlaneGeometry(1.0,1.25).rotateX(-Math.PI/2),mat('#8a7a5e')); cl.position.y=0.02; g.add(cl); const hp=new T3.Mesh(new T3.ConeGeometry(0.16,0.12,12),mat('#cdb47a')); hp.position.set(0.36,0.07,0.3); g.add(hp); g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); g.position.set(sx,y,sz); g.rotation.y=f; scene.add(g);
+    const r=new T3.Mesh(new T3.CapsuleGeometry(0.055,0.26,4,10).rotateZ(Math.PI/2),new T3.MeshStandardMaterial({color:'#9a948a',roughness:0.9})); r.castShadow=true; scene.add(r); CRAFT.stone={o:r,x:sx,z:sz,y:y+0.225,f}; }
+  /* the groom and a horse of the pen */
+  { const n=campNPC.find(q=>q&&q.grazeHorse); if(n){ const H=n.grazeHorse.root, f=H.rotation.y, r=1.02, x=H.position.x+Math.cos(f)*r+Math.sin(f)*0.15, z=H.position.z-Math.sin(f)*r+Math.cos(f)*0.15; const e=put(x,z,f-Math.PI/2,M('#5e6e3a','#6a4a2a',{beard:null}),{job:'groom',who:'Конюх',line:LINE('camplife.koniukh.01'),reply:LINE('camplife.arhis.06')}); handTool(e,'R',[[new T3.BoxGeometry(0.06,0.13,0.045),TM.wood,0.05,-0.02,0]]); } }
+})();
+function craftTick(){ const c=camera.position; for(const e of CRAFT) if(e.spindle){ if(Math.hypot(e.pos.x-c.x,e.pos.z-c.z)>40) continue; const on=e.h.clip&&e.h.clip.name==='C_Spin', f=on?e.h.clip.at:0, y=0.98-0.42*smooth(0.05,0.8,f)*(1-smooth(0.86,1,f)); e.spindle.visible=e.thread.visible=on; e.spindle.position.set(-0.02,y,0.38); e.spindle.rotation.y=G.clock*17; e.spindle.rotation.z=0.05*Math.sin(G.clock*3); const top=1.36; e.thread.position.set(0.02,(top+y)/2,0.37); e.thread.scale.y=top-y; }
+  const S=CRAFT.stone, q=CRAFT.find(e=>e.job==='quern'); if(S&&q&&q.h.clip&&q.h.clip.name==='C_Quern'){ const p=0.5-0.5*Math.cos(q.h.clip.at*TAU), d=-0.13+0.25*p; S.o.position.set(S.x+Math.sin(S.f)*d,S.y,S.z+Math.cos(S.f)*d); S.o.rotation.set(0,S.f,0); S.o.rotateX(d*8); } }
+
+/* ---------- work whose rhythm changed with the new movements ---------- */
+FJOBS.chop=(e,p,dt,ck)=>{ const c=(ck/1.7)%1; e.cf=c; e.facing=turnTo(e.facing,e.jobFace,3*dt);
+  if(c>=0.6&&!e.hit){ e.hit=true; const lx=e.pos.x+Math.sin(e.facing)*0.9, lz=e.pos.z+Math.cos(e.facing)*0.9; for(let i=0;i<5;i++) sparks.emit(lx,groundH(lx,lz)+0.5,lz,rand(-2,2),rand(1,3),rand(-2,2),rand(0.3,0.5),0.75,0.55,0.3,12); ambient('chop',lx,lz,40,1); } if(c<0.55) e.hit=false; return null; };
+if(CMOVES.C_Dance) FJOBS.dance=(e,p,dt)=>{ e.ang=(e.ang||0)+dt*0.1; const r=3.5; e.pos.x=CAMP.x+Math.sin(e.ang)*r; e.pos.z=CAMP.z+Math.cos(e.ang)*r; e.facing=e.ang+Math.PI+0.9*Math.sin(G.clock*0.37); return null; };
+const stay=(e,p,dt)=>{ e.facing=turnTo(e.facing,e.baseFacing,3*dt); return null; };
+for(const k of ['sew','weave','spin','quern','groom','bellows']) FJOBS[k]=stay;
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(G.state==='win') return; bellowsTick(); toolsTick(); craftTick(); }; }
+
+/* the keepers know the new people */
+WORLD.push({id:'weaver',n:'Ткаля',k:['ткал','ткан','верстат','килим','пряха','пряд','веретен'],d:'Ткаля і пряха працюють біля верстата на південному краї кола возів. Друга, молода, вчиться з протилежного боку.',pos:()=>whoPos('Ткаля')},
+ {id:'saddler',n:'Лимар',k:['лимар','сідло','сідла','збру','вуздечк','попруг'],d:'Лимар шиє збрую біля козлів із сідлом, на західному краї кола возів.',pos:()=>whoPos('Лимар')},
+ {id:'groom',n:'Конюх',k:['конюх'],d:'Конюх чистить коней у загоні.',pos:()=>whoPos('Конюх')},
+ {id:'quern',n:'Мірошниця',k:['мірошни','борошн','жорн','зернотер','=хліб','корж'],d:'Мірошниця тре просо на камені біля казана.',pos:()=>whoPos('Мірошниця')});
 requestAnimationFrame(frame);
 
 }
@@ -9604,7 +9742,7 @@ window.VOLYA_BOOT=function boot(){
   let lang='uk'; try{ const q=new URLSearchParams(location.search).get('lang'); if(q&&/^[a-z]{2,3}$/.test(q)){ lang=q; localStorage.setItem('volya_lang',q); } else lang=localStorage.getItem('volya_lang')||'uk'; }catch(err){}
   const getDlg=l=>fetch('dialogue/'+l+'.json').then(r=>r.ok?r.json():Promise.reject(new Error('dialogue/'+l+'.json: '+r.status)));
   const dlg=getDlg(lang).catch(err=>{ if(lang==='uk') throw err; console.warn(err); return getDlg('uk'); }).then(d=>{ window.VOLYA_DLG=d; if(d.lang) document.documentElement.lang=d.lang; });
-  const keys=['char','hero','people','horse','cat','dog','sheep','rock','cow','pineA','pineB','grassS','grassT','path','archeryTarget','stoneHammer','hazel','gooseberry'];
+  const keys=['char','hero','people','horse','cat','dog','sheep','rock','cow','pineA','pineB','grassS','grassT','path','archeryTarget','stoneHammer','hazel','gooseberry','moves'];
   const prog=new Array(keys.length).fill(0);
   const done=()=>{ if(++n<keys.length||started) return; started=true; dlg.then(()=>start(out.char&&out.horse?out:null),failed); };
   keys.forEach((k,i)=>{ L.load('models/'+k+'.glb',

@@ -18,10 +18,10 @@ function recolor(model,mats,colorFor){
     o.material=Array.isArray(o.material)?o.material.map(fix):fix(o.material); });
 }
 function makePlayer(mixer,clips){
-  const acts={}; for(const n in clips) acts[n]=mixer.clipAction(clips[n]);
+  const acts={};   /* a movement is prepared the first time somebody needs it: most people use four or five out of forty */
   let cur=null;
   const fn=function(name,fade,once){
-    if(!acts[name]) return; const a=acts[name];
+    if(!acts[name]){ if(!clips[name]) return; acts[name]=mixer.clipAction(clips[name]); } const a=acts[name];
     if(cur===name){ if(once){ a.reset(); a.setEffectiveTimeScale(1); a.setLoop(T3.LoopOnce,1); a.clampWhenFinished=true; a.play(); } return; }
     a.reset(); a.enabled=true; a.setEffectiveWeight(1); a.setEffectiveTimeScale(1);
     if(name==='Death'||once){ a.setLoop(T3.LoopOnce,1); a.clampWhenFinished=true; } else a.setLoop(T3.LoopRepeat,Infinity);
