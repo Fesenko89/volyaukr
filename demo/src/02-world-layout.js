@@ -40,16 +40,14 @@ function scorchAt(x,z){let b=0; for(const f of SCORCH){const dd=Math.hypot(x-f[0
 
 
 function canvasTex(w,h,draw,srgb){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new T3.CanvasTexture(c); if(srgb!==false) t.colorSpace=T3.SRGBColorSpace; t.anisotropy=4; return t; }
+// trodden steppe: fine dust, pebbles, dry stems and small tufts, drawn so that the tile meets itself at the edges
 function groundTex(){
-  const t=canvasTex(256,256,(x,w,h)=>{
-    x.fillStyle='#d4cec0'; x.fillRect(0,0,w,h);
-    for(let i=0;i<3200;i++){ const v=140+Math.random()*115|0; x.fillStyle='rgba('+v+','+(v-8)+','+(v-22)+','+(0.25+Math.random()*0.35)+')'; const s=1+Math.random()*3; x.fillRect(Math.random()*w,Math.random()*h,s,s); }
-    x.lineCap='round';
-    for(let i=0;i<420;i++){ const px=Math.random()*w, py=Math.random()*h, l=4+Math.random()*10, a=-Math.PI/2+rand(-0.5,0.5); const v=Math.random()<0.5?235:150;
-      x.strokeStyle='rgba('+v+','+(v-6)+','+(v-30)+','+(0.25+Math.random()*0.3)+')'; x.lineWidth=0.8+Math.random();
-      x.beginPath(); x.moveTo(px,py); x.lineTo(px+Math.cos(a)*l,py+Math.sin(a)*l); x.stroke(); }
-  });
-  t.wrapS=t.wrapT=T3.RepeatWrapping; t.repeat.set(87,145); return t;
+  const t=canvasTex(512,512,(x,w,h)=>{ x.fillStyle='#d0c8b6'; x.fillRect(0,0,w,h); const wrap=(px,py,r,f)=>{ for(const dx of [0,-w,w]) for(const dy of [0,-h,h]) if(px+dx>-r&&px+dx<w+r&&py+dy>-r&&py+dy<h+r) f(px+dx,py+dy); };
+    for(let i=0;i<150;i++){ const r=rand(20,75), v=Math.random()<0.5?[150,140,110]:[232,224,204]; wrap(Math.random()*w,Math.random()*h,r,(a,b)=>{ const g=x.createRadialGradient(a,b,0,a,b,r); g.addColorStop(0,'rgba('+v+',.16)'); g.addColorStop(1,'rgba('+v+',0)'); x.fillStyle=g; x.fillRect(a-r,b-r,r*2,r*2); }); }
+    for(let i=0;i<9000;i++){ const v=120+Math.random()*130|0; x.fillStyle='rgba('+v+','+(v-7)+','+(v-20)+','+(0.12+Math.random()*0.25)+')'; const s=0.6+Math.random()*1.5; x.fillRect(Math.random()*w,Math.random()*h,s,s); }
+    for(let i=0;i<150;i++){ const r=rand(1.2,3.4), v=140+Math.random()*90|0; wrap(Math.random()*w,Math.random()*h,6,(a,b)=>{ x.fillStyle='rgba(70,56,40,.35)'; x.beginPath(); x.ellipse(a+0.8,b+1,r,r*0.75,0,0,TAU); x.fill(); x.fillStyle='rgb('+v+','+(v-6)+','+(v-16)+')'; x.beginPath(); x.ellipse(a,b,r,r*0.75,0,0,TAU); x.fill(); }); }
+    x.lineCap='round'; for(let i=0;i<1500;i++){ const l=3+Math.random()*9, a=Math.random()*TAU, k=Math.random(), c=k<0.45?'240,228,190':k<0.8?'128,118,78':'104,112,62', lw=0.5+Math.random()*0.8, al=0.25+Math.random()*0.35; wrap(Math.random()*w,Math.random()*h,14,(px,py)=>{ x.strokeStyle='rgba('+c+','+al+')'; x.lineWidth=lw; x.beginPath(); x.moveTo(px,py); x.quadraticCurveTo(px+Math.cos(a)*l*0.5+1.5,py+Math.sin(a)*l*0.5,px+Math.cos(a)*l,py+Math.sin(a)*l); x.stroke(); }); } });
+  t.wrapS=t.wrapT=T3.RepeatWrapping; t.repeat.set(96,160); t.anisotropy=8; return t;
 }
 function grassTex(){
   return canvasTex(128,128,(x,w,h)=>{
@@ -80,7 +78,7 @@ float cloudShade(vec2 w){ vec2 p=w*0.0045+uCloudOff; float n=texture2D(uCloudTex
 function cloudify(sh,instanced){ sh.uniforms.uCloudOff=CLOUD_OFF; sh.uniforms.uCloudK=CLOUD_K; sh.uniforms.uCloudTex={value:CLOUD_TEX};
   sh.vertexShader='varying vec2 vCloudP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+(instanced?'#ifdef USE_INSTANCING\n vCloudP=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xz;\n#else\n vCloudP=(modelMatrix*vec4(transformed,1.0)).xz;\n#endif':' vCloudP=(modelMatrix*vec4(transformed,1.0)).xz;'));
   sh.fragmentShader=CLOUD_GLSL+'\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=1.0-cloudShade(vCloudP);'); }
-let GRASS_UPDATE=()=>{}, RIDGE=null;
+let GRASS_UPDATE=()=>{}, RIDGE=null, GROUND_MESH=null;
 const WIND_DIR=new V(0.86,0,0.5).normalize();
 const obstacles=[];
 const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh=null; MODELS.rock.scene.updateMatrixWorld(true); MODELS.rock.scene.traverse(o=>{ if(!mesh&&o.isMesh) mesh=o; }); if(!mesh) return null;
@@ -102,7 +100,9 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     c[i*3]=t.r;c[i*3+1]=t.g;c[i*3+2]=t.b;
   }
   g.setAttribute('color',new T3.BufferAttribute(c,3)); g.computeVertexNormals();
-  const gm=new T3.MeshStandardMaterial({vertexColors:true,map:groundTex(),roughness:1,metalness:0}); gm.onBeforeCompile=sh=>cloudify(sh,false); const m=new T3.Mesh(g,gm); m.receiveShadow=true; m.renderOrder=-5; scene.add(m);
+  const gm=new T3.MeshStandardMaterial({vertexColors:true,map:groundTex(),roughness:1,metalness:0}); gm.onBeforeCompile=sh=>{ cloudify(sh,false);
+    // large patches of greener and barer soil, and a second, coarser reading of the same texture so the tiles never show
+    sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n { vec3 far=texture2D(map,vMapUv*0.137).rgb; float n=texture2D(uCloudTex,vCloudP*0.019).r, n2=texture2D(uCloudTex,vCloudP*0.071+0.31).r; float v=n*0.6+n2*0.4; diffuseColor.rgb*=0.55+0.55*far.g; diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.0,0.97,0.90),diffuseColor.rgb*vec3(0.70,0.86,0.60),smoothstep(0.38,0.66,v)); }'); }; const m=new T3.Mesh(g,gm); m.receiveShadow=true; m.renderOrder=-5; scene.add(m); GROUND_MESH=m;
   { const sh=new T3.Shape([new T3.Vector2(-1800,-1900),new T3.Vector2(1800,-1900),new T3.Vector2(1800,1500),new T3.Vector2(-1800,1500)]); sh.holes.push(new T3.Path([new T3.Vector2(-239,-559),new T3.Vector2(-239,239),new T3.Vector2(239,239),new T3.Vector2(239,-559)]));
     const ag=new T3.ShapeGeometry(sh); ag.rotateX(-Math.PI/2); const ap=new T3.Mesh(ag,new T3.MeshStandardMaterial({color:'#a08a58',roughness:1})); ap.position.y=-0.02; ap.renderOrder=-5; scene.add(ap); }
   // feather grass (ковила): crossed alpha-cards with up-facing normals so backlight never turns them black
@@ -130,22 +130,30 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   const d=new T3.Object3D(); const gc=[new T3.Color('#e8d3a0'),new T3.Color('#c9c08a'),new T3.Color('#f2e2b4'),new T3.Color('#d8b878')], gReed=[new T3.Color('#8a9a4a'),new T3.Color('#6f8a3a')];
   const zero=new T3.Matrix4().makeScale(0,0,0);
   const seeded=sd=>()=>{ sd=(Math.imul(sd,1664525)+1013904223)|0; return (sd>>>0)/4294967296; };
-  function fillCell(slot,cx,cz){ const r=seeded((cx*73856093)^(cz*19349663)); const base=slot*PER;
+  // every cell keeps its tufts here; only those of the cells in front of the camera go to the graphics card
+  const GM=new Float32Array(SLOTS*PER*16), GCOL=new Float32Array(SLOTS*PER*3), GCNT=new Uint16Array(SLOTS), _gd=new V(); let packKey='';
+  function packGrass(px,pz,force){ camera.getWorldDirection(_gd); const st=Math.PI/9, sec=Math.abs(_gd.y)>0.75?-1:Math.round(Math.atan2(_gd.x,_gd.z)/st), half=Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect), key=sec+'|'+Math.round(half*10);
+    if(!force&&key===packKey) return; packKey=key; const dst=grass.instanceMatrix.array, dc=grass.instanceColor.array, a0=sec*st; let n=0;
+    for(let i=0;i<SLOTS;i++){ const c=slotCell[i], m=GCNT[i]; if(c===null||!m) continue; const q=c.split(','), dx=(+q[0]+0.5)*CELL-px, dz=(+q[1]+0.5)*CELL-pz, D=Math.hypot(dx,dz);
+      if(sec!==-1&&D>CELL*2){ let da=Math.atan2(dx,dz)-a0; da=Math.abs(Math.atan2(Math.sin(da),Math.cos(da))); if(da>half+st*0.5+0.1+Math.asin(Math.min(1,CELL*1.5/D))) continue; }
+      dst.set(GM.subarray(i*PER*16,(i*PER+m)*16),n*16); dc.set(GCOL.subarray(i*PER*3,(i*PER+m)*3),n*3); n+=m; }
+    grass.count=n; grass.instanceMatrix.clearUpdateRanges(); grass.instanceColor.clearUpdateRanges(); if(n){ grass.instanceMatrix.addUpdateRange(0,n*16); grass.instanceColor.addUpdateRange(0,n*3); } grass.instanceMatrix.needsUpdate=true; grass.instanceColor.needsUpdate=true; }
+  function fillCell(slot,cx,cz){ const r=seeded((cx*73856093)^(cz*19349663)); const base=slot*PER; let cnt=0;
     const keep=Math.round(PER*(QUAL.grassDens||1));
-    for(let k=0;k<PER;k++){ const x=(cx+r())*CELL, z=(cz+r())*CELL, i=base+k; const ra=r(), rb=r(), rc=r(), rd=r(), re=r(), rf=r();
-      if(k>=keep){ grass.setMatrixAt(i,zero); continue; }   // thinned by the quality level (same seeds, so the kept tufts stay put)
+    for(let k=0;k<PER;k++){ const x=(cx+r())*CELL, z=(cz+r())*CELL, i=base+cnt; const ra=r(), rb=r(), rc=r(), rd=r(), re=r(), rf=r();
+      if(k>=keep) continue;   // thinned by the quality level (same seeds, so the kept tufts stay put)
       const vd=Math.abs(z-riverZ(x)), reed=vd>7.5&&vd<11.5&&Math.abs(x-FORD.x)>8;
-      if(!reed&&(vd<12||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))){ grass.setMatrixAt(i,zero); continue; }
+      if(!reed&&(vd<12||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))) continue;
       d.position.set(x,groundH(x,z)-0.05,z); d.rotation.set((ra-0.5)*0.24,rb*TAU,(rc-0.5)*0.24);
-      const ts=(reed?1.25:0.7)+rd*0.7; d.scale.set(ts*(0.9+re*0.4),ts*(reed?1.3:0.8+rf*0.45),ts*(0.9+re*0.4)); d.updateMatrix(); grass.setMatrixAt(i,d.matrix);
-      grass.setColorAt(i,t.copy(reed?gReed[k%2]:gc[k%4]).multiplyScalar(0.85+rf*0.25)); } }
+      const ts=(reed?1.25:0.7)+rd*0.7; d.scale.set(ts*(0.9+re*0.4),ts*(reed?1.3:0.8+rf*0.45),ts*(0.9+re*0.4)); d.updateMatrix(); d.matrix.toArray(GM,i*16);
+      t.copy(reed?gReed[k%2]:gc[k%4]).multiplyScalar(0.85+rf*0.25).toArray(GCOL,i*3); cnt++; } GCNT[slot]=cnt; }
   const slotCell=new Array(SLOTS).fill(null), cellSlot=new Map(); let lastC=null;
   QUAL.onGrass=()=>{ slotCell.fill(null); cellSlot.clear(); lastC=null; };   // refill every cell at the new density on the next update
-  GRASS_UPDATE=function(px,pz){ const cx=Math.floor(px/CELL), cz=Math.floor(pz/CELL), key=cx+','+cz; if(key===lastC) return; lastC=key;
+  GRASS_UPDATE=function(px,pz){ const cx=Math.floor(px/CELL), cz=Math.floor(pz/CELL), key=cx+','+cz; if(key===lastC){ packGrass(px,pz); return; } lastC=key;
     const need=new Set(); for(let a=-GR;a<=GR;a++) for(let b=-GR;b<=GR;b++) need.add((cx+a)+','+(cz+b));
     const free=[]; for(let i=0;i<SLOTS;i++){ const c=slotCell[i]; if(c===null||!need.has(c)){ if(c!==null) cellSlot.delete(c); slotCell[i]=null; free.push(i); } }
     let ch=false; for(const c of need){ if(cellSlot.has(c)) continue; const i=free.pop(); const q=c.split(','); fillCell(i,+q[0],+q[1]); slotCell[i]=c; cellSlot.set(c,i); ch=true; }
-    if(ch){ grass.instanceMatrix.needsUpdate=true; if(grass.instanceColor) grass.instanceColor.needsUpdate=true; } };
+    packGrass(px,pz,true); };
   grass.setColorAt(0,t.set('#fff')); GRASS_UPDATE(CAMP.x,CAMP.z);
   grass.receiveShadow=true; scene.add(grass);
   // the river: a flat sheet of water following the carved channel
@@ -161,27 +169,40 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     const wm=new T3.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:0.08,metalness:0.4,transparent:true,opacity:0.86,depthWrite:false,normalMap:nTex,normalScale:new T3.Vector2(0.45,0.45)});
     const water=new T3.Mesh(wg,wm); water.renderOrder=1; scene.add(water); RIVER={mesh:water,tex:nTex}; }
   // distant ridges for depth
-  { const seg=128, pos=[], col=[], cNear=new T3.Color('#8a6a6a').lerp(FOG,0.45), cFar=new T3.Color('#9a7c86').lerp(FOG,0.7), tc=new T3.Color();
+  { const seg=256, pos=[], col=[], cNear=new T3.Color('#8a6a6a').lerp(FOG,0.45), cFar=new T3.Color('#9a7c86').lerp(FOG,0.7), tc=new T3.Color();
     for(let ring=0;ring<2;ring++){ const R0=ring?300:255; const cc=ring?cFar:cNear;
       for(let i=0;i<seg;i++){ const a0=i/seg*TAU, a1=(i+1)/seg*TAU; const hf=a=>(ring?14:9)+Math.sin(a*5+ring)*6+Math.sin(a*13+ring*2)*3+Math.sin(a*29)*1.5;
         const p=(a,y)=>[Math.sin(a)*R0,y,Math.cos(a)*R0];
         const q=[p(a0,-5),p(a1,-5),p(a1,hf(a1)),p(a0,-5),p(a1,hf(a1)),p(a0,hf(a0))];
-        q.forEach(v=>{pos.push(...v); tc.copy(cc).multiplyScalar(v[1]>0?1:0.9); col.push(tc.r,tc.g,tc.b);}); } }
+        q.forEach(v=>{pos.push(...v); tc.setScalar((ring?1:0.82)*(v[1]>0?1:1.12)); col.push(tc.r,tc.g,tc.b);}); } }
     const rg=new T3.BufferGeometry(); rg.setAttribute('position',new T3.Float32BufferAttribute(pos,3)); rg.setAttribute('color',new T3.Float32BufferAttribute(col,3));
     const ridge=new T3.Mesh(rg,new T3.MeshBasicMaterial({vertexColors:true,fog:false,side:T3.DoubleSide})); ridge.renderOrder=-9; scene.add(ridge); RIDGE=ridge; }
   // forest-steppe near the ravine
-  const leaf=[mat('#4f5f2a'),mat('#5f6e30'),mat('#3e4c24')], trunk=mat('#4a3424'), bushG=new T3.IcosahedronGeometry(0.62,1), bush={};
+  const trunk=mat('#4a3424'), CROWNS=[], TRUNKS=[], ROCKS=[];
+  // a crown: leafy sprays standing out of a dark round heart; every normal looks away from the centre, so the light rolls over it softly
+  const crownGeo=(()=>{ const P0=[], N0=[], U0=[], C0=[], n=new V(), a=new V(), b=new V(), c=new V(), up=new V(0,1,0);
+    for(let k=0;k<46;k++){ const y=1-2*(k+0.5)/46, th=k*2.39996, rr=Math.sqrt(1-y*y); n.set(Math.cos(th)*rr,y,Math.sin(th)*rr); const lump=0.86+0.2*Math.sin(th*2+y*3), sz=rand(0.34,0.5);
+      c.copy(n).multiplyScalar(0.72*lump); c.y=c.y*0.78+0.16; a.crossVectors(up,n).normalize(); b.crossVectors(n,a); const tw=rand(0,TAU), ax=a.clone().multiplyScalar(Math.cos(tw)).addScaledVector(b,Math.sin(tw)), bx=b.clone().multiplyScalar(Math.cos(tw)).addScaledVector(a,-Math.sin(tw)).addScaledVector(n,rand(-0.5,0.5)).normalize();
+      const sh=(0.62+0.38*clamp((n.y+0.7)/1.4,0,1))*rand(0.88,1.08), q=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
+      for(const [u,v] of q){ P0.push(c.x+(ax.x*u+bx.x*v)*sz,c.y+(ax.y*u+bx.y*v)*sz,c.z+(ax.z*u+bx.z*v)*sz); N0.push(n.x,n.y*0.8+0.25,n.z); U0.push(u*0.5+0.5,v*0.5+0.5); C0.push(sh,sh,sh); } }
+    const core=new T3.IcosahedronGeometry(0.6,1), cp=core.attributes.position; for(let i=0;i<cp.count;i++){ P0.push(cp.getX(i),cp.getY(i)*0.78+0.14,cp.getZ(i)); N0.push(cp.getX(i),cp.getY(i),cp.getZ(i)); U0.push(0.5,0.5); C0.push(0.38,0.4,0.36); }
+    const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setAttribute('normal',new T3.Float32BufferAttribute(N0,3)); g.setAttribute('uv',new T3.Float32BufferAttribute(U0,2)); g.setAttribute('color',new T3.Float32BufferAttribute(C0,3)); return g; })();
+  const crownTex=canvasTex(128,128,(x,w,h)=>{ x.clearRect(0,0,w,h); for(let i=0;i<120;i++){ const a=Math.random()*TAU, r=Math.sqrt(Math.random())*w*0.43, px=w/2+Math.cos(a)*r, py=h/2+Math.sin(a)*r, v=Math.random(); x.save(); x.translate(px,py); x.rotate(a+rand(-0.8,0.8)); x.fillStyle=v<0.35?'#6f7f3a':v<0.75?'#8a9a48':'#a5ad5c'; x.beginPath(); x.ellipse(0,0,rand(6,10),rand(2.6,4.2),0,0,TAU); x.fill(); x.strokeStyle='rgba(50,60,24,.45)'; x.lineWidth=0.7; x.beginPath(); x.moveTo(-7,0); x.lineTo(7,0); x.stroke(); x.restore(); }
+    x.fillStyle='#8a9a48'; x.beginPath(); x.arc(w/2,h/2,7,0,TAU); x.fill(); });
+  // the balls of leaves are drawn together, so a grove costs a few draw calls rather than hundreds
+  function bushMesh(){ const g=new T3.Object3D(); g.rotation.y=rand(0,TAU); g.isCrown=true; CROWNS.push(g); return g; }
+  function sideCrowns(c){ const a0=rand(0,TAU); for(let k=0;k<3;k++){ const q=bushMesh(), a=a0+k*2.1+rand(-0.4,0.4), r=c.scale.x*rand(0.45,0.7); q.scale.copy(c.scale).multiplyScalar(rand(0.5,0.72)); q.position.set(c.position.x+Math.sin(a)*r,c.position.y+(k===0?0.75:rand(-0.5,0.1))*c.scale.y,c.position.z+Math.cos(a)*r); } }
+  function instAll(L,geo,m,tint,shadow){ if(!L.length) return; const im=new T3.InstancedMesh(geo,m,L.length); L.forEach((o,i)=>{ o.updateMatrix(); im.setMatrixAt(i,o.matrix); if(tint) im.setColorAt(i,tint()); }); im.castShadow=shadow; im.receiveShadow=true; chunkStatic(im); }
   // a bush blocks the way about as wide as its leaves reach: the leaf balls spread ~0.6 m from the centre, ~0.6 m in radius
   const bushR=b=>0.75*Math.max(b.scale.x,b.scale.z);
-  function bushMesh(m){ const g=new T3.Group(); const n=4+((Math.random()*3)|0); for(let k=0;k<n;k++){ const l=new T3.Mesh(bushG,leaf[(Math.random()*3)|0]); const a=k/n*TAU+rand(-0.3,0.3), r=k?rand(0.35,0.6):0; l.position.set(Math.sin(a)*r,(k?rand(-0.1,0.25):0.2),Math.cos(a)*r); l.scale.setScalar(k?rand(0.65,0.95):1.05); l.castShadow=true; g.add(l); } return g; }
   for(let i=0;i<46;i++){
     const k=Math.random(), side=Math.random()<0.5?-1:1;
     const bx=lerp(RAV_A.x,RAV_B.x,k), bz=lerp(RAV_A.z,RAV_B.z,k);
     const nx=0.79*side, nz=0.61*side; const off=rand(9,16);
     const x=bx+nx*off+rand(-2,2), z=bz+nz*off+rand(-2,2), y=groundH(x,z);
-    if(Math.random()<0.35){ const tr=new T3.Mesh(new T3.CylinderGeometry(0.15,0.22,2.6,5),trunk); tr.position.set(x,y+1.3,z); tr.castShadow=true; scene.add(tr);
-      const cr=bushMesh(leaf[i%3]); cr.scale.set(1.8,1.6,1.8); cr.position.set(x,y+3.2,z); cr.castShadow=true; scene.add(cr); obstacles.push({x,z,r:0.5}); }
-    else { const b=bushMesh(leaf[i%3]); b.scale.set(rand(0.9,1.6),rand(0.6,1.0),rand(0.9,1.6)); b.position.set(x,y+0.4,z); b.castShadow=true; scene.add(b); obstacles.push({x,z,r:bushR(b)}); }
+    if(Math.random()<0.35){ const tr=new T3.Object3D(); TRUNKS.push(tr); tr.position.set(x,y+1.3,z); 
+      const cr=bushMesh(); cr.scale.set(1.8,1.6,1.8); cr.position.set(x,y+3.2,z); sideCrowns(cr);  obstacles.push({x,z,r:0.5}); }
+    else { const b=bushMesh(); b.scale.set(rand(0.9,1.6),rand(0.6,1.0),rand(0.9,1.6)); b.position.set(x,y+0.4,z);  obstacles.push({x,z,r:bushR(b)}); }
   }
   // stone idols: on the lookout kurgan and on the ancestors' shrine by the road
   const stone=mat('#8f887b');
@@ -197,14 +218,16 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
       const tl=new T3.Mesh(new T3.ConeGeometry(0.18,0.9,5),mat(i%2?'#2a1d14':'#e8dcc0')); tl.position.set(x,groundH(x,z)+2.9,z); tl.rotation.x=Math.PI; scene.add(tl); } }
   // groves and willows along the river banks
   for(let i=0;i<110;i++){ const x=rand(-230,230); if(Math.abs(x-FORD.x)<12) continue; const side=Math.random()<0.5?-1:1, z=riverZ(x)+side*rand(11,19), y=groundH(x,z);
-    if(Math.random()<0.4){ const tr=new T3.Mesh(new T3.CylinderGeometry(0.16,0.24,2.8,5),trunk); tr.position.set(x,y+1.4,z); tr.castShadow=true; scene.add(tr);
-      const cr=bushMesh(leaf[i%3]); cr.scale.set(rand(1.6,2.4),rand(1.5,2.2),rand(1.6,2.4)); cr.position.set(x,y+3.4,z); cr.castShadow=true; scene.add(cr); obstacles.push({x,z,r:0.5}); }
-    else { const b=bushMesh(leaf[i%3]); b.scale.set(rand(1,1.8),rand(0.6,1.1),rand(1,1.8)); b.position.set(x,y+0.4,z); b.castShadow=true; scene.add(b); obstacles.push({x,z,r:bushR(b)}); } }
+    if(Math.random()<0.4){ const tr=new T3.Object3D(); TRUNKS.push(tr); tr.position.set(x,y+1.4,z); 
+      const cr=bushMesh(); cr.scale.set(rand(1.6,2.4),rand(1.5,2.2),rand(1.6,2.4)); cr.position.set(x,y+3.4,z); sideCrowns(cr);  obstacles.push({x,z,r:0.5}); }
+    else { const b=bushMesh(); b.scale.set(rand(1,1.8),rand(0.6,1.1),rand(1,1.8)); b.position.set(x,y+0.4,z);  obstacles.push({x,z,r:bushR(b)}); } }
   // a few lonely trees and bushes in the steppe
   for(let i=0;i<0;i++){ const x=rand(-200,200), z=rand(-180,530); if(Math.hypot(x-CAMP.x,z-CAMP.z)<100||Math.hypot(x-PCAMP.x,z-PCAMP.z)<40||trailDist(x,z)<6||Math.abs(z-riverZ(x))<14) continue; const y=groundH(x,z);
-    const b=bushMesh(leaf[i%3]); b.scale.set(rand(1.2,2.2),rand(0.7,1.3),rand(1.2,2.2)); b.position.set(x,y+0.5,z); b.castShadow=true; scene.add(b); }
+    const b=bushMesh(); b.scale.set(rand(1.2,2.2),rand(0.7,1.3),rand(1.2,2.2)); b.position.set(x,y+0.5,z);  }
   const rock=ROCK_GEO||new T3.DodecahedronGeometry(1,0);
   for(let i=0;i<150;i++){ const x=rand(-210,210), z=rand(-200,540); if(Math.hypot(x-CAMP.x,z-CAMP.z)<60||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<26||Math.hypot(x-PCAMP.x,z-PCAMP.z)<24||Math.abs(z-riverZ(x))<10) continue;
-    const s=new T3.Mesh(rock,stone); s.scale.set(rand(0.3,0.9),rand(0.2,0.5),rand(0.3,0.8)); s.position.set(x,groundH(x,z),z); s.rotation.y=rand(0,TAU); s.castShadow=true; scene.add(s); }
+    const s=new T3.Object3D(); ROCKS.push(s); s.scale.set(rand(0.3,0.9),rand(0.2,0.5),rand(0.3,0.8)); s.position.set(x,groundH(x,z),z); s.rotation.y=rand(0,TAU); }
+  { const cm=new T3.MeshLambertMaterial({map:crownTex,vertexColors:true,alphaTest:0.42,side:T3.DoubleSide}); windify(cm,5); instAll(CROWNS,crownGeo,cm,()=>new T3.Color().setHSL(rand(0.12,0.24),rand(0.2,0.45),rand(0.62,0.8)),true); }
+  instAll(TRUNKS,new T3.CylinderGeometry(0.14,0.23,2.8,8),trunk,null,true); instAll(ROCKS,rock,stone,null,true);
 })();
 

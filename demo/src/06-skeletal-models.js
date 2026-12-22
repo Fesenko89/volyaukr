@@ -1,5 +1,9 @@
 /* ================= Skeletal models (Quaternius, CC0) ================= */
 const SKEL=!!(MODELS&&MODELS.char&&MODELS.horse&&T3.SkeletonUtils);
+// the animals were made of flat facets: average the normals of facets that meet at a gentle angle, so the hide looks round
+function smoothHide(g){ if(!g) return; g.scene.traverse(o=>{ if(!o.isMesh||o.geometry._smooth) return; const G0=o.geometry; G0._smooth=true; const p=G0.attributes.position, n=G0.attributes.normal; if(!p||!n) return; const M=new Map(), N=[]; for(let i=0;i<p.count;i++){ const k=Math.round(p.getX(i)*2e3)+','+Math.round(p.getY(i)*2e3)+','+Math.round(p.getZ(i)*2e3); let a=M.get(k); if(!a) M.set(k,a=[]); a.push(i); N.push(new V(n.getX(i),n.getY(i),n.getZ(i))); }
+    const out=new Float32Array(p.count*3), s=new V(); for(const a of M.values()) for(const i of a){ s.set(0,0,0); for(const j of a) if(N[i].dot(N[j])>0.35) s.add(N[j]); s.normalize().toArray(out,i*3); } G0.setAttribute('normal',new T3.BufferAttribute(out,3)); }); }
+if(MODELS) for(const k of ['horse','cow','sheep','dog']) try{ smoothHide(MODELS[k]); }catch(err){ console.warn('smooth',k,err); }
 const nmz=s=>String(s||'').replace(/[^A-Za-z0-9]/g,'').toLowerCase();
 function findBone(root,name){ let r=null; const t=nmz(name); root.traverse(o=>{ if(!r&&o.isBone&&nmz(o.name)===t) r=o; }); return r; }
 function clipsOf(g){ const m={}; (g.animations||[]).forEach(c=>{ if(c.name.indexOf('|')<0) m[c.name]=c; }); return m; }
@@ -164,6 +168,6 @@ const ringGeo=new T3.RingGeometry(0.86,1,40).rotateX(-Math.PI/2);
 function makeRing(color,op){const m=new T3.Mesh(ringGeo,decalMat(color,op)); m.renderOrder=-4; m.visible=false; scene.add(m); return m;}
 const aimLine=new T3.Mesh(new T3.PlaneGeometry(0.25,1).rotateX(-Math.PI/2).translate(0,0,0.5),decalMat('#f2c65c',0.5)); aimLine.renderOrder=-4; aimLine.visible=false; scene.add(aimLine);
 const beamTex=canvasTex(4,64,(x,w,h)=>{ const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(0.75,'rgba(255,255,255,.55)'); g.addColorStop(1,'rgba(255,255,255,1)'); x.fillStyle=g; x.fillRect(0,0,w,h); });
-const beam=new T3.Mesh(new T3.CylinderGeometry(0.28,0.28,60,8,1,true),new T3.MeshBasicMaterial({color:'#ffd77a',map:beamTex,transparent:true,opacity:0.5,blending:T3.AdditiveBlending,depthWrite:false,side:T3.DoubleSide,fog:false}));
+const beam=new T3.Mesh(new T3.CylinderGeometry(0.28,0.28,60,8,1,true),new T3.MeshBasicMaterial({color:'#ffd77a',map:beamTex,transparent:true,opacity:0.2,blending:T3.AdditiveBlending,depthWrite:false,side:T3.DoubleSide,fog:false}));
 beam.visible=false; scene.add(beam);
 
