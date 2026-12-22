@@ -25,7 +25,7 @@ function mkEnt(kind,x,z,facing,o){
   if(kind==='spear'||kind==='archer'||kind==='rider'||kind==='sentry'||kind==='officer') e.ring=makeRing('#ff3a22',0.8);
   if(o.tool==='hammer'){ const hm=new T3.Group(); const hd=new T3.Mesh(new T3.CylinderGeometry(0.025,0.03,0.5,6),mat('#5a3e26')); hd.position.y=-0.18; hm.add(hd);
     const hh=new T3.Mesh(new T3.BoxGeometry(0.2,0.1,0.1),new T3.MeshStandardMaterial({color:'#4a4a4e',metalness:0.7,roughness:0.4})); hh.position.y=-0.42; hm.add(hh); hm.traverse(m=>{if(m.isMesh)m.castShadow=true;}); e.h.handR.add(hm); }
-  if(o.jug){ const j=new T3.Mesh(new T3.CylinderGeometry(0.12,0.2,0.45,8),mat('#a8643a')); j.position.set(0,-0.15,0); e.h.handL.add(j); }
+  if(o.jug){ const j=new T3.Mesh(new T3.LatheGeometry([[0,0],[0.07,0.005],[0.13,0.09],[0.16,0.18],[0.13,0.27],[0.06,0.33],[0.055,0.37],[0.08,0.4]].map(q=>new T3.Vector2(q[0],q[1])),14),mat('#a8643a')); j.material=j.material.clone(); j.material.side=T3.DoubleSide; j.rotation.x=Math.PI; j.position.set(0,-0.06,0); e.h.handL.add(j); }
   e.post={x,z}; e.baseFacing=facing||0;
   e.root.position.copy(e.pos); if(e.jy) e.root.position.y+=e.jy; e.root.rotation.y=e.facing;
   ents.push(e); return e;
@@ -176,16 +176,20 @@ function updateFlock(dt){
 const CAMP_WAGONS=[];
 
 /* big wagon-yurts: you walk up a plank ramp onto the platform and step inside through the door */
-const YURTS=[], Y_HALF=6.8, Y_TOP=1.6, Y_WALL=5.9, Y_RAMP=5.8, Y_GAP=0.2, Y_WH=2.65;
+const YURTS=[], Y_HALF=8.6, Y_TOP=1.6, Y_WALL=7.6, Y_RAMP=5.8, Y_GAP=0.17, Y_WH=3.1, Y_CR=0.95;
+const yRoofH=Y=>Y.kind==='elder'?4.3:3.8;
+// height of the roof felt above the platform at the distance r from the middle of the house
+const Y_PROF=RH=>[[Y_WALL+0.35,-0.25],[Y_WALL*0.82,RH*0.25],[Y_WALL*0.58,RH*0.5],[Y_WALL*0.34,RH*0.74],[Y_CR+0.08,RH-0.04],[Y_CR,RH]];
+function yRoofY(Y,r){ const p=Y_PROF(yRoofH(Y)); for(let i=0;i<p.length-1;i++) if(r>=p[i+1][0]) return Y_WH+lerp(p[i][1],p[i+1][1],clamp((p[i][0]-r)/(p[i][0]-p[i+1][0]),0,1)); return Y_WH+yRoofH(Y); }
 function yLocal(Y,x,z){ const dx=x-Y.x, dz=z-Y.z, c=Math.cos(Y.f), s=Math.sin(Y.f); return {lx:dx*c-dz*s, lz:dx*s+dz*c}; }
 function yWorld(Y,lx,lz){ const c=Math.cos(Y.f), s=Math.sin(Y.f); return {x:Y.x+lx*c+lz*s, z:Y.z-lx*s+lz*c}; }
 function floorAt(x,z){ let h=groundH(x,z);
-  for(const Y of YURTS){ if(Math.abs(x-Y.x)>15||Math.abs(z-Y.z)>15) continue; const l=yLocal(Y,x,z);
+  for(const Y of YURTS){ if(Math.abs(x-Y.x)>17||Math.abs(z-Y.z)>17) continue; const l=yLocal(Y,x,z);
     if(Math.abs(l.lx)<Y_HALF&&Math.abs(l.lz)<Y_HALF) h=Math.max(h,Y.top);
     else if(Math.abs(l.lx)<1.35&&l.lz>=Y_HALF&&l.lz<Y_HALF+Y_RAMP) h=Math.max(h,Y.base+Y_TOP*(1-(l.lz-Y_HALF)/Y_RAMP)); }
   return h; }
 function yurtCollide(pos,y){
-  for(const Y of YURTS){ if(Math.abs(pos.x-Y.x)>15||Math.abs(pos.z-Y.z)>15) continue; const l=yLocal(Y,pos.x,pos.z); let ch=false;
+  for(const Y of YURTS){ if(Math.abs(pos.x-Y.x)>17||Math.abs(pos.z-Y.z)>17) continue; const l=yLocal(Y,pos.x,pos.z); let ch=false;
     if(y<Y.top-0.45){ const E=Y_HALF+0.4; if(Math.abs(l.lx)<E&&Math.abs(l.lz)<E&&!(Math.abs(l.lx)<1.3&&l.lz>Y_HALF-0.3)){ const ex=E-Math.abs(l.lx), ez=E-Math.abs(l.lz); if(ex<ez) l.lx=Math.sign(l.lx||1)*E; else l.lz=Math.sign(l.lz||1)*E; ch=true; } }
     else { const d=Math.hypot(l.lx,l.lz), ang=Math.atan2(l.lx,l.lz);
       if(Math.abs(d-Y_WALL)<0.45&&Math.abs(ang)>Y_GAP-0.05){ const nd=d<Y_WALL?Y_WALL-0.45:Y_WALL+0.45; l.lx*=nd/Math.max(d,1e-4); l.lz*=nd/Math.max(d,1e-4); ch=true; }
@@ -205,7 +209,7 @@ function furnish(g,kind){
   for(const xx of [-0.5,0.5]){ const b=new T3.Mesh(new T3.BoxGeometry(0.08,0.72,0.8),gold); b.position.set(xx,0.36,0); ch.add(b); } add(ch,R0*0.62,0,-R0*0.55,-0.8);
   const tb=new T3.Group(); const top=new T3.Mesh(new T3.CylinderGeometry(0.75,0.75,0.08,16),wood); top.position.y=0.42; tb.add(top); for(let i=0;i<3;i++){ const a=i/3*TAU; const l=new T3.Mesh(new T3.CylinderGeometry(0.05,0.05,0.4,5),wood); l.position.set(Math.sin(a)*0.5,0.2,Math.cos(a)*0.5); tb.add(l); }
   for(let i=0;i<3;i++){ const bw=new T3.Mesh(new T3.SphereGeometry(0.16,10,6,0,TAU,Math.PI/2,Math.PI/2),new T3.MeshStandardMaterial({color:i?'#9a6a3a':'#d9a441',metalness:i?0.4:0.75,roughness:0.4,side:T3.DoubleSide})); bw.position.set(-0.3+i*0.3,0.62,0.1*i); tb.add(bw); }
-  add(tb,2.0,0,-1.9);
+  add(tb,2.6,0,-2.3);
   const amph=new T3.Mesh(new T3.LatheGeometry([[0,0],[0.08,0.02],[0.14,0.15],[0.3,0.5],[0.32,0.75],[0.22,1.0],[0.09,1.15],[0.08,1.35],[0.12,1.4],[0,1.4]].map(q=>new T3.Vector2(q[0],q[1])),18),mat('#b8643a')); amph.scale.setScalar(0.7); add(amph,-R0*0.7,0,-R0*0.35);
   const amph2=amph.clone(); amph2.rotation.z=0.25; add(amph2,-R0*0.62,0,-R0*0.5);
   const sd=new T3.Group(); const st=new T3.Mesh(new T3.BoxGeometry(0.15,0.8,0.9),wood); st.position.y=0.4; sd.add(st); const sa=new T3.Mesh(new T3.CylinderGeometry(0.45,0.45,0.9,10,1,false,0,Math.PI).rotateZ(Math.PI/2).rotateY(Math.PI/2),mat('#7a3a24')); sa.position.y=0.8; sd.add(sa);
@@ -218,7 +222,7 @@ function furnish(g,kind){
   for(let i=0;i<2;i++){ const sp=weaponSpear(2.3,'#b9bec2'); const a=2.7+i*0.12; sp.position.set(Math.sin(a)*(R0-0.25),T+0.1,Math.cos(a)*(R0-0.25)); sp.rotation.z=0.12; g.add(sp); }
   if(kind==='seer'){ for(let i=0;i<6;i++){ const a=-1+i*0.35; const hb=new T3.Mesh(new T3.ConeGeometry(0.14,0.5,5),mat(['#7a8a4a','#a89a5a','#6a5a3a'][i%3])); hb.rotation.x=Math.PI; hb.position.set(Math.sin(a+Math.PI)*(R0-0.5),T+Y_WH-0.4,Math.cos(a+Math.PI)*(R0-0.5)); g.add(hb); }
     const sk=new T3.Mesh(new T3.IcosahedronGeometry(0.22,0),mat('#e2d8c0')); sk.scale.set(1,0.8,1.3); add(sk,1.4,0.2,-2.6); }
-  if(kind==='elder'){ const thr=new T3.Mesh(new T3.BoxGeometry(2.2,0.3,1.4),mat('#5a2a1c')); add(thr,0,0.15,-4.1); const pelt=new T3.Mesh(new T3.PlaneGeometry(2.0,1.3).rotateX(-Math.PI/2),mat('#c9a06a')); add(pelt,0,0.025,-2.8); }
+  if(kind==='elder'){ const thr=new T3.Mesh(new T3.BoxGeometry(2.2,0.3,1.4),mat('#5a2a1c')); add(thr,0,0.15,-5.6); const pelt=new T3.Mesh(new T3.PlaneGeometry(2.0,1.3).rotateX(-Math.PI/2),mat('#c9a06a')); add(pelt,0,0.025,-2.8); }
 }
 /* ---- historical wagon-houses (kibitkas): felt over a lattice frame, conical roof with a smoke hole, solid plank wheels ---- */
 const TEXC={};
@@ -251,7 +255,7 @@ function bigYurt(x,z,face,felt,bandBg,opts){
   const dt=deckTex().clone(); dt.needsUpdate=true; dt.repeat.set(3,3);
   const pl=new T3.Mesh(new T3.BoxGeometry(Y_HALF*2,0.3,Y_HALF*2),[wood,wood,new T3.MeshStandardMaterial({map:dt,roughness:0.95}),wood,wood,wood]); pl.position.y=Y_TOP-0.15; g.add(pl);
   for(const s of [-1,1]){ const bm=new T3.Mesh(new T3.BoxGeometry(0.34,0.34,Y_HALF*2+0.6),dark); bm.position.set(s*(Y_HALF-0.6),Y_TOP-0.45,0); g.add(bm); }
-  const wz=chief?[-4.6,0,4.6]:[-4.2,4.2], WR=1.2;
+  const wz=chief?[-5.8,0,5.8]:[-5.2,5.2], WR=1.3;
   for(const zz of wz){ const ax=new T3.Mesh(new T3.CylinderGeometry(0.16,0.16,Y_HALF*2+1.2,8).rotateZ(Math.PI/2),dark); ax.position.set(0,WR,zz); g.add(ax);
     for(const xx of [-Y_HALF-0.3,Y_HALF+0.3]){ const w=solidWheel(WR,0.34); w.position.set(xx,WR,zz); g.add(w); const hb=new T3.Mesh(new T3.CylinderGeometry(0.24,0.28,0.6,10).rotateZ(Math.PI/2),wood); hb.position.set(xx*1.03,WR,zz); g.add(hb);
       const pin=new T3.Mesh(new T3.BoxGeometry(0.08,0.4,0.08),dark); pin.position.set(xx*1.075,WR,zz); g.add(pin); } }
@@ -272,8 +276,8 @@ function bigYurt(x,z,face,felt,bandBg,opts){
   const t=animalFeltTex(bandBg,'#d9a441','#b8443a'); t.wrapS=T3.RepeatWrapping; t.repeat.set(8,1);
   const band=new T3.Mesh(new T3.CylinderGeometry(Y_WALL+0.06,Y_WALL+0.06,0.75,40,1,true,Y_GAP,TAU-2*Y_GAP),new T3.MeshStandardMaterial({map:t,roughness:0.85,side:T3.DoubleSide})); band.position.y=Y_TOP+Y_WH-0.42; g.add(band);
   // conical roof of felt over roof poles, a wooden crown ring as the smoke hole, a felt flap half over it
-  const y0=Y_TOP+Y_WH, RH=chief?3.3:2.9, CR=0.85;
-  const prof=[[Y_WALL+0.35,-0.25],[Y_WALL*0.82,0.75],[Y_WALL*0.58,1.55],[Y_WALL*0.34,2.25],[CR+0.08,RH-0.04],[CR,RH]].map(q=>new T3.Vector2(q[0],q[1]));
+  const y0=Y_TOP+Y_WH, RH=yRoofH(Y), CR=Y_CR;
+  const prof=Y_PROF(RH).map(q=>new T3.Vector2(q[0],q[1]));
   const rt=feltTex().clone(); rt.needsUpdate=true; rt.repeat.set(8,1.4);
   const roof=new T3.Mesh(new T3.LatheGeometry(prof,40),new T3.MeshStandardMaterial({color:new T3.Color(felt).multiplyScalar(0.93),map:rt,roughness:0.75,side:T3.DoubleSide})); roof.position.y=y0; g.add(roof);
   const crown=new T3.Mesh(new T3.TorusGeometry(CR,0.11,6,20).rotateX(Math.PI/2),wood); crown.position.y=y0+RH; g.add(crown);
@@ -302,15 +306,15 @@ function bigYurt(x,z,face,felt,bandBg,opts){
     ringAt(350,8,'#dca744'); ringAt(334,14,'#2c3f58'); c.save(); c.beginPath(); c.arc(m,m,324,0,TAU); c.clip(); for(let y=-6;y<=6;y++) for(let x=-6;x<=6;x++){ const px=m+x*66+(y%2?33:0), py=m+y*58; c.fillStyle='#5c160f'; c.fillRect(px-25,py-23,50,46); c.fillStyle='#dca744'; c.fillRect(px-3,py-18,6,36); c.fillRect(px-18,py-3,36,6); c.fillStyle='#ead9b4'; for(const q of [[-11,-11],[11,-11],[-11,11],[11,11]]) c.fillRect(px+q[0]-4,py+q[1]-4,8,8); } c.restore();
     for(let i=0;i<26000;i++){ c.fillStyle=Math.random()<0.5?'rgba(20,8,4,.10)':'rgba(255,220,180,.07)'; c.fillRect(Math.random()*w,Math.random()*h,1.5,5); } }));
   const carpet=new T3.Mesh(new T3.CircleGeometry(Y_WALL-0.2,32).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({map:cTex,roughness:1})); carpet.position.y=Y_TOP+0.01; g.add(carpet);
-  const curtain=(x1,z1,x2,z2)=>{ const L=Math.hypot(x2-x1,z2-z1), H=2.15; const ct=feltTex().clone(); ct.needsUpdate=true; ct.repeat.set(L/2,1);
+  const curtain=(x1,z1,x2,z2)=>{ const L=Math.hypot(x2-x1,z2-z1), H=2.4; const ct=feltTex().clone(); ct.needsUpdate=true; ct.repeat.set(L/2,1);
     const c=new T3.Mesh(new T3.PlaneGeometry(L,H),new T3.MeshStandardMaterial({color:bandBg==='#2a1c16'?'#8a3a24':'#9a4a2a',map:ct,roughness:0.9,side:T3.DoubleSide})); c.position.set((x1+x2)/2,Y_TOP+H/2+0.02,(z1+z2)/2); c.rotation.y=Math.atan2(-(z2-z1),x2-x1); g.add(c);
     const bar=poleAB(new V(x1,Y_TOP+H+0.12,z1),new V(x2,Y_TOP+H+0.12,z2),0.05,wood); g.add(bar);
     const trim=new T3.Mesh(new T3.PlaneGeometry(L,0.22),new T3.MeshStandardMaterial({map:t,roughness:0.9,side:T3.DoubleSide})); trim.position.set(c.position.x,Y_TOP+H-0.15,c.position.z); trim.rotation.y=c.rotation.y; g.add(trim);
     Y.parts.push([x1,z1,x2,z2]); };
-  const bz=-3.2, wx=Math.sqrt(Y_WALL*Y_WALL-bz*bz)-0.15; curtain(-wx,bz,-1.15,bz); curtain(1.15,bz,wx,bz);
-  if(chief){ curtain(-3.4,bz,-3.4,-1.7); curtain(-3.4,-0.3,-3.4,0.9); }
+  const bz=-4.4, wx=Math.sqrt(Y_WALL*Y_WALL-bz*bz)-0.15; curtain(-wx,bz,-1.15,bz); curtain(1.15,bz,wx,bz);
+  if(chief){ curtain(-4.6,bz,-4.6,-2.6); curtain(-4.6,-1.2,-4.6,0.6); }
   // hides and leather bags hung on the lattice, chests
-  for(let i=0;i<3;i++){ const hide=new T3.Mesh(new T3.CircleGeometry(0.75,7).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:['#a8865a','#7a5a3a','#c9b08a'][i],roughness:1})); hide.scale.set(1.4,1,1); hide.position.set(-1.6+i*1.6,Y_TOP+0.025,1.9+(i%2)*0.5); hide.rotation.y=rand(-0.5,0.5); g.add(hide); }
+  for(let i=0;i<3;i++){ const hide=new T3.Mesh(hideGeo().rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:['#a8865a','#8a6844','#d9c4a0'][i],map:hideTex(),roughness:1})); hide.scale.set(1.5,1,1.3); hide.position.set(-1.6+i*1.6,Y_TOP+0.025,1.9+(i%2)*0.5); hide.rotation.y=rand(-0.5,0.5); g.add(hide); }
   for(let i=0;i<7;i++){ const a=-1.9+i*0.55+(i>3?0.9:0); const bag=new T3.Mesh(new T3.SphereGeometry(0.3,8,6),mat(['#7a4a2a','#5a3a22','#8a5a32'][i%3])); bag.scale.set(1,1.35,0.7); bag.position.set(Math.sin(a+Math.PI)*(Y_WALL-0.32),Y_TOP+1.25+(i%2)*0.3,Math.cos(a+Math.PI)*(Y_WALL-0.32)); bag.rotation.y=a; g.add(bag);
     const strap=new T3.Mesh(new T3.BoxGeometry(0.04,0.4,0.04),rope); strap.position.copy(bag.position); strap.position.y+=0.5; g.add(strap); }
   furnish(g,opts.kind||'family');
@@ -350,7 +354,7 @@ function animalFeltTex(bg,fg,fg2){ return canvasTex(1024,128,(x,w,h)=>{
   for(let i=0;i<8;i++){ x.fillStyle=fg2; x.beginPath(); const px=i*128+128-2; x.moveTo(px,40); x.lineTo(px+5,64); x.lineTo(px,88); x.lineTo(px-5,64); x.closePath(); x.fill(); } }); }
 function buildWagenburg(R,gaps){
   const spots=[]; let a=0;
-  while(a<TAU-0.01){ const six=Math.random()<0.4, L=six?5.6:4.3, WS=1.3, da=(L*WS+1.5)/R; const mid=a+da/2;
+  while(a<TAU-0.01){ const six=Math.random()<0.4, L=six?6.5:5.0, WS=1.3, da=(L*WS+1.5)/R; const mid=a+da/2;
     if(!gaps.some(g=>Math.abs(angDiff(mid,g[0]))<g[1]+da*0.5)){ const r=Math.random(); spots.push({a:mid,L,six,ws:WS,ring:true,type:r<0.4?'arch':r<0.7?'dome':'house',band:Math.random()<0.6,light:Math.random()<0.4,x:CAMP.x+Math.sin(mid)*R,z:CAMP.z+Math.cos(mid)*R,rot:mid+Math.PI/2+rand(-0.04,0.04)}); }
     a+=da; }
   wagonHomes(spots);
@@ -459,9 +463,9 @@ function harnessRack(x,z,face){
 /* family wagons inside the ring, their hearths and work places; a horse line; holy places outside */
 const TETHER=[];
 function familyWagons(R){
-  const skip=[[0.84,0.32],[2.27,0.32],[4.03,0.32],[6.0,0.32],[0,0.2],[Math.PI,0.2],[1.72,0.2],[2.75,0.07],[5.5,0.07],[1.45,0.07],[4.75,0.07],[0.28,0.16]];
+  const skip=[[0.84,0.37],[2.27,0.37],[4.03,0.37],[6.0,0.37],[0,0.2],[Math.PI,0.2],[1.72,0.2],[2.75,0.07],[5.5,0.07],[1.45,0.07],[4.75,0.07],[0.28,0.16]];
   const list=[], spots=[]; let a=0.05, k=0;
-  while(a<TAU){ const six=Math.random()<0.25, L=six?5.2:4.0, WS=1.2, da=(L*WS+rand(1.2,3.5))/R; const mid=a+da/2;
+  while(a<TAU){ const six=Math.random()<0.25, L=six?6.2:4.8, WS=1.2, da=(L*WS+rand(1.2,3.5))/R; const mid=a+da/2;
     if(!skip.some(q=>Math.abs(angDiff(mid,q[0]))<q[1]+da*0.45)){ const rr=R+rand(-1.2,1.2), r=Math.random(); const sp={a:mid,L,six,ws:WS,x:CAMP.x+Math.sin(mid)*rr,z:CAMP.z+Math.cos(mid)*rr,rot:mid+Math.PI/2+rand(-0.08,0.08),type:r<0.35?'arch':r<0.65?'dome':'house',band:Math.random()<0.6,light:Math.random()<0.5}; list.push(sp); spots.push(sp); }
     a+=da; if(k++%3===2) a+=rand(0.05,0.12); }
   wagonHomes(list);

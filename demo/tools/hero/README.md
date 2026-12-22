@@ -19,3 +19,7 @@ Run in this folder (`UBC` is the unpacked character pack, `UAL` the animation fi
 `node people.mjs` builds `people.glb`: the clothes and bodies of everyone but Argis, on the same skeleton as `hero.glb`.
 Copy it to `demo/models/people.glb`. Every piece is stored twice; the one ending in `__lo` has about a quarter of the
 triangles and is used for people farther than about 13 m from the camera (`crowdLod` in `src/06c-people.js`).
+
+The wardrobe: `outfit.mjs` also cuts a fur jerkin, a cape, a cloak, an apron, a veil and the caps `saka`, `phryg`, `round` and
+`kalath`. Who wears what is chosen in `personParts` (`src/06c-people.js`) from the person's name; the woven patterns are drawn
+by the shader in `weave`, the number of the pattern travels in the alpha of the vertex colour.
