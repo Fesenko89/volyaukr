@@ -1054,11 +1054,14 @@ function weave(sh){ sh.fragmentShader=sh.fragmentShader.replace('#include <color
     else { float n=texture2D(map,vMapUv*vec2(2.6,0.45)).g+texture2D(map,vMapUv*vec2(5.3,0.9)+0.3).g; k=0.0; diffuseColor.rgb*=clamp(1.0+(n-1.68)*2.4,0.45,1.7); }
     diffuseColor.rgb=mix(diffuseColor.rgb,s,k*(1.0-smoothstep(0.35,0.9,aa))+0.25*step(pid,6.5)*smoothstep(0.35,0.9,aa)*step(0.5,pid)*0.6); } }`); }
 function personGeo(cfg,far){ const {f,L}=personParts(cfg), key=(far?'far ':'')+(f?'f':'m')+L.map(q=>q[0]+q[1].getHexString()+q[2]).join('|'); let r=PERSON_CACHE.get(key); if(r) return r;
-  const src=PEOPLE[f?'f':'m'], use=L.filter(q=>src[q[0]+(far?'__lo':'')]).map(q=>[src[q[0]+(far?'__lo':'')],q[1],q[2]]).sort((a,b)=>(a[0].material===PEOPLE.cloth?0:1)-(b[0].material===PEOPLE.cloth?0:1)); let nv=0,ni=0,cut=0; for(const [o] of use){ const g=o.geometry; nv+=g.attributes.position.count; ni+=g.index.count; if(o.material===PEOPLE.cloth) cut=ni; }
+  const src=PEOPLE[f?'f':'m'], use=L.filter(q=>src[q[0]+(far?'__lo':'')]).map(q=>[src[q[0]+(far?'__lo':'')],q[1],q[2]]).sort((a,b)=>(a[0].material===PEOPLE.cloth?0:1)-(b[0].material===PEOPLE.cloth?0:1)); const long=L.some(q=>q[0]==='caftan_long'||f&&q[0]==='caftan'); let nv=0,ni=0,cut=0; for(const [o] of use){ const g=o.geometry; nv+=g.attributes.position.count; ni+=g.index.count; if(o.material===PEOPLE.cloth) cut=ni; }
   const A={position:new Float32Array(nv*3),normal:new Int8Array(nv*4),uv:new Float32Array(nv*2),color:new Uint8Array(nv*4),skinIndex:new Uint8Array(nv*4),skinWeight:new Uint8Array(nv*4)}, idx=new Uint16Array(ni); let v=0,i=0;
   for(const [o,c,pat] of use){ const g=o.geometry, a=g.attributes, n=a.position.count; for(let k=0;k<n;k++){ const w=v+k; A.position[w*3]=a.position.getX(k); A.position[w*3+1]=a.position.getY(k); A.position[w*3+2]=a.position.getZ(k); A.normal[w*4]=a.normal.getX(k)*127; A.normal[w*4+1]=a.normal.getY(k)*127; A.normal[w*4+2]=a.normal.getZ(k)*127; A.uv[w*2]=a.uv.getX(k); A.uv[w*2+1]=a.uv.getY(k);
       const s=a.color?a.color.getX(k):1; A.color[w*4]=Math.min(1,c.r*s)*255; A.color[w*4+1]=Math.min(1,c.g*s)*255; A.color[w*4+2]=Math.min(1,c.b*s)*255; A.color[w*4+3]=255-pat*10; for(let q=0;q<4;q++){ A.skinIndex[w*4+q]=a.skinIndex.getComponent(k,q); A.skinWeight[w*4+q]=Math.round(a.skinWeight.getComponent(k,q)*255); } }
-    for(let k=0;k<g.index.count;k++) idx[i++]=g.index.getX(k)+v; v+=n; }
+    for(let k=0;k<g.index.count;k++) idx[i++]=g.index.getX(k)+v; 
+    /* under a long dress the leg is drawn thin: its cloth hangs on a few straight folds, and a full knee or calf came out through them at every step */
+    if(long&&/^(trousers|leather|trim)/.test(o.name)) for(let k=0;k<n;k++){ const w=(v+k)*3, x=A.position[w], y=A.position[w+1], z=A.position[w+2], ax=x>0?0.111:-0.111, az=lerp(-0.075,-0.03,clamp((y-0.07)/0.46,0,1)); if(y<0.15||y>0.62||Math.hypot(x-ax,z-az)>0.13) continue; const t=1-0.62*smooth(0.15,0.31,y); A.position[w]=ax+(x-ax)*t; A.position[w+2]=az+(z-az)*t; }
+    v+=n; }
   const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.BufferAttribute(A.position,3)); g.setAttribute('normal',new T3.BufferAttribute(A.normal,4,true)); g.setAttribute('uv',new T3.BufferAttribute(A.uv,2)); g.setAttribute('color',new T3.BufferAttribute(A.color,4,true)); g.setAttribute('skinIndex',new T3.BufferAttribute(A.skinIndex,4)); g.setAttribute('skinWeight',new T3.BufferAttribute(A.skinWeight,4,true)); g.setIndex(new T3.BufferAttribute(idx,1));
   g.addGroup(0,cut,0); g.addGroup(cut,ni-cut,1); g.boundingSphere=new T3.Sphere(new V(0,0.95,0),1.7); r={g,f}; PERSON_CACHE.set(key,r); return r; }
 // a spear or a staff stands upright beside a person at ease and lies along the fist in a fight
@@ -2094,7 +2097,7 @@ function buildCamp(){
     const guard=npc('npc',inY(Y1,2.3,3.6),Yf(Y1)+Math.PI*0.75,{tunic:'#5a3a24',pants:'#3e4b57',skin:'#d0a07c',hat:'hood',hatC:'#3a2a20',belt:'#c9a227',beard:'#2a1a10'},{who:'Охоронець',line:'Батько чекає тебе, Аргісе. Заходь.',reply:'Дякую, брате.'}); guard.h.handR.add(weaponSpear(2.6,'#b9bec2'));
     npc('kid',inY(Y2,1.6,-2.2),Yf(Y2)-0.5,{tunic:'#5a2a3a',pants:'#3a3028',skin:'#e0ad86',hat:'wrap',hatC:'#3e3a4a',belt:'#d9a441'},{scale:0.72,job:'sit',who:'Учениця віщунки',line:'Я вже вмію читати дим. Він каже, що ти повернешся.',reply:'Хай твій дим не бреше.'});
     npc('npc',inY(Y3,-2.0,-2.6),Yf(Y3)+0.4,{sex:'f',tunic:'#6a5a8a',pants:'#5a4a3a',skin:'#d9a27a',hat:'wrap',hatC:'#d8c7a3',belt:'#e0b04a'},{job:'sit',who:'Молода мати',line:'Тихо, мала спить. Перси її не розбудять, правда?',reply:'Не розбудять. Обіцяю.'});
-    npc('npc',inY(Y3,2.4,-2.2),Yf(Y3)-0.6,{tunic:'#7a6a5a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#a89a80',belt:'#6a4426',beard:'#d8d2c4'},{job:'sit',who:'Дід Табіта',line:'Мій онук Табіт уперше їде так далеко від дому. Пильнуй його, він гарячий.',reply:'Пильнуватиму, діду.'});
+    npc('npc',inY(Y3,1.75,-1.7),Yf(Y3)-0.6,{tunic:'#7a6a5a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#a89a80',belt:'#6a4426',beard:'#d8d2c4'},{job:'sit',who:'Дід Табіта',line:'Мій онук Табіт уперше їде так далеко від дому. Пильнуй його, він гарячий.',reply:'Пильнуватиму, діду.'});
     const kc=inY(Y4,0,-0.8); npc('kid',kc,0,SCY[3],{scale:0.58,job:'circle',center:kc,rad:1.9,spd:2.2,ang:0}); npc('kid',kc,0,SCY[1],{scale:0.55,job:'circle',center:kc,rad:1.9,spd:2.2,ang:3.1,who:'Дівчинка',line:'Ми граємо в персів і скіфів! Я завжди скіф.',reply:'Правильно робиш.'});
     // outside
     const gr=C(9,-40); npc('npc',gr,Math.PI*0.9,{tunic:'#d8c7a3',pants:'#8a7a5a',skin:'#d9a27a',hat:'wrap',hatC:'#30508f',belt:'#30508f',beard:'#3a2414'},{who:'Грек Ніканор',line:'Вино з Ольвії, олія, мальовані чаші! Для героя ціна особлива.',reply:'Після походу, Ніканоре. Тепер не до вина.'});
@@ -3357,13 +3360,13 @@ function combatPose(p,dt){
     // bow
     if(P.drawing){ P.drawT+=dt; P.aimAng=aimAngle(); const k=clamp(P.drawT/drawFull(),0,1);
       aimLine.visible=!fpMode(); aimLine.position.set(P.pos.x,P.pos.y+0.08,P.pos.z); aimLine.rotation.y=P.aimAng; aimLine.scale.set(1+k*1.5,1,8+k*14); aimLine.material.opacity=0.25+0.5*k;
-      const rel=angDiff(P.heading,P.aimAng); p.uy=clamp(rel,-2.8,2.8); p.aLx=-1.57; p.aRx=-1.45; p.aRz=0.35; }
-    else if(P.shootPose>0){ P.shootPose-=dt; const rel=angDiff(P.heading,P.lastAim||P.heading); p.uy=clamp(rel,-2.8,2.8); p.aLx=-1.57; p.aRx=-1.0; }
+      const rel=angDiff(P.heading,P.aimAng); p.uy=clamp(rel-0.95,-2.8,2.8); p.hy=0.9; p.aLx=-1.57; p.aRx=-1.45; p.aRz=0.35; }   // an archer stands side on: the left shoulder looks at the target, the head over it
+    else if(P.shootPose>0){ P.shootPose-=dt; const rel=angDiff(P.heading,P.lastAim||P.heading); p.uy=clamp(rel-0.95,-2.8,2.8); p.hy=0.9; p.aLx=-1.57; p.aRx=-1.0; }
     // strike
     if(P.strikeT>=0){ P.strikeT+=dt; const k=P.strikeT/(P.strikeDur||0.35); p.uy=(P.strikeSide||-1)*-0.9; p.aRx=k<0.35?lerp(-0.5,-2.6,k/0.35):lerp(-2.6,-0.4,clamp((k-0.35)/0.3,0,1)); p.aRz=-0.6; FEAT.strikePose(p,k);
       if(!P.struck&&k>=(P.hitK||0.38)){ P.struck=true; doStrikeHit(); } if(k>=1) P.strikeT=-1; }
 }
-function splash(pos,n){ for(let i=0;i<n;i++) sparks.emit(pos.x+rand(-0.8,0.8),WATER_Y+0.05,pos.z+rand(-0.8,0.8),rand(-1.5,1.5),rand(2,4),rand(-1.5,1.5),rand(0.4,0.8),0.55,0.62,0.66,9); }
+function splash(pos,n){ for(let i=0;i<n;i++) embers.emit(pos.x+rand(-0.8,0.8),WATER_Y+0.05,pos.z+rand(-0.8,0.8),rand(-1.5,1.5),rand(2,4),rand(-1.5,1.5),rand(0.4,0.8),0.55,0.62,0.66,9); }
 function finishRide(p,dt,ox,oz){
   { const dep=waterDepth(P.pos.x,P.pos.z); if(dep>0.1){ const cap=dep>0.7?6.5:10.5; if(P.speed>cap) P.speed=lerp(P.speed,cap,Math.min(1,dt*5)); if(P.speed>2&&Math.random()<dt*P.speed*1.2){ splash(P.pos,4); if(Math.random()<0.3) noise(0.15,500,1500,0.8,0.06); } } }
   P.pos.x+=Math.sin(P.heading)*P.speed*dt; P.pos.z+=Math.cos(P.heading)*P.speed*dt;
@@ -5755,12 +5758,12 @@ function herdTick(dt,eve){ const hx=lerp(HERD.day.x,HERD.eve.x,eve), hz=lerp(HER
 // ---------- felt-making: wool laid on a reed mat, wetted, rolled up and rolled back and forth ----------
 const FELTW=(function(){ const an=3.55, R=46, c={x:CAMP.x+Math.sin(an)*R,z:CAMP.z+Math.cos(an)*R}, ax=an+Math.PI/2, dx=Math.sin(ax), dz=Math.cos(ax), y=groundH(c.x,c.z);
   const matT=canvasTex(256,256,(x,w,h)=>{ x.fillStyle='#cdb27a'; x.fillRect(0,0,w,h); for(let i=0;i<w;i+=3){ x.fillStyle=Math.random()<0.5?'rgba(150,120,70,0.35)':'rgba(235,215,160,0.35)'; x.fillRect(i,0,2,h); } x.strokeStyle='rgba(110,85,45,0.55)'; x.lineWidth=1; for(const yy of [40,128,216]){ x.beginPath(); x.moveTo(0,yy); x.lineTo(w,yy+2); x.stroke(); } });
-  const reed=new T3.Mesh(new T3.PlaneGeometry(2.4,5.2).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({map:matT,roughness:1})); reed.position.set(c.x,y+0.03,c.z); reed.rotation.y=ax; reed.receiveShadow=true; scene.add(reed);
-  const wool=new T3.Mesh(new T3.PlaneGeometry(2.1,3.0).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:'#f4efe4',map:feltTex(),roughness:1})); wool.position.set(c.x-dx*0.9,y+0.06,c.z-dz*0.9); wool.rotation.y=ax; wool.receiveShadow=true; scene.add(wool);
-  for(let i=0;i<9;i++){ const tuft=new T3.Mesh(new T3.SphereGeometry(rand(0.18,0.3),7,5),new T3.MeshStandardMaterial({color:'#f6f2ea',roughness:1,flatShading:true})); tuft.scale.y=0.35; const u=rand(-1.3,1.3), v=rand(-0.9,0.9); tuft.position.set(c.x-dx*(0.9+u)+Math.cos(ax)*v,y+0.08,c.z-dz*(0.9+u)-Math.sin(ax)*v); scene.add(tuft); }
+  const reed=new T3.Mesh(new T3.PlaneGeometry(2.4,5.2).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:'#b8b0a0',map:matT,roughness:1})); reed.position.set(c.x,y+0.03,c.z); reed.rotation.y=ax; reed.receiveShadow=true; scene.add(reed);
+  const wool=new T3.Mesh(new T3.PlaneGeometry(2.1,3.0).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:'#b3a993',map:feltTex(),roughness:1})); wool.position.set(c.x-dx*0.9,y+0.06,c.z-dz*0.9); wool.rotation.y=ax; wool.receiveShadow=true; scene.add(wool);
+  for(let i=0;i<9;i++){ const tuft=new T3.Mesh(new T3.SphereGeometry(rand(0.18,0.3),7,5),new T3.MeshStandardMaterial({color:'#b9b09c',roughness:1,flatShading:true})); tuft.scale.y=0.35; const u=rand(-1.3,1.3), v=rand(-0.9,0.9); tuft.position.set(c.x-dx*(0.9+u)+Math.cos(ax)*v,y+0.08,c.z-dz*(0.9+u)-Math.sin(ax)*v); scene.add(tuft); }
   const rollT=canvasTex(128,64,(x,w,h)=>{ x.fillStyle='#e8dcc4'; x.fillRect(0,0,w,h); x.strokeStyle='rgba(120,95,60,0.6)'; x.lineWidth=2; for(let i=0;i<w;i+=16){ x.beginPath(); x.moveTo(i,0); x.lineTo(i+8,h); x.stroke(); } x.fillStyle='#6a4a2a'; x.fillRect(18,0,5,h); x.fillRect(w-23,0,5,h); });
-  const roll=new T3.Mesh(new T3.CylinderGeometry(0.26,0.26,2.1,14).rotateZ(Math.PI/2),new T3.MeshStandardMaterial({map:rollT,roughness:1})); roll.castShadow=true; scene.add(roll);
-  const pile=new T3.Mesh(new T3.SphereGeometry(0.45,8,6),new T3.MeshStandardMaterial({color:'#f2ece0',roughness:1,flatShading:true})); pile.scale.set(1.2,0.6,1); pile.position.set(c.x+Math.cos(ax)*2.0,y+0.25,c.z-Math.sin(ax)*2.0); scene.add(pile);
+  const roll=new T3.Mesh(new T3.CylinderGeometry(0.26,0.26,2.1,14).rotateZ(Math.PI/2),new T3.MeshStandardMaterial({color:'#b8b0a0',map:rollT,roughness:1})); roll.castShadow=true; scene.add(roll);
+  const pile=new T3.Mesh(new T3.SphereGeometry(0.45,8,6),new T3.MeshStandardMaterial({color:'#b5ab96',roughness:1,flatShading:true})); pile.scale.set(1.2,0.6,1); pile.position.set(c.x+Math.cos(ax)*2.0,y+0.25,c.z-Math.sin(ax)*2.0); scene.add(pile);
   const jug=new T3.Mesh(new T3.LatheGeometry([[0,0],[0.12,0.02],[0.18,0.18],[0.12,0.36],[0.07,0.42],[0.09,0.48],[0,0.48]].map(q=>new T3.Vector2(q[0],q[1])),10),mat('#9a5a34')); jug.position.set(c.x+Math.cos(ax)*1.6+dx*1.8,y,c.z-Math.sin(ax)*1.6+dz*1.8); scene.add(jug);
   obstacles.push({x:c.x,z:c.z,r:1.4,np:true});
   const F={c,ax,dx,dz,roll,u:0,workers:[]}; const W=[{tunic:'#8a4a5a',pants:'#6a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#b8443a',belt:'#e0b04a'},{tunic:'#a8743a',pants:'#5a4a3a',skin:'#e6b48e',hat:'wrap',hatC:'#e8dcc0',belt:'#8a3a2a'},{tunic:'#6a5a8a',pants:'#5a4a3a',skin:'#d9a27a',hat:'wrap',hatC:'#d8c7a3',belt:'#e0b04a'}];
@@ -5769,7 +5772,7 @@ const FELTW=(function(){ const an=3.55, R=46, c={x:CAMP.x+Math.sin(an)*R,z:CAMP.
 FJOBS.feltRoll=(e,p,dt)=>{ const F=e.felt, u=F.u, rx=F.c.x+F.dx*u, rz=F.c.z+F.dz*u, back=-Math.sign(Math.cos(G.clock*0.75)||1);
   e.pos.x=rx-F.dx*0.75+Math.cos(F.ax)*e.side*0.55; e.pos.z=rz-F.dz*0.75-Math.sin(F.ax)*e.side*0.55; e.facing=F.ax; kneelPose(p); const push=0.5+0.5*Math.sin(G.clock*1.5); p.ux=0.55+0.15*push; p.aLx=-1.35-0.2*push; p.aRx=-1.35-0.2*push; p.aLz=0.15; p.aRz=-0.15; return null; };
 FJOBS.feltWater=(e,p,dt)=>{ const F=e.felt, t=G.clock*0.25, s=Math.sin(t); e.pos.x=F.c.x-F.dx*(1.1+s*0.9)+Math.cos(F.ax)*1.5; e.pos.z=F.c.z-F.dz*(1.1+s*0.9)-Math.sin(F.ax)*1.5; e.facing=F.ax-Math.PI/2; p.ux=0.35; p.aLx=-1.0; const fl=Math.sin(G.clock*4);
-  p.aRx=-0.9+fl*0.5; p.aRz=-0.3; if(fl>0.9&&Math.random()<0.5){ const hx=e.pos.x+Math.sin(e.facing)*0.7, hz=e.pos.z+Math.cos(e.facing)*0.7; for(let i=0;i<4;i++) sparks.emit(hx,groundH(hx,hz)+1.0,hz,rand(-0.8,0.8),rand(0.2,1),rand(-0.8,0.8),rand(0.12,0.2),0.55,0.75,0.95,9); } return null; };
+  p.aRx=-0.9+fl*0.5; p.aRz=-0.3; if(fl>0.9&&Math.random()<0.5){ const hx=e.pos.x+Math.sin(e.facing)*0.7, hz=e.pos.z+Math.cos(e.facing)*0.7; for(let i=0;i<4;i++) embers.emit(hx,groundH(hx,hz)+1.0,hz,rand(-0.8,0.8),rand(0.2,1),rand(-0.8,0.8),rand(0.12,0.2),0.55,0.75,0.95,9); } return null; };
 function feltTick(dt){ const F=FELTW; if(!F) return; const working=F.workers.some(w=>!w.asleep&&w.job==='feltRoll'); if(working) F.u=Math.sin(G.clock*0.75)*1.1; const y=groundH(F.c.x,F.c.z);
   F.roll.position.set(F.c.x+F.dx*F.u,y+0.3,F.c.z+F.dz*F.u); F.roll.rotation.set(0,F.ax,0); F.roll.rotateX(F.u/0.26); }
 // ---------- the daily round: up at dawn, work by day, gathering at the fires in the evening, asleep in the wagons at night ----------
@@ -10150,21 +10153,28 @@ function osFrame(dt){ for(const e of campNPC){ if(!e||!e.root||!e.pos||e.root._o
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(!OS.on) return; if(!SCN.on){ osClear(); OATH.busy=false; return; } OS.t+=real; try{ osFrame(Math.min(real,0.05)); }catch(err){ console.warn('oath',err); OS.on=false; } }; }
 FEAT.oath={OS,play:()=>bloodOath()};
 
-/* ---------- women carry water on the hip, the arm round the pot, not on a hand stretched over the head ---------- */
-const POTS=campNPC.filter(e=>e&&e.potM&&e.h&&e.h.real&&e.h.ikB); for(const e of POTS){ e.potHip=true; const j=e.potM; e.h.body.add(j); j.rotation.set(0,0.4,-0.16); j.position.set(0.25,0.9,0.05); }
-{ const T=new V(), D=new V(), _p=FEAT.post; FEAT.post=function(real){ _p(real); for(const e of POTS){ const h=e.h; if(!e.potM.visible||!h.root.visible||e.dead||Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>40) continue; h.root.updateMatrixWorld(true); T.set(0.33,1.08,0.22); h.body.localToWorld(T); D.set(-0.75,-0.25,0.35).transformDirection(h.body.matrixWorld); osHand(h,'L',T,{out:1.3,dir:D}); } }; }
+/* ---------- women carry water before them, a palm on either side of the pot, so that no arm has to go through the clay ---------- */
+const POTS=campNPC.filter(e=>e&&e.potM&&e.h&&e.h.real&&e.h.ikB); for(const e of POTS){ e.potHip=true; const j=e.potM; e.h.body.add(j); j.rotation.set(0,0.4,0); j.scale.multiplyScalar(0.9); j.position.set(0,0,0); j.updateMatrixWorld(true); const b=new T3.Box3().setFromObject(j), k=e.h.body.getWorldScale(new V()).x||1; e.potR=Math.min(b.max.x-b.min.x,b.max.z-b.min.z)*0.5/k; j.position.set(0,0.94,0.17+e.potR); }
+{ const T=new V(), D=new V(), _p=FEAT.post; FEAT.post=function(real){ _p(real); for(const e of POTS){ const h=e.h; if(!e.potM.visible||!h.root.visible||e.dead||Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>40) continue; h.root.updateMatrixWorld(true); for(const s of [1,-1]){ T.set(s*(e.potR+0.005),0.15,0).applyAxisAngle(D.set(0,1,0),0).add(e.potM.position); h.body.localToWorld(T); D.set(-s*0.25,-0.30,0.92).transformDirection(h.body.matrixWorld); osHand(h,s>0?'L':'R',T,{out:1.5,dir:D}); } } }; }
 /* ======================================================================
    60. ARGIS'S BOW: the string follows the fingers, the arrow lies on it, the right hand really holds it; the same bow looks out of the gorytos.
    ====================================================================== */
-const PBOW={d:0,T:new V(),q:new T3.Quaternion()};
+const PBOW={d:0,w:0,dy:-0.02,turn:0,T:new V(),F:new V(),A:new V(),S:new V(),X:new V(),Y:new V(),Z:new V(),M:new T3.Matrix4(),q:new T3.Quaternion(),q2:new T3.Quaternion(),q3:new T3.Quaternion()};
 { const red=mat('#8e2f22'), ew=mat('#e8dcc0'); P.nock.clear(); const A=(geo,m,z,rx)=>{ const o=new T3.Mesh(geo,m); o.position.z=z; if(rx) o.rotation.x=rx; P.nock.add(o); return o; };
   /* an arrow 0.8 m long: the tail at z=0, the bronze three-bladed head at the front */
   A(new T3.CylinderGeometry(0.0048,0.0048,0.78,6).rotateX(Math.PI/2),mat('#c9a878'),0.39); A(new T3.ConeGeometry(0.0125,0.05,3).rotateX(Math.PI/2),new T3.MeshStandardMaterial({color:'#a8792c',metalness:0.8,roughness:0.4}),0.8);
   for(let i=0;i<3;i++){ const f=A(new T3.PlaneGeometry(0.02,0.1).rotateX(Math.PI/2).translate(0.013,0,0),i?ew:red,0.09); f.material=f.material.clone(); f.material.side=T3.DoubleSide; f.rotation.z=i*TAU/3; } P.nock.position.set(0.012,0.15,0); P.nock.rotation.set(Math.PI/2,0,0); }
 if(P.h.hero&&P.stowBow){ const g=bowGeo('#6e4426',true).clone().applyMatrix4(new T3.Matrix4().makeBasis(new V(0,0,1),new V(-1,0,0),new V(0,1,0))); g.scale(0.85,0.85,0.85); g.translate(0.02,0,0); P.stowBow.geometry=g; P.stowBow.material=bowMat(); }
 P.bow.userData.limbs.geometry=bowGeo('#6e4426');
-{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(!P.bow.visible) { PBOW.d=0; return; } const h=P.h, want=P.drawing?smooth(0,1,clamp(P.drawT||0,0,1)):0; PBOW.d=want>PBOW.d?lerp(PBOW.d,want,1-Math.exp(-18*real)):P.drawing?want:lerp(PBOW.d,0,1-Math.exp(-60*real)); const y=bowPull(P.bow,PBOW.d); P.nock.position.y=y;
-    if(!P.drawing||!h.ikB||P.dead) return; h.root.updateMatrixWorld(true); PBOW.T.set(0,y+0.015,0); P.bow.localToWorld(PBOW.T); const w=smooth(0.0,0.25,PBOW.d+0.12); h.root.getWorldQuaternion(PBOW.q); const f=new V(0,0,1).applyQuaternion(PBOW.q); osHand(h,'R',PBOW.T,{w,out:1.6,yaw:Math.atan2(f.x,f.z)}); }; }
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(!P.bow.visible) { PBOW.d=0; PBOW.w=0; return; } const h=P.h, want=P.drawing?smooth(0,1,clamp(P.drawT||0,0,1)):0; PBOW.d=want>PBOW.d?lerp(PBOW.d,want,1-Math.exp(-18*real)):P.drawing?want:lerp(PBOW.d,0,1-Math.exp(-60*real)); const y=bowPull(P.bow,PBOW.d); P.nock.position.y=y;
+    if(!(P.drawing||P.shootPose>0)||!h.ikB||P.dead) return; h.root.updateMatrixWorld(true); const aim=P.drawing?P.aimAng:P.lastAim; if(!Number.isFinite(aim)) return;
+    /* the string comes to the right corner of the mouth; the left hand is as far before it as the bow is drawn, so no arm has to pass through the chest */
+    const F=PBOW.F.set(Math.sin(aim),0,Math.cos(aim)), A=h.headH.getWorldPosition(PBOW.A), Sh=h.ikB.L[0].getWorldPosition(PBOW.S), k=h.root.scale.x||1; A.addScaledVector(F,0.07*k); A.x-=Math.cos(aim)*0.055*k; A.z+=Math.sin(aim)*0.055*k; A.y+=PBOW.dy*k;
+    PBOW.T.copy(A).addScaledVector(F,0.60*k); const wl=PBOW.w=Math.min(1,(PBOW.w||0)+real*9); osHand(h,'L',PBOW.T,{w:wl,out:0.7,yaw:aim});
+    /* the bow stands almost upright, the arrow looks at the target; the wrist and the forearm share the turn */
+    const Y=PBOW.Y.copy(F).negate(), Z=PBOW.Z.set(-Math.cos(aim)*0.16,1,Math.sin(aim)*0.16).normalize(), X=PBOW.X.crossVectors(Y,Z).normalize(); Z.crossVectors(X,Y); PBOW.M.makeBasis(X,Y,Z); PBOW.q.setFromRotationMatrix(PBOW.M); P.bow.getWorldQuaternion(PBOW.q2); PBOW.q.multiply(PBOW.q2.invert()); 
+    const B=h.ikB.L[2]; B.getWorldQuaternion(PBOW.q2); PBOW.turn=2*Math.acos(Math.min(1,Math.abs(PBOW.q.w)))*57.3; PBOW.q2.premultiply(PBOW.q); B.parent.getWorldQuaternion(PBOW.q3).invert(); B.quaternion.slerp(PBOW.q3.multiply(PBOW.q2),wl); B.updateMatrixWorld(true);
+    if(!P.drawing) return; PBOW.T.set(0,y+0.015,0); P.bow.localToWorld(PBOW.T); osHand(h,'R',PBOW.T,{w:smooth(0.0,0.25,PBOW.d+0.12),out:1.9,yaw:aim}); }; }
 /* ---------- the same bow in the aiming view, held by Argis's own hands: his forearms are copied once out of the body, already closed on the grip and on the string ---------- */
 const FPV={ready:false};
 function fpArm(side,frame){ const h=P.h, inv=new T3.Matrix4().copy(frame.matrixWorld).invert(), M3=new T3.Matrix3(), out=[], v=new V(), a=new V(), sk=side==='L'?'_l':'_r'; h.root.traverse(o=>{ if(!o.isSkinnedMesh||!o.visible) return; const g=o.geometry, S=o.skeleton, B=S.bones, own=new Set(); const B2=h.ikB[side]; B.forEach((b,i)=>{ let q=b; while(q){ if(q===B2[1]){ own.add(i); break; } q=q.parent; } }); if(!own.size) return;
@@ -10304,6 +10314,24 @@ function hearthsDraw(real){ const cx=camera.position.x, cz=camera.position.z, S=
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); WF.uTm.value=(WF.uTm.value+real)%4096; WF.uWet.value=RAIN.wet; WF.uPour.value=clamp((WX.storm-0.25)/0.35,0,1); WF.uDayK.value=1-0.92*todSample(TOD.cur).night; hearthsDraw(real); }; }
 /* the mirror is drawn last, when the frame is ready to be shown */
 if(composer){ const _r=composer.render.bind(composer); composer.render=function(d){ mirrorDraw(); return _r(d); }; }
+/* ======================================================================
+   62. HANDS ON THINGS, NOT THROUGH THEM. A clip knows nothing of the thing it was made for, so palms went through the hide, the roll of felt
+   and the rim of the cauldron. After the clip has posed a worker, each hand that has gone too deep is brought back to the surface.
+   tools/look/clipscan.js finds such places: it follows the limbs of everybody in the camp and looks for what they cross
+   ====================================================================== */
+const TOUCH=[];   // {e, fix(p: the hand, side) -> true when p was moved}
+{ const at=n=>campNPC.find(e=>e&&e.who===n), by=(job,x,z)=>campNPC.find(e=>e&&e.job===job&&Math.hypot(e.pos.x-x,e.pos.z-z)<3);
+  /* the girl at the drying rack strokes the hide with open palms */
+  { const x=CAMP.x-9, z=CAMP.z-6, e=by('groom',x,z); if(e){ const f=0.17; e.pos.z=z+0.70; if(e.base) e.base.z=e.pos.z; e.home&&(e.home.z=e.pos.z); TOUCH.push({e,fix:(p)=>{ const lim=z+0.02+f; if(p.z>=lim) return false; p.z=lim; return true; }}); } }
+  /* a hide pegged out in a leaning frame */
+  { const e=at('Кожум\'ячка'); if(e){ const hx=CC(-19,-13), n=new V(Math.sin(0.4),0,Math.cos(0.4)); TOUCH.push({e,job:'scrape',fix:(p)=>{ const y=p.y-groundH(hx.x,hx.z), d=(p.x-hx.x)*n.x+(p.z-hx.z)*n.z+(y-0.9)*0.149+0.02, lim=0.12; if(d>=lim||y>1.7) return false; p.addScaledVector(n,lim-d); return true; }}); } }
+  /* the cook's ladle goes over the rim, and so does her hand */
+  { const e=G.cook; if(e){ const k=CC(-7,5); TOUCH.push({e,job:'stir',fix:(p,s)=>{ const lim=groundH(k.x,k.z)+1.40, d=Math.hypot(p.x-k.x,p.z-k.z); if(d>0.95||p.y>=lim) return false; p.y=lim; return true; }}); } }
+  /* palms lie on the roll of felt */
+  for(const e of campNPC) if(e&&e.felt&&e.job==='feltRoll') TOUCH.push({e,out:0.9,fix:(p)=>{ const c=e.felt.roll.position, u=(p.x-c.x)*e.felt.dx+(p.z-c.z)*e.felt.dz, h=p.y-c.y, d=Math.hypot(u,h), r=0.26+0.125; if(d>=r&&h>0) return false; const a=Math.max(0.55,Math.atan2(Math.max(h,0.01),-u)); const nu=-Math.cos(a)*r, nh=Math.sin(a)*r; p.x+=e.felt.dx*(nu-u); p.z+=e.felt.dz*(nu-u); p.y=c.y+nh; return true; }});
+}
+{ const T=new V(), _p=FEAT.post; FEAT.post=function(real){ _p(real); for(const q of TOUCH){ const e=q.e, h=e.h; if(!h||!h.ikB||e.dead||e.asleep||!h.root.visible||e.talking&&q.job||Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>38) continue; if(q.job==='scrape'&&Math.hypot(e.pos.x-(CAMP.x-19),e.pos.z-(CAMP.z-13))>1.6) continue; h.root.updateMatrixWorld(true);
+      for(const s of ['L','R']){ if(!h.ikB[s]) continue; (s==='L'?h.handL:h.handR).getWorldPosition(T); if(q.fix(T,s)) osHand(h,s,T,{out:q.out||0.9}); } } }; }
 requestAnimationFrame(frame);
 
 }

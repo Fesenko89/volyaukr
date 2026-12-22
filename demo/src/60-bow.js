@@ -1,15 +1,22 @@
 /* ======================================================================
    60. ARGIS'S BOW: the string follows the fingers, the arrow lies on it, the right hand really holds it; the same bow looks out of the gorytos.
    ====================================================================== */
-const PBOW={d:0,T:new V(),q:new T3.Quaternion()};
+const PBOW={d:0,w:0,dy:-0.02,turn:0,T:new V(),F:new V(),A:new V(),S:new V(),X:new V(),Y:new V(),Z:new V(),M:new T3.Matrix4(),q:new T3.Quaternion(),q2:new T3.Quaternion(),q3:new T3.Quaternion()};
 { const red=mat('#8e2f22'), ew=mat('#e8dcc0'); P.nock.clear(); const A=(geo,m,z,rx)=>{ const o=new T3.Mesh(geo,m); o.position.z=z; if(rx) o.rotation.x=rx; P.nock.add(o); return o; };
   /* an arrow 0.8 m long: the tail at z=0, the bronze three-bladed head at the front */
   A(new T3.CylinderGeometry(0.0048,0.0048,0.78,6).rotateX(Math.PI/2),mat('#c9a878'),0.39); A(new T3.ConeGeometry(0.0125,0.05,3).rotateX(Math.PI/2),new T3.MeshStandardMaterial({color:'#a8792c',metalness:0.8,roughness:0.4}),0.8);
   for(let i=0;i<3;i++){ const f=A(new T3.PlaneGeometry(0.02,0.1).rotateX(Math.PI/2).translate(0.013,0,0),i?ew:red,0.09); f.material=f.material.clone(); f.material.side=T3.DoubleSide; f.rotation.z=i*TAU/3; } P.nock.position.set(0.012,0.15,0); P.nock.rotation.set(Math.PI/2,0,0); }
 if(P.h.hero&&P.stowBow){ const g=bowGeo('#6e4426',true).clone().applyMatrix4(new T3.Matrix4().makeBasis(new V(0,0,1),new V(-1,0,0),new V(0,1,0))); g.scale(0.85,0.85,0.85); g.translate(0.02,0,0); P.stowBow.geometry=g; P.stowBow.material=bowMat(); }
 P.bow.userData.limbs.geometry=bowGeo('#6e4426');
-{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(!P.bow.visible) { PBOW.d=0; return; } const h=P.h, want=P.drawing?smooth(0,1,clamp(P.drawT||0,0,1)):0; PBOW.d=want>PBOW.d?lerp(PBOW.d,want,1-Math.exp(-18*real)):P.drawing?want:lerp(PBOW.d,0,1-Math.exp(-60*real)); const y=bowPull(P.bow,PBOW.d); P.nock.position.y=y;
-    if(!P.drawing||!h.ikB||P.dead) return; h.root.updateMatrixWorld(true); PBOW.T.set(0,y+0.015,0); P.bow.localToWorld(PBOW.T); const w=smooth(0.0,0.25,PBOW.d+0.12); h.root.getWorldQuaternion(PBOW.q); const f=new V(0,0,1).applyQuaternion(PBOW.q); osHand(h,'R',PBOW.T,{w,out:1.6,yaw:Math.atan2(f.x,f.z)}); }; }
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(!P.bow.visible) { PBOW.d=0; PBOW.w=0; return; } const h=P.h, want=P.drawing?smooth(0,1,clamp(P.drawT||0,0,1)):0; PBOW.d=want>PBOW.d?lerp(PBOW.d,want,1-Math.exp(-18*real)):P.drawing?want:lerp(PBOW.d,0,1-Math.exp(-60*real)); const y=bowPull(P.bow,PBOW.d); P.nock.position.y=y;
+    if(!(P.drawing||P.shootPose>0)||!h.ikB||P.dead) return; h.root.updateMatrixWorld(true); const aim=P.drawing?P.aimAng:P.lastAim; if(!Number.isFinite(aim)) return;
+    /* the string comes to the right corner of the mouth; the left hand is as far before it as the bow is drawn, so no arm has to pass through the chest */
+    const F=PBOW.F.set(Math.sin(aim),0,Math.cos(aim)), A=h.headH.getWorldPosition(PBOW.A), Sh=h.ikB.L[0].getWorldPosition(PBOW.S), k=h.root.scale.x||1; A.addScaledVector(F,0.07*k); A.x-=Math.cos(aim)*0.055*k; A.z+=Math.sin(aim)*0.055*k; A.y+=PBOW.dy*k;
+    PBOW.T.copy(A).addScaledVector(F,0.60*k); const wl=PBOW.w=Math.min(1,(PBOW.w||0)+real*9); osHand(h,'L',PBOW.T,{w:wl,out:0.7,yaw:aim});
+    /* the bow stands almost upright, the arrow looks at the target; the wrist and the forearm share the turn */
+    const Y=PBOW.Y.copy(F).negate(), Z=PBOW.Z.set(-Math.cos(aim)*0.16,1,Math.sin(aim)*0.16).normalize(), X=PBOW.X.crossVectors(Y,Z).normalize(); Z.crossVectors(X,Y); PBOW.M.makeBasis(X,Y,Z); PBOW.q.setFromRotationMatrix(PBOW.M); P.bow.getWorldQuaternion(PBOW.q2); PBOW.q.multiply(PBOW.q2.invert()); 
+    const B=h.ikB.L[2]; B.getWorldQuaternion(PBOW.q2); PBOW.turn=2*Math.acos(Math.min(1,Math.abs(PBOW.q.w)))*57.3; PBOW.q2.premultiply(PBOW.q); B.parent.getWorldQuaternion(PBOW.q3).invert(); B.quaternion.slerp(PBOW.q3.multiply(PBOW.q2),wl); B.updateMatrixWorld(true);
+    if(!P.drawing) return; PBOW.T.set(0,y+0.015,0); P.bow.localToWorld(PBOW.T); osHand(h,'R',PBOW.T,{w:smooth(0.0,0.25,PBOW.d+0.12),out:1.9,yaw:aim}); }; }
 /* ---------- the same bow in the aiming view, held by Argis's own hands: his forearms are copied once out of the body, already closed on the grip and on the string ---------- */
 const FPV={ready:false};
 function fpArm(side,frame){ const h=P.h, inv=new T3.Matrix4().copy(frame.matrixWorld).invert(), M3=new T3.Matrix3(), out=[], v=new V(), a=new V(), sk=side==='L'?'_l':'_r'; h.root.traverse(o=>{ if(!o.isSkinnedMesh||!o.visible) return; const g=o.geometry, S=o.skeleton, B=S.bones, own=new Set(); const B2=h.ikB[side]; B.forEach((b,i)=>{ let q=b; while(q){ if(q===B2[1]){ own.add(i); break; } q=q.parent; } }); if(!own.size) return;
