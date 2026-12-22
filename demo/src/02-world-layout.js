@@ -75,9 +75,15 @@ const CLOUD_TEX=(function(){ const N=128, d=new Float32Array(N*N); for(let k=0;k
   t.wrapS=t.wrapT=T3.RepeatWrapping; return t; })();
 const CLOUD_GLSL=`uniform vec2 uCloudOff; uniform float uCloudK; uniform sampler2D uCloudTex; varying vec2 vCloudP;
 float cloudShade(vec2 w){ vec2 p=w*0.0045+uCloudOff; float n=texture2D(uCloudTex,p).r*0.68+texture2D(uCloudTex,p*2.3+0.37).r*0.32; return smoothstep(0.55,0.75,n)*uCloudK; }`;
-function cloudify(sh,instanced){ sh.uniforms.uCloudOff=CLOUD_OFF; sh.uniforms.uCloudK=CLOUD_K; sh.uniforms.uCloudTex={value:CLOUD_TEX};
+/* grass that has burned: one small texture over the steppe between the barrow and the river (red: burned, green: embers, blue: trodden down). The ground
+   and every kind of grass read it, so a fire costs no rebuilding of the grass (see 51-scorched-steppe.js) */
+const BURN={x0:-200,z0:12,cell:4,nx:100,nz:56,data:new Uint8Array(100*56*4),tex:null};
+BURN.tex=new T3.DataTexture(BURN.data,BURN.nx,BURN.nz,T3.RGBAFormat); BURN.tex.magFilter=BURN.tex.minFilter=T3.LinearFilter; BURN.tex.needsUpdate=true;
+const BURN_U={uBurn:{value:BURN.tex}}, BURN_UV=p=>'(('+p+'-vec2('+BURN.x0.toFixed(1)+','+BURN.z0.toFixed(1)+'))/vec2('+(BURN.nx*BURN.cell).toFixed(1)+','+(BURN.nz*BURN.cell).toFixed(1)+'))';
+function cloudify(sh,instanced){ sh.uniforms.uBurn=BURN_U.uBurn; sh.uniforms.uCloudOff=CLOUD_OFF; sh.uniforms.uCloudK=CLOUD_K; sh.uniforms.uCloudTex={value:CLOUD_TEX};
   sh.vertexShader='varying vec2 vCloudP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+(instanced?'#ifdef USE_INSTANCING\n vCloudP=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xz;\n#else\n vCloudP=(modelMatrix*vec4(transformed,1.0)).xz;\n#endif':' vCloudP=(modelMatrix*vec4(transformed,1.0)).xz;'));
-  sh.fragmentShader=CLOUD_GLSL+'\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=1.0-cloudShade(vCloudP);'); }
+  sh.fragmentShader=CLOUD_GLSL+'\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=1.0-cloudShade(vCloudP); vec4 brn=texture2D(uBurn,'+BURN_UV('vCloudP')+'); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.021,0.017,0.014)*(0.6+diffuseColor.g*2.0),brn.r*0.93);')
+    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=vec3(1.0,0.2,0.02)*brn.g*0.5*smoothstep(0.62,0.85,fract(sin(dot(floor(vCloudP*5.0),vec2(12.9898,78.233)))*43758.5453));').replace('#include <common>','#include <common>\nuniform sampler2D uBurn;'); }
 let GRASS_UPDATE=()=>{}, RIDGE=null, GROUND_MESH=null;
 const WIND_DIR=new V(0.86,0,0.5).normalize();
 const obstacles=[];
@@ -110,7 +116,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   const gmat=new T3.MeshStandardMaterial({map:grassTex(),alphaTest:0.45,side:T3.FrontSide,roughness:1});
   gmat.onBeforeCompile=sh=>{ sh.uniforms.uWindT=WIND_T; sh.uniforms.uStorm=STORM_U; cloudify(sh,true);
     sh.fragmentShader='varying float vSheen;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.98,0.96,0.9),vSheen);');
-    sh.vertexShader='uniform float uWindT; uniform float uStorm; varying float vSheen;\n'+sh.vertexShader.replace('#include <project_vertex>',`
+    sh.vertexShader='uniform float uWindT; uniform float uStorm; uniform sampler2D uBurn; varying float vSheen;\n'+sh.vertexShader.replace('#include <project_vertex>',`
       vec4 mvPosition = vec4( transformed, 1.0 );
       #ifdef USE_INSTANCING
       mvPosition = instanceMatrix * mvPosition;
@@ -121,6 +127,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
       float roll = sin( dot(mvPosition.xz, vec2(0.86,0.5))*0.085 - uWindT*(1.5+uStorm*1.5) + sin(mvPosition.x*0.013+mvPosition.z*0.021)*1.7 );
       float bend = ( 0.1 + 0.55*gust*(0.65+0.35*wave) + 0.32*max(roll,0.0) ) * hgt * hgt * (1.0+uStorm*1.3);
       vSheen = smoothstep(0.35,1.0,roll) * hgt * 0.42 * (1.0-uStorm*0.6);
+      mvPosition.y -= 2.4*smoothstep(0.25,0.9,dot(texture2D(uBurn,${BURN_UV('mvPosition.xz')}).rb,vec2(1.0)));
       mvPosition.x += bend*0.85; mvPosition.z += bend*0.5; mvPosition.y -= bend*0.3;
       mvPosition = modelViewMatrix * mvPosition;
       gl_Position = projectionMatrix * mvPosition;`); };

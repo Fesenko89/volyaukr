@@ -30,11 +30,11 @@ const SAVE_MIGRATIONS={
 };
 /* what Argis answered and did (see 49-choices.js); only known words get through from a save */
 const DEEDS={};
-const DEED_WORDS={father:['guard','hunters','free'],ref:['fed','watch','sent'],arshama:['killed','spared'],prisoner:['killed','freed','message'],asked:['name','guards','king'],home:['brothers','fear','peace']};
+const DEED_WORDS={father:['guard','hunters','free'],ref:['fed','watch','sent'],arshama:['killed','spared'],prisoner:['killed','freed','message'],asked:['name','guards','king'],home:['brothers','fear','peace'],fire:['saved','left'],bridge:['freedom','threat','witness','knots','peace'],watch:['believed','watched','cut']};
 function cleanDeeds(d){ const r={}; if(!d||typeof d!=='object') return r; for(const k in DEED_WORDS) if(DEED_WORDS[k].includes(d[k])) r[k]=d[k];
-  const o=d.o; if(o&&typeof o==='object'){ const q=r.o={}, who=a=>Array.isArray(a)?a.filter(w=>['Табіт','Борт','Аршак','Токсаріс'].includes(w)):[]; for(const k of ['herd','ref']) if(o[k]==='saved'||o[k]==='lost') q[k]=o[k]; if(o.well) q.well=true; if(o.quiet) q.quiet=true; if([0,1,2].includes(o.plan)) q.plan=o.plan; q.night=Math.max(0,Math.min(8,o.night|0)); q.taken=who(o.taken); q.freed=who(o.freed); } return r; }
+  const o=d.o; if(o&&typeof o==='object'){ const q=r.o={}, who=a=>Array.isArray(a)?a.filter(w=>['Табіт','Борт','Аршак','Токсаріс'].includes(w)):[]; for(const k of ['herd','ref']) if(o[k]==='saved'||o[k]==='lost') q[k]=o[k]; if(o.well) q.well=true; if(o.quiet) q.quiet=true; if([0,1,2].includes(o.plan)) q.plan=o.plan; if(o.wagons!=null) q.wagons=Math.max(0,Math.min(4,o.wagons|0)); if(Array.isArray(o.res)&&o.res.length===4) q.res=o.res.map(v=>clamp(+v||0,0,100)); q.night=Math.max(0,Math.min(8,o.night|0)); q.taken=who(o.taken); q.freed=who(o.freed); } return r; }
 let SAVE_BLOCKED=false;              // a save from a newer version of the game: leave it alone instead of overwriting it
-const CHAPTERS={camp:'Табір',march:'Похід до кургану',kurgan:'Курган предків'};
+const CHAPTERS={camp:'Табір',march:'Похід до кургану',kurgan:'Курган предків',steppe:'Випалений степ',free:'Вільна гра'};
 function curChapter(){ const ph=G.phase; if(['camp','talk'].includes(ph)) return 'camp'; if(ph==='mount') return 'march'; if(ph==='scout') return (J.crossed||dP(LOOK)<120)?'kurgan':'march'; return 'kurgan'; }
 function writeSave(){ if(NET.on) return; if(G.state!=='play'&&G.state!=='win') return; try{ const won={}; for(const k in DUELS) if(DUELS[k].won) won[k]=DUELS[k].won;
   const s={v:SAVE_VERSION,ch:curChapter(),will:Math.round(P.will),oath:!!G.oath,leg:LEG.n,won,weapon:P.weapon,trained:!!G.trained,fistWin:!!G.fistWin,shrine:!!J.shrineDone,oats:P.oats|0,fedOnce:!!(FEED.first||(LOADED&&LOADED.fedOnce)),done:G.state==='win'||!!(LOADED&&LOADED.done),deeds:DEEDS,t:Date.now()};
@@ -185,7 +185,6 @@ function stayInWorld(){ G.freeRoam=true; G.phase='free'; G.night=false; G.endT=-
   showOnly(null); hud.hidden=false; $('#touch').hidden=!isTouch; G.state='play'; lockMouse(); canvas.focus();
   setObjective('Вільна гра: степ твій. Рід чекає в таборі',{x:CAMP.x,z:CAMP.z}); banner('Степ твій','Двобої, скачки, легенди й життя табору чекають',3.6); writeSave(); }
 { const box=document.querySelector('#win .actions'); if(box){ const b=document.createElement('button'); b.className='btn'; b.type='button'; b.textContent='Залишитися у світі'; b.addEventListener('click',stayInWorld); box.insertBefore(b,box.firstChild); const a=document.querySelector('#againBtn'); if(a) a.classList.add('ghost'); } }
-CHAPTERS.free='Вільна гра';
 { const _cc=curChapter; curChapter=function(){ return G.phase==='free'?'free':_cc(); }; }
 { const _as=applySave; applySave=function(s){ if(s.ch==='free'){ _as(Object.assign({},s,{ch:'camp'})); GIFTS.done=true; stayInWorld(); return; } _as(s); }; }
 { const _p36=FEAT.post; FEAT.post=function(real){ _p36(real); waterTick(real); }; }

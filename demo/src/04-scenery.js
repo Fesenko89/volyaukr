@@ -25,7 +25,7 @@ function chunkStatic(im,cell){ cell=cell||96; const n=im.count, made=[]; if(!n) 
 function instancedParts(parts,list,shadow){ if(!list.length) return; parts.forEach(p=>{ const im=new T3.InstancedMesh(p.geo,p.mat,list.length), o=new T3.Object3D();
   list.forEach((q,i)=>{ o.position.set(q.x,q.y,q.z); o.rotation.set(q.rx||0,q.ry||0,q.rz||0); o.scale.set(q.s,q.sy||q.s,q.s); o.updateMatrix(); im.setMatrixAt(i,o.matrix); if(q.c) im.setColorAt(i,q.c); });
   im.castShadow=shadow!==false; im.receiveShadow=true; chunkStatic(im); }); }
-function windify(m,H){ m.onBeforeCompile=sh=>{ sh.uniforms.uWindT=WIND_T; sh.uniforms.uStorm=STORM_U; sh.vertexShader='uniform float uWindT; uniform float uStorm;\n'+sh.vertexShader.replace('#include <project_vertex>',`
+function windify(m,H){ m.onBeforeCompile=sh=>{ sh.uniforms.uWindT=WIND_T; sh.uniforms.uStorm=STORM_U; sh.uniforms.uBurn=BURN_U.uBurn; sh.vertexShader='uniform float uWindT; uniform float uStorm; uniform sampler2D uBurn;\n'+sh.vertexShader.replace('#include <project_vertex>',`
   vec4 mvPosition = vec4( transformed, 1.0 );
   #ifdef USE_INSTANCING
   mvPosition = instanceMatrix * mvPosition;
@@ -34,6 +34,7 @@ function windify(m,H){ m.onBeforeCompile=sh=>{ sh.uniforms.uWindT=WIND_T; sh.uni
   float wave = sin( uWindT*1.8 + mvPosition.x*0.11 + mvPosition.z*0.07 );
   float gust = 0.5 + 0.5*sin( uWindT*0.42 + mvPosition.x*0.022 - mvPosition.z*0.017 );
   float bend = ( 0.08 + 0.42*gust*(0.65+0.35*wave) ) * hgt * hgt * (1.0+uStorm*1.3);
+  ${H<3?'mvPosition.y -= 2.4*smoothstep(0.25,0.9,dot(texture2D(uBurn,'+BURN_UV('mvPosition.xz')+').rb,vec2(1.0)));':''}
   mvPosition.x += bend*0.85; mvPosition.z += bend*0.5; mvPosition.y -= bend*0.25;
   mvPosition = modelViewMatrix * mvPosition;
   gl_Position = projectionMatrix * mvPosition;`); }; }
