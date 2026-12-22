@@ -1,9 +1,19 @@
 /* ================= Camera ================= */
 const camLook=new V(0,1,0); let camInit=false;
 function camScale(){ const a=W/H; return a<0.8?1.5:a<1.2?1.2:1; }
-function camInterior(dp){ const Y=insideYurt(P.pos,P.pos.y); if(!Y) return;
-  for(let k=0;k<12;k++){ const l=yLocal(Y,dp.x,dp.z); if(Math.hypot(l.lx,l.lz)<Y_WALL-0.6) break; dp.x=lerp(dp.x,P.pos.x,0.25); dp.z=lerp(dp.z,P.pos.z,0.25); }
-  dp.y=clamp(dp.y,Y.top+1.4,Y.top+Y_WH+1.0); }
+// a place where the camera may be near a wagon-house: inside under the roof, outside clear of the felt, or in the doorway
+function yurtFree(Y,x,y,z){ const l=yLocal(Y,x,z), r=Math.hypot(l.lx,l.lz), h=y-Y.top; if(r>Y_WALL+0.75||h<-0.5) return true;
+  const top=yRoofY(Y,r); if(h>top+0.6) return true; if(r<Y_WALL-0.45&&h<top-0.4) return !(Y.parts&&h<2.6&&Y.parts.some(q=>{ const sx=q[2]-q[0], sz=q[3]-q[1], u=clamp(((l.lx-q[0])*sx+(l.lz-q[1])*sz)/(sx*sx+sz*sz),0,1); return Math.hypot(l.lx-q[0]-sx*u,l.lz-q[1]-sz*u)<0.3; }));
+  return l.lz>0&&Math.abs(l.lx)<0.95&&h<Y_WH-0.7; }
+const _ci=new V(), _cf=new V(), _cb=new V();
+// with a wall right behind him he would fill the picture: then he is not drawn
+function camNear(){ const n=!P.mounted&&Math.hypot(CAM.pos.x-P.pos.x,CAM.pos.y-P.pos.y-1.5,CAM.pos.z-P.pos.z)<(CAM.hid?1.25:1.05)&&!!insideYurt(P.pos,P.pos.y); if(n!==!!CAM.hid){ CAM.hid=n; P.h.root.visible=!n; } }
+// the camera is drawn in along its line to the player until it stands free; when that leaves it at his back, it looks for room higher up
+function camInterior(dp){ let Y=null; for(const q of YURTS) if(Math.hypot(P.pos.x-q.x,P.pos.z-q.z)<22) Y=q; if(!Y) return; const ey=P.pos.y+(P.mounted?2.6:1.6); _cf.set(P.pos.x,ey,P.pos.z);
+  const dx=dp.x-_cf.x, dy=dp.y-ey, dz=dp.z-_cf.z, L=Math.hypot(dx,dy,dz)||1, hd=Math.hypot(dx,dz)||1e-4, p0=Math.asin(clamp(dy/L,-1,1)); let best=-1; const inCurt=!yurtFree(Y,_cf.x,ey,_cf.z);
+  for(const e of [0,0.3,0.6,0.9]){ const p=Math.min(p0+e,1.25), c=Math.cos(p), s=Math.sin(p); let d=0; for(let k=1;k<=40;k++){ const t=L*k/40; _ci.set(_cf.x+dx/hd*c*t,ey+s*t,_cf.z+dz/hd*c*t); if(!yurtFree(Y,_ci.x,_ci.y,_ci.z)&&!(inCurt&&t<0.7)) break; d=t; }
+    if(d>best+0.5){ best=d; _cb.set(_cf.x+dx/hd*c*d,ey+s*d,_cf.z+dz/hd*c*d); } if(best>=Math.min(L-0.2,3)) break; }
+  if(best<0) _cb.copy(_cf); dp.copy(_cb); }
 function updateCamera(real){
   if(G.state==='title'&&SHOT==='tour'){ const ks=Object.keys(SHOTS); const q=SHOTS[ks[Math.floor(G.clock/4)%ks.length]](); camera.position.set(q[0],q[1],q[2]); camLook.set(q[3],q[4],q[5]); camera.lookAt(camLook); return; }
   if(G.state==='title'&&SHOTS[SHOT]){ const q=SHOTS[SHOT](); camera.position.set(q[0],q[1],q[2]); camLook.set(q[3],q[4],q[5]); camera.lookAt(camLook); return; }
@@ -49,7 +59,7 @@ function updateCamera(real){
   }
   const k=!CAM.init?1:(CAM.soft>0?1-Math.exp(-3.2*real):1-Math.exp(-14*real)); CAM.init=true;
   CAM.pos.lerp(dp,k); CAM.look.lerp(dl,k);
-  camera.position.copy(CAM.pos); camLook.copy(CAM.look); camera.lookAt(camLook); { const rr=FEAT.camRoll?FEAT.camRoll():0; if(rr) camera.rotateZ(rr); }
+  camNear(); camera.position.copy(CAM.pos); camLook.copy(CAM.look); camera.lookAt(camLook); { const rr=FEAT.camRoll?FEAT.camRoll():0; if(rr) camera.rotateZ(rr); }
   if(G.shake>0.001){ const m=G.shake*0.5; camera.position.x+=rand(-m,m); camera.position.y+=rand(-m,m); G.shake*=Math.exp(-9*real); }
 }
 

@@ -990,21 +990,45 @@ let _pclips=null;
 function peopleClips(){ if(_pclips) return _pclips; _pclips={}; const have=new Set(); PEOPLE.root.m.traverse(o=>have.add(nmz(o.name)));
   const all=clipsOf(HERO); for(const n in all){ const c=all[n]; _pclips[n]=new T3.AnimationClip(c.name,c.duration,c.tracks.filter(t=>have.has(nmz(t.name.slice(0,t.name.lastIndexOf('.')))))); } return _pclips; }
 const WOMAN_RE=/Жінка|мати|Мати|Баба|Стара |Дівчинка|Учениця|Танцівниц|Дружина|Віщунка|Доярка|Аміта/;
-// which pieces and in what colours
-function personParts(c){ const f=c.sex==='f'||(c.sex!=='m'&&WOMAN_RE.test(c.who||'')), C=x=>new T3.Color(x), tun=C(c.tunic), L=[], put=(n,col)=>L.push([n,col||C('#ffffff')]);
-  { const g=tun.r*0.3+tun.g*0.59+tun.b*0.11; tun.lerp(new T3.Color(g*1.15,g,g*0.8),0.28); }   // plant dyes, not paint
+/* Everyone gets a wardrobe of their own: the cut (short, knee-long, a robe), something over it (a fur jerkin, a cape, a cloak, an apron, a veil),
+   one of several caps and a woven pattern. The choice follows from the name, so a person looks the same every day. */
+let personN=0;
+function personSeed(c){ if(c.who||c.name){ let h=7; for(const q of String(c.who||c.name)+(c.tunic||'')) h=(h*31+q.charCodeAt(0))>>>0; return h; } return (personN++%24)*2654435761>>>0; }
+const FURS=['#6a4a34','#94734e','#cdb98f','#46352a','#a98a68','#d8cfbc'], CLOAKS=['#7a3226','#3c4a5e','#6e5236','#c4b08a','#94702e','#56603a','#5a2c38'], TRIMS=['','#e8c8a0','#d89a86','#9fb0c4','#c8b870','#b8c49a'];
+// which pieces, in what colours and with what pattern (0 plain, 1 sewn plaques, 2 stripes, 3 lozenges, 4 herringbone, 5 borders, 6 checks, 7 fur)
+function personParts(c){ const f=c.sex==='f'||(c.sex!=='m'&&WOMAN_RE.test(c.who||'')), C=x=>new T3.Color(x), tun=C(c.tunic), L=[], put=(n,col,pat)=>L.push([n,col||C('#ffffff'),pat||0]);
+  const r=mulberry(c._v||1), is=p=>r()<p, one=a=>a[(r()*a.length)|0];
+  tun.offsetHSL((r()-0.5)*0.05,(r()-0.5)*0.1,(r()-0.5)*0.05);
+  { const g=tun.r*0.3+tun.g*0.59+tun.b*0.11; tun.lerp(new T3.Color(g*1.15,g,g*0.8),0.32); }   // plant dyes, not paint
   const base=C('#d9a27a'), sk=C(c.skin||'#d9a27a'); sk.setRGB(Math.min(1,sk.r/base.r*0.92),Math.min(1,sk.g/base.g*0.84),Math.min(1,sk.b/base.b*0.78)); const hair=C(typeof c.beard==='string'?c.beard:c.hair||['#3a2414','#5a3a22','#241a14','#7a5230'][(c.tunic.charCodeAt(2)+c.tunic.charCodeAt(4))%4]);
-  const pers=c.hat==='tiara'||c.hat==='kidaris', long=pers&&!f, rich=/c9a227|e0b04a|d9a441/i.test(c.belt||'');
-  put('skin',sk); put('eyes'); put('brows',hair.clone().multiplyScalar(0.8)); put(long?'caftan_long':'caftan',tun); put('trousers',C(c.pants)); put('leather',C(c.boots||'#6b442a')); put(long?'trim_long':'trim',c.plain?tun.clone().multiplyScalar(0.7):null); if(rich) put('gold',C('#e8b84a'));
-  const cap=C(c.hatC||'#8a6238');
-  if(f){ if(c.hat==='hood'){ put('felt_hood',cap); put('captrim_hood'); } else if(c.kid||(c.tunic.charCodeAt(3)%3===0)) put(c.kid?'buns':'hair',hair); else { put('felt',cap); put('captrim'); } }
-  else { if(c.hat==='hood'){ put('felt',cap); put('captrim'); } else if(c.hat==='tiara'){ put('felt_tiara',cap); put('captrim_tiara'); } else if(c.hat==='kidaris'){ put('felt_kidaris',cap); put('captrim_kidaris'); } else put(c.kid?'buzz':'hair',hair); if(c.beard&&!c.kid) put('beard',hair); }
+  const pers=c.hat==='tiara'||c.hat==='kidaris', old=typeof c.beard==='string'&&hair.r>0.45&&hair.g>0.4, rich=/c9a227|e0b04a|d9a441/i.test(c.belt||''), who=c.who||'', smith=/ковал/i.test(who), cook=/казан|кухар|Доярка/i.test(who), poor=!!c.plain;
+  const cut=f?(c.kid||!is(0.32)?'':'_short'):pers?'_long':c.kid?'':smith?'_mid':old&&is(0.6)?'_long':is(0.3)?'_mid':'';
+  const pat=poor?0:pers?one([1,3,1,5]):is(f?0.72:0.6)?(rich&&is(0.45)?1:one(f?[3,5,4,2,3]:[2,4,3,6,5])):0;
+  let over=''; if(!pers&&!smith&&!poor){ const q=r(); over=f?(q<0.2?'fur':q<0.4?'cape':''):(q<0.24?'fur':q<0.38?'cape':q<0.56&&!c.kid&&cut!=='_long'?'cloak':''); }
+  const dark=C(one(FURS)), wool=C(one(CLOAKS)), tr=one(TRIMS), trim=poor?tun.clone().multiplyScalar(0.7):tr?C(tr):null;
+  put('skin',sk); put('eyes'); put('brows',hair.clone().multiplyScalar(0.8)); put('caftan'+cut,tun,pat); put('trousers',C(c.pants),!pers&&is(0.4)?one([2,3,4]):0); put('leather',C(c.boots||one(['#6b442a','#54341f','#7d5636','#3e2c20']))); put('trim'+cut,trim); if(rich) put('gold',C('#e8b84a'));
+  if(over==='fur') put('fur',dark,7); if(over==='cape') put('cape',is(0.5)?dark:wool,L.length&&is(0.5)?7:0); if(over==='cloak'){ put('cloak',wool,is(0.4)?6:is(0.4)?5:0); put('cloaktrim',trim); }
+  if(smith||(f&&!cut&&!c.kid&&(cook||is(0.35)))){ const s=f?'':'_mid'; put('apron'+s,smith?C('#7a5434'):is(0.5)?C('#d8c8a4'):wool,smith?0:one([0,5,3])); put('aprontrim'+s,smith?C('#8a6a4a'):trim); }
+  const cap=C(c.hatC||'#8a6238'), hat=(k,col)=>{ put('felt'+k,col||cap); put('captrim'+k,k==='_round'&&!poor?dark:trim); };
+  if(f){ const veil=()=>{ put('veil',cap,is(0.3)?5:0); put('veiltrim',trim); }; if(c.hat==='hood') hat('_hood'); else if(c.kid||is(0.24)) put(c.kid?'buns':is(0.5)?'hair':'buns',hair); else { const q=r(); if(q<0.34){ hat('_kalath',rich?tun.clone().lerp(C('#8a2a22'),0.5):cap); if(is(0.6)) veil(); } else if(q<0.54) hat('_round'); else { hat(''); if(over!=='cape'&&is(0.45)) veil(); } } }
+  else { if(c.hat==='hood') hat(old?'':one(['','','_saka','_phryg','_round'])); else if(pers) hat('_'+c.hat); else if(!c.kid&&is(0.3)) hat(one(['_round','_phryg'])); else put(c.kid?'buzz':'hair',hair); if(c.beard&&!c.kid) put('beard',hair); }
   return {f,L}; }
-function personGeo(cfg,far){ const {f,L}=personParts(cfg), key=(far?'far ':'')+(f?'f':'m')+L.map(q=>q[0]+q[1].getHexString()).join('|'); let r=PERSON_CACHE.get(key); if(r) return r;
-  const src=PEOPLE[f?'f':'m'], use=L.filter(q=>src[q[0]+(far?'__lo':'')]).map(q=>[src[q[0]+(far?'__lo':'')],q[1]]).sort((a,b)=>(a[0].material===PEOPLE.cloth?0:1)-(b[0].material===PEOPLE.cloth?0:1)); let nv=0,ni=0,cut=0; for(const [o] of use){ const g=o.geometry; nv+=g.attributes.position.count; ni+=g.index.count; if(o.material===PEOPLE.cloth) cut=ni; }
+// woven patterns drawn by the shader over the cloth: the number of the pattern travels in the alpha of the vertex colour
+function weave(sh){ sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  { vec2 q=vMapUv*5.0, fw=fwidth(q); float pid=floor((1.0-vColor.a)*25.5+0.5), aa=max(fw.x,fw.y), k=0.0, e=aa*1.2+0.015; if(pid>0.5){ vec2 c=abs(fract(q)-0.5); float l=c.x+c.y; vec3 b=diffuseColor.rgb; float g=dot(b,vec3(0.3,0.59,0.11)); vec3 s=g<0.16?b*1.9+0.04:b*0.5;
+    if(pid<1.5){ vec2 o=abs(fract(vec2(q.x+0.5*mod(floor(q.y),2.0),q.y))-0.5); k=1.0-smoothstep(0.17,0.17+e,o.x+o.y); s=vec3(0.86,0.60,0.20); }
+    else if(pid<2.5) k=(1.0-smoothstep(0.13,0.13+e,c.x))*0.8;
+    else if(pid<3.5) k=max(1.0-smoothstep(0.05,0.05+e,abs(l-0.5)),1.0-smoothstep(0.14,0.14+e,l));
+    else if(pid<4.5) k=(1.0-smoothstep(0.13,0.13+e,abs(fract(q.y+c.x)-0.5)))*0.75;
+    else if(pid<5.5){ float y=fract(q.y*0.3), d=abs(y-0.5); k=max(1.0-smoothstep(0.03,0.03+e*0.3,abs(d-0.15)),(1.0-smoothstep(0.32,0.32+e,l))*step(d,0.12)); }
+    else if(pid<6.5) k=0.45*((1.0-smoothstep(0.12,0.12+e,c.x))+(1.0-smoothstep(0.12,0.12+e,c.y)));
+    else { float n=texture2D(map,vMapUv*vec2(2.6,0.45)).g+texture2D(map,vMapUv*vec2(5.3,0.9)+0.3).g; k=0.0; diffuseColor.rgb*=clamp(1.0+(n-1.68)*2.4,0.45,1.7); }
+    diffuseColor.rgb=mix(diffuseColor.rgb,s,k*(1.0-smoothstep(0.35,0.9,aa))+0.25*step(pid,6.5)*smoothstep(0.35,0.9,aa)*step(0.5,pid)*0.6); } }`); }
+function personGeo(cfg,far){ const {f,L}=personParts(cfg), key=(far?'far ':'')+(f?'f':'m')+L.map(q=>q[0]+q[1].getHexString()+q[2]).join('|'); let r=PERSON_CACHE.get(key); if(r) return r;
+  const src=PEOPLE[f?'f':'m'], use=L.filter(q=>src[q[0]+(far?'__lo':'')]).map(q=>[src[q[0]+(far?'__lo':'')],q[1],q[2]]).sort((a,b)=>(a[0].material===PEOPLE.cloth?0:1)-(b[0].material===PEOPLE.cloth?0:1)); let nv=0,ni=0,cut=0; for(const [o] of use){ const g=o.geometry; nv+=g.attributes.position.count; ni+=g.index.count; if(o.material===PEOPLE.cloth) cut=ni; }
   const A={position:new Float32Array(nv*3),normal:new Int8Array(nv*4),uv:new Float32Array(nv*2),color:new Uint8Array(nv*4),skinIndex:new Uint8Array(nv*4),skinWeight:new Uint8Array(nv*4)}, idx=new Uint16Array(ni); let v=0,i=0;
-  for(const [o,c] of use){ const g=o.geometry, a=g.attributes, n=a.position.count; for(let k=0;k<n;k++){ const w=v+k; A.position[w*3]=a.position.getX(k); A.position[w*3+1]=a.position.getY(k); A.position[w*3+2]=a.position.getZ(k); A.normal[w*4]=a.normal.getX(k)*127; A.normal[w*4+1]=a.normal.getY(k)*127; A.normal[w*4+2]=a.normal.getZ(k)*127; A.uv[w*2]=a.uv.getX(k); A.uv[w*2+1]=a.uv.getY(k);
-      const s=a.color?a.color.getX(k):1; A.color[w*4]=c.r*s*255; A.color[w*4+1]=c.g*s*255; A.color[w*4+2]=c.b*s*255; A.color[w*4+3]=255; for(let q=0;q<4;q++){ A.skinIndex[w*4+q]=a.skinIndex.getComponent(k,q); A.skinWeight[w*4+q]=Math.round(a.skinWeight.getComponent(k,q)*255); } }
+  for(const [o,c,pat] of use){ const g=o.geometry, a=g.attributes, n=a.position.count; for(let k=0;k<n;k++){ const w=v+k; A.position[w*3]=a.position.getX(k); A.position[w*3+1]=a.position.getY(k); A.position[w*3+2]=a.position.getZ(k); A.normal[w*4]=a.normal.getX(k)*127; A.normal[w*4+1]=a.normal.getY(k)*127; A.normal[w*4+2]=a.normal.getZ(k)*127; A.uv[w*2]=a.uv.getX(k); A.uv[w*2+1]=a.uv.getY(k);
+      const s=a.color?a.color.getX(k):1; A.color[w*4]=Math.min(1,c.r*s)*255; A.color[w*4+1]=Math.min(1,c.g*s)*255; A.color[w*4+2]=Math.min(1,c.b*s)*255; A.color[w*4+3]=255-pat*10; for(let q=0;q<4;q++){ A.skinIndex[w*4+q]=a.skinIndex.getComponent(k,q); A.skinWeight[w*4+q]=Math.round(a.skinWeight.getComponent(k,q)*255); } }
     for(let k=0;k<g.index.count;k++) idx[i++]=g.index.getX(k)+v; v+=n; }
   const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.BufferAttribute(A.position,3)); g.setAttribute('normal',new T3.BufferAttribute(A.normal,4,true)); g.setAttribute('uv',new T3.BufferAttribute(A.uv,2)); g.setAttribute('color',new T3.BufferAttribute(A.color,4,true)); g.setAttribute('skinIndex',new T3.BufferAttribute(A.skinIndex,4)); g.setAttribute('skinWeight',new T3.BufferAttribute(A.skinWeight,4,true)); g.setIndex(new T3.BufferAttribute(idx,1));
   g.addGroup(0,cut,0); g.addGroup(cut,ni-cut,1); g.boundingSphere=new T3.Sphere(new V(0,0.95,0),1.7); r={g,f}; PERSON_CACHE.set(key,r); return r; }
@@ -1015,8 +1039,8 @@ function holdShaft(h){ for(const s of h.handR.children){ const ax=s.userData.sha
     else { h.handR.updateWorldMatrix(true,false); h.handR.getWorldQuaternion(_sq).invert(); h.root.getWorldQuaternion(_q2); _sq.multiply(_q2); if(ax==='z') _sq.multiply(_sz); s.quaternion.slerp(_sq,0.35); s.position.set(0,0,0); } } }
 const PERSON_PROTO={};
 function personProto(f){ const k=f?'f':'m'; if(PERSON_PROTO[k]) return PERSON_PROTO[k]; const src=PEOPLE.root[k], any=PEOPLE[k].caftan, keep=new T3.Group(), c=T3.SkeletonUtils.clone(src); let sk=null; for(const o of c.children.slice()){ if(o.isSkinnedMesh){ if(o.name===any.name) sk=o; else c.remove(o); } } c.position.set(0,0,0); keep.add(c); sk.name='person'; sk.boundingSphere=new T3.Sphere(new V(0,0.95,0),1.7); return PERSON_PROTO[k]=keep; }
-function makePerson(cfg){ const {g,f}=personGeo(cfg), model=T3.SkeletonUtils.clone(personProto(f)); let m=null; model.traverse(o=>{ if(o.isSkinnedMesh) m=o; }); m.geometry=g; m.boundingSphere=new T3.Sphere(new V(0,0.95,0),1.7);
-  const mt=[PEOPLE.cloth,PEOPLE.atlas].map(q=>{ const c=q.clone(); c.vertexColors=true; c.side=T3.DoubleSide; return c; }); m.material=mt[0]; const h=rigBody(model,f?WOMAN_K:PERSON_K,cfg); m.material=mt; h.mats.length=0; h.mats.push(...mt); h.woman=f; h.mesh=m; h.cfg=cfg; h.far=false; CROWD.push(h); return h; }
+function makePerson(cfg){ cfg=Object.assign({},cfg); if(!cfg._v) cfg._v=personSeed(cfg)||1; const {g,f}=personGeo(cfg), model=T3.SkeletonUtils.clone(personProto(f)); let m=null; model.traverse(o=>{ if(o.isSkinnedMesh) m=o; }); m.geometry=g; m.boundingSphere=new T3.Sphere(new V(0,0.95,0),1.7);
+  const mt=[PEOPLE.cloth,PEOPLE.atlas].map(q=>{ const c=q.clone(); c.vertexColors=true; c.side=T3.DoubleSide; return c; }); mt[0].onBeforeCompile=weave; mt[0].customProgramCacheKey=()=>'weave'; m.material=mt[0]; const h=rigBody(model,f?WOMAN_K:PERSON_K,cfg); m.material=mt; h.mats.length=0; h.mats.push(...mt); h.woman=f; h.mesh=m; h.cfg=cfg; h.far=false; CROWD.push(h); return h; }
 // people beyond a few steps from the camera are drawn with a quarter of the triangles
 const CROWD=[], _cw=new V(); let crowdI=0;
 function crowdLod(){ const n=Math.min(CROWD.length,30); for(let k=0;k<n;k++){ if(crowdI>=CROWD.length) crowdI=0; const h=CROWD[crowdI]; if(!h.root.parent){ h.gone=(h.gone||0)+1; if(h.gone>200){ CROWD[crowdI]=CROWD[CROWD.length-1]; CROWD.pop(); } else crowdI++; continue; } h.gone=0; crowdI++;
@@ -1213,12 +1237,13 @@ function wagonGeo(type,six,yoked){ const key=type+six+yoked+(LITE?'far':''); if(
   const out={wood:w.geo(),felt:f.geo(),band:b.geo(),tris:[w.I.length/3,f.I.length/3,b.I.length/3],Z,top:DECK+(type==='dome'?2.95:type==='house'?2.68:1.9)}; WGEO.set(key,out); return out; }
 function mulberry(a){ return ()=>{ a=(a+0x6D2B79F5)|0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; }; }
 const FELT_TINT=['#8a745c','#97795a','#a98a5e','#b3976c','#84766a','#a39882'];
+const WAGON_K=1.17;   // a grown man walks in through the door without stooping
 function wagonHomes(list){ const G_=new Map(), o=new T3.Object3D(), M=wagonMats();
   for(const sp of list){ const g=wagonGeo(sp.type,!!sp.six,!!sp.yoked), key=sp.type+!!sp.six+!!sp.yoked, len=sp.L*(sp.ws||1.3); let e=G_.get(key); if(!e) G_.set(key,e={g,L:[]});
     const col=new T3.Color(FELT_TINT[(Math.random()*FELT_TINT.length)|0]).lerp(new T3.Color('#e6dcc8'),sp.light?0.55:0.06).multiplyScalar(rand(0.92,1.06));
-    o.position.set(sp.x,groundH(sp.x,sp.z),sp.z); o.rotation.set(0,sp.rot,0); o.scale.set(1,1,clamp(len/g.Z,0.9,1.06)); o.updateMatrix(); e.L.push({m:o.matrix.clone(),col,sp});
-    if(sp.ring) CAMP_WAGONS.push({x:sp.x,z:sp.z,a:sp.a,top:g.top});
-    const fx=Math.sin(sp.rot), fz=Math.cos(sp.rot); obstacles.push({x:sp.x,z:sp.z,r:2.3},{x:sp.x+fx*len*0.3,z:sp.z+fz*len*0.3,r:2.2},{x:sp.x-fx*len*0.3,z:sp.z-fz*len*0.3,r:2.2}); }
+    o.position.set(sp.x,groundH(sp.x,sp.z),sp.z); o.rotation.set(0,sp.rot,0); o.scale.set(WAGON_K,WAGON_K,clamp(len/g.Z,0.9*WAGON_K,1.06*WAGON_K)); o.updateMatrix(); e.L.push({m:o.matrix.clone(),col,sp});
+    if(sp.ring) CAMP_WAGONS.push({x:sp.x,z:sp.z,a:sp.a,top:g.top*WAGON_K});
+    const fx=Math.sin(sp.rot), fz=Math.cos(sp.rot); obstacles.push({x:sp.x,z:sp.z,r:2.55},{x:sp.x+fx*len*0.3,z:sp.z+fz*len*0.3,r:2.45},{x:sp.x-fx*len*0.3,z:sp.z-fz*len*0.3,r:2.45}); }
   for(const [key,e] of G_){ const q0=e.L[0].sp; LITE=true; let lite; try{ lite=wagonGeo(q0.type,!!q0.six,!!q0.yoked); }finally{ LITE=false; }
     const near=wagonInst(e,e.g.wood,'wood'), far=wagonInst(e,lite.wood,'wood'); near.forEach((n,i)=>{ far[i].visible=false; WAGON_LOD.push({n,f:far[i],far:false}); }); wagonInst(e,e.g.felt,'felt'); wagonInst(e,e.g.band,'band'); } }
 const WAGON_LOD=[];
@@ -1278,7 +1303,7 @@ function mkEnt(kind,x,z,facing,o){
   if(kind==='spear'||kind==='archer'||kind==='rider'||kind==='sentry'||kind==='officer') e.ring=makeRing('#ff3a22',0.8);
   if(o.tool==='hammer'){ const hm=new T3.Group(); const hd=new T3.Mesh(new T3.CylinderGeometry(0.025,0.03,0.5,6),mat('#5a3e26')); hd.position.y=-0.18; hm.add(hd);
     const hh=new T3.Mesh(new T3.BoxGeometry(0.2,0.1,0.1),new T3.MeshStandardMaterial({color:'#4a4a4e',metalness:0.7,roughness:0.4})); hh.position.y=-0.42; hm.add(hh); hm.traverse(m=>{if(m.isMesh)m.castShadow=true;}); e.h.handR.add(hm); }
-  if(o.jug){ const j=new T3.Mesh(new T3.CylinderGeometry(0.12,0.2,0.45,8),mat('#a8643a')); j.position.set(0,-0.15,0); e.h.handL.add(j); }
+  if(o.jug){ const j=new T3.Mesh(new T3.LatheGeometry([[0,0],[0.07,0.005],[0.13,0.09],[0.16,0.18],[0.13,0.27],[0.06,0.33],[0.055,0.37],[0.08,0.4]].map(q=>new T3.Vector2(q[0],q[1])),14),mat('#a8643a')); j.material=j.material.clone(); j.material.side=T3.DoubleSide; j.rotation.x=Math.PI; j.position.set(0,-0.06,0); e.h.handL.add(j); }
   e.post={x,z}; e.baseFacing=facing||0;
   e.root.position.copy(e.pos); if(e.jy) e.root.position.y+=e.jy; e.root.rotation.y=e.facing;
   ents.push(e); return e;
@@ -1429,16 +1454,20 @@ function updateFlock(dt){
 const CAMP_WAGONS=[];
 
 /* big wagon-yurts: you walk up a plank ramp onto the platform and step inside through the door */
-const YURTS=[], Y_HALF=6.8, Y_TOP=1.6, Y_WALL=5.9, Y_RAMP=5.8, Y_GAP=0.2, Y_WH=2.65;
+const YURTS=[], Y_HALF=8.6, Y_TOP=1.6, Y_WALL=7.6, Y_RAMP=5.8, Y_GAP=0.17, Y_WH=3.1, Y_CR=0.95;
+const yRoofH=Y=>Y.kind==='elder'?4.3:3.8;
+// height of the roof felt above the platform at the distance r from the middle of the house
+const Y_PROF=RH=>[[Y_WALL+0.35,-0.25],[Y_WALL*0.82,RH*0.25],[Y_WALL*0.58,RH*0.5],[Y_WALL*0.34,RH*0.74],[Y_CR+0.08,RH-0.04],[Y_CR,RH]];
+function yRoofY(Y,r){ const p=Y_PROF(yRoofH(Y)); for(let i=0;i<p.length-1;i++) if(r>=p[i+1][0]) return Y_WH+lerp(p[i][1],p[i+1][1],clamp((p[i][0]-r)/(p[i][0]-p[i+1][0]),0,1)); return Y_WH+yRoofH(Y); }
 function yLocal(Y,x,z){ const dx=x-Y.x, dz=z-Y.z, c=Math.cos(Y.f), s=Math.sin(Y.f); return {lx:dx*c-dz*s, lz:dx*s+dz*c}; }
 function yWorld(Y,lx,lz){ const c=Math.cos(Y.f), s=Math.sin(Y.f); return {x:Y.x+lx*c+lz*s, z:Y.z-lx*s+lz*c}; }
 function floorAt(x,z){ let h=groundH(x,z);
-  for(const Y of YURTS){ if(Math.abs(x-Y.x)>15||Math.abs(z-Y.z)>15) continue; const l=yLocal(Y,x,z);
+  for(const Y of YURTS){ if(Math.abs(x-Y.x)>17||Math.abs(z-Y.z)>17) continue; const l=yLocal(Y,x,z);
     if(Math.abs(l.lx)<Y_HALF&&Math.abs(l.lz)<Y_HALF) h=Math.max(h,Y.top);
     else if(Math.abs(l.lx)<1.35&&l.lz>=Y_HALF&&l.lz<Y_HALF+Y_RAMP) h=Math.max(h,Y.base+Y_TOP*(1-(l.lz-Y_HALF)/Y_RAMP)); }
   return h; }
 function yurtCollide(pos,y){
-  for(const Y of YURTS){ if(Math.abs(pos.x-Y.x)>15||Math.abs(pos.z-Y.z)>15) continue; const l=yLocal(Y,pos.x,pos.z); let ch=false;
+  for(const Y of YURTS){ if(Math.abs(pos.x-Y.x)>17||Math.abs(pos.z-Y.z)>17) continue; const l=yLocal(Y,pos.x,pos.z); let ch=false;
     if(y<Y.top-0.45){ const E=Y_HALF+0.4; if(Math.abs(l.lx)<E&&Math.abs(l.lz)<E&&!(Math.abs(l.lx)<1.3&&l.lz>Y_HALF-0.3)){ const ex=E-Math.abs(l.lx), ez=E-Math.abs(l.lz); if(ex<ez) l.lx=Math.sign(l.lx||1)*E; else l.lz=Math.sign(l.lz||1)*E; ch=true; } }
     else { const d=Math.hypot(l.lx,l.lz), ang=Math.atan2(l.lx,l.lz);
       if(Math.abs(d-Y_WALL)<0.45&&Math.abs(ang)>Y_GAP-0.05){ const nd=d<Y_WALL?Y_WALL-0.45:Y_WALL+0.45; l.lx*=nd/Math.max(d,1e-4); l.lz*=nd/Math.max(d,1e-4); ch=true; }
@@ -1458,7 +1487,7 @@ function furnish(g,kind){
   for(const xx of [-0.5,0.5]){ const b=new T3.Mesh(new T3.BoxGeometry(0.08,0.72,0.8),gold); b.position.set(xx,0.36,0); ch.add(b); } add(ch,R0*0.62,0,-R0*0.55,-0.8);
   const tb=new T3.Group(); const top=new T3.Mesh(new T3.CylinderGeometry(0.75,0.75,0.08,16),wood); top.position.y=0.42; tb.add(top); for(let i=0;i<3;i++){ const a=i/3*TAU; const l=new T3.Mesh(new T3.CylinderGeometry(0.05,0.05,0.4,5),wood); l.position.set(Math.sin(a)*0.5,0.2,Math.cos(a)*0.5); tb.add(l); }
   for(let i=0;i<3;i++){ const bw=new T3.Mesh(new T3.SphereGeometry(0.16,10,6,0,TAU,Math.PI/2,Math.PI/2),new T3.MeshStandardMaterial({color:i?'#9a6a3a':'#d9a441',metalness:i?0.4:0.75,roughness:0.4,side:T3.DoubleSide})); bw.position.set(-0.3+i*0.3,0.62,0.1*i); tb.add(bw); }
-  add(tb,2.0,0,-1.9);
+  add(tb,2.6,0,-2.3);
   const amph=new T3.Mesh(new T3.LatheGeometry([[0,0],[0.08,0.02],[0.14,0.15],[0.3,0.5],[0.32,0.75],[0.22,1.0],[0.09,1.15],[0.08,1.35],[0.12,1.4],[0,1.4]].map(q=>new T3.Vector2(q[0],q[1])),18),mat('#b8643a')); amph.scale.setScalar(0.7); add(amph,-R0*0.7,0,-R0*0.35);
   const amph2=amph.clone(); amph2.rotation.z=0.25; add(amph2,-R0*0.62,0,-R0*0.5);
   const sd=new T3.Group(); const st=new T3.Mesh(new T3.BoxGeometry(0.15,0.8,0.9),wood); st.position.y=0.4; sd.add(st); const sa=new T3.Mesh(new T3.CylinderGeometry(0.45,0.45,0.9,10,1,false,0,Math.PI).rotateZ(Math.PI/2).rotateY(Math.PI/2),mat('#7a3a24')); sa.position.y=0.8; sd.add(sa);
@@ -1471,7 +1500,7 @@ function furnish(g,kind){
   for(let i=0;i<2;i++){ const sp=weaponSpear(2.3,'#b9bec2'); const a=2.7+i*0.12; sp.position.set(Math.sin(a)*(R0-0.25),T+0.1,Math.cos(a)*(R0-0.25)); sp.rotation.z=0.12; g.add(sp); }
   if(kind==='seer'){ for(let i=0;i<6;i++){ const a=-1+i*0.35; const hb=new T3.Mesh(new T3.ConeGeometry(0.14,0.5,5),mat(['#7a8a4a','#a89a5a','#6a5a3a'][i%3])); hb.rotation.x=Math.PI; hb.position.set(Math.sin(a+Math.PI)*(R0-0.5),T+Y_WH-0.4,Math.cos(a+Math.PI)*(R0-0.5)); g.add(hb); }
     const sk=new T3.Mesh(new T3.IcosahedronGeometry(0.22,0),mat('#e2d8c0')); sk.scale.set(1,0.8,1.3); add(sk,1.4,0.2,-2.6); }
-  if(kind==='elder'){ const thr=new T3.Mesh(new T3.BoxGeometry(2.2,0.3,1.4),mat('#5a2a1c')); add(thr,0,0.15,-4.1); const pelt=new T3.Mesh(new T3.PlaneGeometry(2.0,1.3).rotateX(-Math.PI/2),mat('#c9a06a')); add(pelt,0,0.025,-2.8); }
+  if(kind==='elder'){ const thr=new T3.Mesh(new T3.BoxGeometry(2.2,0.3,1.4),mat('#5a2a1c')); add(thr,0,0.15,-5.6); const pelt=new T3.Mesh(new T3.PlaneGeometry(2.0,1.3).rotateX(-Math.PI/2),mat('#c9a06a')); add(pelt,0,0.025,-2.8); }
 }
 /* ---- historical wagon-houses (kibitkas): felt over a lattice frame, conical roof with a smoke hole, solid plank wheels ---- */
 const TEXC={};
@@ -1504,7 +1533,7 @@ function bigYurt(x,z,face,felt,bandBg,opts){
   const dt=deckTex().clone(); dt.needsUpdate=true; dt.repeat.set(3,3);
   const pl=new T3.Mesh(new T3.BoxGeometry(Y_HALF*2,0.3,Y_HALF*2),[wood,wood,new T3.MeshStandardMaterial({map:dt,roughness:0.95}),wood,wood,wood]); pl.position.y=Y_TOP-0.15; g.add(pl);
   for(const s of [-1,1]){ const bm=new T3.Mesh(new T3.BoxGeometry(0.34,0.34,Y_HALF*2+0.6),dark); bm.position.set(s*(Y_HALF-0.6),Y_TOP-0.45,0); g.add(bm); }
-  const wz=chief?[-4.6,0,4.6]:[-4.2,4.2], WR=1.2;
+  const wz=chief?[-5.8,0,5.8]:[-5.2,5.2], WR=1.3;
   for(const zz of wz){ const ax=new T3.Mesh(new T3.CylinderGeometry(0.16,0.16,Y_HALF*2+1.2,8).rotateZ(Math.PI/2),dark); ax.position.set(0,WR,zz); g.add(ax);
     for(const xx of [-Y_HALF-0.3,Y_HALF+0.3]){ const w=solidWheel(WR,0.34); w.position.set(xx,WR,zz); g.add(w); const hb=new T3.Mesh(new T3.CylinderGeometry(0.24,0.28,0.6,10).rotateZ(Math.PI/2),wood); hb.position.set(xx*1.03,WR,zz); g.add(hb);
       const pin=new T3.Mesh(new T3.BoxGeometry(0.08,0.4,0.08),dark); pin.position.set(xx*1.075,WR,zz); g.add(pin); } }
@@ -1525,8 +1554,8 @@ function bigYurt(x,z,face,felt,bandBg,opts){
   const t=animalFeltTex(bandBg,'#d9a441','#b8443a'); t.wrapS=T3.RepeatWrapping; t.repeat.set(8,1);
   const band=new T3.Mesh(new T3.CylinderGeometry(Y_WALL+0.06,Y_WALL+0.06,0.75,40,1,true,Y_GAP,TAU-2*Y_GAP),new T3.MeshStandardMaterial({map:t,roughness:0.85,side:T3.DoubleSide})); band.position.y=Y_TOP+Y_WH-0.42; g.add(band);
   // conical roof of felt over roof poles, a wooden crown ring as the smoke hole, a felt flap half over it
-  const y0=Y_TOP+Y_WH, RH=chief?3.3:2.9, CR=0.85;
-  const prof=[[Y_WALL+0.35,-0.25],[Y_WALL*0.82,0.75],[Y_WALL*0.58,1.55],[Y_WALL*0.34,2.25],[CR+0.08,RH-0.04],[CR,RH]].map(q=>new T3.Vector2(q[0],q[1]));
+  const y0=Y_TOP+Y_WH, RH=yRoofH(Y), CR=Y_CR;
+  const prof=Y_PROF(RH).map(q=>new T3.Vector2(q[0],q[1]));
   const rt=feltTex().clone(); rt.needsUpdate=true; rt.repeat.set(8,1.4);
   const roof=new T3.Mesh(new T3.LatheGeometry(prof,40),new T3.MeshStandardMaterial({color:new T3.Color(felt).multiplyScalar(0.93),map:rt,roughness:0.75,side:T3.DoubleSide})); roof.position.y=y0; g.add(roof);
   const crown=new T3.Mesh(new T3.TorusGeometry(CR,0.11,6,20).rotateX(Math.PI/2),wood); crown.position.y=y0+RH; g.add(crown);
@@ -1555,15 +1584,15 @@ function bigYurt(x,z,face,felt,bandBg,opts){
     ringAt(350,8,'#dca744'); ringAt(334,14,'#2c3f58'); c.save(); c.beginPath(); c.arc(m,m,324,0,TAU); c.clip(); for(let y=-6;y<=6;y++) for(let x=-6;x<=6;x++){ const px=m+x*66+(y%2?33:0), py=m+y*58; c.fillStyle='#5c160f'; c.fillRect(px-25,py-23,50,46); c.fillStyle='#dca744'; c.fillRect(px-3,py-18,6,36); c.fillRect(px-18,py-3,36,6); c.fillStyle='#ead9b4'; for(const q of [[-11,-11],[11,-11],[-11,11],[11,11]]) c.fillRect(px+q[0]-4,py+q[1]-4,8,8); } c.restore();
     for(let i=0;i<26000;i++){ c.fillStyle=Math.random()<0.5?'rgba(20,8,4,.10)':'rgba(255,220,180,.07)'; c.fillRect(Math.random()*w,Math.random()*h,1.5,5); } }));
   const carpet=new T3.Mesh(new T3.CircleGeometry(Y_WALL-0.2,32).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({map:cTex,roughness:1})); carpet.position.y=Y_TOP+0.01; g.add(carpet);
-  const curtain=(x1,z1,x2,z2)=>{ const L=Math.hypot(x2-x1,z2-z1), H=2.15; const ct=feltTex().clone(); ct.needsUpdate=true; ct.repeat.set(L/2,1);
+  const curtain=(x1,z1,x2,z2)=>{ const L=Math.hypot(x2-x1,z2-z1), H=2.4; const ct=feltTex().clone(); ct.needsUpdate=true; ct.repeat.set(L/2,1);
     const c=new T3.Mesh(new T3.PlaneGeometry(L,H),new T3.MeshStandardMaterial({color:bandBg==='#2a1c16'?'#8a3a24':'#9a4a2a',map:ct,roughness:0.9,side:T3.DoubleSide})); c.position.set((x1+x2)/2,Y_TOP+H/2+0.02,(z1+z2)/2); c.rotation.y=Math.atan2(-(z2-z1),x2-x1); g.add(c);
     const bar=poleAB(new V(x1,Y_TOP+H+0.12,z1),new V(x2,Y_TOP+H+0.12,z2),0.05,wood); g.add(bar);
     const trim=new T3.Mesh(new T3.PlaneGeometry(L,0.22),new T3.MeshStandardMaterial({map:t,roughness:0.9,side:T3.DoubleSide})); trim.position.set(c.position.x,Y_TOP+H-0.15,c.position.z); trim.rotation.y=c.rotation.y; g.add(trim);
     Y.parts.push([x1,z1,x2,z2]); };
-  const bz=-3.2, wx=Math.sqrt(Y_WALL*Y_WALL-bz*bz)-0.15; curtain(-wx,bz,-1.15,bz); curtain(1.15,bz,wx,bz);
-  if(chief){ curtain(-3.4,bz,-3.4,-1.7); curtain(-3.4,-0.3,-3.4,0.9); }
+  const bz=-4.4, wx=Math.sqrt(Y_WALL*Y_WALL-bz*bz)-0.15; curtain(-wx,bz,-1.15,bz); curtain(1.15,bz,wx,bz);
+  if(chief){ curtain(-4.6,bz,-4.6,-2.6); curtain(-4.6,-1.2,-4.6,0.6); }
   // hides and leather bags hung on the lattice, chests
-  for(let i=0;i<3;i++){ const hide=new T3.Mesh(new T3.CircleGeometry(0.75,7).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:['#a8865a','#7a5a3a','#c9b08a'][i],roughness:1})); hide.scale.set(1.4,1,1); hide.position.set(-1.6+i*1.6,Y_TOP+0.025,1.9+(i%2)*0.5); hide.rotation.y=rand(-0.5,0.5); g.add(hide); }
+  for(let i=0;i<3;i++){ const hide=new T3.Mesh(hideGeo().rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:['#a8865a','#8a6844','#d9c4a0'][i],map:hideTex(),roughness:1})); hide.scale.set(1.5,1,1.3); hide.position.set(-1.6+i*1.6,Y_TOP+0.025,1.9+(i%2)*0.5); hide.rotation.y=rand(-0.5,0.5); g.add(hide); }
   for(let i=0;i<7;i++){ const a=-1.9+i*0.55+(i>3?0.9:0); const bag=new T3.Mesh(new T3.SphereGeometry(0.3,8,6),mat(['#7a4a2a','#5a3a22','#8a5a32'][i%3])); bag.scale.set(1,1.35,0.7); bag.position.set(Math.sin(a+Math.PI)*(Y_WALL-0.32),Y_TOP+1.25+(i%2)*0.3,Math.cos(a+Math.PI)*(Y_WALL-0.32)); bag.rotation.y=a; g.add(bag);
     const strap=new T3.Mesh(new T3.BoxGeometry(0.04,0.4,0.04),rope); strap.position.copy(bag.position); strap.position.y+=0.5; g.add(strap); }
   furnish(g,opts.kind||'family');
@@ -1603,7 +1632,7 @@ function animalFeltTex(bg,fg,fg2){ return canvasTex(1024,128,(x,w,h)=>{
   for(let i=0;i<8;i++){ x.fillStyle=fg2; x.beginPath(); const px=i*128+128-2; x.moveTo(px,40); x.lineTo(px+5,64); x.lineTo(px,88); x.lineTo(px-5,64); x.closePath(); x.fill(); } }); }
 function buildWagenburg(R,gaps){
   const spots=[]; let a=0;
-  while(a<TAU-0.01){ const six=Math.random()<0.4, L=six?5.6:4.3, WS=1.3, da=(L*WS+1.5)/R; const mid=a+da/2;
+  while(a<TAU-0.01){ const six=Math.random()<0.4, L=six?6.5:5.0, WS=1.3, da=(L*WS+1.5)/R; const mid=a+da/2;
     if(!gaps.some(g=>Math.abs(angDiff(mid,g[0]))<g[1]+da*0.5)){ const r=Math.random(); spots.push({a:mid,L,six,ws:WS,ring:true,type:r<0.4?'arch':r<0.7?'dome':'house',band:Math.random()<0.6,light:Math.random()<0.4,x:CAMP.x+Math.sin(mid)*R,z:CAMP.z+Math.cos(mid)*R,rot:mid+Math.PI/2+rand(-0.04,0.04)}); }
     a+=da; }
   wagonHomes(spots);
@@ -1712,9 +1741,9 @@ function harnessRack(x,z,face){
 /* family wagons inside the ring, their hearths and work places; a horse line; holy places outside */
 const TETHER=[];
 function familyWagons(R){
-  const skip=[[0.84,0.32],[2.27,0.32],[4.03,0.32],[6.0,0.32],[0,0.2],[Math.PI,0.2],[1.72,0.2],[2.75,0.07],[5.5,0.07],[1.45,0.07],[4.75,0.07],[0.28,0.16]];
+  const skip=[[0.84,0.37],[2.27,0.37],[4.03,0.37],[6.0,0.37],[0,0.2],[Math.PI,0.2],[1.72,0.2],[2.75,0.07],[5.5,0.07],[1.45,0.07],[4.75,0.07],[0.28,0.16]];
   const list=[], spots=[]; let a=0.05, k=0;
-  while(a<TAU){ const six=Math.random()<0.25, L=six?5.2:4.0, WS=1.2, da=(L*WS+rand(1.2,3.5))/R; const mid=a+da/2;
+  while(a<TAU){ const six=Math.random()<0.25, L=six?6.2:4.8, WS=1.2, da=(L*WS+rand(1.2,3.5))/R; const mid=a+da/2;
     if(!skip.some(q=>Math.abs(angDiff(mid,q[0]))<q[1]+da*0.45)){ const rr=R+rand(-1.2,1.2), r=Math.random(); const sp={a:mid,L,six,ws:WS,x:CAMP.x+Math.sin(mid)*rr,z:CAMP.z+Math.cos(mid)*rr,rot:mid+Math.PI/2+rand(-0.08,0.08),type:r<0.35?'arch':r<0.65?'dome':'house',band:Math.random()<0.6,light:Math.random()<0.5}; list.push(sp); spots.push(sp); }
     a+=da; if(k++%3===2) a+=rand(0.05,0.12); }
   wagonHomes(list);
@@ -3351,9 +3380,19 @@ function updateViewModel(dt,k){
 /* ================= Camera ================= */
 const camLook=new V(0,1,0); let camInit=false;
 function camScale(){ const a=W/H; return a<0.8?1.5:a<1.2?1.2:1; }
-function camInterior(dp){ const Y=insideYurt(P.pos,P.pos.y); if(!Y) return;
-  for(let k=0;k<12;k++){ const l=yLocal(Y,dp.x,dp.z); if(Math.hypot(l.lx,l.lz)<Y_WALL-0.6) break; dp.x=lerp(dp.x,P.pos.x,0.25); dp.z=lerp(dp.z,P.pos.z,0.25); }
-  dp.y=clamp(dp.y,Y.top+1.4,Y.top+Y_WH+1.0); }
+// a place where the camera may be near a wagon-house: inside under the roof, outside clear of the felt, or in the doorway
+function yurtFree(Y,x,y,z){ const l=yLocal(Y,x,z), r=Math.hypot(l.lx,l.lz), h=y-Y.top; if(r>Y_WALL+0.75||h<-0.5) return true;
+  const top=yRoofY(Y,r); if(h>top+0.6) return true; if(r<Y_WALL-0.45&&h<top-0.4) return !(Y.parts&&h<2.6&&Y.parts.some(q=>{ const sx=q[2]-q[0], sz=q[3]-q[1], u=clamp(((l.lx-q[0])*sx+(l.lz-q[1])*sz)/(sx*sx+sz*sz),0,1); return Math.hypot(l.lx-q[0]-sx*u,l.lz-q[1]-sz*u)<0.3; }));
+  return l.lz>0&&Math.abs(l.lx)<0.95&&h<Y_WH-0.7; }
+const _ci=new V(), _cf=new V(), _cb=new V();
+// with a wall right behind him he would fill the picture: then he is not drawn
+function camNear(){ const n=!P.mounted&&Math.hypot(CAM.pos.x-P.pos.x,CAM.pos.y-P.pos.y-1.5,CAM.pos.z-P.pos.z)<(CAM.hid?1.25:1.05)&&!!insideYurt(P.pos,P.pos.y); if(n!==!!CAM.hid){ CAM.hid=n; P.h.root.visible=!n; } }
+// the camera is drawn in along its line to the player until it stands free; when that leaves it at his back, it looks for room higher up
+function camInterior(dp){ let Y=null; for(const q of YURTS) if(Math.hypot(P.pos.x-q.x,P.pos.z-q.z)<22) Y=q; if(!Y) return; const ey=P.pos.y+(P.mounted?2.6:1.6); _cf.set(P.pos.x,ey,P.pos.z);
+  const dx=dp.x-_cf.x, dy=dp.y-ey, dz=dp.z-_cf.z, L=Math.hypot(dx,dy,dz)||1, hd=Math.hypot(dx,dz)||1e-4, p0=Math.asin(clamp(dy/L,-1,1)); let best=-1; const inCurt=!yurtFree(Y,_cf.x,ey,_cf.z);
+  for(const e of [0,0.3,0.6,0.9]){ const p=Math.min(p0+e,1.25), c=Math.cos(p), s=Math.sin(p); let d=0; for(let k=1;k<=40;k++){ const t=L*k/40; _ci.set(_cf.x+dx/hd*c*t,ey+s*t,_cf.z+dz/hd*c*t); if(!yurtFree(Y,_ci.x,_ci.y,_ci.z)&&!(inCurt&&t<0.7)) break; d=t; }
+    if(d>best+0.5){ best=d; _cb.set(_cf.x+dx/hd*c*d,ey+s*d,_cf.z+dz/hd*c*d); } if(best>=Math.min(L-0.2,3)) break; }
+  if(best<0) _cb.copy(_cf); dp.copy(_cb); }
 function updateCamera(real){
   if(G.state==='title'&&SHOT==='tour'){ const ks=Object.keys(SHOTS); const q=SHOTS[ks[Math.floor(G.clock/4)%ks.length]](); camera.position.set(q[0],q[1],q[2]); camLook.set(q[3],q[4],q[5]); camera.lookAt(camLook); return; }
   if(G.state==='title'&&SHOTS[SHOT]){ const q=SHOTS[SHOT](); camera.position.set(q[0],q[1],q[2]); camLook.set(q[3],q[4],q[5]); camera.lookAt(camLook); return; }
@@ -3399,7 +3438,7 @@ function updateCamera(real){
   }
   const k=!CAM.init?1:(CAM.soft>0?1-Math.exp(-3.2*real):1-Math.exp(-14*real)); CAM.init=true;
   CAM.pos.lerp(dp,k); CAM.look.lerp(dl,k);
-  camera.position.copy(CAM.pos); camLook.copy(CAM.look); camera.lookAt(camLook); { const rr=FEAT.camRoll?FEAT.camRoll():0; if(rr) camera.rotateZ(rr); }
+  camNear(); camera.position.copy(CAM.pos); camLook.copy(CAM.look); camera.lookAt(camLook); { const rr=FEAT.camRoll?FEAT.camRoll():0; if(rr) camera.rotateZ(rr); }
   if(G.shake>0.001){ const m=G.shake*0.5; camera.position.x+=rand(-m,m); camera.position.y+=rand(-m,m); G.shake*=Math.exp(-9*real); }
 }
 
@@ -5548,9 +5587,9 @@ function oxLife(X,dt){ const L=X.life||(X.life={sw:rand(0,6),swA:0.3,next:rand(1
   // a stamp: a short shuffle in place on the walk clip
   if(L.stamp>0) L.stamp-=dt*1.6; }
 // a family's wagon yoked and ready to go, with its pair of oxen, inside the ring by the east side
-{ const an=1.18, R=50, x=CAMP.x+Math.sin(an)*R, z=CAMP.z+Math.cos(an)*R, rot=an+Math.PI/2, L=4.3, WS=1.3, fx=Math.sin(rot), fz=Math.cos(rot), sx=Math.cos(rot), sz=-Math.sin(rot);
+{ const an=1.18, R=50, x=CAMP.x+Math.sin(an)*R, z=CAMP.z+Math.cos(an)*R, rot=an+Math.PI/2, L=5.0, WS=1.3, fx=Math.sin(rot), fz=Math.cos(rot), sx=Math.cos(rot), sz=-Math.sin(rot);
   wagonHomes([{a:an,L,six:false,ws:WS,x,z,rot,type:'dome',light:true,yoked:true}]);
-  const fx0=x+fx*(L*WS/2+2.9), fz0=z+fz*(L*WS/2+2.9);
+  const fx0=x+fx*(L*WS/2+3.3), fz0=z+fz*(L*WS/2+3.3);
   for(const s of [-1,1]){ addOx(fx0+sx*s*0.85,fz0+sz*s*0.85,rot,s<0?'#6a5040':'#4a3a2c',{yoked:true}); }
   const wd=mat('#5e4026'), yk=new T3.Mesh(new T3.BoxGeometry(2.3,0.14,0.18),wd); yk.position.set(fx0+fx*0.85,groundH(fx0,fz0)+1.62,fz0+fz*0.85); yk.rotation.y=rot; yk.castShadow=true; scene.add(yk);
   const sh=poleAB(new V(x+fx*L*WS/2,groundH(x,z)+1.0,z+fz*L*WS/2),new V(fx0+fx*0.85,groundH(fx0,fz0)+1.55,fz0+fz*0.85),0.07,wd); sh.castShadow=true; scene.add(sh); }

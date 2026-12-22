@@ -51,9 +51,9 @@ function oxLife(X,dt){ const L=X.life||(X.life={sw:rand(0,6),swA:0.3,next:rand(1
   // a stamp: a short shuffle in place on the walk clip
   if(L.stamp>0) L.stamp-=dt*1.6; }
 // a family's wagon yoked and ready to go, with its pair of oxen, inside the ring by the east side
-{ const an=1.18, R=50, x=CAMP.x+Math.sin(an)*R, z=CAMP.z+Math.cos(an)*R, rot=an+Math.PI/2, L=4.3, WS=1.3, fx=Math.sin(rot), fz=Math.cos(rot), sx=Math.cos(rot), sz=-Math.sin(rot);
+{ const an=1.18, R=50, x=CAMP.x+Math.sin(an)*R, z=CAMP.z+Math.cos(an)*R, rot=an+Math.PI/2, L=5.0, WS=1.3, fx=Math.sin(rot), fz=Math.cos(rot), sx=Math.cos(rot), sz=-Math.sin(rot);
   wagonHomes([{a:an,L,six:false,ws:WS,x,z,rot,type:'dome',light:true,yoked:true}]);
-  const fx0=x+fx*(L*WS/2+2.9), fz0=z+fz*(L*WS/2+2.9);
+  const fx0=x+fx*(L*WS/2+3.3), fz0=z+fz*(L*WS/2+3.3);
   for(const s of [-1,1]){ addOx(fx0+sx*s*0.85,fz0+sz*s*0.85,rot,s<0?'#6a5040':'#4a3a2c',{yoked:true}); }
   const wd=mat('#5e4026'), yk=new T3.Mesh(new T3.BoxGeometry(2.3,0.14,0.18),wd); yk.position.set(fx0+fx*0.85,groundH(fx0,fz0)+1.62,fz0+fz*0.85); yk.rotation.y=rot; yk.castShadow=true; scene.add(yk);
   const sh=poleAB(new V(x+fx*L*WS/2,groundH(x,z)+1.0,z+fz*L*WS/2),new V(fx0+fx*0.85,groundH(fx0,fz0)+1.55,fz0+fz*0.85),0.07,wd); sh.castShadow=true; scene.add(sh); }

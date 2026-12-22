@@ -110,12 +110,13 @@ function wagonGeo(type,six,yoked){ const key=type+six+yoked+(LITE?'far':''); if(
   const out={wood:w.geo(),felt:f.geo(),band:b.geo(),tris:[w.I.length/3,f.I.length/3,b.I.length/3],Z,top:DECK+(type==='dome'?2.95:type==='house'?2.68:1.9)}; WGEO.set(key,out); return out; }
 function mulberry(a){ return ()=>{ a=(a+0x6D2B79F5)|0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; }; }
 const FELT_TINT=['#8a745c','#97795a','#a98a5e','#b3976c','#84766a','#a39882'];
+const WAGON_K=1.17;   // a grown man walks in through the door without stooping
 function wagonHomes(list){ const G_=new Map(), o=new T3.Object3D(), M=wagonMats();
   for(const sp of list){ const g=wagonGeo(sp.type,!!sp.six,!!sp.yoked), key=sp.type+!!sp.six+!!sp.yoked, len=sp.L*(sp.ws||1.3); let e=G_.get(key); if(!e) G_.set(key,e={g,L:[]});
     const col=new T3.Color(FELT_TINT[(Math.random()*FELT_TINT.length)|0]).lerp(new T3.Color('#e6dcc8'),sp.light?0.55:0.06).multiplyScalar(rand(0.92,1.06));
-    o.position.set(sp.x,groundH(sp.x,sp.z),sp.z); o.rotation.set(0,sp.rot,0); o.scale.set(1,1,clamp(len/g.Z,0.9,1.06)); o.updateMatrix(); e.L.push({m:o.matrix.clone(),col,sp});
-    if(sp.ring) CAMP_WAGONS.push({x:sp.x,z:sp.z,a:sp.a,top:g.top});
-    const fx=Math.sin(sp.rot), fz=Math.cos(sp.rot); obstacles.push({x:sp.x,z:sp.z,r:2.3},{x:sp.x+fx*len*0.3,z:sp.z+fz*len*0.3,r:2.2},{x:sp.x-fx*len*0.3,z:sp.z-fz*len*0.3,r:2.2}); }
+    o.position.set(sp.x,groundH(sp.x,sp.z),sp.z); o.rotation.set(0,sp.rot,0); o.scale.set(WAGON_K,WAGON_K,clamp(len/g.Z,0.9*WAGON_K,1.06*WAGON_K)); o.updateMatrix(); e.L.push({m:o.matrix.clone(),col,sp});
+    if(sp.ring) CAMP_WAGONS.push({x:sp.x,z:sp.z,a:sp.a,top:g.top*WAGON_K});
+    const fx=Math.sin(sp.rot), fz=Math.cos(sp.rot); obstacles.push({x:sp.x,z:sp.z,r:2.55},{x:sp.x+fx*len*0.3,z:sp.z+fz*len*0.3,r:2.45},{x:sp.x-fx*len*0.3,z:sp.z-fz*len*0.3,r:2.45}); }
   for(const [key,e] of G_){ const q0=e.L[0].sp; LITE=true; let lite; try{ lite=wagonGeo(q0.type,!!q0.six,!!q0.yoked); }finally{ LITE=false; }
     const near=wagonInst(e,e.g.wood,'wood'), far=wagonInst(e,lite.wood,'wood'); near.forEach((n,i)=>{ far[i].visible=false; WAGON_LOD.push({n,f:far[i],far:false}); }); wagonInst(e,e.g.felt,'felt'); wagonInst(e,e.g.band,'band'); } }
 const WAGON_LOD=[];
