@@ -80,7 +80,7 @@ function hurtPlayer(dmg,fear,fx,fz,o){
   if(P.hp<=0){ P.hp=0; P.dead=true; P.deadT=0; P.drawing=false; G.slow=0.8; }
   return true;
 }
-function addFear(n){ P.fear=clamp(P.fear+n*(1-P.will/150)*(G.blessed?0.75:1)*(G.amulet?0.85:1)*(G.oath?0.85:1),0,100); }
+function addFear(n){ P.fear=clamp(P.fear+n*(P.horseFed>0?0.75:1)*(1-P.will/150)*(G.blessed?0.75:1)*(G.amulet?0.85:1)*(G.oath?0.85:1),0,100); }
 
 /* ================= Herd event ================= */
 let herders=[], herdRiders=[], herdT=0;

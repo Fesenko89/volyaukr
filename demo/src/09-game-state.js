@@ -8,7 +8,7 @@ const P={jv:0,pos:new V(0,0,96),heading:Math.PI,speed:0,hp:100,stamina:100,tired
   strikeCd:0,strikeT:-1,struck:false,rearT:0,boltT:0,fearCalm:0,fearSrc:{x:0,z:0},iframes:0,flash:0,dead:false,deadT:0,will:10,lastDealt:-99,lastClose:-99,hurtSince:false,hrCd:0,hrCount:0,vx:0,vz:0,hoofAcc:0};
 let MAXA=24;
 P.H=makeHorse('#6b4428','#2a1a10','#8e2f22'); scene.add(P.H.root);
-P.h=makeHumanoid({tunic:'#8e3b24',pants:'#3e4b57',skin:'#d9a27a',hat:'hood',hatC:'#6a4426',belt:'#e0b04a',beard:'#4a2c18'});
+P.h=makeHumanoid({hero:true,tunic:'#8e3b24',pants:'#3e4b57',skin:'#d9a27a',hat:'hood',hatC:'#6a4426',belt:'#e0b04a',beard:'#4a2c18'});
 seatRider(P.h,P.H);
 P.sword=weaponSword('#cfd3d6','#e0b04a'); P.h.handR.add(P.sword);
 P.bow=weaponBow('#9a6434'); P.h.handL.add(P.bow);
@@ -25,7 +25,7 @@ P.nock.position.set(0,0.56,0); P.nock.rotation.x=Math.PI/2; P.bow.add(P.nock);
   const sb=new T3.Mesh(new T3.TorusGeometry(0.3,0.03,4,10,Math.PI*0.55),mat('#9a6434')); sb.rotation.set(0,Math.PI/2,0.9); sb.position.set(0.02,0.28,-0.04); g.add(sb); P.stowBow=sb;
   g.traverse(o=>{ if(o.isMesh) o.castShadow=true; });
   const mount=P.h.hipsH||P.h.body;
-  if(P.h.hipsH){ g.position.set(0.3,-0.14,-0.05); g.rotation.set(0.3,0,-0.22); } else { g.position.set(0.36,0.72,-0.06); g.rotation.z=0.3; }
+  if(P.h.hero){ g.position.set(0.25,-0.1,-0.04); g.rotation.set(0.35,0,-0.16); } else if(P.h.hipsH){ g.position.set(0.3,-0.14,-0.05); g.rotation.set(0.3,0,-0.22); } else { g.position.set(0.36,0.72,-0.06); g.rotation.z=0.3; }
   mount.add(g); P.gorytos=g; })();
 
 function addWill(n,reason){

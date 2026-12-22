@@ -69,7 +69,7 @@ function dangleTick(D2,ownerRoot,dt,prev){ if(!D2) return; const p=ownerRoot.pos
   const tx=clamp(fwd*0.09,-0.9,0.9)+Math.sin(G.clock*2.1)*0.05*(1+STORM_U.value*3), tz=clamp(-side*0.09,-0.7,0.7)+Math.sin(G.clock*1.7+1)*0.04;
   D2.vx+=((tx-D2.ax)*40-D2.vx*7)*dt; D2.vz+=((tz-D2.az)*40-D2.vz*7)*dt; D2.ax+=D2.vx*dt; D2.az+=D2.vz*dt;
   D2.segs.forEach((g,i)=>{ g.rotation.x=D2.ax*(i?0.55:1); g.rotation.z=D2.az*(i?0.55:1); }); }
-function addDangles(h,hair,belt){ const out={prev:{}}; try{ if(h.headH) out.braid=Dangle(h.headH,0,0.18,-0.2,3,0.2,hair||'#3a2414',0.045); if(h.hipsH) out.tassel=Dangle(h.hipsH,-0.18,-0.05,0.17,2,0.16,belt||'#c9a227',0.02); }catch(err){} return out; }
+function addDangles(h,hair,belt){ const out={prev:{}}; if(h.hero) return out; try{ if(h.headH) out.braid=Dangle(h.headH,0,0.18,-0.2,3,0.2,hair||'#3a2414',0.045); if(h.hipsH) out.tassel=Dangle(h.hipsH,-0.18,-0.05,0.17,2,0.16,belt||'#c9a227',0.02); }catch(err){} return out; }
 P.dangles=addDangles(P.h,'#4a2c18','#e0b04a');
 for(const k in DUELS){ const e=DUELS[k].foe; if(e&&e.h) e.dangles=addDangles(e.h,'#2a1d14',k==='amazon'?'#c02a2a':'#c9a227'); }
 // ---------- battle dirt and shield nicks ----------
@@ -369,7 +369,7 @@ function addCloth(h,o){ const out=[]; try{
   if(o.ribbon&&h.headH){ for(const sx of [-1,1]){ const S=Strip(h.headH,sx*0.08,0.2,-0.2,3,0.16,0.045,0.03,o.ribbon); S.base=0.18; out.push(S); } }
   }catch(err){} return out; }
 const CLOTH={persian:{cape:['#8a1e22',4,0.24,0.5,0.6],sash:['#e0b04a',0.15]},spar:{sash:['#c9a227',0.14]},fist:{sash:['#8a5a32',0.17]},amazon:{ribbon:'#c02a2a',sash:['#c02a2a',0.15]},veteran:{cape:['#5a4a38',3,0.22,0.46,0.52]}};
-P.cloth=addCloth(P.h,{cape:['#5a2a1c',3,0.19,0.42,0.48],sash:['#e0b04a',0.13]}); P.clothSt={};
+P.cloth=P.h.hero?[]:addCloth(P.h,{cape:['#5a2a1c',3,0.19,0.42,0.48],sash:['#e0b04a',0.13]}); P.clothSt={};
 function foeCloth(e){ if(!e||!e.h||e.cloth) return; const k=e.dcfg&&e.dcfg.key; e.cloth=addCloth(e.h,CLOTH[k]||{}); e.clothSt={}; metalize(e.h.root); skinPrep(e.h); }
 for(const k in DUELS){ const e=DUELS[k].foe; if(e) foeCloth(e); }
 
@@ -442,7 +442,7 @@ FEAT.footPose=function(p,dt){ const struck0=P.struck, air0=P._air17;
   // anticipation and follow-through on the strike clip, plus the direction of the blow
   if(P.strikeT>=0){ const k=clamp(P.strikeT/(P.strikeDur||0.4),0,1), hk=P.hitK||0.4, C=P.h.clip;
     if(C&&C.hs){ const n=C.name, hf=HITF[n]||0.45, dur=cd(n); C.at=dur*(k<hk?hf*swingCurve(k,hk)/hk:hf+(1-hf)*(swingCurve(k,hk)-hk)/(1-hk)); }
-    applyDir(p,P.sDir,swingV(k,hk),P.runAtk?1.2:1);
+    if(!(P.h.hero&&C&&C.hs)) applyDir(p,P.sDir,swingV(k,hk),P.runAtk?1.2:1); // Argis has a staged blow for every direction
     if(P.runAtk&&k<0.45){ P.pos.x+=Math.sin(P.heading)*4.2*dt; P.pos.z+=Math.cos(P.heading)*4.2*dt; if(Math.random()<0.5) dustAt(P.pos.x,P.pos.z,1,0.8); } }
   else { if(P.runAtk){ P.runAtk=false; P.overT=Math.max(P.overT||0,0.35); }
     const s=1-(G.clock-(P.lastStrikeEnd||-9))/0.32; if(s>0&&s<1){ AD(p,'aRx',0.35*s); AD(p,'ux',0.07*s); } }

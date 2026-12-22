@@ -25,7 +25,7 @@ function updatePlayer(dt){
       target=inp.len*(gallop?17:11)*align;
     }
     const acc=target>P.speed?8:13; P.speed+=clamp(target-P.speed,-acc*dt,acc*dt);
-    if(gallop&&P.speed>11.5){ P.stamina-=(G.horseLvl===2?14:22)*dt; if(P.stamina<=0){ P.stamina=0; P.tired=true; toast('Кінь видихся',true); } }
+    if(gallop&&P.speed>11.5){ P.stamina-=(G.horseLvl===2?14:22)*(P.horseFed>0?0.7:1)*dt; if(P.stamina<=0){ P.stamina=0; P.tired=true; toast('Кінь видихся',true); } }
     else P.stamina=Math.min(100,P.stamina+(P.speed<11.5?13:6)*dt);
     if(P.tired&&P.stamina>30) P.tired=false;
     // fear

@@ -32,12 +32,12 @@ let SAVE_BLOCKED=false;              // a save from a newer version of the game:
 const CHAPTERS={camp:'Табір',march:'Похід до кургану',kurgan:'Курган предків'};
 function curChapter(){ const ph=G.phase; if(['camp','talk'].includes(ph)) return 'camp'; if(ph==='mount') return 'march'; if(ph==='scout') return (J.crossed||dP(LOOK)<120)?'kurgan':'march'; return 'kurgan'; }
 function writeSave(){ if(NET.on) return; if(G.state!=='play'&&G.state!=='win') return; try{ const won={}; for(const k in DUELS) if(DUELS[k].won) won[k]=DUELS[k].won;
-  const s={v:SAVE_VERSION,ch:curChapter(),will:Math.round(P.will),oath:!!G.oath,leg:LEG.n,won,weapon:P.weapon,trained:!!G.trained,fistWin:!!G.fistWin,shrine:!!J.shrineDone,done:G.state==='win'||!!(LOADED&&LOADED.done),t:Date.now()};
+  const s={v:SAVE_VERSION,ch:curChapter(),will:Math.round(P.will),oath:!!G.oath,leg:LEG.n,won,weapon:P.weapon,trained:!!G.trained,fistWin:!!G.fistWin,shrine:!!J.shrineDone,oats:P.oats|0,fedOnce:!!(FEED.first||(LOADED&&LOADED.fedOnce)),done:G.state==='win'||!!(LOADED&&LOADED.done),t:Date.now()};
   if(SAVE_BLOCKED) return; const prev=localStorage.getItem(SAVE_KEY); if(prev) localStorage.setItem(SAVE_PREV,prev); localStorage.setItem(SAVE_KEY,JSON.stringify(s)); }catch(err){} }
 // every field checked and clamped: a hand-edited or half-written save must not break the game
 function sanitizeSave(s){ const won={}; if(s.won&&typeof s.won==='object') for(const k in s.won){ const n=Math.floor(+s.won[k]); if(n>0) won[k]=Math.min(99,n); }
   return {v:SAVE_VERSION,ch:CHAPTERS[s.ch]?s.ch:'camp',will:clamp(+s.will||0,0,100),oath:!!s.oath,leg:Math.max(0,Math.floor(+s.leg||0)),won,
-    weapon:typeof s.weapon==='string'?s.weapon:'akinak',trained:!!s.trained,fistWin:!!s.fistWin,shrine:!!s.shrine,done:!!s.done,t:+s.t||0}; }
+    weapon:typeof s.weapon==='string'?s.weapon:'akinak',trained:!!s.trained,fistWin:!!s.fistWin,shrine:!!s.shrine,oats:s.oats==null?null:clamp(Math.floor(+s.oats||0),0,4),fedOnce:!!s.fedOnce,done:!!s.done,t:+s.t||0}; }
 // parse, refuse a newer version, migrate an older one step by step, then sanitize; null when there is nothing usable
 function readSave(key){ try{ const raw=localStorage.getItem(key); if(!raw) return null; let s=JSON.parse(raw); if(!s||typeof s!=='object'||Array.isArray(s)) return null;
     let v=Number.isInteger(s.v)?s.v:0; if(v>SAVE_VERSION) return {newer:v};
