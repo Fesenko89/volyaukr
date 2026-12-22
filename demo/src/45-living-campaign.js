@@ -18,7 +18,7 @@ const tinders=()=>pWagons.filter(w=>w.tinder&&!w.burned).length;
 // ---------- the choice of a plan ----------
 const planEl=(()=>{ const d=document.createElement('div'); d.id='planBox'; d.hidden=true;
   const st=document.createElement('style'); st.textContent='#planBox{position:fixed;inset:0;z-index:9;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(32px + env(safe-area-inset-bottom,0px));background:linear-gradient(0deg,rgba(14,10,15,.92),rgba(14,10,15,0) 80%)}#planBox[hidden]{display:none}'+
-    '#squadBox{position:fixed;left:16px;bottom:calc(46px + env(safe-area-inset-bottom,0px));z-index:4;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink);text-shadow:0 1px 3px #000;pointer-events:none}#squadBox[hidden]{display:none}'+
+    '#squadBox{position:fixed;left:16px;bottom:calc(108px + env(safe-area-inset-bottom,0px));z-index:4;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink);text-shadow:0 1px 3px #000;pointer-events:none}#squadBox[hidden]{display:none}'+
     '#squadBox .m{display:flex;gap:10px}#squadBox .m div{width:62px}#squadBox .m i{display:block;height:4px;margin-top:3px;background:#d9a441;transform-origin:left;border-radius:2px}#squadBox .m .dn{color:#ff8a70}'+
     '#squadBox .o{display:flex;gap:6px}#squadBox .o button{pointer-events:auto;font:600 12px/1.2 var(--body);color:var(--ink);background:rgba(20,15,22,.62);border:1px solid rgba(240,200,120,.22);border-radius:6px;padding:5px 8px;touch-action:none}#squadBox .o button.on{border-color:var(--gold);color:#f6d890}#squadBox .o kbd{margin-right:5px}'+
     '@media (pointer:coarse){#squadBox{left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px))}#squadBox .o kbd{display:none}#squadBox .o button{padding:9px 10px}#squadBox .m{justify-content:center}}'+
@@ -30,7 +30,7 @@ const planEl=(()=>{ const d=document.createElement('div'); d.id='planBox'; d.hid
     opt(1,'Нічна вилазка','Токсаріс: дочекатися темряви, підкласти трут під вози й запалити всі разом. Помітять, і доведеться битись')+
     opt(2,'Удар верхи','Борт: влетіти всім загоном зі смолоскипами. Перси розгубляться, але побратими ризикують')+'</div>';
   document.body.appendChild(d); d.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>pickPlan(+b.dataset.p))); return d; })();
-function openPlan(){ PLAN.open=true; G.state='choice'; unlockMouse(); planEl.hidden=false; P.speed=0; if(P.drawing){ P.drawing=false; aimLine.visible=false; } }
+function openPlan(){ PLAN.open=true; G.state='choice'; unlockMouse(); planEl.hidden=false; bannerTimer=0; ui.banner.classList.remove('on'); P.speed=0; if(P.drawing){ P.drawing=false; aimLine.visible=false; } }
 function pickPlan(k){ if(!PLAN.open||!(k>=0&&k<3)) return; PLAN.open=false; PLAN.k=k; planEl.hidden=true; G.state='play'; canvas.focus(); lockMouse(); squadFollow(); setOrder('follow',true);
   if(k===0){ P.fireArrows=10; SQ.fire=2; lines([['Аршак',LINE('living-campaign.arshak.01'),4]]); banner('Вогняні стріли','Підійди кроків на п\'ятдесят і цілься у вози',3.4); toast('Стріли з вогнем: 10. Лук натягуй, як завжди'); }
   else if(k===1){ fadeEl.style.opacity=1; PLAN.sus=0; if(!P.mounted) HS.pos.set(P.pos.x+2,0,P.pos.z);
@@ -45,7 +45,7 @@ function planGoal(){ if(G.phase!=='raid') return; if(stealth()){ const n=tinders
 
 // ---------- fire arrows ----------
 { const _bu=bowUp; bowUp=function(){ const n=projectiles.length; const r=_bu(); const p=projectiles[projectiles.length-1];
-    if(projectiles.length>n&&p&&p.owner==='player'&&!p.mini&&P.fireArrows>0&&G.phase==='raid'&&!NET.on){ P.fireArrows--; p.fire=true; p.life+=0.4; p.pierce=Math.max(p.pierce||0,2);/* it flies on over the guards to the wagon */ if(!P.fireArrows) toast('Вогняні стріли скінчились. Смолоскип завжди з тобою: підійди до воза або запали нові біля вогнища'); }
+    if(projectiles.length>n&&p&&p.owner==='player'&&!p.mini&&P.fireArrows>0&&G.phase==='raid'&&!NET.on){ P.fireArrows--; p.fire=true; p.life+=0.4; p.pierce=9;/* it flies on over the guards to the wagon */ if(!P.fireArrows) toast('Вогняні стріли скінчились. Смолоскип завжди з тобою: підійди до воза або запали нові біля вогнища'); }
     return r; }; }
 function heatWagon(w,t){ if(w.burned||w.heatT>0) return; w.heatT=t; floatText(w.x,3.4,w.z,'Зайнявся!','heavy'); sfx.fire(); }
 function fireArrowTick(dt){

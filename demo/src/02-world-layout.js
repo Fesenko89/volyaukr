@@ -158,11 +158,11 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   grass.receiveShadow=true; scene.add(grass);
   // the river: a flat sheet of water following the carved channel
   // the river: a sheet of water with depth-tinted vertex colours, light shallows at the banks, and a scrolling normal map for ripples
-  { const segs=240, L=12, pos=[], col=[], uvs=[], idx=[], cD=new T3.Color('#2f5560'), cS=new T3.Color('#7d9a8a'), cF=new T3.Color('#dfe8e2'), t=new T3.Color();
+  { const segs=240, L=22, pos=[], col=[], uvs=[], dep=[], idx=[], cD=new T3.Color('#17383e'), cS=new T3.Color('#6f8258'), t=new T3.Color();
     for(let i=0;i<=segs;i++){ const x=-240+i*2, zc=riverZ(x); for(let j=0;j<=L;j++){ const z=zc-10.5+21*j/L, d=WATER_Y-groundH(x,z); pos.push(x,WATER_Y,z); uvs.push(x/9,z/9);
-      const k=clamp(d/0.9,0,1); t.copy(cS).lerp(cD,k); if(d<0.12) t.lerp(cF,clamp(1-d/0.12,0,1)*0.55); col.push(t.r,t.g,t.b); }
+      dep.push(d); const k=clamp(d/1.5,0,1); t.copy(cS).lerp(cD,k); col.push(t.r,t.g,t.b); }
       if(i<segs) for(let j=0;j<L;j++){ const a=i*(L+1)+j, b2=a+L+1; idx.push(a,a+1,b2, a+1,b2+1,b2); } }
-    const wg=new T3.BufferGeometry(); wg.setAttribute('position',new T3.Float32BufferAttribute(pos,3)); wg.setAttribute('color',new T3.Float32BufferAttribute(col,3)); wg.setAttribute('uv',new T3.Float32BufferAttribute(uvs,2)); wg.setIndex(idx); wg.computeVertexNormals();
+    const wg=new T3.BufferGeometry(); wg.setAttribute('position',new T3.Float32BufferAttribute(pos,3)); wg.setAttribute('color',new T3.Float32BufferAttribute(col,3)); wg.setAttribute('uv',new T3.Float32BufferAttribute(uvs,2)); wg.setAttribute('aDep',new T3.Float32BufferAttribute(dep,1)); wg.setIndex(idx); wg.computeVertexNormals();
     const nTex=canvasTex(128,128,(c,w,h)=>{ const hgt=new Float32Array(w*h); for(let k=0;k<26;k++){ const fx=(1+(Math.random()*4|0)), fy=(1+(Math.random()*4|0)), ph=Math.random()*TAU, am=Math.random(); for(let y=0;y<h;y++) for(let x=0;x<w;x++) hgt[y*w+x]+=am*Math.sin((x*fx/w+y*fy/h)*TAU*(1+(k%3))+ph); }
       const im=c.createImageData(w,h); for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const gx=hgt[y*w+((x+1)%w)]-hgt[y*w+((x-1+w)%w)], gy=hgt[((y+1)%h)*w+x]-hgt[((y-1+h)%h)*w+x], nx=-gx*0.06, ny=-gy*0.06, l=Math.hypot(nx,ny,1), i=(y*w+x)*4; im.data[i]=(nx/l*0.5+0.5)*255; im.data[i+1]=(ny/l*0.5+0.5)*255; im.data[i+2]=(1/l*0.5+0.5)*255; im.data[i+3]=255; } c.putImageData(im,0,0); },false);
     nTex.wrapS=nTex.wrapT=T3.RepeatWrapping;

@@ -352,11 +352,11 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   grass.receiveShadow=true; scene.add(grass);
   // the river: a flat sheet of water following the carved channel
   // the river: a sheet of water with depth-tinted vertex colours, light shallows at the banks, and a scrolling normal map for ripples
-  { const segs=240, L=12, pos=[], col=[], uvs=[], idx=[], cD=new T3.Color('#2f5560'), cS=new T3.Color('#7d9a8a'), cF=new T3.Color('#dfe8e2'), t=new T3.Color();
+  { const segs=240, L=22, pos=[], col=[], uvs=[], dep=[], idx=[], cD=new T3.Color('#17383e'), cS=new T3.Color('#6f8258'), t=new T3.Color();
     for(let i=0;i<=segs;i++){ const x=-240+i*2, zc=riverZ(x); for(let j=0;j<=L;j++){ const z=zc-10.5+21*j/L, d=WATER_Y-groundH(x,z); pos.push(x,WATER_Y,z); uvs.push(x/9,z/9);
-      const k=clamp(d/0.9,0,1); t.copy(cS).lerp(cD,k); if(d<0.12) t.lerp(cF,clamp(1-d/0.12,0,1)*0.55); col.push(t.r,t.g,t.b); }
+      dep.push(d); const k=clamp(d/1.5,0,1); t.copy(cS).lerp(cD,k); col.push(t.r,t.g,t.b); }
       if(i<segs) for(let j=0;j<L;j++){ const a=i*(L+1)+j, b2=a+L+1; idx.push(a,a+1,b2, a+1,b2+1,b2); } }
-    const wg=new T3.BufferGeometry(); wg.setAttribute('position',new T3.Float32BufferAttribute(pos,3)); wg.setAttribute('color',new T3.Float32BufferAttribute(col,3)); wg.setAttribute('uv',new T3.Float32BufferAttribute(uvs,2)); wg.setIndex(idx); wg.computeVertexNormals();
+    const wg=new T3.BufferGeometry(); wg.setAttribute('position',new T3.Float32BufferAttribute(pos,3)); wg.setAttribute('color',new T3.Float32BufferAttribute(col,3)); wg.setAttribute('uv',new T3.Float32BufferAttribute(uvs,2)); wg.setAttribute('aDep',new T3.Float32BufferAttribute(dep,1)); wg.setIndex(idx); wg.computeVertexNormals();
     const nTex=canvasTex(128,128,(c,w,h)=>{ const hgt=new Float32Array(w*h); for(let k=0;k<26;k++){ const fx=(1+(Math.random()*4|0)), fy=(1+(Math.random()*4|0)), ph=Math.random()*TAU, am=Math.random(); for(let y=0;y<h;y++) for(let x=0;x<w;x++) hgt[y*w+x]+=am*Math.sin((x*fx/w+y*fy/h)*TAU*(1+(k%3))+ph); }
       const im=c.createImageData(w,h); for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const gx=hgt[y*w+((x+1)%w)]-hgt[y*w+((x-1+w)%w)], gy=hgt[((y+1)%h)*w+x]-hgt[((y-1+h)%h)*w+x], nx=-gx*0.06, ny=-gy*0.06, l=Math.hypot(nx,ny,1), i=(y*w+x)*4; im.data[i]=(nx/l*0.5+0.5)*255; im.data[i+1]=(ny/l*0.5+0.5)*255; im.data[i+2]=(1/l*0.5+0.5)*255; im.data[i+3]=255; } c.putImageData(im,0,0); },false);
     nTex.wrapS=nTex.wrapT=T3.RepeatWrapping;
@@ -434,7 +434,7 @@ function PSys(max,size,additive,opacity){
   const pts=new T3.Points(g,m); pts.frustumCulled=false; scene.add(pts);
   const P={x:new Float32Array(max),y:new Float32Array(max),z:new Float32Array(max),vx:new Float32Array(max),vy:new Float32Array(max),vz:new Float32Array(max),life:new Float32Array(max),max:new Float32Array(max),r:new Float32Array(max),g:new Float32Array(max),b:new Float32Array(max),grav:new Float32Array(max)};
   let next=0;
-  return {
+  return { mat:m,
     emit(x,y,z,vx,vy,vz,life,r,gg,b,grav){const i=next; next=(next+1)%max; P.x[i]=x;P.y[i]=y;P.z[i]=z;P.vx[i]=vx;P.vy[i]=vy;P.vz[i]=vz;P.life[i]=life;P.max[i]=life;P.r[i]=r;P.g[i]=gg;P.b[i]=b;P.grav[i]=grav||0;},
     update(dt){
       for(let i=0;i<max;i++){
@@ -4139,7 +4139,7 @@ FEAT.coreUpdate=function(dt,real){
 };
 FEAT.coreHud=function(){ const on=G.state==='play'&&!hud.hidden; PSHIELD.visible=netShield()&&!P.mounted;
   combatHud.hidden=!on; lockEl.hidden=true;
-  if(on){ const html='Кумис: <b style="color:#f6e6b0">'+'●'.repeat(P.flask)+'<span style="opacity:.35">'+'●'.repeat(Math.max(0,P.flaskMax-P.flask))+'</span></b> (X) · '+curWeap().name+' · стійка: '+STANCE[P.stance].name+' (V)'+(P.lock?' · ціль (Tab)':''); if(combatHud._h!==html){ combatHud._h=html; combatHud.innerHTML=html; }
+  if(on){ const html='Кумис: <b style="color:#f6e6b0">'+'●'.repeat(P.flask)+'<span style="opacity:.35">'+'●'.repeat(Math.max(0,P.flaskMax-P.flask))+'</span></b> (X)<span class="w"> · '+curWeap().name+' · стійка: '+STANCE[P.stance].name+' (V)</span>'+(P.lock?' · ціль (Tab)':''); if(combatHud._h!==html){ combatHud._h=html; combatHud.innerHTML=html; }
     if(P.lock){ const s=toScreen(P.lock.pos.x,P.lock.pos.y+(P.lock.H?2.4:1.5),P.lock.pos.z); if(s.z<1){ lockEl.hidden=false; lockEl.style.left=s.x+'px'; lockEl.style.top=s.y+'px'; } } }
   if(!P.mounted){ ui.st.style.transform='scaleX('+(P.fst/100)+')'; ui.st.style.background=P.exh?'#c0503a':''; if(stLbl) stLbl.textContent='Витривалість'; }
   else { ui.st.style.background=''; if(stLbl) stLbl.textContent='Сили коня'; }
@@ -8581,7 +8581,7 @@ const tinders=()=>pWagons.filter(w=>w.tinder&&!w.burned).length;
 // ---------- the choice of a plan ----------
 const planEl=(()=>{ const d=document.createElement('div'); d.id='planBox'; d.hidden=true;
   const st=document.createElement('style'); st.textContent='#planBox{position:fixed;inset:0;z-index:9;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(32px + env(safe-area-inset-bottom,0px));background:linear-gradient(0deg,rgba(14,10,15,.92),rgba(14,10,15,0) 80%)}#planBox[hidden]{display:none}'+
-    '#squadBox{position:fixed;left:16px;bottom:calc(46px + env(safe-area-inset-bottom,0px));z-index:4;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink);text-shadow:0 1px 3px #000;pointer-events:none}#squadBox[hidden]{display:none}'+
+    '#squadBox{position:fixed;left:16px;bottom:calc(108px + env(safe-area-inset-bottom,0px));z-index:4;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink);text-shadow:0 1px 3px #000;pointer-events:none}#squadBox[hidden]{display:none}'+
     '#squadBox .m{display:flex;gap:10px}#squadBox .m div{width:62px}#squadBox .m i{display:block;height:4px;margin-top:3px;background:#d9a441;transform-origin:left;border-radius:2px}#squadBox .m .dn{color:#ff8a70}'+
     '#squadBox .o{display:flex;gap:6px}#squadBox .o button{pointer-events:auto;font:600 12px/1.2 var(--body);color:var(--ink);background:rgba(20,15,22,.62);border:1px solid rgba(240,200,120,.22);border-radius:6px;padding:5px 8px;touch-action:none}#squadBox .o button.on{border-color:var(--gold);color:#f6d890}#squadBox .o kbd{margin-right:5px}'+
     '@media (pointer:coarse){#squadBox{left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px))}#squadBox .o kbd{display:none}#squadBox .o button{padding:9px 10px}#squadBox .m{justify-content:center}}'+
@@ -8593,7 +8593,7 @@ const planEl=(()=>{ const d=document.createElement('div'); d.id='planBox'; d.hid
     opt(1,'Нічна вилазка','Токсаріс: дочекатися темряви, підкласти трут під вози й запалити всі разом. Помітять, і доведеться битись')+
     opt(2,'Удар верхи','Борт: влетіти всім загоном зі смолоскипами. Перси розгубляться, але побратими ризикують')+'</div>';
   document.body.appendChild(d); d.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>pickPlan(+b.dataset.p))); return d; })();
-function openPlan(){ PLAN.open=true; G.state='choice'; unlockMouse(); planEl.hidden=false; P.speed=0; if(P.drawing){ P.drawing=false; aimLine.visible=false; } }
+function openPlan(){ PLAN.open=true; G.state='choice'; unlockMouse(); planEl.hidden=false; bannerTimer=0; ui.banner.classList.remove('on'); P.speed=0; if(P.drawing){ P.drawing=false; aimLine.visible=false; } }
 function pickPlan(k){ if(!PLAN.open||!(k>=0&&k<3)) return; PLAN.open=false; PLAN.k=k; planEl.hidden=true; G.state='play'; canvas.focus(); lockMouse(); squadFollow(); setOrder('follow',true);
   if(k===0){ P.fireArrows=10; SQ.fire=2; lines([['Аршак',LINE('living-campaign.arshak.01'),4]]); banner('Вогняні стріли','Підійди кроків на п\'ятдесят і цілься у вози',3.4); toast('Стріли з вогнем: 10. Лук натягуй, як завжди'); }
   else if(k===1){ fadeEl.style.opacity=1; PLAN.sus=0; if(!P.mounted) HS.pos.set(P.pos.x+2,0,P.pos.z);
@@ -8608,7 +8608,7 @@ function planGoal(){ if(G.phase!=='raid') return; if(stealth()){ const n=tinders
 
 // ---------- fire arrows ----------
 { const _bu=bowUp; bowUp=function(){ const n=projectiles.length; const r=_bu(); const p=projectiles[projectiles.length-1];
-    if(projectiles.length>n&&p&&p.owner==='player'&&!p.mini&&P.fireArrows>0&&G.phase==='raid'&&!NET.on){ P.fireArrows--; p.fire=true; p.life+=0.4; p.pierce=Math.max(p.pierce||0,2);/* it flies on over the guards to the wagon */ if(!P.fireArrows) toast('Вогняні стріли скінчились. Смолоскип завжди з тобою: підійди до воза або запали нові біля вогнища'); }
+    if(projectiles.length>n&&p&&p.owner==='player'&&!p.mini&&P.fireArrows>0&&G.phase==='raid'&&!NET.on){ P.fireArrows--; p.fire=true; p.life+=0.4; p.pierce=9;/* it flies on over the guards to the wagon */ if(!P.fireArrows) toast('Вогняні стріли скінчились. Смолоскип завжди з тобою: підійди до воза або запали нові біля вогнища'); }
     return r; }; }
 function heatWagon(w,t){ if(w.burned||w.heatT>0) return; w.heatT=t; floatText(w.x,3.4,w.z,'Зайнявся!','heavy'); sfx.fire(); }
 function fireArrowTick(dt){
@@ -8760,6 +8760,102 @@ const dispName=n=>(DLG.names&&DLG.names[n])||n;
     squadTick(dt); fireArrowTick(dt); mateArrows(); stealthTick(dt); spearLine(dt); warTick(); }; }
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); squadHud(real); }; }
 FEAT.campaign={PLAN,SQ,WAR,openPlan,pickPlan,setOrder,downMate,takeMate,raiseMate};
+/* ======================================================================
+   46. WATER AND HEARTH: the river takes its colour from its depth and from the sky, with foam along the banks and
+       riffles over the ford; inside a yurt the light is that of a hearth and a smoke hole, not one orange wash
+   ====================================================================== */
+const WATER_U={uWT:{value:0},uSkyC:{value:new T3.Color('#9fb0c0')},uDay:{value:1}};
+if(RIVER){ const m=RIVER.mesh.material; m.roughness=0.24; m.metalness=0; m.opacity=1; m.envMapIntensity=0.35; m.normalScale.set(0.5,0.5); m._keep=true;
+  m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,WATER_U);
+    sh.vertexShader='attribute float aDep; varying float vDep; varying vec2 vFlow;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vDep=aDep; vFlow=position.xz;');
+    sh.fragmentShader='varying float vDep; varying vec2 vFlow; uniform float uWT; uniform vec3 uSkyC; uniform float uDay;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`#include <opaque_fragment>
+      { float n1=texture2D(normalMap,vec2(vFlow.x*.045-uWT*.05,vFlow.y*.16)).r, n2=texture2D(normalMap,vec2(vFlow.x*.13-uWT*.11,vFlow.y*.31+uWT*.02)).g, n=n1*.55+n2*.45;
+        float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,uSkyC*(.72+.5*(n-.5)),.08+.5*fr*smoothstep(.0,.5,vDep));
+        float edge=1.-smoothstep(.0,.16+.1*sin(uWT*.9+vFlow.x*.35)+.14*(n-.5),vDep);
+        float riff=smoothstep(.56,.66,n)*smoothstep(.7,.3,vDep)*smoothstep(.02,.14,vDep);
+        float foam=clamp(edge*smoothstep(.42,.6,n)*.85+riff*.55,0.,1.);
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.86,.9,.88)*(.12+.88*uDay),foam);
+        gl_FragColor.a=max(mix(.38,.95,smoothstep(.0,1.3,vDep)),foam*.8)*smoothstep(-.03,.03,vDep); }`); };
+  m.customProgramCacheKey=()=>'river46'; m.needsUpdate=true; }
+
+// one set of light for the house nearest to the camera: a pale shaft from the smoke hole, its spot on the carpet, shade along the walls
+const HEARTH=(()=>{ const g=new T3.Group(); g.visible=false;
+  const beamT=canvasTex(8,128,(c,w,h)=>{ const q=c.createLinearGradient(0,0,0,h); q.addColorStop(0,'rgba(255,255,255,.95)'); q.addColorStop(0.7,'rgba(255,255,255,.35)'); q.addColorStop(1,'rgba(255,255,255,0)'); c.clearRect(0,0,w,h); c.fillStyle=q; c.fillRect(0,0,w,h); });
+  const spotT=canvasTex(128,128,(c,w,h)=>{ const q=c.createRadialGradient(64,64,4,64,64,62); q.addColorStop(0,'rgba(255,255,255,1)'); q.addColorStop(0.55,'rgba(255,255,255,.5)'); q.addColorStop(1,'rgba(255,255,255,0)'); c.clearRect(0,0,w,h); c.fillStyle=q; c.fillRect(0,0,w,h); });
+  const shadeT=canvasTex(256,256,(c,w,h)=>{ const q=c.createRadialGradient(128,128,40,128,128,127); q.addColorStop(0,'rgba(18,8,4,0)'); q.addColorStop(0.55,'rgba(18,8,4,.16)'); q.addColorStop(1,'rgba(18,8,4,.78)'); c.clearRect(0,0,w,h); c.fillStyle=q; c.fillRect(0,0,w,h); });
+  const wallT=canvasTex(4,128,(c,w,h)=>{ const q=c.createLinearGradient(0,0,0,h); q.addColorStop(0,'rgba(18,8,4,0)'); q.addColorStop(1,'rgba(18,8,4,.6)'); c.clearRect(0,0,w,h); c.fillStyle=q; c.fillRect(0,0,w,h); });
+  const add=(t,o)=>new T3.MeshBasicMaterial(Object.assign({map:t,transparent:true,depthWrite:false,fog:false,blending:T3.AdditiveBlending,side:T3.DoubleSide,color:'#cfdcea'},o||{}));
+  const beams=[0.55,0.85].map(r=>{ const b=new T3.Mesh(new T3.CylinderGeometry(r*0.75,r*1.5,1,20,1,true),add(beamT)); b.renderOrder=4; g.add(b); return b; });
+  const spot=new T3.Mesh(new T3.PlaneGeometry(4.2,4.2).rotateX(-Math.PI/2),add(spotT)); spot.position.y=0.05; spot.renderOrder=2; g.add(spot);
+  const shade=new T3.Mesh(new T3.CircleGeometry(Y_WALL-0.22,40).rotateX(-Math.PI/2),add(shadeT,{blending:T3.NormalBlending,color:'#ffffff',side:T3.FrontSide})); shade.position.y=0.035; shade.renderOrder=1; g.add(shade);
+  for(const o of g.children) o.userData.landmark=true; scene.add(g); return {g,beams,spot,shade,wallT,Y:null,near:0}; })();
+function hearthTick(real){ let best=null, bd=26; for(const Y of YURTS){ const d=Math.hypot(Y.x-camera.position.x,Y.z-camera.position.z); if(d<bd){ bd=d; best=Y; } }
+  if(best!==HEARTH.Y){ HEARTH.Y=best; HEARTH.g.visible=!!best; if(best){ HEARTH.g.position.set(best.x,best.top,best.z); const H=Math.max(2,best.crownY-best.top-0.15); for(const b of HEARTH.beams){ b.scale.y=H; b.position.y=H/2+0.05; } } }
+  if(!best) return; const S=todSample(TOD.cur), day=1-S.night; HEARTH.beams.forEach((b,i)=>{ b.material.opacity=(0.03+0.13*day)*(i?0.6:1)*(1+0.06*Math.sin(G.clock*0.7+i)); }); HEARTH.spot.material.opacity=0.08+0.34*day; HEARTH.shade.material.opacity=0.8+0.2*S.night; }
+/* the hearth's own lamp was a strong orange that dyed felt, curtains and carpet alike */
+for(const L of (typeof LMGR!=='undefined'?LMGR.virt:[])) for(const Y of YURTS) if(Math.hypot(L.position.x-Y.x,L.position.z-Y.z)<2&&L.position.y>Y.top+0.6&&L.position.y<Y.top+2){ L.color.set('#ffc48e'); L.intensity*=0.8; }
+{ const _p=FEAT.post; const sc=new T3.Color(); FEAT.post=function(real){ _p(real); WATER_U.uWT.value=G.clock; const S=todSample(TOD.cur); sc.copy(S.mid).lerp(S.hor,0.35); WATER_U.uSkyC.value.copy(sc); WATER_U.uDay.value=1-0.85*S.night; hearthTick(real); smokeNight(S); }; }
+/* smoke and dust are not lit by anything, so at night they glowed white */
+function smokeNight(S){ const k=1-0.72*S.night; if(smoke.mat) smoke.mat.color.setScalar(k); if(typeof dust!=='undefined'&&dust.mat) dust.mat.color.setScalar(k); }
+/* ======================================================================
+   47. A CALM SCREEN: the steppe fills the screen, not the panels
+   Nothing stands on it all the time but the distance to the goal. Everything else comes when it matters and goes away:
+   the bars in danger or when they are not full, the task when it changes, Will and Darius' army when they change.
+   Hold Z (a tap on the task on a phone) to see all of it. Can be switched off in the settings.
+   ====================================================================== */
+const CALM={t:{},peek:0,hold:false,q:[],last:{},hinted:false};
+if(SETS.calm===undefined) SETS.calm=true;
+{ const st=document.createElement('style'); const F='transition:opacity .35s;', C='body.calm ';
+  st.textContent=C+'.cz{'+F+'}'+C+'.cz.off{opacity:0!important;pointer-events:none!important}'+
+    C+'.cz.gone{display:none!important}'+
+    C+'.vitals{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:200px;padding:0;background:none;grid-template-columns:1fr;gap:4px}'+
+    C+'.vitals .who,'+C+'.vitals .lbl{display:none}'+C+'.vitals .bar{height:5px;box-shadow:0 0 4px rgba(0,0,0,.6)}'+C+'.vitals .bar.hp{height:8px}'+C+'.vitals .ammo{font-size:13px;text-shadow:0 1px 3px #000}'+
+    C+'.right{width:min(230px,44vw);gap:6px}'+
+    C+'.objective,'+C+'.will,'+C+'.army{background:none;border:0;padding:0;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.7);text-align:right}'+C+'.objective .tag{display:none}'+C+'.objective .main{font-size:15px}'+C+'.objective .dist{font-size:13px;color:#f6d890}'+C+'.objective .dist:not(:empty)::before{content:"◆ "}'+
+    C+'.will{justify-content:flex-end}'+C+'.will svg{width:30px;height:30px}'+C+'.army{width:170px;justify-self:end}'+C+'.army .bar{height:4px}'+
+    C+'.toast{background:rgba(15,11,16,.55);border:0;font-size:13px;max-width:230px;text-align:right}'+C+'.toast.red{background:rgba(70,20,16,.6)}'+
+    C+'.cflask{bottom:68px!important}'+C+'.cspirit{bottom:88px!important}body.calm:not(.cweap) .cflask .w,body.calm:not(.cweap) .cspirit>:last-child{display:none}'+
+    C+'#squadBox{bottom:calc(112px + env(safe-area-inset-bottom,0px))}'+C+'#keyhint{display:none}'+
+    '@media (pointer:coarse){'+C+'.vitals{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto;width:36vw}'+C+'.objective{pointer-events:auto}'+C+'#squadBox{bottom:calc(10px + env(safe-area-inset-bottom,0px))}}';
+  document.head.appendChild(st); combatHud.classList.add('cflask'); spEl.classList.add('cspirit'); }
+const CZ={vit:document.querySelector('.vitals'),corner:document.querySelector('.corner'),obj:document.querySelector('.right .objective'),will:ui.willBox,army:ui.army,main:ui.objMain,opt:ui.objOpt,
+  hp:ui.hp.parentNode,st:ui.st.parentNode,fr:ui.frBar,ammo:ui.ammo,flask:combatHud,spirit:spEl,clock:clockEl,mates:squadEl.children[0],orders:squadEl.children[1]};
+for(const k in CZ) if(CZ[k]) CZ[k].classList.add('cz');
+function calmShow(k,sec){ CALM.t[k]=Math.max(CALM.t[k]||0,G.clock+sec); }
+function calmVis(k,on,fold){ const el=CZ[k]; if(!el) return; on=on||CALM.t[k]>G.clock; if(el._cv!==on){ el._cv=on; el.classList.toggle('off',!on); if(fold){ clearTimeout(el._ct); if(on) el.classList.remove('gone'); else el._ct=setTimeout(()=>el.classList.add('gone'),360); } } }
+// at most two messages at a time, the rest wait for their turn
+{ const _t=toast; toast=function(text,red){ if(!SETS.calm||NET.on){ _t(text,red); return; } if(CALM.q.some(q=>q[0]===text)) return; CALM.q.push([text,red]); if(CALM.q.length>5) CALM.q.splice(CALM.q.findIndex(q=>!q[1])>=0?CALM.q.findIndex(q=>!q[1]):0,1); calmToasts(); };
+  CALM.toast=_t; }
+function calmToasts(){ while(CALM.q.length&&ui.toasts.children.length<2){ const q=CALM.q.shift(); CALM.toast(q[0],q[1]); } }
+{ const _so=setOrder; setOrder=function(o,quiet){ const r=_so(o,quiet); calmShow('orders',5); calmShow('mates',5); return r; }; }
+window.addEventListener('keydown',e=>{ if(e.code==='KeyZ'&&!e.repeat&&G.state==='play'&&!(typeof LORE!=='undefined'&&LORE.open)) CALM.hold=true; });
+window.addEventListener('keyup',e=>{ if(e.code==='KeyZ'&&CALM.hold){ CALM.hold=false; CALM.peek=G.clock+2.5; } });
+window.addEventListener('blur',()=>{ CALM.hold=false; });
+CZ.obj.addEventListener('pointerdown',()=>{ CALM.peek=G.clock+6; });
+function calmChanged(k,v){ const was=CALM.last[k]; CALM.last[k]=v; return was!==undefined&&was!==v; }
+{ const _hud=updateHUD; updateHUD=function(){ _hud(); if(P.fireArrows>0&&G.phase==='raid') setT(ui.ammo,'вогняних '+P.fireArrows+' · '+P.arrows+' / '+MAXA); }; }
+let calmT=0;
+function calmTick(real){ const on=SETS.calm&&!NET.on; if(document.body.classList.contains('calm')!==on) document.body.classList.toggle('calm',on); calmToasts();
+  calmT-=real; if(calmT>0||!on) return; calmT=0.1;
+  const L=CALM.last, peek=CALM.hold||CALM.peek>G.clock, dng=G.state==='play'&&danger29(), near=P.mounted&&P.speed>1;
+  if(calmChanged('obj',ui.objMain.textContent)||L.first===undefined){ L.first=1; calmShow('main',9); }
+  if(calmChanged('opt',opts.map(o=>o.id+o.state+o.text).join())){ calmShow('opt',6); calmShow('main',6); }
+  if(calmChanged('will',Math.round(P.will))) calmShow('will',5);
+  if(calmChanged('army',Object.values(R).map(Math.round).join()+armyFx.textContent)) calmShow('army',5);
+  if(calmChanged('flask',P.flask+curWeapKey()+P.stance)) calmShow('flask',4);
+  if(calmChanged('arrows',P.arrows+'/'+(P.fireArrows|0))) calmShow('ammo',3);
+  document.body.classList.toggle('cweap',peek||CALM.t.flask>G.clock);
+  const st=P.mounted?P.stamina:P.fst;
+  calmVis('hp',peek||dng||P.hp<99); calmVis('st',peek||st<98); calmVis('fr',peek||P.fear>6); calmVis('ammo',peek||P.archer||P.drawing);
+  calmVis('main',peek,true); calmVis('opt',peek,true); calmVis('will',peek,true); calmVis('army',peek&&!ui.army.hidden,true); calmVis('corner',peek||isTouch,true); calmVis('clock',peek);
+  calmVis('flask',peek||dng&&!P.mounted||P.flask<P.flaskMax&&P.hp<60); calmVis('spirit',peek||dng&&!P.mounted);
+  calmVis('mates',peek||dng||G.squad.some(e=>e.ord==='down'||e.hpS<70)); calmVis('orders',peek||isTouch);
+  /* the names of side places are read only up close or on request; a hurt rider is always marked */
+  const N=sideUI.length; for(let i=0;i<N;i++){ const u=sideUI[i], s=u.mk.lastChild, m=/(\d+) м$/.exec(s.textContent||''), keep=peek||/поранений|полоні/.test(s.textContent)||(m&&+m[1]<28); s.style.display=keep?'':'none'; u.ar.style.opacity=peek||/поранений|полоні/.test(u.ar.title)?1:0; }
+  if(!CALM.hinted&&G.state==='play'&&!G.talk&&G.time>12){ CALM.hinted=true; toast(isTouch?'Торкнись завдання вгорі, щоб побачити все':'Тримай Z: завдання, Воля, загін і стан персів'); } }
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); calmTick(real); }; }
+{ const n=setEl.querySelector('[data-k="names"]'); if(n){ const l=n.closest('label'), c=l.cloneNode(true); c.firstChild.textContent='Чистий екран (все за Z)'; c.querySelector('input').dataset.k='calm'; l.after(c); } }
 requestAnimationFrame(frame);
 
 }

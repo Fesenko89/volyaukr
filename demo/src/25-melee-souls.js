@@ -138,7 +138,7 @@ FEAT.coreUpdate=function(dt,real){
 };
 FEAT.coreHud=function(){ const on=G.state==='play'&&!hud.hidden; PSHIELD.visible=netShield()&&!P.mounted;
   combatHud.hidden=!on; lockEl.hidden=true;
-  if(on){ const html='Кумис: <b style="color:#f6e6b0">'+'●'.repeat(P.flask)+'<span style="opacity:.35">'+'●'.repeat(Math.max(0,P.flaskMax-P.flask))+'</span></b> (X) · '+curWeap().name+' · стійка: '+STANCE[P.stance].name+' (V)'+(P.lock?' · ціль (Tab)':''); if(combatHud._h!==html){ combatHud._h=html; combatHud.innerHTML=html; }
+  if(on){ const html='Кумис: <b style="color:#f6e6b0">'+'●'.repeat(P.flask)+'<span style="opacity:.35">'+'●'.repeat(Math.max(0,P.flaskMax-P.flask))+'</span></b> (X)<span class="w"> · '+curWeap().name+' · стійка: '+STANCE[P.stance].name+' (V)</span>'+(P.lock?' · ціль (Tab)':''); if(combatHud._h!==html){ combatHud._h=html; combatHud.innerHTML=html; }
     if(P.lock){ const s=toScreen(P.lock.pos.x,P.lock.pos.y+(P.lock.H?2.4:1.5),P.lock.pos.z); if(s.z<1){ lockEl.hidden=false; lockEl.style.left=s.x+'px'; lockEl.style.top=s.y+'px'; } } }
   if(!P.mounted){ ui.st.style.transform='scaleX('+(P.fst/100)+')'; ui.st.style.background=P.exh?'#c0503a':''; if(stLbl) stLbl.textContent='Витривалість'; }
   else { ui.st.style.background=''; if(stLbl) stLbl.textContent='Сили коня'; }
