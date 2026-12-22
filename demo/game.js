@@ -459,89 +459,45 @@ function PSys(max,size,additive,opacity){
   };
 }
 const sparks=PSys(700,0.35,true);
+const embers=PSys(isTouch?160:320,0.075,true);
 const smoke=PSys(isTouch?320:520,6.5,false,0.38);
 
 /* fires: distant scorched pastures + camp fire + burning wagons */
 const fires=[];
 const FIRE_T={value:0};
-const flameGeo=new T3.PlaneGeometry(1,1.7).translate(0,0.8,0);
 const FIRE_WIND={value:new T3.Vector2(0.4,0.2)};
-// flame cards lean with the wind (tips more than the base) and sway; the fragment shader builds tongues from warped noise
-const FIRE_VS='varying vec2 vUv; uniform float uT; uniform float uSeed; uniform vec2 uWind; void main(){ vUv=uv; vec4 wp=modelMatrix*vec4(position,1.0); float k=uv.y*uv.y; float sw=sin(uT*2.3+uSeed*5.0)*0.12+sin(uT*5.1+uSeed)*0.05; wp.xz+=(uWind*(0.55+sw)+vec2(sw*0.3,-sw*0.2))*k*1.2; gl_Position=projectionMatrix*viewMatrix*wp; }';
-const FIRE_FS=`varying vec2 vUv; uniform float uT; uniform float uSeed;
-float hs(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-float nz(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),f.x),f.y); }
-float fbm(vec2 p){ float v=0.,a=.5; for(int k=0;k<4;k++){ v+=a*nz(p); p*=2.03; a*=.5; } return v; }
-void main(){
-  vec2 uv=vUv; float t=uT*1.6+uSeed*13.;
-  vec2 q=vec2(fbm(vec2(uv.x*2.4+uSeed,uv.y*1.7-t*1.3)),fbm(vec2(uv.x*2.4+5.2,uv.y*1.7-t*1.3+1.3)));
-  float n=fbm(vec2(uv.x*4.+q.x*1.7,uv.y*3.1-t*2.6+q.y*1.3));
-  float x=(uv.x-.5)*2.+(q.x-.5)*.75*uv.y;
-  float tong=.5+.5*sin(x*6.5+uSeed*4.+n*5.5);
-  float w=mix(.92,.05,pow(uv.y,.72));
-  float body=1.-smoothstep(w*.35,w,abs(x));
-  float hh=uv.y+(n-.5)*.55+(1.-tong)*.3*uv.y;
-  float top=1.-smoothstep(.28,.95,hh);
-  float base=smoothstep(.0,.06,uv.y);
-  float I=clamp(body*top*base*(.42+1.15*n),0.,1.);
-  float wisp=smoothstep(.6,.8,fbm(vec2(uv.x*5.+uSeed*2.,uv.y*3.2-t*3.6)))*smoothstep(.42,.72,uv.y)*(1.-smoothstep(.82,1.,uv.y))*(1.-smoothstep(.15,.5,abs(x)));
-  I=max(I,wisp*.75);
-  vec3 c=mix(vec3(.55,.07,.01),vec3(1.,.4,.05),smoothstep(.1,.5,I));
-  c=mix(c,vec3(1.,.86,.52),smoothstep(.55,.9,I)*(1.-uv.y*.7));
-  float blue=(1.-smoothstep(.0,.15,uv.y))*(1.-smoothstep(.0,.3,abs(x)));
-  c=mix(c,vec3(.3,.42,1.),blue*.55);
-  gl_FragColor=vec4(c*I*2.6,I);
-}`;
-function flameMat(seed){ return new T3.ShaderMaterial({uniforms:{uT:FIRE_T,uSeed:{value:seed},uWind:FIRE_WIND},vertexShader:FIRE_VS,fragmentShader:FIRE_FS,transparent:true,blending:T3.AdditiveBlending,depthWrite:false,side:T3.DoubleSide}); }
-const logGeo=new T3.CylinderGeometry(0.09,0.11,1.3,6).rotateZ(Math.PI/2);
 const logMat=new T3.MeshStandardMaterial({color:'#2a1a10',roughness:1,emissive:new T3.Color('#4a1a04'),emissiveIntensity:0.6});
-const stoneGeo=new T3.DodecahedronGeometry(0.2,0);
-const stoneMat=new T3.MeshStandardMaterial({color:'#6f675c',roughness:1,flatShading:true});
-let fireLights=0, COAL_TEX=null;
-const pitMat=new T3.MeshStandardMaterial({color:'#1e1712',roughness:1}), rimMat=new T3.MeshStandardMaterial({color:'#4a3626',roughness:1,flatShading:true});
-const boneGeo=new T3.CylinderGeometry(0.03,0.04,0.38,5), boneMat=new T3.MeshStandardMaterial({color:'#e2d8c0',roughness:0.9}), dungGeo=new T3.CylinderGeometry(0.16,0.18,0.07,7);
+let fireLights=0;
 const lightPool=[]; for(let i=0;i<4;i++){ const l=mkPointLight(0xff7a2a,0,22,2); l.position.set(0,-50,0); scene.add(l); lightPool.push(l); }
 const glowMat=new T3.SpriteMaterial({map:radialTex([[0,'rgba(255,190,90,.75)'],[0.4,'rgba(255,120,40,.25)'],[1,'rgba(255,90,20,0)']]),blending:T3.AdditiveBlending,transparent:true,depthWrite:false});
+const FIRE_GLOW=glowMat.clone();
 function addFire(x,z,scale,opts){
   opts=opts||{};
   const g=new T3.Group(); let gy0=groundH(x,z); if(!opts.lift){ for(let i=0;i<6;i++){ const a=i/6*TAU; gy0=Math.max(gy0,groundH(x+Math.sin(a)*1.4*Math.max(1,scale*2),z+Math.cos(a)*1.4*Math.max(1,scale*2))); } gy0+=0.05; } g.position.set(x,gy0+(opts.lift||0),z);
   const flames=[];
-  const glow=new T3.Sprite(glowMat); glow.scale.setScalar(7*scale); glow.position.y=1.4*scale; g.add(glow);
-  // camera-facing flame cards with a noise shader; a few cards at different widths read as a volume
-  const fl=new T3.Group(); g.add(fl);
-  const n=opts.small?3:5;
-  for(let k=0;k<n;k++){ const m=new T3.Mesh(flameGeo,flameMat(Math.random()*10)); const w=(k===0?1.7:rand(0.9,1.4))*scale, hh=(k===0?1.9:rand(1.1,1.7))*scale;
-    m.scale.set(w,hh,1); m.position.set(rand(-0.45,0.45)*scale*(k?1:0),0,rand(-0.2,0.2)*scale); m.rotation.y=k===0?0:rand(-0.6,0.6); m.renderOrder=2; fl.add(m); flames.push(m); }
-  if(opts.pit){ // a round pit dug in the ground, burning dried dung, reeds and bones
-    const ps=scale*2.2; const pit=new T3.Mesh(new T3.CircleGeometry(1.15*ps,14).rotateX(-Math.PI/2),pitMat); pit.position.y=0.03; g.add(pit);
-    const rim=new T3.Mesh(new T3.TorusGeometry(1.2*ps,0.16*ps,4,16).rotateX(Math.PI/2),rimMat); rim.position.y=0.02; rim.scale.y=0.6; g.add(rim);
-    for(let k=0;k<5;k++){ const b=new T3.Mesh(boneGeo,boneMat); b.scale.setScalar(ps); b.position.set(rand(-0.5,0.5)*ps,0.08,rand(-0.5,0.5)*ps); b.rotation.set(Math.PI/2,0,rand(0,3)); g.add(b); }
-    for(let k=0;k<4;k++){ const d=new T3.Mesh(dungGeo,logMat); d.scale.setScalar(ps); const a=k/4*TAU+0.4; d.position.set(Math.sin(a)*0.35*ps,0.07,Math.cos(a)*0.35*ps); d.rotation.set(rand(-0.4,0.4),0,rand(-0.4,0.4)); g.add(d); }
-  } else if(opts.small){ // hearth: crossed logs and a stone ring
-    for(let k=0;k<4;k++){ const lg=new T3.Mesh(logGeo,logMat); lg.scale.setScalar(scale*2.2); lg.rotation.y=k*Math.PI/4+0.3; lg.position.y=0.08*scale*2.2; lg.castShadow=true; g.add(lg); }
-    for(let k=0;k<9;k++){ const a=k/9*TAU, st=new T3.Mesh(stoneGeo,stoneMat); st.scale.setScalar(scale*2.4*rand(0.8,1.2)); st.position.set(Math.sin(a)*1.25*scale*2.2,0.05,Math.cos(a)*1.25*scale*2.2); st.rotation.y=rand(0,TAU); g.add(st); } }
+  const glow=new T3.Sprite(FIRE_GLOW); glow.scale.setScalar(5*scale); glow.position.y=1.4*scale; g.add(glow);
+  const fl=new T3.Group(); g.add(fl);   // the flames, the coals and the smoke are drawn for all fires together in 61-water-fire.js
   scene.add(g);
   let light=null;
   if(opts.light && opts.fear && lightPool.length){ light=lightPool.shift(); light.position.set(x,g.position.y+2.5,z); }
   else if(opts.light && fireLights<1){ fireLights++; light=mkPointLight(0xff7a2a,2,24*scale,2); light.position.set(0,2.5,0); g.add(light); }
-  let ember=null; if(opts.pit||opts.small){ if(!COAL_TEX) COAL_TEX=canvasTex(128,128,(c,w,h)=>{ c.fillStyle='#000'; c.fillRect(0,0,w,h); for(let i=0;i<70;i++){ const x=64+rand(-50,50), y=64+rand(-50,50), r=rand(4,11), d=Math.hypot(x-64,y-64)/64, g=c.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,'rgba(255,'+((200-d*120)|0)+',60,'+(0.95-d*0.6)+')'); g.addColorStop(1,'rgba(120,20,0,0)'); c.fillStyle=g; c.beginPath(); c.arc(x,y,r,0,TAU); c.fill(); } c.strokeStyle='rgba(0,0,0,0.85)'; c.lineWidth=2.5; for(let i=0;i<26;i++){ c.beginPath(); let x=64+rand(-50,50), y=64+rand(-50,50); c.moveTo(x,y); for(let k=0;k<3;k++){ x+=rand(-14,14); y+=rand(-14,14); c.lineTo(x,y); } c.stroke(); } const fade=c.createRadialGradient(64,64,30,64,64,64); fade.addColorStop(0,'rgba(0,0,0,0)'); fade.addColorStop(1,'rgba(0,0,0,1)'); c.fillStyle=fade; c.fillRect(0,0,w,h); });
-    ember=new T3.Mesh(new T3.CircleGeometry(0.62*scale*2.2,16).rotateX(-Math.PI/2),new T3.MeshBasicMaterial({map:COAL_TEX,color:'#ffffff',transparent:true,opacity:0.9,blending:T3.AdditiveBlending,depthWrite:false})); ember.position.y=0.06; ember.renderOrder=1; g.add(ember); }
-  const f={g,fl,flames,light,ember,x,z,y:g.position.y,scale,acc:0,sacc:0,smoke:opts.smoke!==false,fear:!!opts.fear,born:-99};
+  const ember=null;
+  const f={g,fl,flames,light,ember,x,z,y:g.position.y,scale,acc:0,sacc:0,smoke:opts.smoke!==false,kind:opts.pit?'pit':opts.small?'logs':'',glow,fear:!!opts.fear,born:-99};
   fires.push(f); return f;
 }
 SCORCH.forEach(s=>addFire(s[0],s[1],1.3,{}));
 // lost boy's spot: a few rocks and a bush on the western steppe
 { const st=mat('#8f887b'), rk=ROCK_GEO||new T3.DodecahedronGeometry(1,0); for(let i=0;i<5;i++){ const x=LOSTK.x+rand(-4,4), z=LOSTK.z+rand(-4,4); const r=new T3.Mesh(rk,st); r.scale.set(rand(0.6,1.3),rand(0.4,0.9),rand(0.6,1.2)); r.position.set(x,groundH(x,z),z); r.castShadow=true; scene.add(r); } }
 function updateFires(dt,time){
-  FIRE_T.value=time; FIRE_WIND.value.set(WIND_DIR.x,WIND_DIR.z).multiplyScalar(0.45+0.6*(STORM_U?STORM_U.value:0)); logMat.emissiveIntensity=0.55+0.25*Math.sin(time*3.1)+0.12*Math.sin(time*11.3);
+  embers.update(dt); FIRE_T.value=time; FIRE_WIND.value.set(WIND_DIR.x,WIND_DIR.z).multiplyScalar(0.45+0.6*(STORM_U?STORM_U.value:0)); logMat.emissiveIntensity=0.55+0.25*Math.sin(time*3.1)+0.12*Math.sin(time*11.3);
   for(const f of fires){
     f.fl.rotation.y=Math.atan2(camera.position.x-f.x,camera.position.z-f.z);
     if(f.light) setGlow(f.light,Math.min(1,(G.time-f.born)/0.6)*(1.9+0.6*Math.sin(time*13+f.x)+0.4*Math.sin(time*29)));
     const cd=Math.hypot(f.x-camera.position.x,f.z-camera.position.z); if(cd>140) continue; const near=cd<60, gust=1+0.6*Math.max(0,Math.sin(time*0.37+f.x*0.1))+0.3*Math.sin(time*1.7);
     if(f.ember){ f.ember.material.opacity=0.7+0.2*Math.sin(time*2.3+f.z)+0.1*Math.sin(time*7.7+f.x); f.ember.rotation.y+=dt*0.02; }
-    f.acc+=dt*(near?12:5)*f.scale; while(f.acc>1){f.acc--; const w=rand(0.6,1.6)*gust; sparks.emit(f.x+rand(-1.0,1.0)*f.scale,f.y+rand(0.4,1.8)*f.scale,f.z+rand(-1.0,1.0)*f.scale,WIND_DIR.x*w+rand(-0.5,0.5),rand(1.6,3.6),WIND_DIR.z*w+rand(-0.5,0.5),rand(0.5,1.3),1,rand(0.45,0.7),0.15,-0.25);}
-    if(near&&Math.random()<dt*0.9*f.scale){ for(let i=0;i<8;i++) sparks.emit(f.x,f.y+0.4*f.scale,f.z,rand(-1.5,1.5)+WIND_DIR.x*gust,rand(3,6),rand(-1.5,1.5)+WIND_DIR.z*gust,rand(0.4,0.9),1,0.75,0.3,-0.3); }
-    if(f.smoke){ f.sacc+=dt*(near?2.6:1.2)*f.scale; while(f.sacc>1){f.sacc--; const w=rand(1.2,2.4)*gust; smoke.emit(f.x+rand(-0.6,0.6),f.y+2.2*f.scale,f.z+rand(-0.6,0.6),WIND_DIR.x*w+rand(-0.3,0.3),rand(1.4,2.4),WIND_DIR.z*w+rand(-0.3,0.3),rand(5,8.5),0.19,0.15,0.13,0);} }
+    f.acc+=dt*(near?12:5)*f.scale; while(f.acc>1){f.acc--; const w=rand(0.6,1.6)*gust; embers.emit(f.x+rand(-1.0,1.0)*f.scale,f.y+rand(0.4,1.8)*f.scale,f.z+rand(-1.0,1.0)*f.scale,WIND_DIR.x*w+rand(-0.5,0.5),rand(1.6,3.6),WIND_DIR.z*w+rand(-0.5,0.5),rand(0.5,1.3),1,rand(0.45,0.7),0.15,-0.25);}
+    if(near&&Math.random()<dt*0.9*f.scale){ for(let i=0;i<8;i++) embers.emit(f.x,f.y+0.4*f.scale,f.z,rand(-1.5,1.5)+WIND_DIR.x*gust,rand(3,6),rand(-1.5,1.5)+WIND_DIR.z*gust,rand(0.4,0.9),1,0.75,0.3,-0.3); }
+    if(f.smoke&&cd>75){ f.sacc+=dt*(near?2.6:1.2)*f.scale; while(f.sacc>1){f.sacc--; const w=rand(1.2,2.4)*gust; smoke.emit(f.x+rand(-0.6,0.6),f.y+2.2*f.scale,f.z+rand(-0.6,0.6),WIND_DIR.x*w+rand(-0.3,0.3),rand(1.4,2.4),WIND_DIR.z*w+rand(-0.3,0.3),rand(5,8.5),0.19,0.15,0.13,0);} }
   }
 }
 
@@ -615,7 +571,7 @@ function grassFree(x,z){ return !(inArena(x,z)||Math.abs(z-riverZ(x))<12||Math.h
     GB.forEach(p=>windify(p.mat,1.4)); instancedParts(GB,L); } }
 // stone paving: stepping stones across the ford, a paved square around the ancestors' idol
 { const PT=modelParts(MODELS&&MODELS.path); if(PT.length){ const L=[];
-    for(let z=FORD.z-13;z<=FORD.z+13;z+=2) for(const dx of [-1,1]){ const x=FORD.x+dx; L.push({x,y:groundH(x,z)-0.04,z,ry:((Math.random()*4)|0)*Math.PI/2,s:1}); }
+    /* the ford has no paving: river stones lie there, 61-water-fire.js */
     for(let i=-1;i<=1;i++) for(let k=-1;k<=1;k++){ if(!i&&!k) continue; const x=SHRINE.x+i*2.05, z=SHRINE.z+k*2.05; L.push({x,y:groundH(x,z)-0.08,z,ry:((Math.random()*4)|0)*Math.PI/2,s:1}); }
     instancedParts(PT,L,false); } }
 // wispy grass clumps streamed close around the camera, swaying with the same wind as the feather grass
@@ -1098,11 +1054,14 @@ function weave(sh){ sh.fragmentShader=sh.fragmentShader.replace('#include <color
     else { float n=texture2D(map,vMapUv*vec2(2.6,0.45)).g+texture2D(map,vMapUv*vec2(5.3,0.9)+0.3).g; k=0.0; diffuseColor.rgb*=clamp(1.0+(n-1.68)*2.4,0.45,1.7); }
     diffuseColor.rgb=mix(diffuseColor.rgb,s,k*(1.0-smoothstep(0.35,0.9,aa))+0.25*step(pid,6.5)*smoothstep(0.35,0.9,aa)*step(0.5,pid)*0.6); } }`); }
 function personGeo(cfg,far){ const {f,L}=personParts(cfg), key=(far?'far ':'')+(f?'f':'m')+L.map(q=>q[0]+q[1].getHexString()+q[2]).join('|'); let r=PERSON_CACHE.get(key); if(r) return r;
-  const src=PEOPLE[f?'f':'m'], use=L.filter(q=>src[q[0]+(far?'__lo':'')]).map(q=>[src[q[0]+(far?'__lo':'')],q[1],q[2]]).sort((a,b)=>(a[0].material===PEOPLE.cloth?0:1)-(b[0].material===PEOPLE.cloth?0:1)); let nv=0,ni=0,cut=0; for(const [o] of use){ const g=o.geometry; nv+=g.attributes.position.count; ni+=g.index.count; if(o.material===PEOPLE.cloth) cut=ni; }
+  const src=PEOPLE[f?'f':'m'], use=L.filter(q=>src[q[0]+(far?'__lo':'')]).map(q=>[src[q[0]+(far?'__lo':'')],q[1],q[2]]).sort((a,b)=>(a[0].material===PEOPLE.cloth?0:1)-(b[0].material===PEOPLE.cloth?0:1)); const long=L.some(q=>q[0]==='caftan_long'||f&&q[0]==='caftan'); let nv=0,ni=0,cut=0; for(const [o] of use){ const g=o.geometry; nv+=g.attributes.position.count; ni+=g.index.count; if(o.material===PEOPLE.cloth) cut=ni; }
   const A={position:new Float32Array(nv*3),normal:new Int8Array(nv*4),uv:new Float32Array(nv*2),color:new Uint8Array(nv*4),skinIndex:new Uint8Array(nv*4),skinWeight:new Uint8Array(nv*4)}, idx=new Uint16Array(ni); let v=0,i=0;
   for(const [o,c,pat] of use){ const g=o.geometry, a=g.attributes, n=a.position.count; for(let k=0;k<n;k++){ const w=v+k; A.position[w*3]=a.position.getX(k); A.position[w*3+1]=a.position.getY(k); A.position[w*3+2]=a.position.getZ(k); A.normal[w*4]=a.normal.getX(k)*127; A.normal[w*4+1]=a.normal.getY(k)*127; A.normal[w*4+2]=a.normal.getZ(k)*127; A.uv[w*2]=a.uv.getX(k); A.uv[w*2+1]=a.uv.getY(k);
       const s=a.color?a.color.getX(k):1; A.color[w*4]=Math.min(1,c.r*s)*255; A.color[w*4+1]=Math.min(1,c.g*s)*255; A.color[w*4+2]=Math.min(1,c.b*s)*255; A.color[w*4+3]=255-pat*10; for(let q=0;q<4;q++){ A.skinIndex[w*4+q]=a.skinIndex.getComponent(k,q); A.skinWeight[w*4+q]=Math.round(a.skinWeight.getComponent(k,q)*255); } }
-    for(let k=0;k<g.index.count;k++) idx[i++]=g.index.getX(k)+v; v+=n; }
+    for(let k=0;k<g.index.count;k++) idx[i++]=g.index.getX(k)+v; 
+    /* under a long dress the leg is drawn thin: its cloth hangs on a few straight folds, and a full knee or calf came out through them at every step */
+    if(long&&/^(trousers|leather|trim)/.test(o.name)) for(let k=0;k<n;k++){ const w=(v+k)*3, x=A.position[w], y=A.position[w+1], z=A.position[w+2], ax=x>0?0.111:-0.111, az=lerp(-0.075,-0.03,clamp((y-0.07)/0.46,0,1)); if(y<0.15||y>0.62||Math.hypot(x-ax,z-az)>0.13) continue; const t=1-0.62*smooth(0.15,0.31,y); A.position[w]=ax+(x-ax)*t; A.position[w+2]=az+(z-az)*t; }
+    v+=n; }
   const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.BufferAttribute(A.position,3)); g.setAttribute('normal',new T3.BufferAttribute(A.normal,4,true)); g.setAttribute('uv',new T3.BufferAttribute(A.uv,2)); g.setAttribute('color',new T3.BufferAttribute(A.color,4,true)); g.setAttribute('skinIndex',new T3.BufferAttribute(A.skinIndex,4)); g.setAttribute('skinWeight',new T3.BufferAttribute(A.skinWeight,4,true)); g.setIndex(new T3.BufferAttribute(idx,1));
   g.addGroup(0,cut,0); g.addGroup(cut,ni-cut,1); g.boundingSphere=new T3.Sphere(new V(0,0.95,0),1.7); r={g,f}; PERSON_CACHE.set(key,r); return r; }
 // a spear or a staff stands upright beside a person at ease and lies along the fist in a fight
@@ -2138,7 +2097,7 @@ function buildCamp(){
     const guard=npc('npc',inY(Y1,2.3,3.6),Yf(Y1)+Math.PI*0.75,{tunic:'#5a3a24',pants:'#3e4b57',skin:'#d0a07c',hat:'hood',hatC:'#3a2a20',belt:'#c9a227',beard:'#2a1a10'},{who:'Охоронець',line:'Батько чекає тебе, Аргісе. Заходь.',reply:'Дякую, брате.'}); guard.h.handR.add(weaponSpear(2.6,'#b9bec2'));
     npc('kid',inY(Y2,1.6,-2.2),Yf(Y2)-0.5,{tunic:'#5a2a3a',pants:'#3a3028',skin:'#e0ad86',hat:'wrap',hatC:'#3e3a4a',belt:'#d9a441'},{scale:0.72,job:'sit',who:'Учениця віщунки',line:'Я вже вмію читати дим. Він каже, що ти повернешся.',reply:'Хай твій дим не бреше.'});
     npc('npc',inY(Y3,-2.0,-2.6),Yf(Y3)+0.4,{sex:'f',tunic:'#6a5a8a',pants:'#5a4a3a',skin:'#d9a27a',hat:'wrap',hatC:'#d8c7a3',belt:'#e0b04a'},{job:'sit',who:'Молода мати',line:'Тихо, мала спить. Перси її не розбудять, правда?',reply:'Не розбудять. Обіцяю.'});
-    npc('npc',inY(Y3,2.4,-2.2),Yf(Y3)-0.6,{tunic:'#7a6a5a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#a89a80',belt:'#6a4426',beard:'#d8d2c4'},{job:'sit',who:'Дід Табіта',line:'Мій онук Табіт уперше їде так далеко від дому. Пильнуй його, він гарячий.',reply:'Пильнуватиму, діду.'});
+    npc('npc',inY(Y3,1.75,-1.7),Yf(Y3)-0.6,{tunic:'#7a6a5a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#a89a80',belt:'#6a4426',beard:'#d8d2c4'},{job:'sit',who:'Дід Табіта',line:'Мій онук Табіт уперше їде так далеко від дому. Пильнуй його, він гарячий.',reply:'Пильнуватиму, діду.'});
     const kc=inY(Y4,0,-0.8); npc('kid',kc,0,SCY[3],{scale:0.58,job:'circle',center:kc,rad:1.9,spd:2.2,ang:0}); npc('kid',kc,0,SCY[1],{scale:0.55,job:'circle',center:kc,rad:1.9,spd:2.2,ang:3.1,who:'Дівчинка',line:'Ми граємо в персів і скіфів! Я завжди скіф.',reply:'Правильно робиш.'});
     // outside
     const gr=C(9,-40); npc('npc',gr,Math.PI*0.9,{tunic:'#d8c7a3',pants:'#8a7a5a',skin:'#d9a27a',hat:'wrap',hatC:'#30508f',belt:'#30508f',beard:'#3a2414'},{who:'Грек Ніканор',line:'Вино з Ольвії, олія, мальовані чаші! Для героя ціна особлива.',reply:'Після походу, Ніканоре. Тепер не до вина.'});
@@ -2342,7 +2301,7 @@ function updateEnt(e,dt){
       const active=(G.alarm||dist<26)&&pOk;
       if(active&&!G.alarm&&dist<26) raiseAlarm();
       if(e.state==='idle'){ e.facing=turnTo(e.facing,active?toA:e.baseFacing,3*dt); if(active && dist<36 && e.cd<=0){ e.state='aim'; e.t=0; } }
-      else if(e.state==='aim'){ e.facing=turnTo(e.facing,toA,5*dt); p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35; p.uy=-0.25;
+      else if(e.state==='aim'){ e.facing=turnTo(e.facing,toA,5*dt); p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35; p.uy=-0.95; p.hy=0.9; e.aim=e.facing; e.aimD=e.t*1.3;
         if(e.t>=1.0){ const tt=dist/26; const tx=P.pos.x+P.vx*tt*0.8, tz=P.pos.z+P.vz*tt*0.8; const ax=tx-e.pos.x, az=tz-e.pos.z, al=Math.hypot(ax,az)||1;
           spawnArrow('enemy',e.pos.x+ax/al*0.8,e.pos.y+1.6,e.pos.z+az/al*0.8,ax/al,az/al,26,9); tone('triangle',260,120,0.15,0.1);
           e.state='idle'; e.cd=rand(2.4,3.6); } }
@@ -2408,9 +2367,9 @@ function updateEnt(e,dt){
           const dd=Math.hypot(t.pos.x-e.pos.x,t.pos.z-e.pos.z); if(dd<bd){bd=dd;best=t;} }
         if(e.ord==='volley'&&SQ.focus&&!SQ.focus.dead&&SQ.focus.hostile){ const dd=Math.hypot(SQ.focus.pos.x-e.pos.x,SQ.focus.pos.z-e.pos.z); if(dd<50){ bd=dd; best=SQ.focus; } }
         if(best){ const tt=bd/30, sp2=best.kind==='rider'?(best.speed||0):0, txx=best.pos.x+Math.sin(best.facing)*sp2*tt, tzz=best.pos.z+Math.cos(best.facing)*sp2*tt, ax=txx-e.pos.x, az=tzz-e.pos.z, al=Math.hypot(ax,az)||1;
-          spawnArrow('ally',e.pos.x+ax/al,e.pos.y+2.4,e.pos.z+az/al,ax/al,az/al,30,best.kind==='spear'?14:11,{any:true}); tone('triangle',300,140,0.12,0.06); e.shootT=0.5; e.cd=rand(2.0,3.2); }
+          spawnArrow('ally',e.pos.x+ax/al,e.pos.y+2.4,e.pos.z+az/al,ax/al,az/al,30,best.kind==='spear'?14:11,{any:true}); tone('triangle',300,140,0.12,0.06); e.shootT=0.5; e.shootA=Math.atan2(ax,az); e.cd=rand(2.0,3.2); }
         else e.cd=0.4; }
-      if(e.shootT>0){ e.shootT-=dt; p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35; }
+      if(e.shootT>0||e.shootA!==undefined&&e.ord==='volley'&&e.cd<0.8){ const loosed=e.shootT>0; e.shootT-=dt; p.aLx=-1.57; p.aRx=loosed?-1.0:-1.45; p.aRz=-0.35; e.aim=e.shootA; e.aimD=loosed?0:1-e.cd/0.8; p.uy=clamp(angDiff(e.facing,e.shootA)-0.95,-2.4,2.4); p.hy=0.9; }
       sp=0; mvx=0; mvz=0;
       break;}
     case 'sentry':{
@@ -2433,7 +2392,7 @@ function updateEnt(e,dt){
       else if(e.state==='caught'){ p.aLx=-2.8; p.aRx=-2.8; }
       break;}
     case 'hunter':{
-      e.facing=turnTo(e.facing,toA,3*dt); p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35;
+      e.facing=turnTo(e.facing,toA,3*dt); p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35; p.uy=-0.95; p.hy=0.9; e.aim=e.facing; e.aimD=clamp(1.2-e.cd,0,1);
       if(e.cd<=0){ let best=null,bd=40; for(const r of ents){ if(r.kind!=='rider'||r.dead||!r.pursuer) continue; const d=Math.hypot(r.pos.x-e.pos.x,r.pos.z-e.pos.z); if(d<bd){bd=d;best=r;} }
         if(best){ const tt=bd/30, tx=best.pos.x+Math.sin(best.facing)*best.speed*tt, tz=best.pos.z+Math.cos(best.facing)*best.speed*tt, ax=tx-e.pos.x, az=tz-e.pos.z, al=Math.hypot(ax,az)||1;
           e.facing=Math.atan2(ax,az); spawnArrow('ally',e.pos.x+ax/al,e.pos.y+1.6,e.pos.z+az/al,ax/al,az/al,30,16); }
@@ -2464,7 +2423,7 @@ function updateEnt(e,dt){
         if(fl>1){ mvx=fx/fl; mvz=fz/fl; sp=Math.min(fl*1.8,7.5); e.facing=turnTo(e.facing,Math.atan2(fx,fz),6*dt); } }
       else if(job==='lost'){ p.lL=-1.45; p.lR=-1.35; p.by=-0.52; p.ux=0.5; p.aLx=-2.2; p.aRx=-2.2; }
       else if(job==='archery'){ const tg=e.target, c=(ck*0.3)%1; e.facing=Math.atan2(tg.x-e.pos.x,tg.z-e.pos.z);
-        if(c<0.55){ p.aLx=-1.57; p.aRx=-1.45; p.aRz=0.35; p.uy=0.2; }
+        if(c<0.55){ p.aLx=-1.57; p.aRx=-1.45; p.aRz=0.35; p.uy=-0.95; p.hy=0.9; e.aim=e.facing; e.aimD=c<0.5?c/0.4:0; }
         if(c>=0.5&&!e.shot){ e.shot=true; const ax=tg.x-e.pos.x, az=tg.z-e.pos.z, al=Math.hypot(ax,az); spawnArrow('ally',e.pos.x+ax/al,e.pos.y+1.35,e.pos.z+az/al,ax/al,az/al,32,0,{life:(al-1.62)/32,stick:true,harmless:true,stickY:groundH(tg.x,tg.z)+1.3+rand(-0.3,0.3)}); }
         if(c<0.4) e.shot=false; }
       else if(job&&FEAT.job(job,e,p,dt,ck,dist)){}
@@ -3401,13 +3360,13 @@ function combatPose(p,dt){
     // bow
     if(P.drawing){ P.drawT+=dt; P.aimAng=aimAngle(); const k=clamp(P.drawT/drawFull(),0,1);
       aimLine.visible=!fpMode(); aimLine.position.set(P.pos.x,P.pos.y+0.08,P.pos.z); aimLine.rotation.y=P.aimAng; aimLine.scale.set(1+k*1.5,1,8+k*14); aimLine.material.opacity=0.25+0.5*k;
-      const rel=angDiff(P.heading,P.aimAng); p.uy=clamp(rel,-2.8,2.8); p.aLx=-1.57; p.aRx=-1.45; p.aRz=0.35; }
-    else if(P.shootPose>0){ P.shootPose-=dt; const rel=angDiff(P.heading,P.lastAim||P.heading); p.uy=clamp(rel,-2.8,2.8); p.aLx=-1.57; p.aRx=-1.0; }
+      const rel=angDiff(P.heading,P.aimAng); p.uy=clamp(rel-0.95,-2.8,2.8); p.hy=0.9; p.aLx=-1.57; p.aRx=-1.45; p.aRz=0.35; }   // an archer stands side on: the left shoulder looks at the target, the head over it
+    else if(P.shootPose>0){ P.shootPose-=dt; const rel=angDiff(P.heading,P.lastAim||P.heading); p.uy=clamp(rel-0.95,-2.8,2.8); p.hy=0.9; p.aLx=-1.57; p.aRx=-1.0; }
     // strike
     if(P.strikeT>=0){ P.strikeT+=dt; const k=P.strikeT/(P.strikeDur||0.35); p.uy=(P.strikeSide||-1)*-0.9; p.aRx=k<0.35?lerp(-0.5,-2.6,k/0.35):lerp(-2.6,-0.4,clamp((k-0.35)/0.3,0,1)); p.aRz=-0.6; FEAT.strikePose(p,k);
       if(!P.struck&&k>=(P.hitK||0.38)){ P.struck=true; doStrikeHit(); } if(k>=1) P.strikeT=-1; }
 }
-function splash(pos,n){ for(let i=0;i<n;i++) sparks.emit(pos.x+rand(-0.8,0.8),WATER_Y+0.05,pos.z+rand(-0.8,0.8),rand(-1.5,1.5),rand(2,4),rand(-1.5,1.5),rand(0.4,0.8),0.55,0.62,0.66,9); }
+function splash(pos,n){ for(let i=0;i<n;i++) embers.emit(pos.x+rand(-0.8,0.8),WATER_Y+0.05,pos.z+rand(-0.8,0.8),rand(-1.5,1.5),rand(2,4),rand(-1.5,1.5),rand(0.4,0.8),0.55,0.62,0.66,9); }
 function finishRide(p,dt,ox,oz){
   { const dep=waterDepth(P.pos.x,P.pos.z); if(dep>0.1){ const cap=dep>0.7?6.5:10.5; if(P.speed>cap) P.speed=lerp(P.speed,cap,Math.min(1,dt*5)); if(P.speed>2&&Math.random()<dt*P.speed*1.2){ splash(P.pos,4); if(Math.random()<0.3) noise(0.15,500,1500,0.8,0.06); } } }
   P.pos.x+=Math.sin(P.heading)*P.speed*dt; P.pos.z+=Math.cos(P.heading)*P.speed*dt;
@@ -5799,12 +5758,12 @@ function herdTick(dt,eve){ const hx=lerp(HERD.day.x,HERD.eve.x,eve), hz=lerp(HER
 // ---------- felt-making: wool laid on a reed mat, wetted, rolled up and rolled back and forth ----------
 const FELTW=(function(){ const an=3.55, R=46, c={x:CAMP.x+Math.sin(an)*R,z:CAMP.z+Math.cos(an)*R}, ax=an+Math.PI/2, dx=Math.sin(ax), dz=Math.cos(ax), y=groundH(c.x,c.z);
   const matT=canvasTex(256,256,(x,w,h)=>{ x.fillStyle='#cdb27a'; x.fillRect(0,0,w,h); for(let i=0;i<w;i+=3){ x.fillStyle=Math.random()<0.5?'rgba(150,120,70,0.35)':'rgba(235,215,160,0.35)'; x.fillRect(i,0,2,h); } x.strokeStyle='rgba(110,85,45,0.55)'; x.lineWidth=1; for(const yy of [40,128,216]){ x.beginPath(); x.moveTo(0,yy); x.lineTo(w,yy+2); x.stroke(); } });
-  const reed=new T3.Mesh(new T3.PlaneGeometry(2.4,5.2).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({map:matT,roughness:1})); reed.position.set(c.x,y+0.03,c.z); reed.rotation.y=ax; reed.receiveShadow=true; scene.add(reed);
-  const wool=new T3.Mesh(new T3.PlaneGeometry(2.1,3.0).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:'#f4efe4',map:feltTex(),roughness:1})); wool.position.set(c.x-dx*0.9,y+0.06,c.z-dz*0.9); wool.rotation.y=ax; wool.receiveShadow=true; scene.add(wool);
-  for(let i=0;i<9;i++){ const tuft=new T3.Mesh(new T3.SphereGeometry(rand(0.18,0.3),7,5),new T3.MeshStandardMaterial({color:'#f6f2ea',roughness:1,flatShading:true})); tuft.scale.y=0.35; const u=rand(-1.3,1.3), v=rand(-0.9,0.9); tuft.position.set(c.x-dx*(0.9+u)+Math.cos(ax)*v,y+0.08,c.z-dz*(0.9+u)-Math.sin(ax)*v); scene.add(tuft); }
+  const reed=new T3.Mesh(new T3.PlaneGeometry(2.4,5.2).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:'#b8b0a0',map:matT,roughness:1})); reed.position.set(c.x,y+0.03,c.z); reed.rotation.y=ax; reed.receiveShadow=true; scene.add(reed);
+  const wool=new T3.Mesh(new T3.PlaneGeometry(2.1,3.0).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:'#b3a993',map:feltTex(),roughness:1})); wool.position.set(c.x-dx*0.9,y+0.06,c.z-dz*0.9); wool.rotation.y=ax; wool.receiveShadow=true; scene.add(wool);
+  for(let i=0;i<9;i++){ const tuft=new T3.Mesh(new T3.SphereGeometry(rand(0.18,0.3),7,5),new T3.MeshStandardMaterial({color:'#b9b09c',roughness:1,flatShading:true})); tuft.scale.y=0.35; const u=rand(-1.3,1.3), v=rand(-0.9,0.9); tuft.position.set(c.x-dx*(0.9+u)+Math.cos(ax)*v,y+0.08,c.z-dz*(0.9+u)-Math.sin(ax)*v); scene.add(tuft); }
   const rollT=canvasTex(128,64,(x,w,h)=>{ x.fillStyle='#e8dcc4'; x.fillRect(0,0,w,h); x.strokeStyle='rgba(120,95,60,0.6)'; x.lineWidth=2; for(let i=0;i<w;i+=16){ x.beginPath(); x.moveTo(i,0); x.lineTo(i+8,h); x.stroke(); } x.fillStyle='#6a4a2a'; x.fillRect(18,0,5,h); x.fillRect(w-23,0,5,h); });
-  const roll=new T3.Mesh(new T3.CylinderGeometry(0.26,0.26,2.1,14).rotateZ(Math.PI/2),new T3.MeshStandardMaterial({map:rollT,roughness:1})); roll.castShadow=true; scene.add(roll);
-  const pile=new T3.Mesh(new T3.SphereGeometry(0.45,8,6),new T3.MeshStandardMaterial({color:'#f2ece0',roughness:1,flatShading:true})); pile.scale.set(1.2,0.6,1); pile.position.set(c.x+Math.cos(ax)*2.0,y+0.25,c.z-Math.sin(ax)*2.0); scene.add(pile);
+  const roll=new T3.Mesh(new T3.CylinderGeometry(0.26,0.26,2.1,14).rotateZ(Math.PI/2),new T3.MeshStandardMaterial({color:'#b8b0a0',map:rollT,roughness:1})); roll.castShadow=true; scene.add(roll);
+  const pile=new T3.Mesh(new T3.SphereGeometry(0.45,8,6),new T3.MeshStandardMaterial({color:'#b5ab96',roughness:1,flatShading:true})); pile.scale.set(1.2,0.6,1); pile.position.set(c.x+Math.cos(ax)*2.0,y+0.25,c.z-Math.sin(ax)*2.0); scene.add(pile);
   const jug=new T3.Mesh(new T3.LatheGeometry([[0,0],[0.12,0.02],[0.18,0.18],[0.12,0.36],[0.07,0.42],[0.09,0.48],[0,0.48]].map(q=>new T3.Vector2(q[0],q[1])),10),mat('#9a5a34')); jug.position.set(c.x+Math.cos(ax)*1.6+dx*1.8,y,c.z-Math.sin(ax)*1.6+dz*1.8); scene.add(jug);
   obstacles.push({x:c.x,z:c.z,r:1.4,np:true});
   const F={c,ax,dx,dz,roll,u:0,workers:[]}; const W=[{tunic:'#8a4a5a',pants:'#6a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#b8443a',belt:'#e0b04a'},{tunic:'#a8743a',pants:'#5a4a3a',skin:'#e6b48e',hat:'wrap',hatC:'#e8dcc0',belt:'#8a3a2a'},{tunic:'#6a5a8a',pants:'#5a4a3a',skin:'#d9a27a',hat:'wrap',hatC:'#d8c7a3',belt:'#e0b04a'}];
@@ -5813,7 +5772,7 @@ const FELTW=(function(){ const an=3.55, R=46, c={x:CAMP.x+Math.sin(an)*R,z:CAMP.
 FJOBS.feltRoll=(e,p,dt)=>{ const F=e.felt, u=F.u, rx=F.c.x+F.dx*u, rz=F.c.z+F.dz*u, back=-Math.sign(Math.cos(G.clock*0.75)||1);
   e.pos.x=rx-F.dx*0.75+Math.cos(F.ax)*e.side*0.55; e.pos.z=rz-F.dz*0.75-Math.sin(F.ax)*e.side*0.55; e.facing=F.ax; kneelPose(p); const push=0.5+0.5*Math.sin(G.clock*1.5); p.ux=0.55+0.15*push; p.aLx=-1.35-0.2*push; p.aRx=-1.35-0.2*push; p.aLz=0.15; p.aRz=-0.15; return null; };
 FJOBS.feltWater=(e,p,dt)=>{ const F=e.felt, t=G.clock*0.25, s=Math.sin(t); e.pos.x=F.c.x-F.dx*(1.1+s*0.9)+Math.cos(F.ax)*1.5; e.pos.z=F.c.z-F.dz*(1.1+s*0.9)-Math.sin(F.ax)*1.5; e.facing=F.ax-Math.PI/2; p.ux=0.35; p.aLx=-1.0; const fl=Math.sin(G.clock*4);
-  p.aRx=-0.9+fl*0.5; p.aRz=-0.3; if(fl>0.9&&Math.random()<0.5){ const hx=e.pos.x+Math.sin(e.facing)*0.7, hz=e.pos.z+Math.cos(e.facing)*0.7; for(let i=0;i<4;i++) sparks.emit(hx,groundH(hx,hz)+1.0,hz,rand(-0.8,0.8),rand(0.2,1),rand(-0.8,0.8),rand(0.12,0.2),0.55,0.75,0.95,9); } return null; };
+  p.aRx=-0.9+fl*0.5; p.aRz=-0.3; if(fl>0.9&&Math.random()<0.5){ const hx=e.pos.x+Math.sin(e.facing)*0.7, hz=e.pos.z+Math.cos(e.facing)*0.7; for(let i=0;i<4;i++) embers.emit(hx,groundH(hx,hz)+1.0,hz,rand(-0.8,0.8),rand(0.2,1),rand(-0.8,0.8),rand(0.12,0.2),0.55,0.75,0.95,9); } return null; };
 function feltTick(dt){ const F=FELTW; if(!F) return; const working=F.workers.some(w=>!w.asleep&&w.job==='feltRoll'); if(working) F.u=Math.sin(G.clock*0.75)*1.1; const y=groundH(F.c.x,F.c.z);
   F.roll.position.set(F.c.x+F.dx*F.u,y+0.3,F.c.z+F.dz*F.u); F.roll.rotation.set(0,F.ax,0); F.roll.rotateX(F.u/0.26); }
 // ---------- the daily round: up at dawn, work by day, gathering at the fires in the evening, asleep in the wagons at night ----------
@@ -5993,8 +5952,6 @@ const RAIN={next:rand(300,600),t:0,dur:0,wet:0};
 const _sw23=stormWanted;
 stormWanted=function(real){ const base=_sw23(real); if(base>0) return base; if(G.night||G.state!=='play') return 0;
   RAIN.next-=real; if(RAIN.next<=0&&RAIN.t<=0){ RAIN.t=RAIN.dur=rand(70,120); RAIN.next=rand(480,900); } if(RAIN.t>0){ RAIN.t-=real; const k=Math.min(1,(RAIN.dur-RAIN.t)/15,RAIN.t/15); return 0.62*k; } return 0; };
-const PUDDLE_N=40, puddles=new T3.InstancedMesh(new T3.CircleGeometry(1,14).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:'#3a4048',roughness:0.08,metalness:0.4,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,envMap:ENV17||null,envMapIntensity:1}),PUDDLE_N);
-{ const o=new T3.Object3D(); let n=0; for(let i=0;i<200&&n<PUDDLE_N;i++){ const a=rand(0,TAU), r=rand(6,62), x=CAMP.x+Math.sin(a)*r, z=CAMP.z+Math.cos(a)*r; if(obstacles.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+0.6)) continue; o.position.set(x,groundH(x,z)+0.04,z); o.scale.set(rand(0.6,1.8),1,rand(0.5,1.3)); o.rotation.y=rand(0,TAU); o.updateMatrix(); puddles.setMatrixAt(n++,o.matrix); } puddles.count=n; puddles.frustumCulled=false; puddles.renderOrder=-3; scene.add(puddles); }
 FEAT.raining=()=>WX.storm>0.35;
 // ---------- per frame ----------
 const _post24=FEAT.post; FEAT.post=function(real){ _post24(real);
@@ -6002,8 +5959,8 @@ const _post24=FEAT.post; FEAT.post=function(real){ _post24(real);
   for(const g of CHATS){ g.laughT=Math.max(0,g.laughT-real); if(Math.random()<real*0.05&&g.laughT<=0&&g.m.every(e=>!e.asleep)){ g.laughT=1.4; ambient('laugh',g.c.x,g.c.z,45,1); } }
   if(G.state==='play'){ if(TRIZNA&&Math.hypot(TRIZNA.x-camera.position.x,TRIZNA.z-camera.position.z)<70&&dayPart(G.dayT)!=='night'){ AMB.next.lament=(AMB.next.lament||4)-real; if(AMB.next.lament<=0){ AMB.next.lament=rand(14,22); ambient('lament',TRIZNA.fx,TRIZNA.fz,70,1.2); } } }
   // wet ground and steam over the fires in the rain
-  const s=WX.storm; RAIN.wet=clamp(RAIN.wet+(s>0.3?real/25:-real/140),0,1); puddles.material.opacity=0.55*RAIN.wet; puddles.visible=RAIN.wet>0.01;
-  if(s>0.3&&Math.random()<real*6){ let best=null,bd=50; for(const f of fires){ const d=Math.hypot(f.x-camera.position.x,f.z-camera.position.z); if(d<bd&&Math.random()<0.5){ bd=d; best=f; } } if(best) smoke.emit(best.x+rand(-0.4,0.4),best.y+0.8,best.z+rand(-0.4,0.4),rand(-0.3,0.3),rand(1.2,2),rand(-0.3,0.3),rand(2,3.5),0.85,0.85,0.88,0); } };
+  const s=WX.storm; RAIN.wet=clamp(RAIN.wet+(s>0.3?real/25:-real/140),0,1);   // the ground shader reads it, 61-water-fire.js
+};
 // people take shelter from the rain the same way they go to sleep: out of sight, back into the wagons
 const _round23=dailyRound;
 dailyRound=function(dt){ const raining=WX.storm>0.35; if(!raining){ _round23(dt); return; } roundT-=dt; if(roundT>0) return; roundT=1.0;
@@ -10196,21 +10153,41 @@ function osFrame(dt){ for(const e of campNPC){ if(!e||!e.root||!e.pos||e.root._o
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(!OS.on) return; if(!SCN.on){ osClear(); OATH.busy=false; return; } OS.t+=real; try{ osFrame(Math.min(real,0.05)); }catch(err){ console.warn('oath',err); OS.on=false; } }; }
 FEAT.oath={OS,play:()=>bloodOath()};
 
-/* ---------- women carry water on the hip, the arm round the pot, not on a hand stretched over the head ---------- */
-const POTS=campNPC.filter(e=>e&&e.potM&&e.h&&e.h.real&&e.h.ikB); for(const e of POTS){ e.potHip=true; const j=e.potM; e.h.body.add(j); j.rotation.set(0,0.4,-0.16); j.position.set(0.25,0.9,0.05); }
-{ const T=new V(), D=new V(), _p=FEAT.post; FEAT.post=function(real){ _p(real); for(const e of POTS){ const h=e.h; if(!e.potM.visible||!h.root.visible||e.dead||Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>40) continue; h.root.updateMatrixWorld(true); T.set(0.33,1.08,0.22); h.body.localToWorld(T); D.set(-0.75,-0.25,0.35).transformDirection(h.body.matrixWorld); osHand(h,'L',T,{out:1.3,dir:D}); } }; }
+/* ---------- women carry water before them, a palm on either side of the pot, so that no arm has to go through the clay ---------- */
+const POTS=campNPC.filter(e=>e&&e.potM&&e.h&&e.h.real&&e.h.ikB); for(const e of POTS){ e.potHip=true; const j=e.potM; e.h.body.add(j); j.rotation.set(0,0.4,0); j.scale.multiplyScalar(0.9); j.position.set(0,0,0); j.updateMatrixWorld(true); const b=new T3.Box3().setFromObject(j), k=e.h.body.getWorldScale(new V()).x||1; e.potR=Math.min(b.max.x-b.min.x,b.max.z-b.min.z)*0.5/k; j.position.set(0,0.94,0.17+e.potR); }
+{ const T=new V(), D=new V(), _p=FEAT.post; FEAT.post=function(real){ _p(real); for(const e of POTS){ const h=e.h; if(!e.potM.visible||!h.root.visible||e.dead||Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>40) continue; h.root.updateMatrixWorld(true); for(const s of [1,-1]){ T.set(s*(e.potR+0.005),0.15,0).applyAxisAngle(D.set(0,1,0),0).add(e.potM.position); h.body.localToWorld(T); D.set(-s*0.25,-0.30,0.92).transformDirection(h.body.matrixWorld); osHand(h,s>0?'L':'R',T,{out:1.5,dir:D}); } } }; }
 /* ======================================================================
    60. ARGIS'S BOW: the string follows the fingers, the arrow lies on it, the right hand really holds it; the same bow looks out of the gorytos.
    ====================================================================== */
-const PBOW={d:0,T:new V(),q:new T3.Quaternion()};
+const PBOW={d:0,w:0,dy:-0.02,T:new V(),F:new V(),A:new V(),X:new V(),Y:new V(),Z:new V(),M:new T3.Matrix4(),q:new T3.Quaternion(),q2:new T3.Quaternion(),q3:new T3.Quaternion()};
 { const red=mat('#8e2f22'), ew=mat('#e8dcc0'); P.nock.clear(); const A=(geo,m,z,rx)=>{ const o=new T3.Mesh(geo,m); o.position.z=z; if(rx) o.rotation.x=rx; P.nock.add(o); return o; };
   /* an arrow 0.8 m long: the tail at z=0, the bronze three-bladed head at the front */
   A(new T3.CylinderGeometry(0.0048,0.0048,0.78,6).rotateX(Math.PI/2),mat('#c9a878'),0.39); A(new T3.ConeGeometry(0.0125,0.05,3).rotateX(Math.PI/2),new T3.MeshStandardMaterial({color:'#a8792c',metalness:0.8,roughness:0.4}),0.8);
   for(let i=0;i<3;i++){ const f=A(new T3.PlaneGeometry(0.02,0.1).rotateX(Math.PI/2).translate(0.013,0,0),i?ew:red,0.09); f.material=f.material.clone(); f.material.side=T3.DoubleSide; f.rotation.z=i*TAU/3; } P.nock.position.set(0.012,0.15,0); P.nock.rotation.set(Math.PI/2,0,0); }
 if(P.h.hero&&P.stowBow){ const g=bowGeo('#6e4426',true).clone().applyMatrix4(new T3.Matrix4().makeBasis(new V(0,0,1),new V(-1,0,0),new V(0,1,0))); g.scale(0.85,0.85,0.85); g.translate(0.02,0,0); P.stowBow.geometry=g; P.stowBow.material=bowMat(); }
 P.bow.userData.limbs.geometry=bowGeo('#6e4426');
-{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(!P.bow.visible) { PBOW.d=0; return; } const h=P.h, want=P.drawing?smooth(0,1,clamp(P.drawT||0,0,1)):0; PBOW.d=want>PBOW.d?lerp(PBOW.d,want,1-Math.exp(-18*real)):P.drawing?want:lerp(PBOW.d,0,1-Math.exp(-60*real)); const y=bowPull(P.bow,PBOW.d); P.nock.position.y=y;
-    if(!P.drawing||!h.ikB||P.dead) return; h.root.updateMatrixWorld(true); PBOW.T.set(0,y+0.015,0); P.bow.localToWorld(PBOW.T); const w=smooth(0.0,0.25,PBOW.d+0.12); h.root.getWorldQuaternion(PBOW.q); const f=new V(0,0,1).applyQuaternion(PBOW.q); osHand(h,'R',PBOW.T,{w,out:1.6,yaw:Math.atan2(f.x,f.z)}); }; }
+// an archer's arms: the left holds the bow at the target, the arrow and the string follow; wl: how far the arm has risen
+function bowArm(h,bow,aim,wl){
+  /* the string comes to the right corner of the mouth; the left hand is as far before it as the bow is drawn, so no arm has to pass through the chest */
+  const F=PBOW.F.set(Math.sin(aim),0,Math.cos(aim)), A=h.headH.getWorldPosition(PBOW.A), k=h.root.scale.x||1; A.addScaledVector(F,0.07*k); A.x-=Math.cos(aim)*0.055*k; A.z+=Math.sin(aim)*0.055*k; A.y+=PBOW.dy*k;
+  PBOW.T.copy(A).addScaledVector(F,0.60*k);  osHand(h,'L',PBOW.T,{w:wl,out:0.7,yaw:aim});
+  /* the bow stands almost upright, the arrow looks at the target; the wrist and the forearm share the turn */
+  const Y=PBOW.Y.copy(F).negate(), Z=PBOW.Z.set(-Math.cos(aim)*0.16,1,Math.sin(aim)*0.16).normalize(), X=PBOW.X.crossVectors(Y,Z).normalize(); Z.crossVectors(X,Y); PBOW.M.makeBasis(X,Y,Z); PBOW.q.setFromRotationMatrix(PBOW.M); bow.getWorldQuaternion(PBOW.q2); PBOW.q.multiply(PBOW.q2.invert()); 
+  const B=h.ikB.L[2]; B.getWorldQuaternion(PBOW.q2); PBOW.q2.premultiply(PBOW.q); B.parent.getWorldQuaternion(PBOW.q3).invert(); B.quaternion.slerp(PBOW.q3.multiply(PBOW.q2),wl); B.updateMatrixWorld(true); }
+function bowString(h,bow,aim,y,d){ PBOW.T.set(0,y+0.015,0); bow.localToWorld(PBOW.T); osHand(h,'R',PBOW.T,{w:smooth(0.0,0.25,d+0.12),out:1.9,yaw:aim}); }
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(!P.bow.visible) { PBOW.d=0; PBOW.w=0; return; } const h=P.h, want=P.drawing?smooth(0,1,clamp(P.drawT||0,0,1)):0; PBOW.d=want>PBOW.d?lerp(PBOW.d,want,1-Math.exp(-18*real)):P.drawing?want:lerp(PBOW.d,0,1-Math.exp(-60*real)); const y=bowPull(P.bow,PBOW.d); P.nock.position.y=y;
+    if(!(P.drawing||P.shootPose>0)||!h.ikB||P.dead) return; h.root.updateMatrixWorld(true); const aim=P.drawing?P.aimAng:P.lastAim; if(!Number.isFinite(aim)) return;
+    PBOW.w=Math.min(1,(PBOW.w||0)+real*9); bowArm(h,P.bow,aim,PBOW.w); if(P.drawing) bowString(h,P.bow,aim,y,PBOW.d); }; }
+/* every other archer: the AI only says whom the arrow is for (e.aim) and how far the string is back (e.aimD), the arms are the same as Argis's. At rest the bow hangs beside the skirt, not in it */
+{ const AR_G=new T3.CylinderGeometry(0.0045,0.0045,0.74,5).translate(0,-0.37,0), AR_M=new T3.MeshStandardMaterial({color:'#b89560',roughness:0.8}), T=new V(), Q=new T3.Quaternion(), S=new V();
+  const one=(e,real)=>{ const h=e.h, aim=e.aim, d1=e.aimD; e.aim=undefined; if(e.dead||e.asleep||!h||!h.ikB||!h.root.visible||e===P||Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>45) return; let b=e.bowG; if(b===undefined) b=e.bowG=h.handL.children.find(o=>o.userData.limbs)||null; if(!b||!b.visible) return;
+    if(!b.userData.rest){ b.userData.rest=b.quaternion.clone(); const a=b.userData.nock=new T3.Mesh(AR_G,AR_M); a.visible=false; b.add(a); } h.root.updateMatrixWorld(true); const N=b.userData.nock;
+    if(aim!==undefined){ e.bowW=Math.min(1,(e.bowW||0)+real*6); b.quaternion.copy(b.userData.rest); b.updateMatrixWorld(true); const d=clamp(d1,0,1)*e.bowW, y=bowPull(b,d); N.position.y=y; N.visible=d>0.1; bowArm(h,b,aim,e.bowW); bowString(h,b,aim,y,d1>0?Math.max(d,0.2):0); return; }
+    if(e.bowW){ e.bowW=Math.max(0,e.bowW-real*5); bowPull(b,0); N.visible=false; }
+    const ride=!!(h.riding||e.H), f=ride?e.facing:h.root.rotation.y, k=h.root.scale.x||1; h.handL.getWorldPosition(T); S.copy(T).sub(e.pos); const out=S.x*Math.cos(f)-S.z*Math.sin(f), add=(ride?0.56:0.40)*k-out; if((ride||S.y<1.15*k)&&add>0){ if(ride) T.y+=0.10; T.x+=Math.cos(f)*add; T.z-=Math.sin(f)*add; osHand(h,'L',T,{out:0.5,yaw:f}); }
+    /* the limbs along the step, turned a little outward, the string up along the forearm */
+    const a=f+(ride?0.42:0.30), Z=PBOW.Z.set(Math.sin(a),ride?0.30:-0.28,Math.cos(a)).normalize(), X=PBOW.X.set(Math.cos(a),0,-Math.sin(a)), Y=PBOW.Y.crossVectors(Z,X).normalize(); PBOW.M.makeBasis(X,Y,Z); Q.setFromRotationMatrix(PBOW.M); h.handL.getWorldQuaternion(PBOW.q3).invert(); b.quaternion.copy(PBOW.q3.multiply(Q)); };
+  const _p=FEAT.post; FEAT.post=function(real){ _p(real); for(const e of ents) if(e.h) one(e,real); for(const e of campNPC) if(e&&e.pos&&e.job==='archery'&&!ents.includes(e)) one(e,real); }; }
 /* ---------- the same bow in the aiming view, held by Argis's own hands: his forearms are copied once out of the body, already closed on the grip and on the string ---------- */
 const FPV={ready:false};
 function fpArm(side,frame){ const h=P.h, inv=new T3.Matrix4().copy(frame.matrixWorld).invert(), M3=new T3.Matrix3(), out=[], v=new V(), a=new V(), sk=side==='L'?'_l':'_r'; h.root.traverse(o=>{ if(!o.isSkinnedMesh||!o.visible) return; const g=o.geometry, S=o.skeleton, B=S.bones, own=new Set(); const B2=h.ikB[side]; B.forEach((b,i)=>{ let q=b; while(q){ if(q===B2[1]){ own.add(i); break; } q=q.parent; } }); if(!own.size) return;
@@ -10229,6 +10206,145 @@ function fpBuild(){ const h=P.h; if(!h.hero||!h.ikB) return; const was=h.root.vi
     const f=Math.tan(camera.fov*Math.PI/360)/Math.tan(55*Math.PI/360), t=G.clock, s=(1-k*0.7)*0.006, step=P.speed>0.5?Math.abs(Math.sin(t*9))*0.01:0, e=smooth(0,1,k), rec=P.shootPose>0?Math.sin(clamp(P.shootPose*6,0,1)*Math.PI)*0.03:0;
     VM.g.scale.setScalar(1); VM.g.position.set((-0.13+Math.sin(t*1.3)*s)*f,(-0.2+Math.sin(t*2.1)*s-step)*f,-0.78+0.02*k-rec); VM.g.scale.set(f,f,1); FPV.g.rotation.set(0,0,lerp(0.42,0.2,e));
     const y=bowPull(FPV.bow,e*0.64); FPV.nock.visible=P.drawing||((G.arch.arrows>0||P.arrows>0)&&P.shootPose<=0); FPV.nock.position.y=y; FPV.hold.visible=P.drawing; FPV.hold.position.set(0.012,y+0.045,0); FPV.head.material.color.set(P.arrowLvl===2?'#c98a3a':'#8d8f90'); }; }
+/* ======================================================================
+   61. WATER, WET GROUND AND FIRE
+   Puddles are the ground itself: they fill the hollows of the trodden earth as it rains, with ragged banks, the sky in them and rings
+   from the drops. The river bends the sky and the far bank and lets the bed show in the shallows. The hearths burn with a flame counted
+   beforehand by a fluid simulation (tools/hearth_flame_sim.py) over coals, charred wood and ash
+   ====================================================================== */
+const SKC=SKYFX.U||{uTop:{value:new T3.Color('#4f7fb0')},uMid:{value:new T3.Color('#9fb8c8')},uHor:{value:new T3.Color('#c8c8b8')},uSunC:{value:new T3.Color('#ffe0b0')}};
+const WF={uWet:{value:0},uPour:{value:0},uTm:{value:0},uSkT:SKC.uTop,uSkM:SKC.uMid,uSkH:SKC.uHor,uSkS:SKC.uSunC,uSunD:{value:SUN_DIR},uDayK:{value:1},uFlame:{value:new T3.Vector4(0,-99,0,0)},uMir:{value:null},uMirM:{value:new T3.Matrix4()},uMirK:{value:0}};
+const WF_GLSL=`uniform float uWet,uPour,uTm,uDayK; uniform vec3 uSkT,uSkM,uSkH,uSkS,uSunD; uniform vec4 uFlame; uniform sampler2D uMir; uniform mat4 uMirM; uniform float uMirK;
+  /* «ультра» looks into a real mirrored picture of the place, bent by the waves */
+  vec3 wfMir(vec3 sky,vec3 p,vec3 N){ if(uMirK<0.01) return sky; vec4 q=uMirM*vec4(p,1.0); vec2 u=q.xy/q.w+N.xz*0.16; u=clamp(u,0.002,0.998); return mix(sky,texture2D(uMir,u).rgb,uMirK); }
+  vec3 wfSky(vec3 r){ float y=max(r.y,0.0); vec3 c=mix(uSkH,uSkM,smoothstep(0.0,0.22,y)); return mix(c,uSkT,smoothstep(0.12,0.8,y)); }
+  vec2 wfDrops(vec2 w){ vec2 s=vec2(0.0); for(int k=0;k<2;k++){ vec2 q=w*(k==0?2.3:3.7)+float(k)*17.3, c=floor(q), f=fract(q)-0.5; vec3 h=fract(sin(vec3(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3)),dot(c,vec2(113.5,271.9))))*43758.5453);
+      float t=uTm*(0.8+0.5*h.z)+h.z*9.0, n=fract(t); vec2 o=f-(fract(h.xy+floor(t)*0.618)-0.5)*0.45; float r=length(o), d=r-n*0.3; s+=o/max(r,0.02)*sin(d*62.0)*exp(-d*d*700.0)*(1.0-n)*(1.0-smoothstep(0.24,0.34,r)); } return s; }
+`;
+/* ---------- the wet ground ---------- */
+if(GROUND_MESH){ const gm=GROUND_MESH.material, prev=gm.onBeforeCompile, keyWas=gm.customProgramCacheKey;
+  const patch=function(sh,r){ prev.call(this,sh,r); Object.assign(sh.uniforms,WF); const mask=!STEP.on&&TURF.tx; if(mask&&!sh.uniforms.uMask) sh.uniforms.uMask={value:TURF.tx}; const has=/uniform[^;]*\buMask\b/.test(sh.fragmentShader), bare=!TURF.tx?'0.6':`texture2D(uMask,${STEP_UV('wfP')}).${STEP.on?'b':'a'}`;
+    sh.fragmentShader=(has||!TURF.tx?'':'uniform sampler2D uMask;\n')+WF_GLSL+sh.fragmentShader.replace('#include <opaque_fragment>',`#include <opaque_fragment>
+      { vec2 wfP=vCloudP; vec3 v=normalize((vec4(normalize(vViewPosition),0.0)*viewMatrix).xyz); float wy=cameraPosition.y-v.y*length(vViewPosition), far=length(vViewPosition);
+        /* the strip the river keeps wet */
+        float bank=1.0-smoothstep(0.05,0.55,wy-(${WATER_Y.toFixed(2)})+0.25*(texture2D(uCloudTex,wfP*0.09).r-0.5)); bank*=step(abs(wy-(${WATER_Y.toFixed(2)})),4.0);
+        gl_FragColor.rgb*=mix(1.0,0.6,bank);
+        if(uWet>0.004){ vec3 up=normalize((vec4(normalize(vNormal),0.0)*viewMatrix).xyz); float b=${bare}, n1=texture2D(uCloudTex,wfP*0.031+0.17).r, n2=texture2D(uCloudTex,wfP*0.013+0.61).r, n3=texture2D(uCloudTex,wfP*0.17).r;
+          float h=n1*0.62+n2*0.3+(n3-0.5)*0.14+(1.0-up.y)*7.0+(1.0-smoothstep(0.1,0.6,b))*0.12+0.22*(1.0-smoothstep(2.5,6.5,distance(wfP,uFlame.xz))), lv=0.14+0.215*uWet, pud=smoothstep(lv,lv-0.012,h), deep=clamp((lv-h)*9.0,0.0,1.0), damp=smoothstep(lv+0.16,lv,h);
+          gl_FragColor.rgb*=mix(1.0,mix(0.74,0.56,damp),uWet); 
+          vec3 R=reflect(-v,vec3(0.0,1.0,0.0)); float F0=pow(1.0-max(v.y,0.0),5.0); gl_FragColor.rgb+=wfSky(R)*uWet*(0.02+0.16*F0)*(0.4+0.6*damp)*(1.0-pud);
+          if(pud>0.0){ float nr=1.0-smoothstep(10.0,34.0,far); vec2 rn=vec2(0.0); if(nr>0.0&&uPour>0.01) rn=wfDrops(wfP)*uPour*nr*0.30; rn+=(vec2(texture2D(uCloudTex,wfP*0.33+uTm*0.021).r,texture2D(uCloudTex,wfP*0.33+0.5-uTm*0.017).r)-0.5)*0.035;
+            vec3 N=normalize(vec3(rn.x,1.0,rn.y)); R=reflect(-v,N); float F=0.025+0.975*pow(1.0-clamp(dot(N,v),0.0,1.0),5.0);
+            vec3 sk=wfSky(R)*(0.42+0.58*smoothstep(0.03,0.42,R.y+(n3-0.5)*0.10)); sk=wfMir(sk,cameraPosition-v*far,N); float sd=max(dot(R,normalize(uSunD)),0.0); sk+=uSkS*(pow(sd,1400.0)*22.0+pow(sd,90.0)*0.35)*uDayK*(1.0-0.9*uPour);
+            vec3 tf=uFlame.xyz-(cameraPosition-v*far); float fd=length(tf); sk+=vec3(1.0,0.42,0.1)*uFlame.w*pow(max(dot(R,tf/fd),0.0),60.0)*3.0/(1.0+fd*0.12);
+            vec3 mud=gl_FragColor.rgb*mix(0.95,0.5,deep)+uSkM*vec3(0.050,0.040,0.026)*deep;
+            gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(mud,sk,clamp(F,0.0,1.0)),pud); } } }`); };
+  gm.onBeforeCompile=patch; gm.customProgramCacheKey=function(){ return keyWas.call(this)+'|wet'; }; gm.needsUpdate=true; STEP.patch=patch; }
+
+/* ---------- the river ---------- */
+if(RIVER){ const m=RIVER.mesh.material; m.envMap=null; m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,WF);
+    sh.vertexShader='attribute float aDep; varying float vDep; varying vec2 vFlow;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vDep=aDep; vFlow=position.xz;');
+    sh.fragmentShader='varying float vDep; varying vec2 vFlow;\n'+WF_GLSL+sh.fragmentShader.replace('#include <opaque_fragment>',`#include <opaque_fragment>
+      { vec2 w=vFlow; float far=length(vViewPosition), dep=max(vDep,0.0), sh0=1.0-smoothstep(0.15,0.9,dep); vec3 v=normalize((vec4(normalize(vViewPosition),0.0)*viewMatrix).xyz); vec3 lit=mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(0.33))),0.3);
+        vec2 a=texture2D(normalMap,mat2(0.94,0.34,-0.34,0.94)*w*0.052+vec2(-uTm*0.030,0.0)).rg-0.5, b=texture2D(normalMap,mat2(0.90,-0.44,0.44,0.90)*w*0.137+vec2(-uTm*0.085,uTm*0.012)).rg-0.5, c=texture2D(normalMap,mat2(0.8,0.6,-0.6,0.8)*w*0.41+vec2(-uTm*0.16,uTm*0.05)).rg-0.5;
+        vec2 n=(a*0.26+b*0.22)*(1.0-0.55*smoothstep(20.0,120.0,far))+c*(0.20+0.4*sh0)*(1.0-smoothstep(10.0,50.0,far)); if(uPour>0.01&&far<34.0) n+=wfDrops(w)*uPour*0.34*(1.0-smoothstep(12.0,34.0,far));
+        vec3 N=normalize(vec3(n.x,1.0,n.y)), R=reflect(-v,N); R.y=abs(R.y); float F=0.02+0.98*pow(1.0-clamp(dot(N,v),0.0,1.0),5.0); F*=mix(0.62,1.0,smoothstep(0.2,1.1,dep));
+        /* low rays that cross the stream meet the far bank and its reeds, not the sky */
+        float bk=smoothstep(0.30,0.10,R.y/max(abs(R.z),0.05)+0.12*(b.x+c.y))*smoothstep(0.15,0.6,abs(R.z)); vec3 sky=wfSky(R); sky=mix(sky,uSkM*vec3(0.17,0.19,0.10),bk*0.8); sky=wfMir(sky,cameraPosition-v*far,N);
+        float sd=max(dot(R,normalize(uSunD)),0.0); sky+=uSkS*(pow(sd,700.0)*14.0+pow(sd,60.0)*0.45)*uDayK*(1.0-0.92*uPour);
+        vec3 body=mix(vec3(0.150,0.150,0.080),vec3(0.028,0.055,0.045),smoothstep(0.1,1.5,dep))*(uSkM*0.75+0.35*uSkS*uDayK*(1.0-0.8*uPour)); float ab=1.0-exp(-dep*1.7);
+        /* foam: a broken thread along the banks, white water where the ford is shallow */
+        float fo=texture2D(normalMap,vec2(w.x*0.21-uTm*0.13,w.y*0.45)).r*0.6+texture2D(normalMap,vec2(w.x*0.63-uTm*0.31,w.y*0.9)).g*0.4, fm=smoothstep(0.56,0.70,fo)*smoothstep(0.75,0.2,dep)*smoothstep(0.03,0.16,dep)*0.55+smoothstep(0.50,0.62,fo)*(1.0-smoothstep(0.02,0.13,dep))*0.5;
+        float A=ab*(1.0-F)+F; vec3 col=(body*ab*(1.0-F)+sky*F)/max(A,0.01); col=mix(col,(uSkM*0.8+uSkS*0.25*uDayK),fm); A=max(A,fm); gl_FragColor=vec4(col,A*smoothstep(0.0,0.05,vDep)); }`); };
+  m.customProgramCacheKey=()=>'river61'; m.needsUpdate=true; }
+
+/* the ford: stones the river has rolled, thick in the shallows and thinning out on the banks */
+{ const N=230, g=ROCK_GEO||new T3.DodecahedronGeometry(1,1), im=new T3.InstancedMesh(g,new T3.MeshStandardMaterial({color:'#ffffff',roughness:0.85}),N), o=new T3.Object3D(), c=new T3.Color(); let n=0; for(let i=0;i<600&&n<N;i++){ const a=rand(-1,1), z=FORD.z+rand(-9.5,9.5), x=FORD.x+a*Math.abs(a)*9.5, y=groundH(x,z), wd=WATER_Y-y; if(wd<-0.45||(wd<0&&Math.random()<0.55)) continue; const big=n%14===0&&Math.abs(x-FORD.x)>2.6, s=big?rand(0.35,0.6):rand(0.09,0.26); o.position.set(x,y-s*0.12,z); o.rotation.set(rand(-0.2,0.2),rand(0,TAU),rand(-0.2,0.2)); o.scale.set(s*rand(0.9,1.5),s*rand(0.4,0.65),s*rand(0.8,1.1)); o.updateMatrix(); im.setMatrixAt(n,o.matrix); c.set(['#7d766a','#6b6962','#8d8270','#5d5c58'][n%4]).multiplyScalar(wd>-0.12?0.62:1); im.setColorAt(n++,c); } im.count=n; im.receiveShadow=true; im.frustumCulled=true; im.computeBoundingSphere&&im.computeBoundingSphere(); scene.add(im); }
+/* ---------- the mirror of «ультра»: the place drawn once more from under the water, half as sharp, only when there is water to look at ---------- */
+const MIRR={rt:null,cam:new T3.PerspectiveCamera(),B:new T3.Matrix4().set(0.5,0,0,0.5,0,0.5,0,0.5,0,0,0.5,0.5,0,0,0,1),pl:new T3.Plane(),v:new T3.Vector4(),q:new T3.Vector4(),k:0,n:new V(),bg:new T3.Color()};
+function mirrorDraw(){ if(CTX_LOST||window.__NORENDER||!ULTRA.on) { WF.uMirK.value=0; return; } const c=camera.position, onR=RIVER?clamp(1-(Math.abs(c.z-riverZ(c.x))-45)/20,0,1):0, wet=WF.uWet.value>0.15?1:0; if(!onR&&!wet){ WF.uMirK.value=0; return; }
+  const y=onR?WATER_Y:groundH(P.pos.x,P.pos.z); if(!onR){ MIRR.y=MIRR.y===undefined?y:lerp(MIRR.y,y,0.15); } const Y=onR?WATER_Y:MIRR.y; if(c.y<Y+0.15){ WF.uMirK.value=0; return; }
+  const sz=renderer.getDrawingBufferSize(new T3.Vector2()), w=Math.max(2,sz.x>>1), h=Math.max(2,sz.y>>1); if(!MIRR.rt) MIRR.rt=new T3.WebGLRenderTarget(w,h,{type:T3.HalfFloatType}); else if(MIRR.rt.width!==w||MIRR.rt.height!==h) MIRR.rt.setSize(w,h);
+  /* the camera under the surface, turned upside down with the world */
+  const m=MIRR.cam; camera.updateMatrixWorld(); m.position.set(c.x,2*Y-c.y,c.z); const d=camera.getWorldDirection(MIRR.n), up=new V(0,1,0).applyQuaternion(camera.quaternion); m.up.set(-up.x,up.y,-up.z); m.lookAt(c.x+d.x,2*Y-c.y-d.y,c.z+d.z); m.near=camera.near; m.far=Math.min(camera.far,ULTRA.on?6000:900); m.updateMatrixWorld(); m.projectionMatrix.copy(camera.projectionMatrix); m.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+  WF.uMirM.value.copy(MIRR.B).multiply(m.projectionMatrix).multiply(m.matrixWorldInverse);
+  /* the near plane is the water: nothing under it gets into the picture */
+  MIRR.pl.setFromNormalAndCoplanarPoint(MIRR.n.set(0,1,0),new V(0,Y+0.02,0)).applyMatrix4(m.matrixWorldInverse); const p=MIRR.v.set(MIRR.pl.normal.x,MIRR.pl.normal.y,MIRR.pl.normal.z,MIRR.pl.constant), M=m.projectionMatrix.elements, q=MIRR.q; q.x=(Math.sign(p.x)+M[8])/M[0]; q.y=(Math.sign(p.y)+M[9])/M[5]; q.z=-1; q.w=(1+M[10])/M[14]; p.multiplyScalar(2/p.dot(q)); M[2]=p.x; M[6]=p.y; M[10]=p.z+1; M[14]=p.w;
+  const off=[RIVER&&RIVER.mesh,GROUND_MESH,ULTRA.far,WX.rain,P.archer&&typeof VM!=='undefined'?VM.g:null].filter(o=>o&&o.visible); for(const o of off) o.visible=false; const rt=renderer.getRenderTarget(), sa=renderer.shadowMap.autoUpdate, tm=renderer.toneMapping; renderer.shadowMap.autoUpdate=false; renderer.toneMapping=T3.NoToneMapping; WF.uMirK.value=0; const was=WF.uMir.value; WF.uMir.value=null;
+  try{ renderer.setRenderTarget(MIRR.rt); renderer.clear(); renderer.render(scene,m); } finally{ renderer.setRenderTarget(rt); renderer.shadowMap.autoUpdate=sa; renderer.toneMapping=tm; for(const o of off) o.visible=true; } WF.uMir.value=MIRR.rt.texture; WF.uMirK.value=onR?Math.min(1,onR*3):1; }
+
+/* ---------- the hearths ---------- */
+const HF_TEX=(()=>{ const t=new T3.Texture(); t.flipY=false; t.generateMipmaps=false; t.minFilter=t.magFilter=T3.LinearFilter; t.colorSpace=T3.NoColorSpace; const im=new Image(); im.onload=()=>{ t.image=im; t.needsUpdate=true; }; im.src='textures/hearth.webp'; return t; })();
+/* aP: place and height; aS: seed and strength */
+const HFL=cardLayer(isTouch?60:140,`attribute vec4 aP; attribute vec2 aS; uniform vec2 uW; uniform float uT; varying vec2 vU; varying vec3 vF; varying float vA; varying float vHt;
+  void main(){ vec3 c=aP.xyz; vec2 d=normalize(cameraPosition.xz-c.xz); float y=position.y, m=fract(aS.x*7.31)<0.5?-1.0:1.0; vec3 w=c+vec3(d.y,0.0,-d.x)*position.x*aP.w*0.62+vec3(0.0,y*aP.w,0.0); w.xz+=uW*y*y*aP.w*(0.20+0.05*sin(uT*2.1+aS.x*40.0));
+    float f=mod(uT*19.0*(0.85+0.3*fract(aS.x*3.7))+aS.x*32.0,32.0); vF=vec3(floor(f),mod(floor(f)+1.0,32.0),fract(f)); vU=vec2(position.x*m+0.5,1.0-y); vA=aS.y; vHt=y; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.0); }`,
+  `uniform sampler2D uN; uniform float uNi; varying vec2 vU; varying vec3 vF; varying float vA; varying float vHt; vec2 fr(float f){ return texture2D(uN,(vec2(mod(f,8.0),floor(f/8.0))+clamp(vU,vec2(0.012,0.006),vec2(0.988,0.994)))/vec2(8.0,4.0)).rg; }
+  void main(){ vec2 q=mix(fr(vF.x),fr(vF.y),vF.z); float t=q.x*(0.6+0.4*vA), foot=smoothstep(0.0,0.10,vHt+0.03*sin(vU.x*23.0+vF.x)-0.35*(vU.x-0.5)*(vU.x-0.5));
+    /* thin gas at the root is clear, the body yellow, the cooling tips orange and red */
+    vec3 c=mix(vec3(0.34,0.022,0.0),vec3(1.05,0.21,0.012),smoothstep(0.05,0.30,t)); c=mix(c,vec3(1.35,0.55,0.07),smoothstep(0.28,0.60,t)); c=mix(c,vec3(1.55,1.00,0.36),smoothstep(0.62,1.0,t)); c=mix(c,vec3(1.1,0.40,0.10),(1.0-smoothstep(0.0,0.12,vHt))*0.6);
+    float a=smoothstep(0.05,0.32,t)*foot*vA; gl_FragColor=vec4(c*a*mix(1.0,0.85,uNi),a*mix(0.72,0.55,smoothstep(0.5,1.0,t))); }`,
+  {uT:FIRE_T,uN:{value:HF_TEX},uW:FIRE_WIND,uNi:{value:0}},4);
+/* smoke of the hearths: thin, blue-grey against the dark and brown against the sky; white steam in the rain */
+const HSM=cardLayer(isTouch?40:110,`attribute vec4 aP; attribute vec2 aS; varying vec2 vU; varying float vS; varying float vA; void main(){ vec4 c=viewMatrix*vec4(aP.xyz,1.0); float r=aS.x*6.283+aS.y*1.2; vec2 p=vec2(position.x,position.y-0.5); vU=p*2.0; p=mat2(cos(r),sin(r),-sin(r),cos(r))*p; c.xy+=p*aP.w; vS=aS.x; float k=aS.y; vA=smoothstep(0.0,0.16,k)*pow(1.0-k,1.6)*smoothstep(1.0,4.5,-c.z)*(1.0-smoothstep(62.0,85.0,-c.z)); gl_Position=projectionMatrix*c; }`,
+  `uniform sampler2D uN; uniform float uT; uniform vec3 uC; uniform float uD; varying vec2 vU; varying float vS; varying float vA; void main(){ float r=length(vU); if(r>1.0) discard; float n=texture2D(uN,vU*0.17+vec2(vS*3.1,vS*7.7-uT*0.02)).r*0.6+texture2D(uN,vU*0.47+vec2(vS*9.1,uT*0.03)).r*0.4; float a=smoothstep(0.1,0.9,(1.0-r)*0.9+n-0.45)*(1.0-r*r)*vA*uD; gl_FragColor=vec4(uC*(0.75+0.5*n)*a,a); }`,
+  {uT:FIRE_T,uN:{value:CLOUD_TEX},uC:{value:new T3.Color()},uD:{value:0.3}},3);
+/* the bed: ash, coals that breathe, charred wood or dung and bones, a ring of stones. One mesh for each fire */
+const HEARTH_M=(()=>{ const m=new T3.MeshStandardMaterial({vertexColors:true,roughness:1,name:'hearth'}); m.onBeforeCompile=sh=>{ sh.uniforms.uT=FIRE_T; sh.uniforms.uCl={value:CLOUD_TEX}; sh.vertexShader='attribute float aGlow; varying float vGl; varying vec3 vHp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vGl=aGlow; vHp=position;');
+    sh.fragmentShader='uniform float uT; uniform sampler2D uCl; varying float vGl; varying vec3 vHp;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n float hn=texture2D(uCl,vHp.xz*0.9+vHp.y*1.3).r, hf=texture2D(uCl,vHp.zx*3.1+vHp.y*2.0).r; diffuseColor.rgb*=0.74+0.52*hf;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n { float br=texture2D(uCl,vHp.xz*0.45+vec2(uT*0.035,-uT*0.022)).r, g=vGl*smoothstep(0.42,0.72,hf*0.55+hn*0.25+br*0.45); totalEmissiveRadiance+=mix(vec3(0.75,0.06,0.004),vec3(1.7,0.62,0.10),smoothstep(0.35,0.95,g))*g*1.5; }'); }; return m; })();
+function hearthBed(kind,scale){ const P0=[], C=[], GL=[], I=[], R=scale*1.75, v=new V(), q=new T3.Quaternion(), M=new T3.Matrix4(), col=new T3.Color();
+  const add=(geo,m4,c,gl,rough)=>{ const p=geo.attributes.position, b=P0.length/3; for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i); const gg=typeof gl==='function'?gl(v):gl; if(rough){ const h=Math.sin(v.x*91.7+v.y*47.3+v.z*73.1); v.multiplyScalar(1+h*rough); } v.applyMatrix4(m4); P0.push(v.x,v.y,v.z); col.set(c); C.push(col.r,col.g,col.b); GL.push(gg); } if(geo.index) for(const i of geo.index.array) I.push(b+i); else for(let i=0;i<p.count;i++) I.push(b+i); geo.dispose(); };
+  const put=(x,y,z,rx,ry,rz,s)=>M.compose(new V(x,y,z),q.setFromEuler(new T3.Euler(rx,ry,rz,'YXZ')),s||new V(1,1,1)).clone();
+  /* a low mound of ash, its skirt buried in the ground */
+  { const n=22, K=6, p=[], ix=[], cc=[]; const b=P0.length/3; for(let k=0;k<=K;k++) for(let i=0;i<n;i++){ const a=i/n*TAU, w=1+0.10*Math.sin(a*3+scale*9)+0.05*Math.sin(a*7), r=R*0.98*k/K*w; P0.push(Math.sin(a)*r,(k===K?-0.10:0.055*(1-(k/K)*(k/K))+0.012*Math.sin(a*5+k*2))*Math.max(0.6,scale*2.4),Math.cos(a)*r); col.set(k<3?'#3a342e':'#6b655c').lerp(new T3.Color('#4a4036'),k/K); C.push(col.r,col.g,col.b); GL.push(k===0?1:k===1?1:k===2?0.75:k===3?0.22:0); }
+    for(let k=0;k<K;k++) for(let i=0;i<n;i++){ const a=b+k*n+i, d=b+k*n+(i+1)%n; I.push(a,a+n,d, d,a+n,d+n); } }
+  /* coals */
+  for(let i=0;i<22;i++){ const a=i*2.4, r=R*0.52*Math.sqrt((i+0.5)/22), s=scale*(0.10+0.07*Math.abs(Math.sin(i*5.1))); add(new T3.IcosahedronGeometry(1,0),put(Math.sin(a)*r,0.05*scale*2,Math.cos(a)*r,i,i*2,0,new V(s,s*0.7,s)),'#1a1512',1-0.5*r/(R*0.52),0.1); }
+  /* wood charred from the inside out, leaning together over the coals */
+  const nl=kind==='pit'?5:6; for(let i=0;i<nl;i++){ const a=i/nl*TAU+0.35*Math.sin(i*9.1), L=scale*(1.7+0.35*Math.sin(i*4.7)), rr=scale*(0.085+0.025*Math.sin(i*7.3)), lean=0.40+0.12*Math.sin(i*3.3), geo=new T3.CylinderGeometry(rr*0.8,rr,L,7,5); const m4=new T3.Matrix4().makeRotationY(a).multiply(new T3.Matrix4().makeTranslation(0,scale*0.34,scale*0.52)).multiply(new T3.Matrix4().makeRotationX(-Math.PI/2+lean));
+    const b=P0.length/3; add(geo,m4,'#4b3625',p=>clamp((p.y+L*0.12)/(L*0.45),0,1)*0.95,0.03); for(let k=b;k<P0.length/3;k++){ const ch=clamp(1.35-Math.hypot(P0[k*3],P0[k*3+2])/(scale*0.85),0,1); C[k*3]*=1-0.82*ch; C[k*3+1]*=1-0.80*ch; C[k*3+2]*=1-0.74*ch; } }
+  if(kind==='pit') for(let i=0;i<4;i++){ const a=i*1.9+0.8, r=R*0.72, s=scale*1.9; add(new T3.CylinderGeometry(0.018,0.026,0.30,6,3),put(Math.sin(a)*r,0.05*s,Math.cos(a)*r,Math.PI/2,a*1.7,0,new V(s,s,s)),'#c9bda2',0,0.02); }   // bones feed the fire where the steppe has no wood (Herodotus IV.61)
+  /* field stones, no two alike, sooty on the side of the fire */
+  const ns=kind==='pit'?13:10; for(let i=0;i<ns;i++){ const a=(i+0.25*Math.sin(i*5.7))/ns*TAU, s=scale*(0.27+0.08*Math.sin(i*3.9)), r=R*(1.02+0.04*Math.sin(i*2.3)), b=P0.length/3; add(new T3.DodecahedronGeometry(1,1),put(Math.sin(a)*r,s*0.28,Math.cos(a)*r,0.3*Math.sin(i),a,0.3*Math.cos(i*2),new V(s*1.15,s*0.72,s*0.85)),['#77706a','#6a6258','#857a6a','#5f5a55'][i%4],0,0.055); for(let k=b;k<P0.length/3;k++){ const so=clamp((R*1.0-Math.hypot(P0[k*3],P0[k*3+2]))/(scale*0.25)+0.3,0,1)*0.75; for(let e=0;e<3;e++) C[k*3+e]*=1-so; } }
+  const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setAttribute('color',new T3.Float32BufferAttribute(C,3)); g.setAttribute('aGlow',new T3.Float32BufferAttribute(GL,1)); g.setIndex(I); g.computeVertexNormals(); const m=new T3.Mesh(g,HEARTH_M); m.receiveShadow=true; m.castShadow=false; return m; }
+const SPOT_M=new T3.MeshBasicMaterial({map:glowMat.map,color:'#ff8a3c',transparent:true,opacity:0,depthWrite:false,blending:T3.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2});
+const SPOT_G=new T3.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+function hearthDress(f){ f.dressed=true; if(f.kind){ f.bed=hearthBed(f.kind,f.scale); f.bed.position.y=0.02; f.g.add(f.bed); } f.spot=new T3.Mesh(SPOT_G,SPOT_M); f.spot.scale.setScalar(9*Math.sqrt(f.scale)); f.spot.position.y=0.09; f.spot.renderOrder=1; f.spot.visible=false; f.g.add(f.spot); }
+for(const f of fires) hearthDress(f);
+const hfNear=[];
+function hearthsDraw(real){ const cx=camera.position.x, cz=camera.position.z, S=todSample(TOD.cur), n=S.night, A=HFL.a.array, B=HFL.b.array; let i=0; hfNear.length=0; HFL.m.uniforms.uNi.value=n; FIRE_GLOW.opacity=0.10+0.38*n; SPOT_M.opacity=0.34*n*(0.9+0.1*Math.sin(G.clock*9)); let best=null, bd=40; const pour=WF.uPour.value;
+  for(const f of fires){ if(!f.dressed) hearthDress(f); const p=f.g.position, d=Math.hypot(p.x-cx,p.z-cz); f.spot.visible=n>0.05&&d<90; if(d>240||!f.g.visible) continue; hfNear.push([d,f]); if(d<bd){ bd=d; best=f; } }
+  hfNear.sort((a,b)=>b[0]-a[0]);
+  for(const [d,f] of hfNear){ const p=f.g.position, s=f.scale, big=!f.kind, k=(big?6:d<45?4:2), grow=clamp((G.time-f.born)/1.2,0,1)*(1-0.45*pour*(f.kind?1:0.3)); for(let c=0;c<k&&i<HFL.N;c++){ const h1=Math.abs(Math.sin(f.x*12.98+c*78.2))%1, h2=Math.abs(Math.sin(f.z*39.4+c*17.7))%1, a=c*2.399+f.x, r=c?s*(big?0.95:0.30)*(0.6+0.4*h1):0;
+      A[i*4]=p.x+Math.sin(a)*r; A[i*4+1]=p.y+(f.kind?0.05*s*2:-0.1); A[i*4+2]=p.z+Math.cos(a)*r; A[i*4+3]=s*(c?2.3+1.3*h2:4.1)*(0.35+0.65*grow); B[i*2]=h1; B[i*2+1]=(c?0.8:1)*grow; i++; } }
+  HFL.g.instanceCount=i; HFL.o.visible=i>0; if(i){ HFL.a.needsUpdate=true; HFL.b.needsUpdate=true; }
+  /* smoke: each puff follows from the clock alone */
+  const SA=HSM.a.array, SB=HSM.b.array; let j=0; const wx=WIND_DIR.x, wz=WIND_DIR.z; HSM.m.uniforms.uC.value.copy(SKC.uMid.value).lerp(SKC.uHor.value,0.4).multiplyScalar(0.42+0.45*pour); HSM.m.uniforms.uD.value=0.34+0.30*pour;
+  for(let e=hfNear.length-1;e>=0;e--){ const [d,f]=hfNear[e]; if(d>85) break; if(!f.smoke) continue; const p=f.g.position, K=d<40?9:5, T=f.fear?4.5:5.5; for(let c=0;c<K&&j<HSM.N;c++){ const u=G.clock/T+c/K+f.x*0.37, k=u-Math.floor(u), id=Math.floor(u)*7+c*3.1+f.z, h1=Math.abs(Math.sin(id*12.9)), h2=Math.sin(id*7.7); const y=f.scale*2.1+k*(3.4+h1*1.6), dr=k*k*3.1+k*0.8;
+      SA[j*4]=p.x+wx*dr+h2*0.25*(0.4+k*2); SA[j*4+1]=p.y+y; SA[j*4+2]=p.z+wz*dr+(h1-0.5)*0.5*(0.4+k*2); SA[j*4+3]=(0.45+k*2.7)*(0.6+f.scale); SB[j*2]=h1; SB[j*2+1]=k; j++; } }
+  HSM.g.instanceCount=j; HSM.o.visible=j>0; if(j){ HSM.a.needsUpdate=true; HSM.b.needsUpdate=true; }
+  const F=WF.uFlame.value; if(best) F.set(best.g.position.x,best.g.position.y+best.scale,best.g.position.z,(0.35+0.65*n)*(0.9+0.1*Math.sin(G.clock*11))); else F.w=0; }
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); WF.uTm.value=(WF.uTm.value+real)%4096; WF.uWet.value=RAIN.wet; WF.uPour.value=clamp((WX.storm-0.25)/0.35,0,1); WF.uDayK.value=1-0.92*todSample(TOD.cur).night; hearthsDraw(real); }; }
+/* the mirror is drawn last, when the frame is ready to be shown */
+if(composer){ const _r=composer.render.bind(composer); composer.render=function(d){ mirrorDraw(); return _r(d); }; }
+/* ======================================================================
+   62. HANDS ON THINGS, NOT THROUGH THEM. A clip knows nothing of the thing it was made for, so palms went through the hide, the roll of felt
+   and the rim of the cauldron. After the clip has posed a worker, each hand that has gone too deep is brought back to the surface.
+   tools/look/clipscan.js finds such places: it follows the limbs of everybody in the camp and looks for what they cross
+   ====================================================================== */
+const TOUCH=[];   // {e, fix(p: the hand, side) -> true when p was moved}
+{ const at=n=>campNPC.find(e=>e&&e.who===n), by=(job,x,z)=>campNPC.find(e=>e&&e.job===job&&Math.hypot(e.pos.x-x,e.pos.z-z)<3);
+  /* the girl at the drying rack strokes the hide with open palms */
+  { const x=CAMP.x-9, z=CAMP.z-6, e=by('groom',x,z); if(e){ const f=0.17; e.pos.z=z+0.70; if(e.base) e.base.z=e.pos.z; e.home&&(e.home.z=e.pos.z); TOUCH.push({e,fix:(p)=>{ const lim=z+0.02+f; if(p.z>=lim) return false; p.z=lim; return true; }}); } }
+  /* a hide pegged out in a leaning frame */
+  { const e=at('Кожум\'ячка'); if(e){ const hx=CC(-19,-13), n=new V(Math.sin(0.4),0,Math.cos(0.4)); TOUCH.push({e,job:'scrape',fix:(p)=>{ const y=p.y-groundH(hx.x,hx.z), d=(p.x-hx.x)*n.x+(p.z-hx.z)*n.z+(y-0.9)*0.149+0.02, lim=0.12; if(d>=lim||y>1.7) return false; p.addScaledVector(n,lim-d); return true; }}); } }
+  /* the cook's ladle goes over the rim, and so does her hand */
+  { const e=G.cook; if(e){ const k=CC(-7,5); TOUCH.push({e,job:'stir',fix:(p,s)=>{ const lim=groundH(k.x,k.z)+1.40, d=Math.hypot(p.x-k.x,p.z-k.z); if(d>0.95||p.y>=lim) return false; p.y=lim; return true; }}); } }
+  /* palms lie on the roll of felt */
+  for(const e of campNPC) if(e&&e.felt&&e.job==='feltRoll') TOUCH.push({e,out:0.9,fix:(p)=>{ const c=e.felt.roll.position, u=(p.x-c.x)*e.felt.dx+(p.z-c.z)*e.felt.dz, h=p.y-c.y, d=Math.hypot(u,h), r=0.26+0.125; if(d>=r&&h>0) return false; const a=Math.max(0.55,Math.atan2(Math.max(h,0.01),-u)); const nu=-Math.cos(a)*r, nh=Math.sin(a)*r; p.x+=e.felt.dx*(nu-u); p.z+=e.felt.dz*(nu-u); p.y=c.y+nh; return true; }});
+}
+{ const T=new V(), _p=FEAT.post; FEAT.post=function(real){ _p(real); for(const q of TOUCH){ const e=q.e, h=e.h; if(!h||!h.ikB||e.dead||e.asleep||!h.root.visible||e.talking&&q.job||Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>38) continue; if(q.job==='scrape'&&Math.hypot(e.pos.x-(CAMP.x-19),e.pos.z-(CAMP.z-13))>1.6) continue; h.root.updateMatrixWorld(true);
+      for(const s of ['L','R']){ if(!h.ikB[s]) continue; (s==='L'?h.handL:h.handR).getWorldPosition(T); if(q.fix(T,s)) osHand(h,s,T,{out:q.out||0.9}); } } }; }
 requestAnimationFrame(frame);
 
 }

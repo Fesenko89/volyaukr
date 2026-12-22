@@ -76,12 +76,12 @@ function herdTick(dt,eve){ const hx=lerp(HERD.day.x,HERD.eve.x,eve), hz=lerp(HER
 // ---------- felt-making: wool laid on a reed mat, wetted, rolled up and rolled back and forth ----------
 const FELTW=(function(){ const an=3.55, R=46, c={x:CAMP.x+Math.sin(an)*R,z:CAMP.z+Math.cos(an)*R}, ax=an+Math.PI/2, dx=Math.sin(ax), dz=Math.cos(ax), y=groundH(c.x,c.z);
   const matT=canvasTex(256,256,(x,w,h)=>{ x.fillStyle='#cdb27a'; x.fillRect(0,0,w,h); for(let i=0;i<w;i+=3){ x.fillStyle=Math.random()<0.5?'rgba(150,120,70,0.35)':'rgba(235,215,160,0.35)'; x.fillRect(i,0,2,h); } x.strokeStyle='rgba(110,85,45,0.55)'; x.lineWidth=1; for(const yy of [40,128,216]){ x.beginPath(); x.moveTo(0,yy); x.lineTo(w,yy+2); x.stroke(); } });
-  const reed=new T3.Mesh(new T3.PlaneGeometry(2.4,5.2).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({map:matT,roughness:1})); reed.position.set(c.x,y+0.03,c.z); reed.rotation.y=ax; reed.receiveShadow=true; scene.add(reed);
-  const wool=new T3.Mesh(new T3.PlaneGeometry(2.1,3.0).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:'#f4efe4',map:feltTex(),roughness:1})); wool.position.set(c.x-dx*0.9,y+0.06,c.z-dz*0.9); wool.rotation.y=ax; wool.receiveShadow=true; scene.add(wool);
-  for(let i=0;i<9;i++){ const tuft=new T3.Mesh(new T3.SphereGeometry(rand(0.18,0.3),7,5),new T3.MeshStandardMaterial({color:'#f6f2ea',roughness:1,flatShading:true})); tuft.scale.y=0.35; const u=rand(-1.3,1.3), v=rand(-0.9,0.9); tuft.position.set(c.x-dx*(0.9+u)+Math.cos(ax)*v,y+0.08,c.z-dz*(0.9+u)-Math.sin(ax)*v); scene.add(tuft); }
+  const reed=new T3.Mesh(new T3.PlaneGeometry(2.4,5.2).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:'#b8b0a0',map:matT,roughness:1})); reed.position.set(c.x,y+0.03,c.z); reed.rotation.y=ax; reed.receiveShadow=true; scene.add(reed);
+  const wool=new T3.Mesh(new T3.PlaneGeometry(2.1,3.0).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:'#b3a993',map:feltTex(),roughness:1})); wool.position.set(c.x-dx*0.9,y+0.06,c.z-dz*0.9); wool.rotation.y=ax; wool.receiveShadow=true; scene.add(wool);
+  for(let i=0;i<9;i++){ const tuft=new T3.Mesh(new T3.SphereGeometry(rand(0.18,0.3),7,5),new T3.MeshStandardMaterial({color:'#b9b09c',roughness:1,flatShading:true})); tuft.scale.y=0.35; const u=rand(-1.3,1.3), v=rand(-0.9,0.9); tuft.position.set(c.x-dx*(0.9+u)+Math.cos(ax)*v,y+0.08,c.z-dz*(0.9+u)-Math.sin(ax)*v); scene.add(tuft); }
   const rollT=canvasTex(128,64,(x,w,h)=>{ x.fillStyle='#e8dcc4'; x.fillRect(0,0,w,h); x.strokeStyle='rgba(120,95,60,0.6)'; x.lineWidth=2; for(let i=0;i<w;i+=16){ x.beginPath(); x.moveTo(i,0); x.lineTo(i+8,h); x.stroke(); } x.fillStyle='#6a4a2a'; x.fillRect(18,0,5,h); x.fillRect(w-23,0,5,h); });
-  const roll=new T3.Mesh(new T3.CylinderGeometry(0.26,0.26,2.1,14).rotateZ(Math.PI/2),new T3.MeshStandardMaterial({map:rollT,roughness:1})); roll.castShadow=true; scene.add(roll);
-  const pile=new T3.Mesh(new T3.SphereGeometry(0.45,8,6),new T3.MeshStandardMaterial({color:'#f2ece0',roughness:1,flatShading:true})); pile.scale.set(1.2,0.6,1); pile.position.set(c.x+Math.cos(ax)*2.0,y+0.25,c.z-Math.sin(ax)*2.0); scene.add(pile);
+  const roll=new T3.Mesh(new T3.CylinderGeometry(0.26,0.26,2.1,14).rotateZ(Math.PI/2),new T3.MeshStandardMaterial({color:'#b8b0a0',map:rollT,roughness:1})); roll.castShadow=true; scene.add(roll);
+  const pile=new T3.Mesh(new T3.SphereGeometry(0.45,8,6),new T3.MeshStandardMaterial({color:'#b5ab96',roughness:1,flatShading:true})); pile.scale.set(1.2,0.6,1); pile.position.set(c.x+Math.cos(ax)*2.0,y+0.25,c.z-Math.sin(ax)*2.0); scene.add(pile);
   const jug=new T3.Mesh(new T3.LatheGeometry([[0,0],[0.12,0.02],[0.18,0.18],[0.12,0.36],[0.07,0.42],[0.09,0.48],[0,0.48]].map(q=>new T3.Vector2(q[0],q[1])),10),mat('#9a5a34')); jug.position.set(c.x+Math.cos(ax)*1.6+dx*1.8,y,c.z-Math.sin(ax)*1.6+dz*1.8); scene.add(jug);
   obstacles.push({x:c.x,z:c.z,r:1.4,np:true});
   const F={c,ax,dx,dz,roll,u:0,workers:[]}; const W=[{tunic:'#8a4a5a',pants:'#6a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#b8443a',belt:'#e0b04a'},{tunic:'#a8743a',pants:'#5a4a3a',skin:'#e6b48e',hat:'wrap',hatC:'#e8dcc0',belt:'#8a3a2a'},{tunic:'#6a5a8a',pants:'#5a4a3a',skin:'#d9a27a',hat:'wrap',hatC:'#d8c7a3',belt:'#e0b04a'}];
@@ -90,7 +90,7 @@ const FELTW=(function(){ const an=3.55, R=46, c={x:CAMP.x+Math.sin(an)*R,z:CAMP.
 FJOBS.feltRoll=(e,p,dt)=>{ const F=e.felt, u=F.u, rx=F.c.x+F.dx*u, rz=F.c.z+F.dz*u, back=-Math.sign(Math.cos(G.clock*0.75)||1);
   e.pos.x=rx-F.dx*0.75+Math.cos(F.ax)*e.side*0.55; e.pos.z=rz-F.dz*0.75-Math.sin(F.ax)*e.side*0.55; e.facing=F.ax; kneelPose(p); const push=0.5+0.5*Math.sin(G.clock*1.5); p.ux=0.55+0.15*push; p.aLx=-1.35-0.2*push; p.aRx=-1.35-0.2*push; p.aLz=0.15; p.aRz=-0.15; return null; };
 FJOBS.feltWater=(e,p,dt)=>{ const F=e.felt, t=G.clock*0.25, s=Math.sin(t); e.pos.x=F.c.x-F.dx*(1.1+s*0.9)+Math.cos(F.ax)*1.5; e.pos.z=F.c.z-F.dz*(1.1+s*0.9)-Math.sin(F.ax)*1.5; e.facing=F.ax-Math.PI/2; p.ux=0.35; p.aLx=-1.0; const fl=Math.sin(G.clock*4);
-  p.aRx=-0.9+fl*0.5; p.aRz=-0.3; if(fl>0.9&&Math.random()<0.5){ const hx=e.pos.x+Math.sin(e.facing)*0.7, hz=e.pos.z+Math.cos(e.facing)*0.7; for(let i=0;i<4;i++) sparks.emit(hx,groundH(hx,hz)+1.0,hz,rand(-0.8,0.8),rand(0.2,1),rand(-0.8,0.8),rand(0.12,0.2),0.55,0.75,0.95,9); } return null; };
+  p.aRx=-0.9+fl*0.5; p.aRz=-0.3; if(fl>0.9&&Math.random()<0.5){ const hx=e.pos.x+Math.sin(e.facing)*0.7, hz=e.pos.z+Math.cos(e.facing)*0.7; for(let i=0;i<4;i++) embers.emit(hx,groundH(hx,hz)+1.0,hz,rand(-0.8,0.8),rand(0.2,1),rand(-0.8,0.8),rand(0.12,0.2),0.55,0.75,0.95,9); } return null; };
 function feltTick(dt){ const F=FELTW; if(!F) return; const working=F.workers.some(w=>!w.asleep&&w.job==='feltRoll'); if(working) F.u=Math.sin(G.clock*0.75)*1.1; const y=groundH(F.c.x,F.c.z);
   F.roll.position.set(F.c.x+F.dx*F.u,y+0.3,F.c.z+F.dz*F.u); F.roll.rotation.set(0,F.ax,0); F.roll.rotateX(F.u/0.26); }
 // ---------- the daily round: up at dawn, work by day, gathering at the fires in the evening, asleep in the wagons at night ----------
@@ -270,8 +270,6 @@ const RAIN={next:rand(300,600),t:0,dur:0,wet:0};
 const _sw23=stormWanted;
 stormWanted=function(real){ const base=_sw23(real); if(base>0) return base; if(G.night||G.state!=='play') return 0;
   RAIN.next-=real; if(RAIN.next<=0&&RAIN.t<=0){ RAIN.t=RAIN.dur=rand(70,120); RAIN.next=rand(480,900); } if(RAIN.t>0){ RAIN.t-=real; const k=Math.min(1,(RAIN.dur-RAIN.t)/15,RAIN.t/15); return 0.62*k; } return 0; };
-const PUDDLE_N=40, puddles=new T3.InstancedMesh(new T3.CircleGeometry(1,14).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:'#3a4048',roughness:0.08,metalness:0.4,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,envMap:ENV17||null,envMapIntensity:1}),PUDDLE_N);
-{ const o=new T3.Object3D(); let n=0; for(let i=0;i<200&&n<PUDDLE_N;i++){ const a=rand(0,TAU), r=rand(6,62), x=CAMP.x+Math.sin(a)*r, z=CAMP.z+Math.cos(a)*r; if(obstacles.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+0.6)) continue; o.position.set(x,groundH(x,z)+0.04,z); o.scale.set(rand(0.6,1.8),1,rand(0.5,1.3)); o.rotation.y=rand(0,TAU); o.updateMatrix(); puddles.setMatrixAt(n++,o.matrix); } puddles.count=n; puddles.frustumCulled=false; puddles.renderOrder=-3; scene.add(puddles); }
 FEAT.raining=()=>WX.storm>0.35;
 // ---------- per frame ----------
 const _post24=FEAT.post; FEAT.post=function(real){ _post24(real);
@@ -279,8 +277,8 @@ const _post24=FEAT.post; FEAT.post=function(real){ _post24(real);
   for(const g of CHATS){ g.laughT=Math.max(0,g.laughT-real); if(Math.random()<real*0.05&&g.laughT<=0&&g.m.every(e=>!e.asleep)){ g.laughT=1.4; ambient('laugh',g.c.x,g.c.z,45,1); } }
   if(G.state==='play'){ if(TRIZNA&&Math.hypot(TRIZNA.x-camera.position.x,TRIZNA.z-camera.position.z)<70&&dayPart(G.dayT)!=='night'){ AMB.next.lament=(AMB.next.lament||4)-real; if(AMB.next.lament<=0){ AMB.next.lament=rand(14,22); ambient('lament',TRIZNA.fx,TRIZNA.fz,70,1.2); } } }
   // wet ground and steam over the fires in the rain
-  const s=WX.storm; RAIN.wet=clamp(RAIN.wet+(s>0.3?real/25:-real/140),0,1); puddles.material.opacity=0.55*RAIN.wet; puddles.visible=RAIN.wet>0.01;
-  if(s>0.3&&Math.random()<real*6){ let best=null,bd=50; for(const f of fires){ const d=Math.hypot(f.x-camera.position.x,f.z-camera.position.z); if(d<bd&&Math.random()<0.5){ bd=d; best=f; } } if(best) smoke.emit(best.x+rand(-0.4,0.4),best.y+0.8,best.z+rand(-0.4,0.4),rand(-0.3,0.3),rand(1.2,2),rand(-0.3,0.3),rand(2,3.5),0.85,0.85,0.88,0); } };
+  const s=WX.storm; RAIN.wet=clamp(RAIN.wet+(s>0.3?real/25:-real/140),0,1);   // the ground shader reads it, 61-water-fire.js
+};
 // people take shelter from the rain the same way they go to sleep: out of sight, back into the wagons
 const _round23=dailyRound;
 dailyRound=function(dt){ const raining=WX.storm>0.35; if(!raining){ _round23(dt); return; } roundT-=dt; if(roundT>0) return; roundT=1.0;

@@ -47,13 +47,13 @@ function combatPose(p,dt){
     // bow
     if(P.drawing){ P.drawT+=dt; P.aimAng=aimAngle(); const k=clamp(P.drawT/drawFull(),0,1);
       aimLine.visible=!fpMode(); aimLine.position.set(P.pos.x,P.pos.y+0.08,P.pos.z); aimLine.rotation.y=P.aimAng; aimLine.scale.set(1+k*1.5,1,8+k*14); aimLine.material.opacity=0.25+0.5*k;
-      const rel=angDiff(P.heading,P.aimAng); p.uy=clamp(rel,-2.8,2.8); p.aLx=-1.57; p.aRx=-1.45; p.aRz=0.35; }
-    else if(P.shootPose>0){ P.shootPose-=dt; const rel=angDiff(P.heading,P.lastAim||P.heading); p.uy=clamp(rel,-2.8,2.8); p.aLx=-1.57; p.aRx=-1.0; }
+      const rel=angDiff(P.heading,P.aimAng); p.uy=clamp(rel-0.95,-2.8,2.8); p.hy=0.9; p.aLx=-1.57; p.aRx=-1.45; p.aRz=0.35; }   // an archer stands side on: the left shoulder looks at the target, the head over it
+    else if(P.shootPose>0){ P.shootPose-=dt; const rel=angDiff(P.heading,P.lastAim||P.heading); p.uy=clamp(rel-0.95,-2.8,2.8); p.hy=0.9; p.aLx=-1.57; p.aRx=-1.0; }
     // strike
     if(P.strikeT>=0){ P.strikeT+=dt; const k=P.strikeT/(P.strikeDur||0.35); p.uy=(P.strikeSide||-1)*-0.9; p.aRx=k<0.35?lerp(-0.5,-2.6,k/0.35):lerp(-2.6,-0.4,clamp((k-0.35)/0.3,0,1)); p.aRz=-0.6; FEAT.strikePose(p,k);
       if(!P.struck&&k>=(P.hitK||0.38)){ P.struck=true; doStrikeHit(); } if(k>=1) P.strikeT=-1; }
 }
-function splash(pos,n){ for(let i=0;i<n;i++) sparks.emit(pos.x+rand(-0.8,0.8),WATER_Y+0.05,pos.z+rand(-0.8,0.8),rand(-1.5,1.5),rand(2,4),rand(-1.5,1.5),rand(0.4,0.8),0.55,0.62,0.66,9); }
+function splash(pos,n){ for(let i=0;i<n;i++) embers.emit(pos.x+rand(-0.8,0.8),WATER_Y+0.05,pos.z+rand(-0.8,0.8),rand(-1.5,1.5),rand(2,4),rand(-1.5,1.5),rand(0.4,0.8),0.55,0.62,0.66,9); }
 function finishRide(p,dt,ox,oz){
   { const dep=waterDepth(P.pos.x,P.pos.z); if(dep>0.1){ const cap=dep>0.7?6.5:10.5; if(P.speed>cap) P.speed=lerp(P.speed,cap,Math.min(1,dt*5)); if(P.speed>2&&Math.random()<dt*P.speed*1.2){ splash(P.pos,4); if(Math.random()<0.3) noise(0.15,500,1500,0.8,0.06); } } }
   P.pos.x+=Math.sin(P.heading)*P.speed*dt; P.pos.z+=Math.cos(P.heading)*P.speed*dt;

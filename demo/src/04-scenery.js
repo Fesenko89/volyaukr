@@ -68,7 +68,7 @@ function grassFree(x,z){ return !(inArena(x,z)||Math.abs(z-riverZ(x))<12||Math.h
     GB.forEach(p=>windify(p.mat,1.4)); instancedParts(GB,L); } }
 // stone paving: stepping stones across the ford, a paved square around the ancestors' idol
 { const PT=modelParts(MODELS&&MODELS.path); if(PT.length){ const L=[];
-    for(let z=FORD.z-13;z<=FORD.z+13;z+=2) for(const dx of [-1,1]){ const x=FORD.x+dx; L.push({x,y:groundH(x,z)-0.04,z,ry:((Math.random()*4)|0)*Math.PI/2,s:1}); }
+    /* the ford has no paving: river stones lie there, 61-water-fire.js */
     for(let i=-1;i<=1;i++) for(let k=-1;k<=1;k++){ if(!i&&!k) continue; const x=SHRINE.x+i*2.05, z=SHRINE.z+k*2.05; L.push({x,y:groundH(x,z)-0.08,z,ry:((Math.random()*4)|0)*Math.PI/2,s:1}); }
     instancedParts(PT,L,false); } }
 // wispy grass clumps streamed close around the camera, swaying with the same wind as the feather grass

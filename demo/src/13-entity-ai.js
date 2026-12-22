@@ -39,7 +39,7 @@ function updateEnt(e,dt){
       const active=(G.alarm||dist<26)&&pOk;
       if(active&&!G.alarm&&dist<26) raiseAlarm();
       if(e.state==='idle'){ e.facing=turnTo(e.facing,active?toA:e.baseFacing,3*dt); if(active && dist<36 && e.cd<=0){ e.state='aim'; e.t=0; } }
-      else if(e.state==='aim'){ e.facing=turnTo(e.facing,toA,5*dt); p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35; p.uy=-0.25;
+      else if(e.state==='aim'){ e.facing=turnTo(e.facing,toA,5*dt); p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35; p.uy=-0.95; p.hy=0.9; e.aim=e.facing; e.aimD=e.t*1.3;
         if(e.t>=1.0){ const tt=dist/26; const tx=P.pos.x+P.vx*tt*0.8, tz=P.pos.z+P.vz*tt*0.8; const ax=tx-e.pos.x, az=tz-e.pos.z, al=Math.hypot(ax,az)||1;
           spawnArrow('enemy',e.pos.x+ax/al*0.8,e.pos.y+1.6,e.pos.z+az/al*0.8,ax/al,az/al,26,9); tone('triangle',260,120,0.15,0.1);
           e.state='idle'; e.cd=rand(2.4,3.6); } }
@@ -105,9 +105,9 @@ function updateEnt(e,dt){
           const dd=Math.hypot(t.pos.x-e.pos.x,t.pos.z-e.pos.z); if(dd<bd){bd=dd;best=t;} }
         if(e.ord==='volley'&&SQ.focus&&!SQ.focus.dead&&SQ.focus.hostile){ const dd=Math.hypot(SQ.focus.pos.x-e.pos.x,SQ.focus.pos.z-e.pos.z); if(dd<50){ bd=dd; best=SQ.focus; } }
         if(best){ const tt=bd/30, sp2=best.kind==='rider'?(best.speed||0):0, txx=best.pos.x+Math.sin(best.facing)*sp2*tt, tzz=best.pos.z+Math.cos(best.facing)*sp2*tt, ax=txx-e.pos.x, az=tzz-e.pos.z, al=Math.hypot(ax,az)||1;
-          spawnArrow('ally',e.pos.x+ax/al,e.pos.y+2.4,e.pos.z+az/al,ax/al,az/al,30,best.kind==='spear'?14:11,{any:true}); tone('triangle',300,140,0.12,0.06); e.shootT=0.5; e.cd=rand(2.0,3.2); }
+          spawnArrow('ally',e.pos.x+ax/al,e.pos.y+2.4,e.pos.z+az/al,ax/al,az/al,30,best.kind==='spear'?14:11,{any:true}); tone('triangle',300,140,0.12,0.06); e.shootT=0.5; e.shootA=Math.atan2(ax,az); e.cd=rand(2.0,3.2); }
         else e.cd=0.4; }
-      if(e.shootT>0){ e.shootT-=dt; p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35; }
+      if(e.shootT>0||e.shootA!==undefined&&e.ord==='volley'&&e.cd<0.8){ const loosed=e.shootT>0; e.shootT-=dt; p.aLx=-1.57; p.aRx=loosed?-1.0:-1.45; p.aRz=-0.35; e.aim=e.shootA; e.aimD=loosed?0:1-e.cd/0.8; p.uy=clamp(angDiff(e.facing,e.shootA)-0.95,-2.4,2.4); p.hy=0.9; }
       sp=0; mvx=0; mvz=0;
       break;}
     case 'sentry':{
@@ -130,7 +130,7 @@ function updateEnt(e,dt){
       else if(e.state==='caught'){ p.aLx=-2.8; p.aRx=-2.8; }
       break;}
     case 'hunter':{
-      e.facing=turnTo(e.facing,toA,3*dt); p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35;
+      e.facing=turnTo(e.facing,toA,3*dt); p.aLx=-1.57; p.aRx=-1.45; p.aRz=-0.35; p.uy=-0.95; p.hy=0.9; e.aim=e.facing; e.aimD=clamp(1.2-e.cd,0,1);
       if(e.cd<=0){ let best=null,bd=40; for(const r of ents){ if(r.kind!=='rider'||r.dead||!r.pursuer) continue; const d=Math.hypot(r.pos.x-e.pos.x,r.pos.z-e.pos.z); if(d<bd){bd=d;best=r;} }
         if(best){ const tt=bd/30, tx=best.pos.x+Math.sin(best.facing)*best.speed*tt, tz=best.pos.z+Math.cos(best.facing)*best.speed*tt, ax=tx-e.pos.x, az=tz-e.pos.z, al=Math.hypot(ax,az)||1;
           e.facing=Math.atan2(ax,az); spawnArrow('ally',e.pos.x+ax/al,e.pos.y+1.6,e.pos.z+az/al,ax/al,az/al,30,16); }
@@ -161,7 +161,7 @@ function updateEnt(e,dt){
         if(fl>1){ mvx=fx/fl; mvz=fz/fl; sp=Math.min(fl*1.8,7.5); e.facing=turnTo(e.facing,Math.atan2(fx,fz),6*dt); } }
       else if(job==='lost'){ p.lL=-1.45; p.lR=-1.35; p.by=-0.52; p.ux=0.5; p.aLx=-2.2; p.aRx=-2.2; }
       else if(job==='archery'){ const tg=e.target, c=(ck*0.3)%1; e.facing=Math.atan2(tg.x-e.pos.x,tg.z-e.pos.z);
-        if(c<0.55){ p.aLx=-1.57; p.aRx=-1.45; p.aRz=0.35; p.uy=0.2; }
+        if(c<0.55){ p.aLx=-1.57; p.aRx=-1.45; p.aRz=0.35; p.uy=-0.95; p.hy=0.9; e.aim=e.facing; e.aimD=c<0.5?c/0.4:0; }
         if(c>=0.5&&!e.shot){ e.shot=true; const ax=tg.x-e.pos.x, az=tg.z-e.pos.z, al=Math.hypot(ax,az); spawnArrow('ally',e.pos.x+ax/al,e.pos.y+1.35,e.pos.z+az/al,ax/al,az/al,32,0,{life:(al-1.62)/32,stick:true,harmless:true,stickY:groundH(tg.x,tg.z)+1.3+rand(-0.3,0.3)}); }
         if(c<0.4) e.shot=false; }
       else if(job&&FEAT.job(job,e,p,dt,ck,dist)){}
