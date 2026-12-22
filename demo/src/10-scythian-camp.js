@@ -25,7 +25,7 @@ function mkEnt(kind,x,z,facing,o){
   if(kind==='spear'||kind==='archer'||kind==='rider'||kind==='sentry'||kind==='officer') e.ring=makeRing('#ff3a22',0.8);
   if(o.tool==='hammer'){ const hm=new T3.Group(); const hd=new T3.Mesh(new T3.CylinderGeometry(0.025,0.03,0.5,6),mat('#5a3e26')); hd.position.y=-0.18; hm.add(hd);
     const hh=new T3.Mesh(new T3.BoxGeometry(0.2,0.1,0.1),new T3.MeshStandardMaterial({color:'#4a4a4e',metalness:0.7,roughness:0.4})); hh.position.y=-0.42; hm.add(hh); hm.traverse(m=>{if(m.isMesh)m.castShadow=true;}); e.h.handR.add(hm); }
-  if(o.jug){ const j=new T3.Mesh(new T3.LatheGeometry([[0,0],[0.07,0.005],[0.13,0.09],[0.16,0.18],[0.13,0.27],[0.06,0.33],[0.055,0.37],[0.08,0.4]].map(q=>new T3.Vector2(q[0],q[1])),14),mat('#a8643a')); j.material=j.material.clone(); j.material.side=T3.DoubleSide; j.rotation.x=Math.PI; j.position.set(0,-0.06,0); e.h.handL.add(j); }
+  if(o.jug){ const j=new T3.Mesh(new T3.LatheGeometry([[0,0],[0.07,0.005],[0.13,0.09],[0.16,0.18],[0.13,0.27],[0.06,0.33],[0.055,0.37],[0.08,0.4]].map(q=>new T3.Vector2(q[0],q[1])),14),mat('#a8643a')); j.material=j.material.clone(); j.material.side=T3.DoubleSide; j.rotation.x=Math.PI; j.position.set(0,-0.06,0); e.h.handL.add(j); e.potM=j; }
   e.post={x,z}; e.baseFacing=facing||0;
   e.root.position.copy(e.pos); if(e.jy) e.root.position.y+=e.jy; e.root.rotation.y=e.facing;
   ents.push(e); return e;
@@ -416,22 +416,30 @@ function bronzeCauldron(x,z,sc){
   for(const sg of [-1,1]){ const h=new T3.Mesh(new T3.TorusGeometry(0.14,0.03,6,14,Math.PI),br); h.position.set(sg*0.71,1.44,0); h.rotation.y=Math.PI/2; g.add(h); for(const a of [-0.75,0,0.75]){ const k=new T3.Mesh(new T3.SphereGeometry(0.036,8,6),br); k.position.set(sg*0.71,1.44+Math.cos(a)*0.18,Math.sin(a)*0.18); g.add(k); } }
   g.scale.setScalar(sc||1); g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); g.position.set(x,groundH(x,z),z); (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x,z,r:0.8*(sc||1)}); return g;
 }
-/* sacrificial place: a square brushwood stack with an iron akinakes driven into it */
+/* sacrificial place (Herodotus IV.62, IV.70): a square stack of brushwood laid crosswise on a footing of field stones, an old iron akinakes
+   planted in its top, two poles with horse tails behind; on the camp side a flat stone where oaths are sworn over a bowl */
+const OATH_STONE={dz:-2.55,h:0.86};
 function altar(x,z){
-  const g=new T3.Group(), bw=mat('#6a4e30'), bw2=mat('#8a6a42');
-  // a small sanctuary in the Scythian manner: a heap of brushwood with a flat top and an iron akinakes planted in it, a ring of stones, a bowl for the oath
-  const core=new T3.Mesh(new T3.CylinderGeometry(0.75,1.15,0.7,9),bw); core.position.y=0.35; g.add(core);
-  if(BRUSH_GEO){ const bm=new T3.MeshStandardMaterial({color:'#6a5236',roughness:1,flatShading:true}); for(let i=0;i<9;i++){ const a=i/9*TAU+rand(-0.2,0.2), r=rand(0.55,0.95), b=new T3.Mesh(BRUSH_GEO,bm); b.position.set(Math.sin(a)*r,rand(0,0.15),Math.cos(a)*r); b.rotation.y=rand(0,TAU); b.scale.setScalar(rand(0.55,0.75)); g.add(b); } }
-  const top=new T3.Mesh(new T3.CylinderGeometry(0.78,0.78,0.08,9),bw2); top.position.y=0.72; g.add(top);
-  for(let i=0;i<11;i++){ const a=i/11*TAU, st=new T3.Mesh(new T3.DodecahedronGeometry(rand(0.14,0.22),0),mat('#8a8070')); st.position.set(Math.sin(a)*1.55,0.08,Math.cos(a)*1.55); st.rotation.set(rand(0,3),rand(0,3),0); g.add(st); }
-  const bowl=new T3.Mesh(new T3.SphereGeometry(0.16,10,6,0,TAU,Math.PI/2,Math.PI/2),new T3.MeshStandardMaterial({color:'#d9a441',metalness:0.75,roughness:0.3,side:T3.DoubleSide})); bowl.position.set(0.4,0.92,0.2); bowl.rotation.x=Math.PI; g.add(bowl);
-  const iron=new T3.MeshStandardMaterial({color:'#8a9096',metalness:0.85,roughness:0.3});
-  const bl=new T3.Mesh(new T3.BoxGeometry(0.09,0.95,0.02),iron); bl.position.y=1.2; g.add(bl);
-  const gd=new T3.Mesh(new T3.BoxGeometry(0.3,0.06,0.07),iron); gd.position.y=1.68; g.add(gd);
-  const hd=new T3.Mesh(new T3.CylinderGeometry(0.035,0.035,0.3,6),mat('#3a2414')); hd.position.y=1.86; g.add(hd);
-  const pm=new T3.Mesh(new T3.BoxGeometry(0.22,0.06,0.06),iron); pm.position.y=2.02; g.add(pm);
-  const cloth=new T3.Mesh(new T3.PlaneGeometry(0.5,0.25),new T3.MeshStandardMaterial({color:'#9a2a1c',side:T3.DoubleSide})); cloth.position.set(0.02,1.6,0.05); g.add(cloth);
-  g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); g.position.set(x,groundH(x,z),z); g.rotation.y=0.6; (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x,z,r:1.4}); return g;
+  const g=new T3.Group(), r=mulberry(41), R2=(a,b)=>a+(b-a)*r(), add=(geo,m,X,Y,Z,rx,ry,rz)=>{ const o=new T3.Mesh(geo,m); o.position.set(X,Y,Z); o.rotation.set(rx||0,ry||0,rz||0); o.castShadow=true; g.add(o); return o; };
+  const stones=['#736b5c','#635b4e','#7e7565'].map(mat), rod=['#6a5038','#7c6244','#5a4330'].map(mat), stone=(X,Y,Z,a,b,c)=>{ const o=add(new T3.DodecahedronGeometry(0.5,0),stones[(r()*3)|0],X,Y,Z,R2(-0.12,0.12),R2(0,6),R2(-0.12,0.12)); o.scale.set(a,b,c); return o; };
+  // the footing: two courses of field stones round a square
+  for(const [H,S,n] of [[0.1,1.12,6],[0.27,1.0,5]]) for(let k=0;k<4;k++) for(let i=0;i<n;i++){ const t=(i+R2(0.35,0.65))/n*2-1, c=k*Math.PI/2, X=t*S, Z=S; stone(X*Math.cos(c)+Z*Math.sin(c),H,Z*Math.cos(c)-X*Math.sin(c),R2(0.36,0.5),R2(0.2,0.28),R2(0.34,0.46)); }
+  add(new T3.BoxGeometry(1.95,0.34,1.95),mat('#5a4a36'),0,0.17,0);
+  // the stack: bundles of poles, every layer across the one below
+  for(let l=0;l<7;l++){ const L=1.86-l*0.05, n=9; for(let i=0;i<n;i++){ const o=(i/(n-1)*2-1)*(L/2-0.05)+R2(-0.03,0.03), len=L+R2(0.02,0.3), q=R2(0.038,0.062); add(new T3.CylinderGeometry(q*0.8,q,len,6),rod[(r()*3)|0],l%2?o:R2(-0.06,0.06),0.41+l*0.098,l%2?R2(-0.06,0.06):o,l%2?Math.PI/2:0,R2(-0.05,0.05),l%2?R2(-0.05,0.05):Math.PI/2+R2(-0.05,0.05)); } }
+  if(BRUSH_GEO) for(let i=0;i<8;i++){ const a=i/8*TAU+0.3, b=add(BRUSH_GEO,rod[i%3],Math.sin(a)*0.8,R2(0.22,0.5),Math.cos(a)*0.8,0,R2(0,6),0); b.scale.setScalar(R2(0.38,0.52)); }
+  add(new T3.BoxGeometry(1.2,0.05,1.2),mat('#6e5a40'),0,1.1,0,0,0.05,0); for(let i=0;i<9;i++) stone(R2(-0.24,0.24),1.15,R2(-0.24,0.24),R2(0.16,0.26),R2(0.12,0.2),R2(0.16,0.26));
+  // the god himself: an ancient iron akinakes, ribbons of the oaths sworn before
+  const ak=weaponSword('#7c7a76','#b98a3a'); ak.scale.setScalar(1.55); ak.position.set(0,2.0,0); ak.rotation.set(0.04,0.5,-0.05); g.add(ak);
+  for(let i=0;i<5;i++){ const p=new T3.PlaneGeometry(0.055,0.5,1,5), q=p.attributes.position; for(let k=0;k<q.count;k++){ const v=(0.25-q.getY(k))/0.5; q.setX(k,q.getX(k)+Math.sin(v*4+i)*0.05*v); q.setZ(k,0.04+v*0.13); } p.computeVertexNormals(); add(p,new T3.MeshStandardMaterial({color:['#8a2a1c','#c9b48a','#8a2a1c','#3c4a5e','#b07a30'][i],roughness:0.95,side:T3.DoubleSide}),0,1.64,0,0,i*1.26,0); }
+  // horse tails on poles
+  const tailM=new T3.MeshStandardMaterial({color:'#2a1c14',roughness:0.95}), gold=new T3.MeshStandardMaterial({color:'#d9a441',metalness:0.8,roughness:0.35});
+  for(const s of [-1,1]){ const X=s*1.3, Z=1.05; add(new T3.CylinderGeometry(0.032,0.045,3.1,7),rod[2],X,1.55,Z,0.03,0,s*-0.03); add(new T3.SphereGeometry(0.075,10,7),gold,X+s*0.045,3.13,Z+0.045); add(new T3.TorusGeometry(0.075,0.018,6,14).rotateX(Math.PI/2),gold,X+s*0.04,2.98,Z+0.04); for(let i=0;i<9;i++){ const a=i/9*TAU, c=add(new T3.ConeGeometry(0.035,R2(0.75,1.0),5).translate(0,-0.45,0),tailM,X+s*0.04+Math.sin(a)*0.05,2.95,Z+0.04+Math.cos(a)*0.05); c.rotation.set(-0.1*Math.cos(a),0,0.1*Math.sin(a)); } }
+  // the skull of a sacrificed ox at the foot
+  { const b=mat('#d6cbb0'), k=new T3.Group(); const S=(geo,X,Y,Z,rx,ry,rz,sx,sy,sz)=>{ const o=new T3.Mesh(geo,b); o.position.set(X,Y,Z); o.rotation.set(rx||0,ry||0,rz||0); if(sx) o.scale.set(sx,sy,sz); o.castShadow=true; k.add(o); }; S(new T3.SphereGeometry(0.13,10,8),0,0.16,0,0,0,0,1.05,0.8,0.95); S(new T3.CylinderGeometry(0.055,0.11,0.32,8),0,0.12,0.21,Math.PI/2-0.12); for(const s of [-1,1]){ const C=new T3.CatmullRomCurve3([[0.1,0.2,0],[0.24,0.24,-0.02],[0.33,0.34,0.02],[0.31,0.46,0.06]].map(q=>new V(q[0]*s,q[1],q[2]))); S(new T3.TubeGeometry(C,8,0.026,6),0,0,0); } k.position.set(0.95,0.02,-1.45); k.rotation.y=Math.PI-0.5; g.add(k); }
+  // the oath stone
+  stone(-0.3,0.34,OATH_STONE.dz,0.48,0.86,0.62); stone(0.3,0.34,OATH_STONE.dz,0.46,0.86,0.6); { const o=add(new T3.CylinderGeometry(0.54,0.58,0.15,9),stones[0],0,OATH_STONE.h-0.075,OATH_STONE.dz,0,0.3,0); o.scale.z=0.7; }
+  g.position.set(x,groundH(x,z),z); (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x,z,r:1.55},{x,z:z+OATH_STONE.dz,r:0.72}); return g;
 }
 /* an upright loom: the warp hangs from the top beam and is pulled straight by clay rings, the cloth grows from the top down;
    wool in a basket, balls of dyed yarn, finished cloth on a stand */

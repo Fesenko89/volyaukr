@@ -226,7 +226,7 @@ FJOBS.tag=(e,p,dt,ck)=>{ const T=G.kidsTag; if(!T) return; const it=T.kids[T.it]
 // a scheduled worker: walks to the place of the current task, then does it
 FJOBS.sched=(e,p,dt,ck,dist)=>{ let cur=e.sched[0]; for(const s of e.sched){ if(G.campT>=s.from) cur=s; }
   const fx=cur.at.x-e.pos.x, fz=cur.at.z-e.pos.z, fl=Math.hypot(fx,fz);
-  if(fl>0.5){ e.facing=turnTo(e.facing,Math.atan2(fx,fz),5*dt); e.phase+=dt*1.6*2.4; walkInto(p,e.phase,1); if(cur.carry){ p.aLx=-2.9; p.aLz=-0.3; } return {mvx:fx/fl,mvz:fz/fl,sp:1.6}; }
+  if(fl>0.5){ e.facing=turnTo(e.facing,Math.atan2(fx,fz),5*dt); e.phase+=dt*1.6*2.4; walkInto(p,e.phase,1); if(cur.carry&&!e.potHip){ p.aLx=-2.9; p.aLz=-0.3; } return {mvx:fx/fl,mvz:fz/fl,sp:1.6}; }
   e.jobFace=cur.face; return FJOBS[cur.job](e,p,dt,ck,dist); };
 FEAT.job=function(job,e,p,dt,ck,dist){ const f=FJOBS[job]; if(!f) return false; const r=f(e,p,dt,ck,dist); if(r){ e.pos.x+=r.mvx*r.sp*dt; e.pos.z+=r.mvz*r.sp*dt; } return true; };
 (function livingCamp(){

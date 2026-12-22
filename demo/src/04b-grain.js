@@ -22,6 +22,7 @@ function grainify(m,kind,scale){ if(!m||m._grain) return m; m._grain=true; const
 const _gh={h:0,s:0,l:0};
 function grainKind(m,geo){ if(m.userData.grain!==undefined) return m.userData.grain; if(m.map||m.transparent||m.emissive&&m.emissiveIntensity>0&&m.emissive.r+m.emissive.g+m.emissive.b>0.9) return 0; if(m.metalness>=0.4) return 4;
   m.color.getHSL(_gh,T3.SRGBColorSpace); const h=_gh.h*360, t=geo.type||'';
+  if(t==='LatheGeometry') return 0; /* turned clay has no fibres */
   if(_gh.s<0.13) return _gh.l>0.6?3:_gh.l<0.12?0:3; if(h<13||h>52) return 3; if(_gh.l>0.66) return 3;
   return /Sphere|Torus|Capsule|Plane|Circle|Icosa|Dodeca/.test(t)?2:1; }
 // where each corner reads the relief: along the longest side and across it, in metres, a different place for every thing

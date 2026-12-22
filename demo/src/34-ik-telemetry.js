@@ -29,21 +29,22 @@ function fistIKSolve(h){ const I=h.ik; h.ik=null; if(!I||!h.ikB) return; if(!h._
   const F=new V(fx,0,fz), Lft=new V(fz,0,-fx); // +Lft: towards the fighter's left hand
   const head=h.headH.getWorldPosition(_ik.hd).clone(), hips=h.hipsH.getWorldPosition(new V());
   const o=I.opp; let oHead=null, oBody=null; if(o&&o.h&&o.h.headH){ oHead=o.h.headH.getWorldPosition(new V()); oHead.y+=0.12; oBody=o.h.hipsH?o.h.hipsH.getWorldPosition(new V()):o.pos.clone(); oBody.y+=0.42; }
-  const A=I.act, M=A&&A.M; let k=0,hk=0.5,e=0,wind=0; if(A){ k=clamp(A.t/A.dur,0,1); hk=A.hk||M.hk||0.5; e=k<hk?Math.pow(Math.sin(k/hk*Math.PI/2),1.4):Math.pow(1-(k-hk)/(1-hk),1.2); wind=k<hk*0.6?Math.sin(k/(hk*0.6)*Math.PI):0; }
+  const A=I.act, M=A&&A.M; let k=0,hk=0.5,e=0,wind=0; if(A){ k=clamp(A.t/A.dur,0,1); hk=A.hk||M.hk||0.5; e=M.arm||M.kind==='push'?fistE(k,hk):k<hk?Math.pow(Math.sin(k/hk*Math.PI/2),1.4):Math.pow(1-(k-hk)/(1-hk),1.2); wind=fistW(k,hk); }
   for(const side of ['L','R']){ const B=h.ikB[side]; if(!B) continue; const sg=side==='L'?1:-1, lead=side==='L';
     // guard: lead fist out in front of the chin, rear fist tight by the cheek
-    const G=_ik.g.copy(head).addScaledVector(F,lead?0.34:0.24).addScaledVector(Lft,sg*(lead?0.1:0.13)); G.y=head.y+(lead?0.06:0.02);
+    const G=_ik.g.copy(head).addScaledVector(F,lead?0.25:0.14).addScaledVector(Lft,sg*(lead?0.12:0.14)); G.y=head.y+(lead?0.02:-0.03);
     if(I.rocked){ G.y-=0.18; G.addScaledVector(F,-0.06); }
     let mf=1; const T=_ik.T.copy(G), pole=new V(0,-1,0).addScaledVector(Lft,sg*0.55).addScaledVector(F,-0.25);
     if(I.blk){ if(I.low){ T.copy(hips).addScaledVector(F,0.28).addScaledVector(Lft,sg*0.12); T.y=hips.y+0.32; }
       else { T.copy(head).addScaledVector(F,0.3).addScaledVector(Lft,sg*0.07); T.y=head.y+0.2; pole.set(0,-1,0).addScaledVector(Lft,sg*0.2); } }
     if(M&&!I.blk){ const mine=M.arm===side;
       let X=null; if(mine){ X=(A.body?oBody:oHead); if(!X){ X=head.clone().addScaledVector(F,0.9); if(A.body) X.y=hips.y+0.4; } else X=X.clone(); }
-      if(mine&&(M.kind==='jab'||M.kind==='cross')){ T.lerpVectors(G,X,e); pole.set(0,-1,0).addScaledVector(Lft,sg*(0.35+0.4*e)); }
-      else if(mine&&M.kind==='hook'){ const C=G.clone().addScaledVector(Lft,sg*0.55).addScaledVector(F,0.05); C.y+=0.04; const t=k<hk?Math.sin(k/hk*Math.PI/2):e; bez(T,G,C,X,t);
-        pole.set(0,-0.25,0).addScaledVector(Lft,sg*1).addScaledVector(F,-0.2); mf=1-0.24*e; }
-      else if(mine&&M.kind==='upper'){ const C=G.clone().addScaledVector(F,0.12); C.y=hips.y+0.3; const t=k<hk?Math.sin(k/hk*Math.PI/2):e; const Xu=X.clone(); Xu.y-=0.18; bez(T,G,C,Xu,t);
-        pole.set(0,-1,0).addScaledVector(F,0.3).addScaledVector(Lft,sg*0.2); mf=1-0.3*e; }
+      if(mine) G.addScaledVector(F,-0.13*wind).addScaledVector(Lft,sg*0.05*wind);
+      if(mine&&(M.kind==='jab'||M.kind==='cross')){ G.y-=0.05*wind; X.addScaledVector(F,0.12); T.lerpVectors(G,X,e); pole.set(0,-1,0).addScaledVector(Lft,sg*(0.35+0.4*e)); }
+      else if(mine&&M.kind==='hook'){ const C=G.clone().addScaledVector(Lft,sg*0.55).addScaledVector(F,0.05); C.y+=0.04; const t=e; bez(T,G,C,X,t);
+        pole.set(0,-0.25,0).addScaledVector(Lft,sg*1).addScaledVector(F,-0.2); mf=1-0.13*e; }
+      else if(mine&&M.kind==='upper'){ const C=G.clone().addScaledVector(F,0.12); C.y=hips.y+0.12; G.y-=0.34*wind; const t=e; const Xu=X.clone(); Xu.y+=0.06; bez(T,G,C,Xu,t);
+        pole.set(0,-1,0).addScaledVector(F,0.3).addScaledVector(Lft,sg*0.2); mf=1-0.1*e; }
       else if(M.kind==='push'){ const X2=(oBody?oBody.clone():head.clone().addScaledVector(F,0.8)); X2.addScaledVector(Lft,sg*0.15); X2.y+=0.25; T.lerpVectors(G,X2,e); }
       else if(M.leg){ if(side==='R'){ T.copy(hips).addScaledVector(Lft,sg*0.35).addScaledVector(F,-0.2); T.y=hips.y+0.25; T.lerpVectors(G,T,e); } }
       else if(!mine&&e>0){ T.addScaledVector(F,-0.04*e); T.y+=0.03*e; } }   // the other hand stays home, guarding the chin

@@ -92,7 +92,7 @@ function stepSound(at,vol,pos){ const w=waterDepth(at.x,at.z); if(w>0.05) return
 
 /* ---------- seamless beds ---------- */
 const SOUNDBED={amb:false,rain:0,t:0,gust:12,snort:8};
-const LOOPS={wind:{len:26},birds:{len:21.5},river:{len:22},rain:{len:19},fire:{len:13}};
+const LOOPS={wind:{len:26},birds:{len:21.5},river:{len:22},rain:{len:19},fire:{len:13},hearth:{len:12}};
 function loopLoad(k){ const L=LOOPS[k]; fetch('sfx/loop-'+k+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).then(buf=>{
     const s=AC.createBufferSource(), g=AC.createGain(), f=AC.createBiquadFilter(); s.buffer=buf; s.loop=true; s.loopStart=0.12; s.loopEnd=0.12+L.len; f.type='lowpass'; f.frequency.value=16000; g.gain.value=0;
     s.connect(f); f.connect(g); if(AC.createStereoPanner){ L.pan=AC.createStereoPanner(); g.connect(L.pan); L.pan.connect(master); } else g.connect(master);
@@ -104,7 +104,8 @@ function bedTick(){ const on=G.state==='play'||G.state==='choice'||G.state==='ti
   bed('birds',S.night<0.6&&G.state!=='title'?0.42*(1-S.night/0.6)*(1-clamp(st*2,0,1))*(SCORE.now==='battle'?0.3:1)*roof:0,0,muf);
   bed('rain',clamp(SOUNDBED.rain,0,1)*0.85*(Y?0.6:1),0,Y?1500:0);
   { const rz=riverZ(p.x), d=Math.abs(p.z-rz); bed('river',d<75?0.75*Math.pow(1-d/75,2)*roof:0,d>4?panTo(p.x,rz)*0.7:0,muf||1200+14000*Math.exp(-d/16)); }
-  { let b=null, bd=26; for(const f of fires){ const d=Math.hypot(f.x-p.x,f.z-p.z); if(d<bd){ bd=d; b=f; } } let v=b?0.8*Math.pow(1-bd/26,2):0, at=b;
+  /* a camp fire only snaps now and then and is heard from close by; the roar belongs to what burns down: tents, wagons, the steppe */
+  { let b=null, bd=9, big=null, gd=26; for(const f of fires){ const d=Math.hypot(f.x-p.x,f.z-p.z); if(f.fear){ if(d<gd){ gd=d; big=f; } } else if(d<bd){ bd=d; b=f; } } bed('hearth',b?0.34*Math.pow(1-bd/9,1.5)*(G.talk||G.cine?0.5:1):0,b&&bd>1.5?panTo(b.x,b.z)*0.6:0,3200+5000*Math.exp(-bd/3)); let v=big?0.6*Math.pow(1-gd/26,2):0, at=big;
     for(const w of pWagons){ if(!(w.burned||w.heatT>0)) continue; const d=Math.hypot(w.x-p.x,w.z-p.z), q=d<70?1.1*Math.pow(1-d/70,2):0; if(q>v){ v=q; at=w; } }
     bed('fire',v,at&&near2(at,p)>2?panTo(at.x,at.z)*0.7:0); } }
 
