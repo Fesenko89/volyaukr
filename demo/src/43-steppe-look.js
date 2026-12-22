@@ -30,7 +30,7 @@ if(GROUND_MESH&&!isTouch) try{ (function(){
   const im=new T3.Mesh(g,m); im.frustumCulled=false; im.receiveShadow=true; im.castShadow=false; im.renderOrder=0; scene.add(im); TURF.mesh=im; TURF.U=U; TURF.g=g; TURF.max=MAXN;
 })(); }catch(err){ console.warn('turf',err); }
 const _td=new V();
-{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); crowdLod(); if(TURF.mesh){ const lv=DIET.weak?4:QUAL.level, n=Math.round(TURF.max*[1,0.75,0.5,0.28,0][lv]); TURF.g.instanceCount=n; TURF.mesh.visible=n>0; camera.getWorldDirection(_td); TURF.U.uCam.value.set(camera.position.x+_td.x*14,camera.position.z+_td.z*14); } }; }
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); crowdLod(); wagonLod(); if(TURF.mesh){ const lv=DIET.weak?4:QUAL.level, n=Math.round(TURF.max*[1,0.75,0.5,0.28,0][lv]); TURF.g.instanceCount=n; TURF.mesh.visible=n>0; camera.getWorldDirection(_td); TURF.U.uCam.value.set(camera.position.x+_td.x*14,camera.position.z+_td.z*14); } }; }
 
 // ---------- the sky: colours of the hour, a glow round the sun and drifting clouds lit from below, all in one shader ----------
 const SKYFX={U:null};
