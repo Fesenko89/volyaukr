@@ -83,11 +83,17 @@ function weaponSword(color,guard){
   const bl=new T3.Mesh(akinakGeo(),new T3.MeshStandardMaterial({color,metalness:0.45,roughness:0.28,flatShading:true})); g.add(bl);
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); return g;
 }
-function weaponSpear(len,tip,pome){
-  const g=new T3.Group(); g.userData.shaft='z';
-  if(pome){ const pm=new T3.MeshStandardMaterial({color:pome,metalness:0.85,roughness:0.28}); const b=new T3.Mesh(new T3.SphereGeometry(0.07,8,6),pm); b.scale.set(1,1,0.9); b.position.z=len*0.22-len/2-0.05; g.add(b); const cr=new T3.Mesh(new T3.CylinderGeometry(0.03,0.045,0.06,6).rotateX(Math.PI/2),pm); cr.position.z=b.position.z-0.08; g.add(cr); }
-  const sh=new T3.Mesh(new T3.CylinderGeometry(0.035,0.035,len,5),mat('#6b4a2a')); sh.rotation.x=Math.PI/2; sh.position.z=len*0.22; g.add(sh);
-  const tp=new T3.Mesh(new T3.ConeGeometry(0.08,0.36,4),new T3.MeshStandardMaterial({color:tip,metalness:0.6,roughness:0.35,flatShading:true})); tp.rotation.x=Math.PI/2; tp.position.z=len*0.72+0.16; g.add(tp);
+// a light spear about as long as a man is tall: an ash shaft a thumb thick, a slim leaf of iron on a socket, a spike (or a Persian apple) at the butt
+const SPEAR_K=0.80;
+const spearLeaf=(()=>{ let g=null; return ()=>{ if(g) return g; const R=[[0,0.0125,0.0125],[0.09,0.0115,0.0115],[0.125,0.024,0.007],[0.165,0.030,0.008],[0.23,0.020,0.007],[0.30,0.001,0.001]], P0=[], I=[]; for(const [z,w,t] of R) for(let a=0;a<8;a++){ const f=a/8*TAU; P0.push(Math.cos(f)*w*(z>0.1&&a%4===0?1.12:1),Math.sin(f)*t,z); }
+  for(let r=0;r<R.length-1;r++) for(let a=0;a<8;a++){ const q=r*8+a, n=r*8+(a+1)%8; I.push(q,n,q+8,n,n+8,q+8); } g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setIndex(I); g=g.toNonIndexed(); g.computeVertexNormals(); return g; }; })();
+function weaponSpear(len,tip,pome){ len*=SPEAR_K;
+  const g=new T3.Group(); g.userData.shaft='z'; const z0=len*0.22-len/2, z1=len*0.72, iron=new T3.MeshStandardMaterial({color:tip,metalness:0.6,roughness:0.42});
+  const sh=new T3.Mesh(new T3.CylinderGeometry(0.0115,0.0145,len,8),mat('#7a5836')); sh.rotation.x=Math.PI/2; sh.position.z=len*0.22; g.add(sh);
+  const tp=new T3.Mesh(spearLeaf(),iron); tp.position.z=z1-0.05; g.add(tp);
+  if(pome){ const pm=new T3.MeshStandardMaterial({color:pome,metalness:0.85,roughness:0.28}), b=new T3.Mesh(new T3.SphereGeometry(0.028,10,8),pm); b.position.z=z0-0.02; g.add(b); }
+  else { const b=new T3.Mesh(new T3.ConeGeometry(0.013,0.09,8),iron); b.rotation.x=-Math.PI/2; b.position.z=z0-0.04; g.add(b); }
+  const bd=new T3.Mesh(new T3.CylinderGeometry(0.0145,0.015,0.05,8),mat('#4a2a1a')); bd.rotation.x=Math.PI/2; bd.position.z=z1-0.075; g.add(bd);
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); return g;
 }
 /* the Scythian bow: short, built of wood, horn and sinew. The grip lies deep, the shoulders bulge away from the archer, the ears turn forward again.
@@ -105,7 +111,7 @@ let BOW_M=null, BOW_STR=null;
 function bowMat(){ if(!BOW_M){ BOW_M=new T3.MeshStandardMaterial({vertexColors:true,roughness:0.5}); BOW_M.userData.grain=0; } return BOW_M; }
 function weaponBow(color){ const g=new T3.Group(), b=new T3.Mesh(bowGeo(color),bowMat()); b.castShadow=true; g.add(b); if(!BOW_STR) BOW_STR=[new T3.CylinderGeometry(0.0022,0.0022,1,4).translate(0,0.5,0),new T3.MeshStandardMaterial({color:'#e4d8ba',roughness:0.8})]; g.userData.str=[1,-1].map(()=>{ const s=new T3.Mesh(BOW_STR[0],BOW_STR[1]); g.add(s); return s; }); g.userData.limbs=b; bowPull(g,0); return g; }
 /* d: 0 at rest, 1 fully drawn; returns how far behind the grip the fingers hold the string */
-const _bpA=new V(0,1,0), _bpD=new V(); function bowPull(g,d){ const U=g.userData, sy=1+0.45*d, sz=1-0.1*d; U.limbs.scale.set(1,sy,sz); const ty=BOW_T[0]*sy, tz=BOW_T[1]*sz, y=lerp(BOW_T[0],0.6,d); U.str.forEach((s,i)=>{ const z=i?-tz:tz; s.position.set(0,ty,z); _bpD.set(0,y-ty,-z); const l=_bpD.length(); s.quaternion.setFromUnitVectors(_bpA,_bpD.multiplyScalar(1/l)); s.scale.set(1,l,1); }); return y; }
+const _bpA=new V(0,1,0), _bpD=new V(); function bowPull(g,d,full){ const U=g.userData, sy=1+0.45*d, sz=1-0.1*d; U.limbs.scale.set(1,sy,sz); const ty=BOW_T[0]*sy, tz=BOW_T[1]*sz, y=lerp(BOW_T[0],full||0.6,d); U.str.forEach((s,i)=>{ const z=i?-tz:tz; s.position.set(0,ty,z); _bpD.set(0,y-ty,d*(U.kz||0)-z); const l=_bpD.length(); s.quaternion.setFromUnitVectors(_bpA,_bpD.multiplyScalar(1/l)); s.scale.set(1,l,1); }); return y; }
 let WICKER_TEX=null;
 function shield(color,wicker){
   if(wicker&&!WICKER_TEX) WICKER_TEX=canvasTex(64,128,(c,w,h)=>{ c.fillStyle='#8a6a3a'; c.fillRect(0,0,w,h); for(let y=0;y<h;y+=4){ for(let x=0;x<w;x+=8){ const o=((y/4)|0)%2?4:0; c.fillStyle=((x+o)/8|0)%2?'#a8844a':'#6e5230'; c.fillRect(x+o,y,7,3); } } c.fillStyle='rgba(40,25,10,0.5)'; for(let x=4;x<w;x+=8) c.fillRect(x,0,1.5,h); c.strokeStyle='#4a2e18'; c.lineWidth=5; c.strokeRect(2,2,w-4,h-4); });

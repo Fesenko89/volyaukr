@@ -10,11 +10,10 @@ function makeOx(col){ const g=new T3.Group(), c=new T3.Color(col);
     const model=T3.SkeletonUtils.clone(COW_SK.scene); model.scale.multiplyScalar(COW_SK.k*1.2); g.add(model); const mats=[];
     recolor(model,mats,{White:c,Black:c.clone().multiplyScalar(0.62),Pink:c.clone().multiplyScalar(0.45)});
     const mixer=new T3.AnimationMixer(model), play=makePlayer(mixer,COW_SK.clips); play('Idle',0); mixer.update(rand(0,2)); g.updateMatrixWorld(true);
-    const hd=findBone(model,'Head'), hp=findBone(model,'Hips')||findBone(model,'root'), nb=findBone(model,'Neck'), sb=findBone(model,'Shoulders');
+    const hd=findBone(model,'Head'), hp=findBone(model,'Hips')||findBone(model,'root'), nb=findBone(model,'Neck');
     if(hd&&hp){ const a=new V(), b=new V(); hd.getWorldPosition(a); hp.getWorldPosition(b); model.rotation.y=-Math.atan2(a.x-b.x,a.z-b.z); g.updateMatrixWorld(true); }
-    model.scale.x*=1.12; g.updateMatrixWorld(true);
+    model.scale.x*=1.06; g.updateMatrixWorld(true);
     let neck=null; if(nb){ const Wi=new T3.Quaternion(); nb.getWorldQuaternion(Wi); neck={b:nb,Wi,WiInv:Wi.clone().invert(),q:new T3.Quaternion(),ang:0}; }
-    if(sb){ const h=holderOn(model,sb,g); const hm=new T3.Mesh(new T3.SphereGeometry(0.22,10,7),mats.find(m=>m.name==='White')||mat(col)); hm.scale.set(1.25,0.75,1.5); hm.position.set(0,0.2,0.05); hm.castShadow=true; h.add(hm); }
     const mkB=b=>{ if(!b) return null; const Wi=new T3.Quaternion(); b.getWorldQuaternion(Wi); return {b,Wi,WiInv:Wi.clone().invert(),q0:b.quaternion.clone()}; };
     const tail=[1,2,3,4].map(i=>mkB(findBone(model,'Tail'+i))).filter(Boolean), head=mkB(hd), body=mkB(findBone(model,'Body')||findBone(model,'Torso'));
     if(neck) neck.q0=nb.quaternion.clone(); const drv=tail.concat([head,body,neck]).filter(Boolean);
@@ -104,9 +103,9 @@ let roundT=0;
 function dailyRound(dt){ roundT-=dt; if(roundT>0) return; roundT=1.0; const part=dayPart(G.dayT), night=part==='night', eve=part==='evening', inCamp=['camp','talk','mount','free'].includes(G.phase)||G.state!=='play';
   for(const e of campNPC){ if(!e||e.dead||!e.root) continue;
     const away=Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>38;
-    if(!keepAwake(e)){ const want=night&&inCamp; if(want!==!!e.asleep&&away){ e.asleep=want; if(!want) e.root.visible=true; } }
+    if(!keepAwake(e)&&!e.vil){ const want=night&&inCamp; if(want!==!!e.asleep&&away){ e.asleep=want; if(!want) e.root.visible=true; } }
     // in the evening the work stops: people sit down where they are, turned to the nearest fire
-    if(!keepAwake(e)&&e.job&&WORK_JOBS.includes(e.job)&&eve&&!e._dayJob&&away&&!insideYurt(e.pos,e.pos.y+0.5)&&e.job!=='feltRoll'&&e.job!=='feltWater'){ e._dayJob=e.job; e.job='sit'; e.baseFacing=Math.atan2(CAMP.x-e.pos.x,CAMP.z-e.pos.z); }
+    if(!keepAwake(e)&&!e.vil&&e.job&&WORK_JOBS.includes(e.job)&&eve&&!e._dayJob&&away&&!insideYurt(e.pos,e.pos.y+0.5)&&e.job!=='feltRoll'&&e.job!=='feltWater'){ e._dayJob=e.job; e.job='sit'; e.baseFacing=Math.atan2(CAMP.x-e.pos.x,CAMP.z-e.pos.z); }
     else if(e._dayJob&&!eve&&away){ e.job=e._dayJob; e._dayJob=null; } }
   for(const e of SENTRY){ const lit=night||(part==='evening'&&G.dayT>0.76)||part==='dawn'; e.torch.visible=lit; setGlow(e.tLight,lit?1.6:0); } }
 // ---------- sounds of the camp: all synthesised (oscillators, filtered noise, vowel formants), nothing recorded ----------
@@ -147,7 +146,7 @@ const _post23=FEAT.post; FEAT.post=function(real){ _post23(real);
 const CODEX=[
  {id:'wagon',t:'Кибитки',s:'Гіппократ, «Про повітря, води й місцевості», 18',x:'Скіфи не мали міст і жили у возах. Найменші вози мали чотири колеса, більші шість. Їх вкривали повстю й будували, як хатки, на дві або три кімнати, що не пропускали ні дощу, ні снігу, ні вітру. Тягли вози дві-три пари безрогих волів.'},
  {id:'ring',t:'Табір із возів',s:'Реконструкція за Геродотом (IV.46) і Гіппократом',x:'На довгій стоянці вози ставили колом і закидали проміжки хмизом і терном. Таке коло захищало худобу, жінок і дітей від нічного нападу й ворожої кінноти.'},
- {id:'oxen',t:'Безрогі воли',s:'Геродот, IV.29',x:'Геродот пише, що скіфська худоба безрога, і пояснює це холодом. Гіппократ теж згадує безрогих волів, що тягли вози-житла.'},
+ {id:'oxen',t:'Безрогі воли',s:'Геродот, IV.28–29',x:'Геродот пише, що скіфська худоба безрога, і пояснює це холодом. Гіппократ теж згадує безрогих волів, що тягли вози-житла.'},
  {id:'felt',t:'Повсть',s:'Близька аналогія: Пазирикські кургани (Алтай, IV–III ст. до н. е.)',x:'Повсть валяли з овечої вовни: розкладали на циновці, поливали гарячою водою, скручували й довго качали. З неї робили покриття кибиток, килими, сідла, одяг і навіть ляльки. Візерунки звіриного стилю нашивали аплікацією.'},
  {id:'ares',t:'Святилище Ареса',s:'Геродот, IV.62',x:'Арес був єдиним богом, якому скіфи ставили святилища: величезні купи хмизу з пласким верхом, а на них старовинний залізний меч-акінак. Йому щороку приносили в жертву коней і худобу.'},
  {id:'hemp',t:'Конопляна парна',s:'Геродот, IV.73–75',x:'Скіфи ставили курінь із трьох жердин, вкривали його повстю й кидали насіння конопель на розпечене каміння. Від пари, пише Геродот, вони «вили від радості». Таке приладдя знайшли в Пазирикських курганах.'},
@@ -283,7 +282,7 @@ const _post24=FEAT.post; FEAT.post=function(real){ _post24(real);
 const _round23=dailyRound;
 dailyRound=function(dt){ const raining=WX.storm>0.35; if(!raining){ _round23(dt); return; } roundT-=dt; if(roundT>0) return; roundT=1.0;
   const inCamp=['camp','talk','mount','free'].includes(G.phase);
-  for(const e of campNPC){ if(!e||e.dead||!e.root||keepAwake(e)) continue; const away=Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>38; if(away&&inCamp&&!e.asleep) e.asleep=true; } };
+  for(const e of campNPC){ if(!e||e.dead||!e.root||e.vil||keepAwake(e)) continue; const away=Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>38; if(away&&inCamp&&!e.asleep) e.asleep=true; } };
 FEAT.RAIN=RAIN; FEAT.HS=HS;
 
 /* ======================================================================
@@ -481,28 +480,6 @@ function nightLife(dt,n){ const near=campFires27();
   else if(n>0.6){ O.next-=dt; if(O.next<=0){ O.next=rand(45,90); const c=camera.position, az=rand(0,TAU); O.a.set(c.x+Math.cos(az)*45,0,c.z+Math.sin(az)*45); O.b.set(c.x-Math.cos(az+rand(-0.5,0.5))*45,0,c.z-Math.sin(az+rand(-0.5,0.5))*45); O.a.y=groundH(O.a.x,O.a.z)+rand(9,14); O.b.y=groundH(O.b.x,O.b.z)+rand(9,14); O.t=9; O.g.visible=true; O.g.lookAt(O.b); ambient('owl',O.a.x,O.a.z,90,1); } } }
 let _fireCache=[], _fireT=0; function campFires27(){ _fireT-=1; if(_fireT>0) return _fireCache; _fireT=60; const c=camera.position; _fireCache=fires.filter(f=>!f.fear&&Math.hypot(f.x-c.x,f.z-c.z)<60).slice(0,5); return _fireCache; }
 // --- the golden eagle (berkut), built from shapes: dark brown body, golden nape, hooked yellow beak, broad fingered wings ---
-function makeEagle(){ const g=new T3.Group(), br=mat('#3e2a18'), dk=mat('#2a1c10'), nape=mat('#b0823e'), yel=mat('#e0b040');
-  const body=new T3.Mesh(new T3.SphereGeometry(0.2,9,6),br); body.scale.set(0.8,0.7,1.7); g.add(body); const hd=new T3.Mesh(new T3.SphereGeometry(0.11,8,6),nape); hd.position.set(0,0.06,0.34); g.add(hd);
-  const bk=new T3.Mesh(new T3.ConeGeometry(0.035,0.11,5),yel); bk.rotation.x=Math.PI/2+0.5; bk.position.set(0,0.03,0.45); g.add(bk);
-  const tail=new T3.Mesh(new T3.BoxGeometry(0.26,0.02,0.32),dk); tail.position.set(0,0,-0.45); g.add(tail);
-  const W=[]; for(const s of [-1,1]){ const sh=new T3.Group(); sh.position.set(s*0.13,0.05,0.05); const inn=new T3.Mesh(new T3.BoxGeometry(0.58,0.025,0.36),br); inn.position.x=s*0.29; sh.add(inn); const cov=new T3.Mesh(new T3.BoxGeometry(0.5,0.03,0.14),mat('#5a4028')); cov.position.set(s*0.27,0.012,0.09); sh.add(cov);
-    const el=new T3.Group(); el.position.x=s*0.58; sh.add(el); const out=new T3.Mesh(new T3.BoxGeometry(0.42,0.022,0.3),dk); out.position.x=s*0.21; el.add(out);
-    for(let k=0;k<5;k++){ const fp=new T3.Mesh(new T3.BoxGeometry(0.26,0.012,0.05),dk); fp.position.set(s*(0.5+k*0.012),0,0.1-k*0.055); fp.rotation.y=s*(-0.25+k*0.13); el.add(fp); }
-    g.add(sh); W.push({sh,el,s}); }
-  const legs=[]; for(const s of [-1,1]){ const l=new T3.Mesh(new T3.CylinderGeometry(0.025,0.02,0.16,5),yel); l.position.set(s*0.06,-0.15,-0.08); l.rotation.x=0.9; g.add(l); legs.push(l); }
-  g.traverse(o=>{ if(o.isMesh) o.castShadow=true; });
-  return {g,W,flap(f,dih){ for(const w of W){ w.sh.rotation.z=w.s*(f*0.75+dih); w.el.rotation.z=w.s*(f*0.45+dih*0.5); } }}; }
-// a perched, hooded berkut for the fist: upright, wings folded, a red leather hood with a plume
-function perchedEagle(){ const g=new T3.Group(), br=mat('#3e2a18'), nape=mat('#b0823e'), yel=mat('#e0b040');
-  const body=new T3.Mesh(new T3.SphereGeometry(0.17,8,6),br); body.scale.set(0.85,1.5,0.85); body.position.y=0.22; g.add(body);
-  for(const s of [-1,1]){ const w=new T3.Mesh(new T3.SphereGeometry(0.15,7,5),mat('#33220f')); w.scale.set(0.35,1.5,0.9); w.position.set(s*0.13,0.2,-0.03); w.rotation.x=0.2; g.add(w); }
-  const tail=new T3.Mesh(new T3.BoxGeometry(0.14,0.3,0.03),mat('#2a1c10')); tail.position.set(0,-0.04,-0.1); tail.rotation.x=-0.3; g.add(tail);
-  const hd=new T3.Mesh(new T3.SphereGeometry(0.1,8,6),nape); hd.position.set(0,0.5,0.03); g.add(hd);
-  const hood=new T3.Mesh(new T3.SphereGeometry(0.105,8,6,0,TAU,0,Math.PI*0.62),mat('#8e2f22')); hood.position.set(0,0.51,0.03); hood.rotation.x=-0.25; g.add(hood);
-  const plume=new T3.Mesh(new T3.ConeGeometry(0.02,0.12,4),mat('#e8dcc0')); plume.position.set(0,0.64,0.0); g.add(plume);
-  const bk=new T3.Mesh(new T3.ConeGeometry(0.03,0.08,5),yel); bk.rotation.x=Math.PI/2+0.7; bk.position.set(0,0.46,0.12); g.add(bk);
-  for(const s of [-1,1]){ const l=new T3.Mesh(new T3.CylinderGeometry(0.025,0.02,0.1,5),yel); l.position.set(s*0.05,0.02,0.02); g.add(l); }
-  g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); g.scale.setScalar(0.85); return {g,hood}; }
 SND.eagle=(v,pn)=>{ pTone('sine',2600,1900,0.32,0.03*v,0,pn); pTone('sine',5200,3800,0.32,0.008*v,0,pn); pTone('sine',2300,1500,0.55,0.03*v,0.36,pn); pTone('sine',2350,1500,0.4,0.015*v,0.75,pn); };
 // the wild eagle: wide circles over the camp and the steppe by day
 const WILD=makeEagle(); WILD.g.scale.setScalar(1.2); scene.add(WILD.g); const WE={a:0,R:85,h:48,flapT:0,next:6,cx:CAMP.x,cz:CAMP.z};

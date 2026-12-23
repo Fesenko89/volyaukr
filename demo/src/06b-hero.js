@@ -5,6 +5,7 @@ const HERO=SKEL&&MODELS.hero&&MODELS.hero.scene?MODELS.hero:null, HERO_K=1.1, HE
 const HERO_SEAT=SEAT_Y+0.99*C_SCALE-0.975*HERO_K+0.03;
 // ground speed of each gait at time scale 1, metres per second
 const HERO_GAIT=[['Stroll',0.92*HERO_K,1.7],['Walk',3.4*HERO_K,4.7],['Run',5.86*HERO_K,8],['Sprint',9.1*HERO_K,99]];
+const HEAD_UP=-0.24;   // the library's stance looks at the ground; people at peace look ahead
 const HERO_GRIP={R:null,L:null};   // how the fists hold things, measured on Argis's fingers and used for everybody
 function makeHero(){ return rigBody(T3.SkeletonUtils.clone(HERO.scene),HERO_K,null); }
 // one builder for Argis and for all the others; o = the look of an ordinary person (null for Argis)
@@ -49,7 +50,7 @@ function rigBody(model,K,o){ const me=!o;
     if(w.f!=null){ A.setEffectiveTimeScale(0); A.time=clamp(w.f,0,0.9995)*A.getClip().duration; mixer.update(dt); } else { A.setEffectiveTimeScale(w.ts||1); mixer.update(dt); }
     for(const d of drive) d.last.copy(d.b.quaternion);
     if(h.riding) for(const r of seatBones){ r.b.quaternion.copy(r.q); r.b.position.copy(r.p); }
-    for(const d of drive){ if(staged&&d.h===hold.upper) continue; const r=d.h.rotation; if(r.x||r.y||r.z){ const ride=h.riding&&d.Wr; _e.set(r.x,r.y,r.z); _q.setFromEuler(_e); _q2.copy(ride?d.WrInv:d.WiInv).multiply(_q).multiply(ride?d.Wr:d.Wi); d.b.quaternion.multiply(_q2); } }
+    for(const d of drive){ if(staged&&d.h===hold.upper) continue; const r=d.h.rotation, up=d.h===hold.headD&&!h.stance&&/^(Idle|Stroll|Talk|Fold)/.test(w.n)?HEAD_UP:0; if(r.x||r.y||r.z||up){ const ride=h.riding&&d.Wr; _e.set(r.x+up,r.y,r.z); _q.setFromEuler(_e); _q2.copy(ride?d.WrInv:d.WiInv).multiply(_q).multiply(ride?d.Wr:d.Wi); d.b.quaternion.multiply(_q2); } }
     for(const d of drive){ const q=d.b.quaternion; if(!(isFinite(q.x)&&isFinite(q.y)&&isFinite(q.z)&&isFinite(q.w))) q.copy(d.bind); }
     if(me){ if(FEAT.heroArms) FEAT.heroArms(h,dt); } else { model.position.y=Math.min(0,h.body.position.y)*(0.975*K/0.71-1); headB.scale.setScalar(root.scale.x<0.8?1.24:1); if(handR.children.length) holdShaft(h); }   // the older poses were made for shorter legs: sit lower; a child's head is larger
   };

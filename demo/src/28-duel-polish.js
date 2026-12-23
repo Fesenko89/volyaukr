@@ -11,7 +11,7 @@ const _tc=new T3.Color(), _t1=new V(), _t2=new V();
 const heroTrail=Trail('#fff2d8'), foeTrail=Trail('#ffd2a0');
 FEAT.swingArc=function(){ };   // replaced by the blade trail
 function heroBlade(){ const k=curWeapKey(); const o=k==='sagaris'?P.axe:k==='spear'?P.spear:k==='wood'?P.wood:k==='fists'?null:P.sword; if(!o) return null;
-  const tip=k==='spear'?[0,0,1.95]:k==='sagaris'?[0.24,-0.68,0]:[0,-0.72,0], base=k==='spear'?[0,0,1.3]:k==='sagaris'?[0,-0.42,0]:[0,-0.14,0]; return {o,tip,base}; }
+  const tip=k==='spear'?[0,0,1.55]:k==='sagaris'?[0.24,-0.68,0]:[0,-0.72,0], base=k==='spear'?[0,0,1.05]:k==='sagaris'?[0,-0.42,0]:[0,-0.14,0]; return {o,tip,base}; }
 function foeBlade(e){ if(!e||!e.h||e.dcfg.weapon==='fists') return null; if(!e._wpn){ const ch=e.h.handR.children; e._wpn=ch[ch.length-1]||null; } if(!e._wpn) return null;
   return e.dcfg.key==='persian'?{o:e._wpn,tip:[0,0,2.2],base:[0,0,1.5]}:{o:e._wpn,tip:[0,-0.72,0],base:[0,-0.14,0]}; }
 function trailTick(){ const hb=heroBlade(); let on=false;

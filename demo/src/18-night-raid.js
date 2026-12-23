@@ -51,7 +51,7 @@ function updateNight(dt){
   if(!G.night||NIGHT.done) return;
   G.sus=Math.max(0,G.sus-dt*0.12);
   // dogs smell a rider or a running man from far, a creeping one only up close
-  for(const d of NIGHT.dogs){ const dd=Math.hypot(d.pos.x-P.pos.x,d.pos.z-P.pos.z), R0=(P.mounted||P.speed>4.5)?16:6; if(dd<R0&&!P.dead){ G.sus=Math.min(1,G.sus+dt*0.55); NIGHT.barkT-=dt; d.lie=false; if(NIGHT.barkT<=0){ NIGHT.barkT=0.6; noise(0.12,500,1400,2,0.18); } if(!NIGHT.dogWarn){ NIGHT.dogWarn=true; bark('Аргіс',LINE('night-raid.arhis.03'),2.8); } } else d.lie=true; }
+  for(const d of NIGHT.dogs){ const dd=Math.hypot(d.pos.x-P.pos.x,d.pos.z-P.pos.z), R0=(P.mounted||P.speed>4.5)?16:P.sneak?3:6; if(dd<R0&&!P.dead){ G.sus=Math.min(1,G.sus+dt*0.55); NIGHT.barkT-=dt; d.lie=false; if(NIGHT.barkT<=0){ NIGHT.barkT=0.6; noise(0.12,500,1400,2,0.18); } if(!NIGHT.dogWarn){ NIGHT.dogWarn=true; bark('Аргіс',LINE('night-raid.arhis.03'),2.8); } } else d.lie=true; }
   if(G.alarm&&!NIGHT.alarmed) nightAlarm();
   if(G.sus>=0.98&&!NIGHT.alarmed) nightAlarm(); // the meter decays a hair every frame, so a strict 1 was never reached
   susEl.hidden=NIGHT.alarmed||NIGHT.cut&&dP(PL)>60; const bar=susEl.lastChild.firstChild; bar.style.width=(G.sus*100).toFixed(0)+'%'; bar.style.background=G.sus>0.6?'#d8452c':'#e0b04a';

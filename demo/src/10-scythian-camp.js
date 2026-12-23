@@ -112,22 +112,14 @@ const prop={
 const dogs=[];
 function makeDogSK(color,follow,off){
   const g=new T3.Group(), mats=[]; const model=T3.SkeletonUtils.clone(ANIM.dog.scene); model.scale.setScalar(0.24); g.add(model);
-  const c=new T3.Color(color); recolor(model,mats,{Main:c,Main_Light:c.clone().lerp(new T3.Color('#efe6d2'),0.65)});
+  const c=new T3.Color(color); recolor(model,mats,{Main:c,Main_Light:c.clone().lerp(new T3.Color('#b8a98a'),0.3)}); for(const m of mats) if(/^Main/.test(m.name||'')) furry(m,95,0);
   scene.add(g);
   const mixer=new T3.AnimationMixer(model), play=makePlayer(mixer,clipsOf(ANIM.dog)); play('Idle',0);
   const pos=new V(CAMP.x+rand(-6,6),0,CAMP.z+rand(-6,6));
   return {skel:true,g,mixer,play,follow,off,pos,phase:0,facing:rand(0,TAU),wander:{x:pos.x,z:pos.z},t:0,legs:[],tail:new T3.Object3D()};
 }
 const cats=[];
-function makeCat(x,y,z,face,color){
-  if(!ANIM.cat) return null;
-  const g=new T3.Group(), inner=new T3.Group(); g.add(inner); inner.rotation.y=-Math.PI/2;
-  const model=T3.SkeletonUtils.clone(ANIM.cat.scene); model.scale.setScalar(0.11); inner.add(model);
-  const mats=[]; recolor(model,mats,{}); if(color) mats.forEach(m=>{ m.color.set(color); });
-  g.position.set(x,y,z); g.rotation.y=face; scene.add(g);
-  const mixer=new T3.AnimationMixer(model); const clip=ANIM.cat.animations[0]; if(clip){ const a=mixer.clipAction(clip); a.play(); a.time=rand(0,clip.duration); }
-  const c={g,mixer,ts:rand(0.8,1.1)}; cats.push(c); return c;
-}
+function makeCat(x,y,z,face,color){ const c=faunaCat(x,y,z,face,color); if(c){ if(!color) c.g.position.y+=0.12; cats.push(c); } return c; }
 function makeDog(color,follow,off){ if(ANIM.dog) return makeDogSK(color,follow,off); return makeDogProc(color,follow,off); }
 function makeDogProc(color,follow,off){
   const g=new T3.Group(), m=mat(color);
@@ -217,7 +209,7 @@ function floorAt(x,z){ let h=groundH(x,z);
   for(const Y of YURTS){ if(Math.abs(x-Y.x)>17||Math.abs(z-Y.z)>17) continue; const l=yLocal(Y,x,z);
     if(Math.abs(l.lx)<Y_HALF&&Math.abs(l.lz)<Y_HALF) h=Math.max(h,Y.top);
     else if(Math.abs(l.lx)<1.35&&l.lz>=Y_HALF&&l.lz<Y_HALF+Y_RAMP) h=Math.max(h,Y.base+Y_TOP*(1-(l.lz-Y_HALF)/Y_RAMP)); }
-  return h; }
+  return kibFloor(x,z,h); }
 function yurtCollide(pos,y){
   for(const Y of YURTS){ if(Math.abs(pos.x-Y.x)>17||Math.abs(pos.z-Y.z)>17) continue; const l=yLocal(Y,pos.x,pos.z); let ch=false;
     if(y<Y.top-0.45){ const E=Y_HALF+0.4; if(Math.abs(l.lx)<E&&Math.abs(l.lz)<E&&!(Math.abs(l.lx)<1.3&&l.lz>Y_HALF-0.3)){ const ex=E-Math.abs(l.lx), ez=E-Math.abs(l.lz); if(ex<ez) l.lx=Math.sign(l.lx||1)*E; else l.lz=Math.sign(l.lz||1)*E; ch=true; } }
@@ -664,15 +656,15 @@ function buildCamp(){
   const k1=npc('kid',kc,0,SCY[2],{scale:0.6,job:'circle',center:kc,rad:3.6,spd:3.4,ang:0,who:'Хлопчик',line:'Аргісе, привези мені перську стрілу!',reply:'Привезу. Якщо не застрягне в їхньому щиті.'});
   const k2=npc('kid',kc,0,SCY[3],{scale:0.55,job:'circle',center:kc,rad:3.6,spd:3.4,ang:2.4,who:'Дівчинка',line:'А перси справді носять золото на голові?',reply:'Носять. Але золото не зупиняє стріл.'});
   G.kids=[k1,k2];
-  dogs.push(makeDog('#a8642c',k1,1.6)); dogs.push(makeDog('#2e2620',null,0));
-  { const d=makeDog('#c9a06a',null,0); d.stay={x:CAMP.x+3.4,z:CAMP.z+1.6}; d.pos.set(d.stay.x,0,d.stay.z); d.facing=-2.2; d.lie=true; dogs.push(d); }
+  dogs.push(makeDog('#7a5838',k1,1.6)); dogs.push(makeDog('#2e2620',null,0));
+  { const d=makeDog('#9c8460',null,0); d.stay={x:CAMP.x+3.4,z:CAMP.z+1.6}; d.pos.set(d.stay.x,0,d.stay.z); d.facing=-2.2; d.lie=true; dogs.push(d); }
   // the seer by her yurt, with willow rods
   { const SY=G.seerYurt, sw=yWorld(SY,0,-2.4), sx=sw.x, sz=sw.z;
     G.seer=npc('npc',{x:sx,z:sz},SY.f,{tunic:'#3e3a4a',pants:'#2a2630',skin:'#d0a07c',hat:'wrap',hatC:'#5a2a3a',belt:'#d9a441'},{job:'sit',who:'Віщунка',line:'Табіті шепоче твоє ім\'я, Аргісе. Сядь біля мого вогню.',quest:questSeer});
     { const fw=yWorld(SY,0,0.4); G.seerFire={x:fw.x,z:fw.z,y:SY.top}; } }
   // elders' fire on the west side
   { const ef=C(-15,-1); addFire(ef.x,ef.z,0.3,{pit:true});
-    npc('npc',C(-15,1.4),Math.PI,{tunic:'#7a6a5a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#a89a80',belt:'#6a4426',beard:'#c8c0b0'},{job:'sit',who:'Старий воїн',line:'Я бачив, як мій батько гнав кіммерійців. Тепер твоя черга, Аргісе.',reply:'Я пам\'ятаю твої історії, діду.'});
+    npc('npc',C(-15,1.4),Math.PI,{tunic:'#7a6a5a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#a89a80',belt:'#6a4426',beard:'#c8c0b0'},{job:'sit',who:'Старий воїн',line:'Я бачив, як мій батько гнав таврів у гори. Тепер твоя черга, Аргісе.',reply:'Я пам\'ятаю твої історії, діду.'});
     npc('npc',C(-17.3,-2.2),0.9,{tunic:'#5a4a3a',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#5a4a3a',belt:'#2a1d14',beard:'#d8d2c4'},{job:'sit'}); }
   // the worried mother
   G.mother=npc('npc',C(-6,-15),0.4,{tunic:'#7a3a4a',pants:'#5a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#e8dcc0',belt:'#c9a227'},{who:'Мати',line:'Аргісе, допоможи! Мій син пропав.',quest:questKid});
@@ -738,5 +730,5 @@ function buildCamp(){
   // the clan's horse herd grazing outside the ring
   for(let i=0;i<5;i++){ const H=makeHorse(['#6b4428','#8a6a48','#3a2a20','#a07850','#5a4030'][i],'#1a120c',null); const x=CAMP.x+18+rand(-9,9), z=CAMP.z+78+rand(-6,6); H.root.position.set(x,groundH(x,z),z); H.root.rotation.y=rand(0,TAU); scene.add(H.root); campNPC.push({grazeHorse:H}); }
   npc('kid',C(-22,85),0.9,SCY[1],{scale:0.62,job:'sit',who:'Пастушок',line:'Вівці бояться твого коня, Аргісе. Об\'їжджай нас.',reply:'Добре, малий. Пильнуй отару.'});
-  dogs.push((()=>{ const d=makeDog('#e8dcc0',null,0); d.stay={x:CAMP.x-14,z:CAMP.z+70}; d.pos.set(d.stay.x,0,d.stay.z); return d; })());
+  dogs.push((()=>{ const d=makeDog('#b0a389',null,0); d.stay={x:CAMP.x-14,z:CAMP.z+70}; d.pos.set(d.stay.x,0,d.stay.z); return d; })());
 }

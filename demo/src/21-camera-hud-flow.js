@@ -1,5 +1,8 @@
 /* ================= Camera ================= */
 const camLook=new V(0,1,0); let camInit=false;
+/* how the camera stands behind Argis; the kinds are in 65-views.js, CMV is the one in use, eased between them */
+const CMV={d:1,side:0,up:0,lag:14,fov:55,eyes:false};
+let camEyes=()=>false, eyesCam=()=>{};
 function camScale(){ const a=W/H; return a<0.8?1.5:a<1.2?1.2:1; }
 // a place where the camera may be near a wagon-house: inside under the roof, outside clear of the felt, or in the doorway
 function yurtFree(Y,x,y,z){ const l=yLocal(Y,x,z), r=Math.hypot(l.lx,l.lz), h=y-Y.top; if(r>Y_WALL+0.75||h<-0.5) return true;
@@ -26,8 +29,8 @@ function updateCamera(real){
   // gentle recentre behind the horse when riding and the camera is left alone
   if(G.state==='play'&&P.mounted&&!G.talk&&performance.now()-CAM.lastInput>2500&&P.speed>4) { if(!P.archer) CAM.yaw=turnTo(CAM.yaw,P.heading,0.9*real); }
   let mode='follow';
-  if(G.cine) mode='cine'; else if(G.talk&&(!G.talk.until||G.time<G.talk.until)) mode='talk'; else if(fpMode()) mode='fp';
-  { const nr=mode==='fp'?0.05:0.3; if(camera.near!==nr){ camera.near=nr; camera.updateProjectionMatrix(); } }
+  if(G.cine) mode='cine'; else if(G.talk&&(!G.talk.until||G.time<G.talk.until)) mode='talk'; else if(fpMode()) mode='fp'; else if(camEyes()) mode='eyes';
+  { const nr=mode==='fp'||mode==='eyes'?0.05:0.3; if(camera.near!==nr){ camera.near=nr; camera.updateProjectionMatrix(); } }
   if(mode==='fp'){ if(G.state==='play'){ const ky=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0); if(ky) CAM.fpPitch=clamp(CAM.fpPitch-ky*0.8*real,-0.35,0.75); }
     const eye=new V(P.pos.x,P.pos.y+(P.mounted?3.0:1.72),P.pos.z), fx=Math.sin(CAM.yaw)*Math.cos(CAM.fpPitch), fy=Math.sin(CAM.fpPitch), fz=Math.cos(CAM.yaw)*Math.cos(CAM.fpPitch);
     const k=CAM.mode!=='fp'?1-Math.exp(-8*real):1; CAM.mode='fp';
@@ -36,6 +39,7 @@ function updateCamera(real){
     const dk=P.drawing?clamp(P.drawT/drawFull(),0,1):0; const fov=55-22*dk; if(Math.abs(camera.fov-fov)>0.05){ camera.fov=lerp(camera.fov,fov,1-Math.exp(-10*real)); camera.updateProjectionMatrix(); }
     P.h.root.visible=false; VM.g.visible=true; updateViewModel(real,dk); return; }
   if(VM.g.visible){ VM.g.visible=false; P.h.root.visible=true; camera.fov=55; camera.updateProjectionMatrix(); }
+  if(mode==='eyes'){ eyesCam(real); return; } if(CAM.eyes){ CAM.eyes=false; P.h.root.visible=true; }
   if(mode!==CAM.mode){ CAM.mode=mode; CAM.soft=1.4; }
   CAM.soft=Math.max(0,CAM.soft-real);
   const dp=new V(), dl=new V();
@@ -46,8 +50,8 @@ function updateCamera(real){
     dp.set(cx,Math.max(groundH(cx,cz)+(P.mounted?2.3:1.5),P.pos.y+(P.mounted?2.4:1.6)),cz);
     dl.set(S.x,S.y+(G.talk.e.kind==='prisoner'?1.1:1.75*sc),S.z); camInterior(dp);
   } else {
-    const DC=FEAT.camDuel(), s=camScale(), pit=DC?DC.pitch(CAM.pitch):CAM.pitch, yw=CAM.yaw+(DC?DC.yawOff:0), dist=(P.mounted?12.5:8)*s*(1+P.speed/90)*(DC?DC.dm:1), cp=Math.cos(pit), sp=Math.sin(pit), fx=Math.sin(yw), fz=Math.cos(yw);
-    const tx=P.pos.x, ty=P.pos.y+(P.mounted?2.6:1.6)+(DC?DC.tgtY:0), tz=P.pos.z;
+    const DC=FEAT.camDuel(), s=camScale(), pit=DC?DC.pitch(CAM.pitch):CAM.pitch, yw=CAM.yaw+(DC?DC.yawOff:0), dist=(P.mounted?12.5:8)*s*(1+P.speed/90)*(DC?DC.dm:CMV.d), cp=Math.cos(pit), sp=Math.sin(pit), fx=Math.sin(yw), fz=Math.cos(yw);
+    const sd=DC?0:CMV.side*(P.mounted?1.5:1)*(CAM.lim||1), tx=P.pos.x-fz*sd, ty=P.pos.y+(P.mounted?2.6:1.6)+(DC?DC.tgtY:CMV.up), tz=P.pos.z+fx*sd;
     dp.set(tx-fx*dist*cp, ty+dist*sp, tz-fz*dist*cp);
     { let lim=1; const vx=dp.x-tx, vz=dp.z-tz, vy=dp.y-ty;
       for(const ob of obstacles){ if(ob.r<0.85) continue; const ox=ob.x-tx, oz=ob.z-tz; if(ox*ox+oz*oz<ob.r*ob.r) continue; if(Math.abs(ox)>dist+4||Math.abs(oz)>dist+4) continue;
@@ -57,7 +61,7 @@ function updateCamera(real){
     const gmin=floorAt(dp.x,dp.z)+1.0; if(dp.y<gmin) dp.y=gmin;
     if(DC) dl.copy(DC.look); else dl.set(tx+fx*3, ty+0.4, tz+fz*3);
   }
-  const k=!CAM.init?1:(CAM.soft>0?1-Math.exp(-3.2*real):1-Math.exp(-14*real)); CAM.init=true;
+  const k=!CAM.init?1:(CAM.soft>0?1-Math.exp(-3.2*real):1-Math.exp(-(mode==='follow'?CMV.lag:14)*real)); CAM.init=true;
   CAM.pos.lerp(dp,k); CAM.look.lerp(dl,k);
   camNear(); camera.position.copy(CAM.pos); camLook.copy(CAM.look); camera.lookAt(camLook); { const rr=FEAT.camRoll?FEAT.camRoll():0; if(rr) camera.rotateZ(rr); }
   if(G.shake>0.001){ const m=G.shake*0.5; camera.position.x+=rand(-m,m); camera.position.y+=rand(-m,m); G.shake*=Math.exp(-9*real); }

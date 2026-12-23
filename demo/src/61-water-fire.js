@@ -104,7 +104,7 @@ const SPOT_G=new T3.PlaneGeometry(1,1).rotateX(-Math.PI/2);
 function hearthDress(f){ f.dressed=true; if(f.kind){ f.bed=hearthBed(f.kind,f.scale); f.bed.position.y=0.02; f.g.add(f.bed); } f.spot=new T3.Mesh(SPOT_G,SPOT_M); f.spot.scale.setScalar(9*Math.sqrt(f.scale)); f.spot.position.y=0.09; f.spot.renderOrder=1; f.spot.visible=false; f.g.add(f.spot); }
 for(const f of fires) hearthDress(f);
 const hfNear=[];
-function hearthsDraw(real){ const cx=camera.position.x, cz=camera.position.z, S=todSample(TOD.cur), n=S.night, A=HFL.a.array, B=HFL.b.array; let i=0; hfNear.length=0; HFL.m.uniforms.uNi.value=n; FIRE_GLOW.opacity=0.10+0.38*n; SPOT_M.opacity=0.34*n*(0.9+0.1*Math.sin(G.clock*9)); let best=null, bd=40; const pour=WF.uPour.value;
+function hearthsDraw(real){ const cx=camera.position.x, cz=camera.position.z, S=todSample(TOD.cur), n=S.night, A=HFL.a.array, B=HFL.b.array; let i=0; hfNear.length=0; HFL.m.uniforms.uNi.value=n; EMBER_N.v=n; FIRE_GLOW.opacity=0.02+0.42*n; SPOT_M.opacity=0.34*n*(0.9+0.1*Math.sin(G.clock*9)); let best=null, bd=40; const pour=WF.uPour.value;
   for(const f of fires){ if(!f.dressed) hearthDress(f); const p=f.g.position, d=Math.hypot(p.x-cx,p.z-cz); f.spot.visible=n>0.05&&d<90; if(d>240||!f.g.visible) continue; hfNear.push([d,f]); if(d<bd){ bd=d; best=f; } }
   hfNear.sort((a,b)=>b[0]-a[0]);
   for(const [d,f] of hfNear){ const p=f.g.position, s=f.scale, big=!f.kind, k=(big?6:d<45?4:2), grow=clamp((G.time-f.born)/1.2,0,1)*(1-0.45*pour*(f.kind?1:0.3)); for(let c=0;c<k&&i<HFL.N;c++){ const h1=Math.abs(Math.sin(f.x*12.98+c*78.2))%1, h2=Math.abs(Math.sin(f.z*39.4+c*17.7))%1, a=c*2.399+f.x, r=c?s*(big?0.95:0.30)*(0.6+0.4*h1):0;
@@ -119,3 +119,5 @@ function hearthsDraw(real){ const cx=camera.position.x, cz=camera.position.z, S=
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); WF.uTm.value=(WF.uTm.value+real)%4096; WF.uWet.value=RAIN.wet; WF.uPour.value=clamp((WX.storm-0.25)/0.35,0,1); WF.uDayK.value=1-0.92*todSample(TOD.cur).night; hearthsDraw(real); }; }
 /* the mirror is drawn last, when the frame is ready to be shown */
 if(composer){ const _r=composer.render.bind(composer); composer.render=function(d){ mirrorDraw(); return _r(d); }; }
+
+{ const _pb=FEAT.post; FEAT.post=function(real){ _pb(real); hidesLod(); }; }

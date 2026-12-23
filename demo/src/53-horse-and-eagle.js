@@ -74,8 +74,8 @@ CODEX.push({id:'wildhorses',t:'Дикі білі коні',s:'Геродот, IV
 /* ---------- B. the eagle ---------- */
 const HAWK={on:false,t:0,pts:0,prey:[],pos:new V(),h:0,y:15,vy:0,sp:14,dive:0,hold:null}, HGR={x:112,z:466,r:52};
 const HAWKT=75, HAWKGOAL=5;
-function mkPrey(fox){ const g=new T3.Group(), fur=mat(fox?'#b8602a':'#a08a66'), lt=mat('#e8dfcc'), k=fox?1.35:1; const add=(geo,m,x,y,z,sx,sy,sz)=>{ const o=new T3.Mesh(geo,m); o.position.set(x,y,z); o.scale.set(sx||1,sy||1,sz||1); g.add(o); return o; }, sp=new T3.SphereGeometry(0.16,7,5);
-  add(sp,fur,0,0.2,0,0.85,0.9,1.6); add(sp,fur,0,0.32,0.27,0.6,0.6,0.75); if(fox){ add(sp,fur,0,0.24,-0.42,0.45,0.45,1.5); add(sp,lt,0,0.24,-0.66,0.35,0.35,0.6); } else add(sp,lt,0,0.26,-0.24,0.4,0.4,0.4); for(const s of [-1,1]) add(new T3.ConeGeometry(0.035,fox?0.12:0.26,4),fur,s*0.06,fox?0.44:0.52,0.22);
+function mkPrey(fox){ const g=new T3.Group(), fur=mat(fox?'#b8602a':'#a08a66'), lt=mat('#e8dfcc'), k=1; const add=(geo,m,x,y,z,sx,sy,sz)=>{ const o=new T3.Mesh(geo,m); o.position.set(x,y,z); o.scale.set(sx||1,sy||1,sz||1); g.add(o); return o; }, sp=new T3.SphereGeometry(0.16,7,5);
+  if(!faunaMesh(fox?'fox':'hare',g)) add(sp,fur,0,0.2,0,0.85,0.9,1.6);
   const ring=new T3.Mesh(new T3.RingGeometry(0.62,0.78,24).rotateX(-Math.PI/2),new T3.MeshBasicMaterial({color:fox?'#ff9a4a':'#ffe9a8',transparent:true,opacity:0.75,depthTest:false})); ring.position.y=0.15; ring.renderOrder=5; g.scale.setScalar(k*1.25); g.add(ring); g.visible=false; scene.add(g); return {g,ring,fox,pos:new V(),h:0,st:'sit',t:0,sp:0,zig:0,gone:0}; }
 function placePrey(q){ for(let i=0;i<30;i++){ const a=rand(0,TAU), r=Math.sqrt(Math.random())*HGR.r; q.pos.set(HGR.x+Math.sin(a)*r,0,HGR.z+Math.cos(a)*r); if(Math.hypot(q.pos.x-HAWK.pos.x,q.pos.z-HAWK.pos.z)>16&&Math.abs(q.pos.x)<205&&q.pos.z<540) break; } q.st='sit'; q.t=rand(1,5); q.sp=0; q.h=rand(0,TAU); q.gone=0; q.g.visible=true; }
 let aimRing=null;

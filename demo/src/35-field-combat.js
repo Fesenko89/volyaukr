@@ -138,7 +138,7 @@ function fieldTick(dt){
   if(RELIC.g){ RELIC.g.material.opacity=0.24+0.1*Math.sin(G.clock*3); if(!P.dead&&Math.hypot(P.pos.x-RELIC.x,P.pos.z-RELIC.z)<2.4) relicTake(); }
   // the guard dogs of the night raid wake when someone comes close, bark and raise the sentries' suspicion
   if(G.night&&!NIGHT.alarmed&&NIGHT.dogs) for(const d of NIGHT.dogs){ d.barkCd=(d.barkCd||0)-dt;
-    const dd=Math.hypot(d.pos.x-P.pos.x,d.pos.z-P.pos.z), R=P.mounted?11:5.5;
+    const dd=Math.hypot(d.pos.x-P.pos.x,d.pos.z-P.pos.z), R=P.mounted?11:P.sneak?2.8:5.5;
     if(dd<R&&d.barkCd<=0){ d.barkCd=3; d.lie=false; d.barkT=1.0; d.chase=2.5; G.sus=Math.min(1,G.sus+(d.woke?0.25:0.3)); d.woke=true;
       floatText(d.pos.x,groundH(d.pos.x,d.pos.z)+1.4,d.pos.z,'Гав!','hurt'); noise(0.09,420,900,1.4,0.22); setTimeout(()=>noise(0.08,400,850,1.4,0.18),180);
       if(!G.dogHint){ G.dogHint=true; bark('Аргіс',LINE('field-combat.arhis.04'),3.2); } } }

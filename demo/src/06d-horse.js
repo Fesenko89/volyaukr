@@ -14,8 +14,10 @@ const horseShine=(k,pw)=>`#include <lights_fragment_end>
   #if NUM_DIR_LIGHTS>0
   { vec3 L=directionalLights[0].direction, H=normalize(L+normalize(vViewPosition)); float nl=max(dot(normal,L),0.0), lit=clamp(reflectedLight.directDiffuse.g/(diffuseColor.g*directionalLights[0].color.g*nl*0.3183+1e-4),0.0,1.0); reflectedLight.directDiffuse+=directionalLights[0].color*nl*lit*pow(max(dot(normal,H),0.0),${pw})*(${k}); }
   #endif`;
-function horseCoat(coat,mane){ const c=new T3.Color(coat), g=c.r*0.3+c.g*0.59+c.b*0.11, hsl=c.getHSL({h:0,s:0,l:0},T3.SRGBColorSpace), pale=smooth(0.45,0.7,hsl.l); c.lerp(new T3.Color(g,g,g),0.12).multiplyScalar(0.82);
-  const m=new T3.MeshStandardMaterial({color:c,roughness:0.95,name:'coat'}), U={uFur:FUR,uMane:{value:new T3.Color(mane)},uPts:{value:pale>0.5&&hsl.s<0.3?0.25:0.88},uDap:{value:hsl.s<0.3&&hsl.l>0.3?0.55:0.22}}; m.userData.mane=U.uMane;
+/* no hair is paper-white in the sun of the steppe: pale coats are held at a dusty cream, pale manes at a warm grey */
+const hairTone=(hex,top)=>{ const c=new T3.Color(hex), l=c.r*0.3+c.g*0.59+c.b*0.11; if(l>top*0.6){ const t=top*(1-0.4*Math.exp(-(l-top*0.6)/(top*0.4))); c.multiplyScalar(t/l); c.g*=0.965; c.b*=0.86; } return c; };
+function horseCoat(coat,mane){ const c=hairTone(coat,0.27), g=c.r*0.3+c.g*0.59+c.b*0.11, hsl=c.getHSL({h:0,s:0,l:0},T3.SRGBColorSpace), pale=smooth(0.45,0.7,hsl.l); c.lerp(new T3.Color(g,g,g),0.12).multiplyScalar(0.82);
+  const m=new T3.MeshStandardMaterial({color:c,roughness:0.95,name:'coat'}), U={uFur:FUR,uMane:{value:hairTone(mane,0.13)},uPts:{value:pale>0.5&&hsl.s<0.3?0.25:0.88},uDap:{value:hsl.s<0.3&&hsl.l>0.3?0.55:0.22}}; m.userData.mane=U.uMane;
   m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); sh.uniforms.uHL=HORSE_LIFT; sh.vertexShader=HORSE_VS+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vZ=_zone; vHU=uv;');
     sh.fragmentShader='uniform float uHL; uniform sampler2D uFur; uniform vec3 uMane; uniform float uPts,uDap; varying vec4 vZ; varying vec2 vHU; float hSh=0.0;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       { float id=floor(vZ.a*8.0+0.5); vec3 f=texture2D(uFur,vHU*vec2(1.5,2.2)).rgb, c=diffuseColor.rgb; float dap=texture2D(uFur,vHU*0.6).b-0.5;
@@ -23,7 +25,7 @@ function horseCoat(coat,mane){ const c=new T3.Color(coat), g=c.r*0.3+c.g*0.59+c.
         else if(id<1.5) c=uMane*(0.35+0.9*f.r); else if(id<2.5){ c=mix(vec3(0.060,0.048,0.036),vec3(0.13,0.10,0.07),f.b); hSh=0.8; } else { c=vec3(0.012,0.007,0.005); hSh=6.0; }
         diffuseColor.rgb=c*mix(0.42,1.0,vZ.b); }`).replace('#include <lights_fragment_end>',horseShine('(diffuseColor.rgb*0.5+0.02)*hSh','14.0')); };
   m.customProgramCacheKey=()=>'horse|coat'; m.defines=Object.assign({},m.defines,{USE_UV:''}); return m; }
-function horseHair(mane){ const m=new T3.MeshStandardMaterial({color:new T3.Color(mane),roughness:0.95,side:T3.DoubleSide,alphaTest:0.42,name:'mane'}), U={uFur:FUR,uWindT:WIND_T};
+function horseHair(mane){ const m=new T3.MeshStandardMaterial({color:hairTone(mane,0.13),roughness:0.95,side:T3.DoubleSide,alphaTest:0.42,name:'mane'}), U={uFur:FUR,uWindT:WIND_T};
   m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); sh.uniforms.uHL=HORSE_LIFT; sh.vertexShader='uniform float uWindT;\n'+HORSE_VS+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       vZ=_zone; vHU=uv; { float w=_zone.r*_zone.r, a=uWindT*2.1+position.y*240.0+position.z*90.0; transformed.x+=(sin(a)+0.5*sin(a*2.3+1.0))*0.00075*w; transformed.y+=(0.6+0.5*sin(a*0.7))*0.0009*w; }`);
     sh.fragmentShader='uniform float uHL; uniform sampler2D uFur; varying vec4 vZ; varying vec2 vHU;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
