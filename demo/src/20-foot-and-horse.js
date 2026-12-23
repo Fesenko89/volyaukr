@@ -23,7 +23,7 @@ function updateFoot(dt,inp,p,ox,oz){
     combatPose(p,dt); FEAT.footPose(p,dt);
   }
   yurtCollide(P.pos,P.pos.y);
-  pushOut(P.pos,0.5,true); bodyCollide(P.pos,0.4);
+  pushOut(P.pos,0.5,true); kibCollide(P.pos); bodyCollide(P.pos,0.4);
   clampWorld(P.pos);
   jumpStep(dt,floorAt(P.pos.x,P.pos.z));
   P.vx=(P.pos.x-ox)/Math.max(dt,1e-4); P.vz=(P.pos.z-oz)/Math.max(dt,1e-4);

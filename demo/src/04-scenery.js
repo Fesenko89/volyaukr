@@ -39,14 +39,13 @@ function windify(m,H){ m.onBeforeCompile=sh=>{ sh.uniforms.uWindT=WIND_T; sh.uni
   mvPosition = modelViewMatrix * mvPosition;
   gl_Position = projectionMatrix * mvPosition;`); }; }
 function grassFree(x,z){ return !(inArena(x,z)||Math.abs(z-riverZ(x))<12||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5); }
-// pine groves on the sandy terraces along the river and in the north
-{ const PA=modelParts(MODELS&&MODELS.pineA), PB=modelParts(MODELS&&MODELS.pineB);
-  if(PA.length&&PB.length){ const la=[], lb=[];
-    [{x:-125,z:268,n:16,r:24},{x:98,z:276,n:13,r:20},{x:-72,z:204,n:8,r:13},{x:152,z:196,n:11,r:20},{x:-160,z:352,n:12,r:22},{x:48,z:500,n:8,r:16},{x:-150,z:470,n:9,r:18},{x:170,z:80,n:8,r:16}].forEach(gr=>{
-      for(let i=0;i<gr.n;i++){ const a=rand(0,TAU), r=Math.sqrt(Math.random())*gr.r, x=gr.x+Math.sin(a)*r, z=gr.z+Math.cos(a)*r;
-        if(Math.abs(z-riverZ(x))<13||inArena(x,z)||trailDist(x,z)<9||Math.hypot(x-CAMP.x,z-CAMP.z)<125||Math.hypot(x-SHRINE.x,z-SHRINE.z)<14) continue;
-        (Math.random()<0.5?la:lb).push({x,y:groundH(x,z)-0.15,z,ry:rand(0,TAU),s:rand(0.85,1.3)}); obstacles.push({x,z,r:0.6}); } });
-    instancedParts(PA,la); instancedParts(PB,lb); } }
+// groves of the river valley and the ravines, as in Herodotus' Hylaea: oaks on the slopes, white willows and black poplars by the water. No firs grow in this steppe
+{ const T=['oak','willow','poplar'].map((k,i)=>[treeParts(k,11+i),treeParts(k,31+i)]), L=[[[],[]],[[],[]],[[],[]]];
+  [{x:-125,z:268,n:14,r:26},{x:98,z:276,n:12,r:22},{x:-72,z:204,n:8,r:14},{x:152,z:196,n:10,r:22},{x:-160,z:352,n:10,r:24},{x:48,z:500,n:6,r:16},{x:-150,z:470,n:7,r:18},{x:170,z:80,n:7,r:16}].forEach(gr=>{
+    for(let i=0;i<gr.n;i++){ const a=rand(0,TAU), r=Math.sqrt(Math.random())*gr.r, x=gr.x+Math.sin(a)*r, z=gr.z+Math.cos(a)*r, wet=Math.abs(z-riverZ(x));
+      if(wet<13||inArena(x,z)||trailDist(x,z)<9||Math.hypot(x-CAMP.x,z-CAMP.z)<125||Math.hypot(x-SHRINE.x,z-SHRINE.z)<14) continue;
+      const k=wet<34?(Math.random()<0.62?1:2):Math.random()<0.75?0:2; L[k][(Math.random()*2)|0].push({x,y:groundH(x,z)-0.12,z,ry:rand(0,TAU),s:rand(0.8,1.25)}); obstacles.push({x,z,r:0.6}); } });
+  L.forEach((q,k)=>q.forEach((l,v)=>instancedParts(T[k][v],l))); }
 // FoliMesh shrubs (one LOD each, see tools/glb-lab.html): hazel thickets on the damp terraces along the river and on the rims of the ravine,
 // gooseberry bushes on the river banks and down the ravine slopes; both sway with the feather-grass wind
 { const HZ=modelParts(MODELS&&MODELS.hazel), GB=modelParts(MODELS&&MODELS.gooseberry);

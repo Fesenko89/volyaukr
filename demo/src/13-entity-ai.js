@@ -194,7 +194,7 @@ function bodyCollide(o,r){
   const pen=G.pen; if(pen){ const dx=o.x-pen.x, dz=o.z-pen.z, d=Math.hypot(dx,dz); if(Math.abs(d-7)<r+0.15&&d>0.01){
       let a=Math.atan2(dx,dz); if(a<0) a+=TAU; const gap=a>3/14*TAU&&a<4/14*TAU; if(!gap){ const tgt=d<7?7-r-0.15:7+r+0.15; o.x=pen.x+dx/d*tgt; o.z=pen.z+dz/d*tgt; } } } }
 function pushOut(o,r,foot){
-  for(const ob of obstacles){ if(foot&&ob.np) continue; const dx=o.x-ob.x, dz=o.z-ob.z, d=Math.hypot(dx,dz), m=ob.r+r; if(d<m&&d>0.001){ o.x+=dx/d*(m-d); o.z+=dz/d*(m-d); } }
+  for(const ob of obstacles){ if(foot&&(ob.np||ob.kib)) continue; const dx=o.x-ob.x, dz=o.z-ob.z, d=Math.hypot(dx,dz), m=ob.r+r; if(d<m&&d>0.001){ o.x+=dx/d*(m-d); o.z+=dz/d*(m-d); } }
 }
 function separate(){
   const list=ents.filter(e=>!e.dead&&!e.riding&&(e.kind==='rider'||e.kind==='scy'||e.kind==='sentry'||e.kind==='spear'||e.kind==='archer'||e.kind==='officer'||e.kind==='forager'||e.kind==='herder'));
