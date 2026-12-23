@@ -112,7 +112,7 @@ const prop={
 const dogs=[];
 /* the herdsmen's dogs: models/dog.glb, made by tools/look/dog.py; the coat's pattern is in the points, the colour is the dog's own */
 const DOGLOD=[], DOG_FACE={m:null};
-function dogCoat(color){ const c=new T3.Color(color), y=(c.r+c.g+c.b)/3; c.lerp(new T3.Color(y*0.98,y*1.02,y*0.85),0.28).multiplyScalar(1.7); c.r=c.r*0.95+0.022; c.g+=0.019; c.b+=0.016; const m=new T3.MeshStandardMaterial({vertexColors:true,side:T3.DoubleSide,color:c}); return furry(m,4200,0); }
+function dogCoat(color){ const c=new T3.Color(color), y=(c.r+c.g+c.b)/3; c.lerp(new T3.Color(y*0.98,y*1.02,y*0.85),0.28).multiplyScalar(1.7); c.r=c.r*0.86+0.020; c.g+=0.019; c.b+=0.016; const m=new T3.MeshStandardMaterial({vertexColors:true,side:T3.DoubleSide,color:c}); return furry(m,4200,0); }
 /* hair on the dogs near the eye: thin skins of the same coat one above another, each keeping only the hairs that reach that high; the hair lies back and hangs */
 const DOG_SHELLS=LITE?0:7;
 function dogHair(color,k){ const m=dogCoat(color), t=(k+1)/DOG_SHELLS, prev=m.onBeforeCompile; m.side=T3.FrontSide; m.onBeforeCompile=function(sh,r){ prev.call(this,sh,r); sh.uniforms.uShell={value:t};
