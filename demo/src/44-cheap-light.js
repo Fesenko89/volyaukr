@@ -10,7 +10,7 @@ function matteAll(m){ if(Array.isArray(m)) for(const x of m) matteOne(x); else m
 scene.traverse(o=>{ if(o.isMesh) matteAll(o.material); });
 
 // ---------- the ground in tiles: only the part in front of the camera is drawn ----------
-if(GROUND_MESH) try{ (function(){ const G0=GROUND_MESH.geometry, pr=G0.parameters, nx=pr.widthSegments, nz=pr.heightSegments, ix=G0.index, CX=6, CZ=10, pos=G0.attributes.position;
+if(GROUND_MESH) try{ (function(){ const G0=GROUND_MESH.geometry, pr=G0.parameters, nx=pr.widthSegments, nz=pr.heightSegments, ix=G0.index, CX=6, CZ=20, pos=G0.attributes.position;
   for(let a=0;a<CX;a++) for(let b=0;b<CZ;b++){ const x0=Math.floor(nx*a/CX), x1=Math.floor(nx*(a+1)/CX), z0=Math.floor(nz*b/CZ), z1=Math.floor(nz*(b+1)/CZ), I=new Uint32Array((x1-x0)*(z1-z0)*6), box=new T3.Box3(), v=new V(); let k=0;
     for(let z=z0;z<z1;z++) for(let x=x0;x<x1;x++){ const q=(z*nx+x)*6; for(let j=0;j<6;j++){ const id=ix.getX(q+j); I[k++]=id; if((x+z)%2===0||x===x0||x===x1-1||z===z0||z===z1-1) box.expandByPoint(v.fromBufferAttribute(pos,id)); } }
     const g=new T3.BufferGeometry(); for(const n in G0.attributes) g.setAttribute(n,G0.attributes[n]); g.setIndex(new T3.BufferAttribute(I,1)); g.boundingBox=box; g.boundingSphere=box.getBoundingSphere(new T3.Sphere()); g.boundingSphere.radius+=2;

@@ -103,7 +103,7 @@ function bedTick(){ const on=G.state==='play'||G.state==='choice'||G.state==='ti
   bed('wind',(0.3+0.5*st+(P.mounted?0.45*clamp(P.speed/17,0,1):0))*roof,0,muf||(P.mounted?900+clamp(P.speed/17,0,1)*5000:2600));
   bed('birds',S.night<0.6&&G.state!=='title'?0.42*(1-S.night/0.6)*(1-clamp(st*2,0,1))*(SCORE.now==='battle'?0.3:1)*roof:0,0,muf);
   bed('rain',clamp(SOUNDBED.rain,0,1)*0.85*(Y?0.6:1),0,Y?1500:0);
-  { const rz=riverZ(p.x), d=Math.abs(p.z-rz); bed('river',d<75?0.75*Math.pow(1-d/75,2)*roof:0,d>4?panTo(p.x,rz)*0.7:0,muf||1200+14000*Math.exp(-d/16)); }
+  { const L=inLand(p.x), sx=LND.x+shoreX(p.z), rz=L?p.z:riverZ(p.x), d=L?Math.max(0,p.x-sx):Math.abs(p.z-rz); bed('river',d<75?0.75*Math.pow(1-d/75,2)*roof:0,d>4?panTo(L?sx:p.x,rz)*0.7:0,muf||1200+14000*Math.exp(-d/16)); }
   /* a camp fire only snaps now and then and is heard from close by; the roar belongs to what burns down: tents, wagons, the steppe */
   { let b=null, bd=9, big=null, gd=26; for(const f of fires){ const d=Math.hypot(f.x-p.x,f.z-p.z); if(f.fear){ if(d<gd){ gd=d; big=f; } } else if(d<bd){ bd=d; b=f; } } bed('hearth',b?0.34*Math.pow(1-bd/9,1.5)*(G.talk||G.cine?0.5:1):0,b&&bd>1.5?panTo(b.x,b.z)*0.6:0,3200+5000*Math.exp(-bd/3)); let v=big?0.6*Math.pow(1-gd/26,2):0, at=big;
     for(const w of pWagons){ if(!(w.burned||w.heatT>0)) continue; const d=Math.hypot(w.x-p.x,w.z-p.z), q=d<70?1.1*Math.pow(1-d/70,2):0; if(q>v){ v=q; at=w; } }

@@ -20,7 +20,7 @@ function frame(now){
   } else if(G.state==='title'){
     P.h.root.position.copy(P.pos); P.h.root.rotation.y=P.heading; applyPose(P.h,basePose(),real); updateFreeHorse(real);
   }
-  if(G.state==='play'||G.state==='title'){ const cx=camera.position.x, cz=camera.position.z; const camNear=Math.hypot(CAMP.x-cx,CAMP.z-cz)<190; if(camNear){ for(const g of grazers) animHorse(g,real,0,true); updateDogs(real); } updateFlock(real); updateCows(real); updateSaigas(real); updateTarpans(real); }
+  if(G.state==='play'||G.state==='title'){ const cx=camera.position.x, cz=camera.position.z; const camNear=inLand(cx)||Math.hypot(CAMP.x-cx,CAMP.z-cz)<190; if(camNear){ for(const g of grazers) animHorse(g,real,0,true); updateDogs(real); } updateFlock(real); updateCows(real); updateSaigas(real); updateTarpans(real); }
   if(G.state==='title'){ for(let i=ents.length-1;i>=0;i--){ const e=ents[i]; if(e&&(e.kind==='npc'||e.kind==='kid'||e.kind==='elder'||e.kind==='scy')){ const far=Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>DIET.entFar; e.root.visible=!far; if(!far) updateEnt(e,real); } } updateProjectiles(real); }
   WIND_T.value=G.clock; CLOUD_OFF.value.x+=WIND_DIR.x*real*0.024; CLOUD_OFF.value.y+=WIND_DIR.z*real*0.024; windMotes(real); updateTOD(real); updateMusic(real); FEAT.post(real);
   updateFires(real,G.clock); sparks.update(real); smoke.update(real);

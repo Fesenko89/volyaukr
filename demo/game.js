@@ -201,23 +201,47 @@ const SUN_DIR=new V(0.5,0.035,-1).normalize();
 const CAMP={x:-10,z:430}, LOOK={x:-30,z:10}, PCAMP={x:32,z:-80}, WELL={x:4,z:-44}, RAVINE={x:-80,z:-50}, FIELD={x:80,z:-44};
 const NETA={x:-186,z:514,R:18};
 const ARENA_EXCL=[{x:NETA.x,z:NETA.z,R:25},{x:CAMP.x-28,z:CAMP.z-84,R:9.6},{x:CAMP.x-56,z:CAMP.z-78,R:8.2},{x:PCAMP.x-26,z:PCAMP.z+40,R:10.4},{x:CAMP.x+86,z:CAMP.z+50,R:9.8},{x:CAMP.x-8,z:CAMP.z-102,R:6.6},{x:CAMP.x-90,z:CAMP.z+14,R:9.4},{x:CAMP.x-44,z:CAMP.z-116,R:9.2},{x:CAMP.x+58,z:CAMP.z+86,R:13},{x:CAMP.x+74,z:CAMP.z+86,R:11}];
-const inArena=(x,z)=>ARENA_EXCL.some(a=>Math.hypot(x-a.x,z-a.z)<a.R);
+/* THE SECOND LAND: the high right bank of the Borysthenes, two days' ride west of the camp. It has the same measure (480 x 800 m) and lies far off along x,
+   beyond sight. Local coordinates are (x-LND.x, z). East (-x) is the river, the length of a real Dnipro across: 760 m; the village of the ploughmen stands above it */
+const LND={x:8192,W:760,z:222}, inLand=x=>x>4000;
+const shoreX=z=>-82+14*Math.sin(z*0.011+0.6)+5*Math.sin(z*0.037), farShoreX=z=>-82-LND.W+34*Math.sin(z*0.006+2)+9*Math.sin(z*0.027);
+const SELO={x:LND.x+75,z:190,R:37,wall:33.5,gates:[-1.45,0.25],field:{x0:LND.x,x1:LND.x+30,z0:165,z1:192},
+  /* pits, the oven, the threshing floor: place and radius */ pits:[[-5,-6.5,1.3],[-1.6,-8.6,1.3],[2.2,-6.4,1.3],[5,-9,1.3],[-7.6,-10,1.3],[-9.3,-10.6,1.2],[3,10,1.7],[13.4,-8.6,3.8]],
+  /* houses: place in the frame of the village, length, depth */ huts:[[-19,1,8.6,5.6,0],[-9,20.5,7.2,5.0,1],[10,20.5,6.6,4.8,1],[-9,-20.5,8.0,5.2,1],[11,-20.5,6.4,4.8,1],[1.4,-22.6,5.6,4.4,1]]}; ARENA_EXCL.push(SELO);
+const LROAD=[{x:-8,z:-196},{x:-16,z:-120},{x:-6,z:-40},{x:-15,z:50},{x:-9,z:130},{x:-11,z:198},{x:20,z:198.5},{x:42,z:194}], LDOWN=[{x:-11,z:198},{x:-38,z:214},{x:-60,z:221},{x:-80,z:223}], WROAD=[{x:44,z:414},{x:104,z:396},{x:160,z:398},{x:236,z:392}];
+const WPOST={x:163,z:401};
+const inWheat=(x,z,m)=>x>SELO.field.x0-m&&x<SELO.field.x1+m&&z>SELO.field.z0-m&&z<SELO.field.z1+m;
+/* how far a point is from the axis of the water: under 9 it is the bed, about 9 to 12 the edge, more is the bank */
+function riverVd(x,z){ return inLand(x)?Math.max(0,9.5+x-LND.x-shoreX(z)):Math.abs(z-riverZ(x)); }
+/* 0 in a gate, 1 where the palisade stands */
+function seloShut(x,z){ const a=Math.atan2(x-SELO.x,z-SELO.z); let k=1; for(const g of SELO.gates){ const e=Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))*SELO.wall; k=Math.min(k,smooth(2.2,4.4,e)); } return k; }
+function seloBank(x,z,d){ const k=seloShut(x,z), a=(d-33.9)/2.6, b=(d-40.1)/2.2; return k*(1.45*Math.exp(-a*a)-0.95*Math.exp(-b*b)); }
+function landH(x,z){ const s=x-shoreX(z), n=Math.sin(x*0.031+1)*Math.cos(z*0.027)*1.1+Math.sin(x*0.09+z*0.07)*0.35+Math.sin(z*0.012-x*0.008)*1.3;
+  if(s<0){ const f=farShoreX(z)-x; if(f>0) return WATER_Y+Math.min(f*0.03,1.8)+9*smooth(150,900,f)*(0.6+0.4*Math.sin(z*0.004+x*0.002))+n*0.5*smooth(20,120,f); return WATER_Y-Math.min(7,Math.min(-s,-f)*0.13); }
+  const L=1-smooth(12,40,Math.abs(z-LND.z)), w=Math.sin(z*0.051)*3+Math.sin(z*0.13+1)*1.6, a=lerp(13+w,7,L), b=lerp(31+w,60,L), k=smooth(a,b,s), foot=WATER_Y+Math.min(s*0.085,1.25);
+  return lerp(foot,8.6+n*smooth(b,b+22,s),k)+16*smooth(150,460,x)*(0.55+0.45*Math.sin(z*0.007+x*0.005)); }
+/* where feet, hooves and carts have worn the yard bare: 0 grass .. 1 earth. Grass stays along the fence and in islands between the paths */
+function seloBare(x,z){ const dx=x-SELO.x, dz=z-SELO.z, d=Math.hypot(dx,dz); if(d>46) return 0; const g=SELO.gates[0], ux=Math.sin(g), uz=Math.cos(g), a=dx*ux+dz*uz, b=-dx*uz+dz*ux; let k=0; for(const h of SELO.huts){ const w=(h[4]?h[2]:h[3])/2, t=(h[4]?h[3]:h[2])/2, e=Math.max(Math.abs(a-h[0])-w,Math.abs(b-(-h[1]))-t,0), f=Math.max(Math.abs(a-h[0])-w,Math.abs(b-h[1])-t,0); k=Math.max(k,1-smooth(0.5,2.6,Math.min(e,f))); }
+  for(const q of SELO.pits) k=Math.max(k,1-smooth(q[2],q[2]+1,Math.min(Math.hypot(a-q[0],b-q[1]),Math.hypot(a-q[0],b+q[1]))));
+  k=Math.max(k,1-smooth(1.6,3.4,Math.abs(b-1.5*Math.sin(a*0.12)))*1, 1-smooth(1.3,3,Math.abs(a-1-1.5*Math.sin(b*0.15)))); const n=0.5+0.28*Math.sin(x*0.61+Math.cos(z*0.47)*2)+0.22*Math.sin(z*0.83-x*0.52); k=Math.max(k,smooth(0.42,0.75,n)*(1-smooth(20,30,d)),(1-smooth(4,11,d))*0.9); if(d>30) k=Math.max(k*(1-smooth(29,33,d)),seloShut(x,z)*0.35*(1-smooth(35,46,d))); return clamp(k,0,1); }
+const inArena=(x,z)=>ARENA_EXCL.some(a=>a!==SELO&&Math.hypot(x-a.x,z-a.z)<a.R)||inLand(x)&&seloBare(x,z)>0.55||inLand(x)&&inWheat(x,z,0.3);
 const RAV_A={x:-104,z:-26}, RAV_B={x:-62,z:-80};
 /* the long road: the home camp is far to the north, across a river, the Persians far to the south */
-function riverZ(x){ return 236+Math.sin(x*0.017)*14+Math.sin(x*0.051+1)*4; }
+function riverZ(x){ return x>4000?-1e5:236+Math.sin(x*0.017)*14+Math.sin(x*0.051+1)*4; }
 const FORD={x:-20,z:riverZ(-20)};
 const SHRINE={x:46,z:326}, REFUGE={x:-36,z:168}, TARP={x:-100,z:110}, DOZOR={x:4,z:74}, SAIGA={x:CAMP.x+150,z:CAMP.z+92}, LOSTK={x:CAMP.x-130,z:CAMP.z+30};
 const TRAIL=[{x:CAMP.x,z:CAMP.z-28},{x:-4,z:350},{x:-14,z:290},{x:FORD.x,z:FORD.z+16},{x:FORD.x,z:FORD.z-16},{x:-16,z:190},{x:-26,z:130},{x:-20,z:70},{x:-26,z:30}];
 const KURGANS=[[LOOK.x,LOOK.z,16,8],[62,42,10,3.5],[-72,72,12,4],[100,-118,14,5],[-130,-90,12,4],[SHRINE.x,SHRINE.z,24,6.5,7.5],[78,250,11,4],[-118,300,14,5],[70,410,10,3],[-150,160,12,4],[120,140,10,3.5],[-60,520,12,4]];
 const SCORCH=[[-125,-15],[118,18],[-40,-150],[148,-92],[60,120],[-150,40],[130,300],[-160,230],[160,470],[-170,420]];
 const WB={x0:-215,x1:215,z0:-210,z1:548};
-function clampWorld(p){ p.x=clamp(p.x,WB.x0,WB.x1); p.z=clamp(p.z,WB.z0,WB.z1); }
-function trailDist(x,z){ let d=1e9; for(let i=0;i<TRAIL.length-1;i++){ const a=TRAIL[i], b=TRAIL[i+1]; if(Math.abs(z-(a.z+b.z)/2)>Math.abs(a.z-b.z)/2+10) continue; d=Math.min(d,segDist(x,z,a,b)); } return d; }
+function clampWorld(p){ if(inLand(p.x)){ p.z=clamp(p.z,-214,542); p.x=clamp(p.x,LND.x+shoreX(p.z)-16,LND.x+214); return; } p.x=clamp(p.x,WB.x0,WB.x1); p.z=clamp(p.z,WB.z0,WB.z1); }
+const roadD=(L,x,z,d)=>{ for(let i=0;i<L.length-1;i++){ const a=L[i], b=L[i+1]; if(Math.abs(z-(a.z+b.z)/2)>Math.abs(a.z-b.z)/2+10) continue; d=Math.min(d,segDist(x,z,a,b)); } return d; };
+function trailDist(x,z){ if(inLand(x)) return roadD(LROAD,x-LND.x,z,roadD(LDOWN,x-LND.x,z,1e9)); let d=x>30&&z>370?roadD(WROAD,x,z,1e9):1e9; for(let i=0;i<TRAIL.length-1;i++){ const a=TRAIL[i], b=TRAIL[i+1]; if(Math.abs(z-(a.z+b.z)/2)>Math.abs(a.z-b.z)/2+10) continue; d=Math.min(d,segDist(x,z,a,b)); } return d; }
 function segDist(x,z,a,b){const vx=b.x-a.x,vz=b.z-a.z,wx=x-a.x,wz=z-a.z;const t=clamp((wx*vx+wz*vz)/(vx*vx+vz*vz),0,1);return Math.hypot(wx-vx*t,wz-vz*t);}
 function groundH(x,z){ let h=groundH0(x,z);
-  for(const a of ARENA_EXCL){ const d=Math.hypot(x-a.x,z-a.z); if(d<a.R+16){ if(a.h0===undefined) a.h0=groundH0(a.x,a.z); h=lerp(a.h0,h,smooth(a.R+1.8,a.R+16,d)); } }
+  for(const a of ARENA_EXCL){ const d=Math.hypot(x-a.x,z-a.z); if(d<a.R+16){ if(a.h0===undefined) a.h0=groundH0(a.x,a.z); h=lerp(a.h0,h,smooth(a.R+1.8,a.R+16,d)); if(a===SELO&&d>28&&d<44) h+=seloBank(x,z,d); } }
   return h; }
-function groundH0(x,z){
+function groundH0(x,z){ if(inLand(x)) return landH(x-LND.x,z);
   let h=Math.sin(x*0.045)*Math.cos(z*0.04)*2.2+Math.sin(x*0.13+z*0.09)*0.7+Math.cos(z*0.17-x*0.07)*0.45;
   h+=Math.sin(x*0.011+1.3)*Math.cos(z*0.009)*3.2;
   const flat=Math.min(smooth(66,112,Math.hypot(x-CAMP.x,z-CAMP.z)),smooth(12,34,Math.hypot(x-PCAMP.x,z-PCAMP.z)));
@@ -232,9 +256,9 @@ function groundH0(x,z){
   return h;
 }
 const WATER_Y=-0.55; let RIVER=null;
-function waterDepth(x,z){ return Math.abs(z-riverZ(x))<11?WATER_Y-groundH(x,z):-1; }
+function waterDepth(x,z){ return riverVd(x,z)<11?WATER_Y-groundH(x,z):-1; }
 const inField=(x,z)=>x>-40&&x<-14&&z>60&&z<92;
-function scorchAt(x,z){let b=0; for(const f of SCORCH){const dd=Math.hypot(x-f[0],z-f[1]); b=Math.max(b,1-smooth(6,22,dd));} return b;}
+function scorchAt(x,z){ if(inLand(x)) return 0; let b=0; for(const f of SCORCH){const dd=Math.hypot(x-f[0],z-f[1]); b=Math.max(b,1-smooth(6,22,dd));} return b;}
 
 
 function canvasTex(w,h,draw,srgb){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new T3.CanvasTexture(c); if(srgb!==false) t.colorSpace=T3.SRGBColorSpace; t.anisotropy=4; return t; }
@@ -286,7 +310,8 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   const g=mesh.geometry.clone(); g.applyMatrix4(mesh.matrixWorld); g.computeBoundingBox(); const b=g.boundingBox, c=new V(), sz=new V(); b.getCenter(c); b.getSize(sz);
   g.translate(-c.x,-b.min.y-0.25*sz.y,-c.z); const k=2/Math.max(sz.x,sz.y,sz.z); g.scale(k,k,k); g.computeVertexNormals(); return g; }catch(err){ return null; } })();
 (function buildWorld(){
-  const g=new T3.PlaneGeometry(480,800,isTouch?160:240,isTouch?266:400); g.rotateX(-Math.PI/2); g.translate(0,0,160);
+  /* one grid for both lands: the rows of the second follow the rows of the first, and the strip between them is left out */
+  const SX=isTouch?160:240, SZ=isTouch?266:400, g=new T3.PlaneGeometry(480,800,SX,SZ*2+1); { const q=g.attributes.position, uv=g.attributes.uv, ix=g.index; for(let r=0;r<(SZ+1)*2;r++) for(let k=0;k<=SX;k++){ const i=r*(SX+1)+k, two=r>SZ, zz=(two?r-SZ-1:r)/SZ; q.setXYZ(i,k/SX*480-240+(two?LND.x:0),0,zz*800-240); uv.setXY(i,k/SX,1-zz); } for(let k=0;k<SX*6;k++) ix.setX(SZ*SX*6+k,(SZ+1)*(SX+1)); }
   const p=g.attributes.position, c=new Float32Array(p.count*3);
   const cA=new T3.Color('#a08a58'), cB=new T3.Color('#6e7a44'), cC=new T3.Color('#c2a874'), cBurn=new T3.Color('#2b211b'), cEarth=new T3.Color('#5a3b24'), cSprout=new T3.Color('#6f8a3a'), cRav=new T3.Color('#6e6a34'), cMud=new T3.Color('#5a4c36'), cTrail=new T3.Color('#8c7250'), t=new T3.Color();
   for(let i=0;i<p.count;i++){
@@ -295,7 +320,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     const n2=0.5+0.5*Math.sin(x*0.031-z*0.027+Math.sin(z*0.05)*1.5);
     t.copy(cA).lerp(cB,n*0.75*n2).lerp(cC,clamp(Math.sin(x*0.5+z*0.3)*0.5,0,1)*0.3);
     const rd=segDist(x,z,RAV_A,RAV_B); if(rd<14) t.lerp(cRav,(1-rd/14)*0.7);
-    const vd=Math.abs(z-riverZ(x)); if(vd<22) t.lerp(vd<9?cMud:cSprout,vd<9?0.75*(1-smooth(5,9,vd)):(1-smooth(9,22,vd))*0.55);
+    const vd=riverVd(x,z); if(vd<22) t.lerp(vd<9?cMud:cSprout,vd<9?0.75*(1-smooth(5,9,vd)):(1-smooth(9,22,vd))*0.55);
     const td=trailDist(x,z); if(td<3.4) t.lerp(cTrail,(1-td/3.4)*0.6);
     t.lerp(cBurn,scorchAt(x,z)*0.85);
     c[i*3]=t.r;c[i*3+1]=t.g;c[i*3+2]=t.b;
@@ -344,8 +369,8 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     const keep=Math.round(PER*(QUAL.grassDens||1));
     for(let k=0;k<PER;k++){ const x=(cx+r())*CELL, z=(cz+r())*CELL, i=base+cnt; const ra=r(), rb=r(), rc=r(), rd=r(), re=r(), rf=r();
       if(k>=keep) continue;   // thinned by the quality level (same seeds, so the kept tufts stay put)
-      const vd=Math.abs(z-riverZ(x)), reed=vd>7.5&&vd<11.5&&Math.abs(x-FORD.x)>8;
-      if(!reed&&(STEP_ON()||vd<12||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))) continue;
+      const vd=riverVd(x,z), reed=vd>7.5&&vd<11.5&&Math.abs(x-FORD.x)>8;
+      if(!reed&&(STEP_ON()||vd<12||Math.hypot(x-SELO.x,z-SELO.z)<36&&rf<0.9||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))) continue;
       d.position.set(x,groundH(x,z)-0.05,z); d.rotation.set((ra-0.5)*0.24,rb*TAU,(rc-0.5)*0.24);
       const ts=(reed?1.25:0.62)+rd*0.75, tw=reed?1:1.12; d.scale.set(ts*tw*(0.9+re*0.4),ts*(reed?1.3:0.72+rf*0.4),ts*tw*(0.9+re*0.4)); d.updateMatrix(); d.matrix.toArray(GM,i*16);
       t.copy(reed?gReed[k%2]:gc[k%4]).multiplyScalar(0.72+rf*0.25).toArray(GCOL,i*3); cnt++; } GCNT[slot]=cnt; }
@@ -562,7 +587,7 @@ function windify(m,H){ m.onBeforeCompile=sh=>{ sh.uniforms.uWindT=WIND_T; sh.uni
   mvPosition.x += bend*0.85; mvPosition.z += bend*0.5; mvPosition.y -= bend*0.25;
   mvPosition = modelViewMatrix * mvPosition;
   gl_Position = projectionMatrix * mvPosition;`); }; }
-function grassFree(x,z){ return !(inArena(x,z)||Math.abs(z-riverZ(x))<12||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5); }
+function grassFree(x,z){ return !(inArena(x,z)||Math.hypot(x-SELO.x,z-SELO.z)<33||riverVd(x,z)<12||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5); }
 // groves of the river valley and the ravines, as in Herodotus' Hylaea: oaks on the slopes, white willows and black poplars by the water. No firs grow in this steppe
 { const T=['oak','willow','poplar'].map((k,i)=>[treeParts(k,11+i),treeParts(k,31+i)]), L=[[[],[]],[[],[]],[[],[]]];
   [{x:-125,z:268,n:14,r:26},{x:98,z:276,n:12,r:22},{x:-72,z:204,n:8,r:14},{x:152,z:196,n:10,r:22},{x:-160,z:352,n:10,r:24},{x:48,z:500,n:6,r:16},{x:-150,z:470,n:7,r:18},{x:170,z:80,n:7,r:16}].forEach(gr=>{
@@ -1137,16 +1162,17 @@ function personParts(c){ const f=c.sex==='f'||(c.sex!=='m'&&WOMAN_RE.test(c.who|
   const hair=C(typeof c.beard==='string'?c.beard:c.hair||(f?['#5a3a22','#8a5c34','#3a2414','#a87c48','#7a3e22','#6a4a2c']:['#3a2414','#5a3a22','#2a1c14','#7a5230'])[((c._v||1)>>5)%(f?6:4)]);
   if(hair.r<0.35) hair.multiplyScalar(1.5); else hair.b*=0.8;
   const pers=c.hat==='tiara'||c.hat==='kidaris', old=typeof c.beard==='string'&&hair.r>0.45&&hair.g>0.4, rich=/c9a227|e0b04a|d9a441/i.test(c.belt||''), who=c.who||'', smith=/ковал/i.test(who), cook=/казан|кухар|Доярка/i.test(who), poor=!!c.plain;
-  const cut=f?(c.kid||!is(0.32)?'':'_short'):pers?'_long':c.kid?'':smith?'_mid':old&&is(0.6)?'_long':is(0.3)?'_mid':'';
+  /* the ploughmen dress otherwise than the riders: linen to the ankle and a kerchief for women, a shirt and a bare head for men, no pointed caps */
+  const cut=c.farm?(f||c.kid?'':is(0.5)?'_mid':''):f?(c.kid||!is(0.32)?'':'_short'):pers?'_long':c.kid?'':smith?'_mid':old&&is(0.6)?'_long':is(0.3)?'_mid':'';
   const pat=poor?0:pers?one([1,3,1,5]):is(f?0.72:0.6)?(rich&&is(0.45)?1:one(f?[3,5,4,2,3]:[2,4,3,6,5])):0;
-  let over=''; if(!bare&&!pers&&!smith&&!poor){ const q=r(); over=f?(q<0.2?'fur':q<0.4?'cape':''):(q<0.24?'fur':q<0.38?'cape':q<0.56&&!c.kid&&cut!=='_long'?'cloak':''); }
+  let over=''; if(!bare&&!pers&&!smith&&!poor&&!c.farm){ const q=r(); over=f?(q<0.2?'fur':q<0.4?'cape':''):(q<0.24?'fur':q<0.38?'cape':q<0.56&&!c.kid&&cut!=='_long'?'cloak':''); }
   const dark=C(one(FURS)), wool=C(one(CLOAKS)), tr=one(TRIMS), trim=poor?tun.clone().multiplyScalar(0.7):tr?C(tr):null;
   put(bare?'skin_bare':'skin',sk); put('eyes'); put('brows',hair.clone().multiplyScalar(0.55)); put('caftan'+(bare?'_bare':cut),tun,pat); put('trousers',C(c.pants),!pers&&is(0.4)?one([2,3,4]):0); put('leather',C(c.boots||one(['#6b442a','#54341f','#7d5636','#3e2c20']))); put('trim'+(bare?'_bare':cut),trim); if(rich&&!bare) put('gold',C('#e8b84a'));
   if(over==='fur') put('fur',dark,7); if(over==='cape') put('cape',is(0.5)?dark:wool,L.length&&is(0.5)?7:0); if(over==='cloak'){ put('cloak',wool,is(0.4)?6:is(0.4)?5:0); put('cloaktrim',trim); }
   if(smith&&!bare||(f&&!cut&&!c.kid&&(cook||is(0.35)))){ const s=f?'':'_mid'; put('apron'+s,smith?C('#7a5434'):is(0.5)?C('#d8c8a4'):wool,smith?0:one([0,5,3])); put('aprontrim'+s,smith?C('#8a6a4a'):trim); }
   const cap=C(c.hatC||'#8a6238'), hat=(k,col)=>{ put('felt'+k,col||cap); put('captrim'+k,k==='_round'&&!poor?dark:trim); };
-  if(f){ const veil=()=>{ put('veil',cap,is(0.3)?5:0); put('veiltrim',trim); }; put('shell',hair); put(c.kid?'kbraids':'braids',hair); if(!c.kid&&!poor) put('jewel',C('#ffc850')); if(c.hat==='hood') hat('_hood'); else if(c.kid||c.open||is(0.4)){ if(!c.kid&&is(0.7)) put('diadem',trim); } else { const q=r(); if(q<0.34){ hat('_kalath',rich?tun.clone().lerp(C('#8a2a22'),0.5):cap); if(is(0.6)) veil(); } else if(q<0.54) hat('_round'); else { hat(''); if(over!=='cape'&&is(0.45)) veil(); } } }
-  else { if(!c.kid&&!pers&&((c._v>>3)%5)<3) put('mlocks',hair); if(c.hat==='hood'&&!bare) hat(old?'':one(['','','_saka','_phryg','_round'])); else if(pers) hat('_'+c.hat); else if(!c.kid&&is(0.3)) hat(one(['_round','_phryg'])); else put(c.kid?'buzz':'hair',hair); if(c.beard&&!c.kid) put('beard',hair); }
+  if(f){ const veil=()=>{ put('veil',cap,is(0.3)?5:0); put('veiltrim',trim); }; put('shell',hair); put(c.kid?'kbraids':'braids',hair); if(!c.kid&&!poor) put('jewel',C('#ffc850')); if(c.hat==='hood') hat('_hood'); else if(c.farm&&!c.kid){ if(c.open) put('diadem',trim); else { hat(''); veil(); } } else if(c.kid||c.open||is(0.4)){ if(!c.kid&&is(0.7)) put('diadem',trim); } else { const q=r(); if(q<0.34){ hat('_kalath',rich?tun.clone().lerp(C('#8a2a22'),0.5):cap); if(is(0.6)) veil(); } else if(q<0.54) hat('_round'); else { hat(''); if(over!=='cape'&&is(0.45)) veil(); } } }
+  else { if(!c.kid&&!pers&&((c._v>>3)%5)<3) put('mlocks',hair); if(c.hat==='hood'&&!bare) hat(old?'':one(['','','_saka','_phryg','_round'])); else if(pers) hat('_'+c.hat); else if(!c.kid&&!c.farm&&is(0.3)) hat(one(['_round','_phryg'])); else put(c.kid?'buzz':'hair',hair); if(c.beard&&!c.kid) put('beard',hair); }
   return {f,L}; }
 // woven patterns drawn by the shader over the cloth: the number of the pattern travels in the alpha of the vertex colour
 function weave(sh){ sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -2714,7 +2740,7 @@ function bodyCollide(o,r){
   if(!P.mounted&&P.H&&P.H.root.visible&&P.H.root.parent) _pLong(o,HS.pos.x,HS.pos.z,HS.heading||0,0.7,0.45,r);
   const pen=G.pen; if(pen){ const dx=o.x-pen.x, dz=o.z-pen.z, d=Math.hypot(dx,dz); if(Math.abs(d-7)<r+0.15&&d>0.01){
       let a=Math.atan2(dx,dz); if(a<0) a+=TAU; const gap=a>3/14*TAU&&a<4/14*TAU; if(!gap){ const tgt=d<7?7-r-0.15:7+r+0.15; o.x=pen.x+dx/d*tgt; o.z=pen.z+dz/d*tgt; } } } }
-function pushOut(o,r,foot){
+function pushOut(o,r,foot){ seloCollide(o,r,foot);
   for(const ob of obstacles){ if(foot&&(ob.np||ob.kib)) continue; const dx=o.x-ob.x, dz=o.z-ob.z, d=Math.hypot(dx,dz), m=ob.r+r; if(d<m&&d>0.001){ o.x+=dx/d*(m-d); o.z+=dz/d*(m-d); } }
 }
 function separate(){
@@ -4047,7 +4073,7 @@ function frame(now){
   } else if(G.state==='title'){
     P.h.root.position.copy(P.pos); P.h.root.rotation.y=P.heading; applyPose(P.h,basePose(),real); updateFreeHorse(real);
   }
-  if(G.state==='play'||G.state==='title'){ const cx=camera.position.x, cz=camera.position.z; const camNear=Math.hypot(CAMP.x-cx,CAMP.z-cz)<190; if(camNear){ for(const g of grazers) animHorse(g,real,0,true); updateDogs(real); } updateFlock(real); updateCows(real); updateSaigas(real); updateTarpans(real); }
+  if(G.state==='play'||G.state==='title'){ const cx=camera.position.x, cz=camera.position.z; const camNear=inLand(cx)||Math.hypot(CAMP.x-cx,CAMP.z-cz)<190; if(camNear){ for(const g of grazers) animHorse(g,real,0,true); updateDogs(real); } updateFlock(real); updateCows(real); updateSaigas(real); updateTarpans(real); }
   if(G.state==='title'){ for(let i=ents.length-1;i>=0;i--){ const e=ents[i]; if(e&&(e.kind==='npc'||e.kind==='kid'||e.kind==='elder'||e.kind==='scy')){ const far=Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>DIET.entFar; e.root.visible=!far; if(!far) updateEnt(e,real); } } updateProjectiles(real); }
   WIND_T.value=G.clock; CLOUD_OFF.value.x+=WIND_DIR.x*real*0.024; CLOUD_OFF.value.y+=WIND_DIR.z*real*0.024; windMotes(real); updateTOD(real); updateMusic(real); FEAT.post(real);
   updateFires(real,G.clock); sparks.update(real); smoke.update(real);
@@ -6041,7 +6067,7 @@ function feltTick(dt){ const F=FELTW; if(!F) return; const working=F.workers.som
   F.roll.position.set(F.c.x+F.dx*F.u,y+0.3,F.c.z+F.dz*F.u); F.roll.rotation.set(0,F.ax,0); F.roll.rotateX(F.u/0.26); }
 // ---------- the daily round: up at dawn, work by day, gathering at the fires in the evening, asleep in the wagons at night ----------
 const WORK_JOBS=['chop','scrape','milk','hammer','spar','archery','stir','feltRoll','feltWater','sched','forge','bellows','weave','sew','spin','quern','groom'];
-const keepAwake=e=>!!(e.quest||e===G.cook||e===G.mother||e===G.seer||e===G.bard||e===elder||e===G.archer||(G.racers&&G.racers.includes(e))||e===G.storyteller||(VET.npc===e)||e.sentry||e.H||e.mode!==undefined||(G.squad&&G.squad.includes(e))||e===herdBoy||insideYurt(e.pos,e.pos.y+0.5));
+const keepAwake=e=>!!(e.quest||e.selo||e===G.cook||e===G.mother||e===G.seer||e===G.bard||e===elder||e===G.archer||(G.racers&&G.racers.includes(e))||e===G.storyteller||(VET.npc===e)||e.sentry||e.H||e.mode!==undefined||(G.squad&&G.squad.includes(e))||e===herdBoy||insideYurt(e.pos,e.pos.y+0.5));
 const SENTRY=[]; for(const g of [[Math.PI,1],[0,1],[1.72,1]]){ for(const sd of [-1,1]){ const a=g[0]+sd*0.085, r=64, x=CAMP.x+Math.sin(a)*r, z=CAMP.z+Math.cos(a)*r;
   const e=mkEnt('npc',x,z,a,{look:SCY[(SENTRY.length)%4],job:'watch',watchPos:{x,z},watchFace:a,who:'Вартовий',line:sd<0?'Ворота під наглядом, Аргісе. Миша не проскочить.':null,reply:sd<0?'Не спи на варті.':null}); e.sentry=true; e.h.handR.add(weaponSpear(2.4,'#b9bec2'));
   const tr=torch(); tr.position.set(0,-0.1,0.05); tr.rotation.x=-0.3; tr.visible=false; e.h.handL.add(tr); e.torch=tr; const L=mkPointLight(0xff9a4a,0,12,2); L.position.set(x,groundH(x,z)+2.4,z); scene.add(L); e.tLight=L; campNPC.push(e); SENTRY.push(e); } }
@@ -6524,7 +6550,7 @@ const SAVE_MIGRATIONS={
 };
 /* what Argis answered and did (see 49-choices.js); only known words get through from a save */
 const DEEDS={};
-const DEED_WORDS={father:['guard','hunters','free'],ref:['fed','watch','sent'],arshama:['killed','spared'],prisoner:['killed','freed','message'],asked:['name','guards','king'],home:['brothers','fear','peace'],fire:['saved','left'],bridge:['freedom','threat','witness','knots','peace'],watch:['believed','watched','cut']};
+const DEED_WORDS={father:['guard','hunters','free'],ref:['fed','watch','sent'],arshama:['killed','spared'],prisoner:['killed','freed','message'],asked:['name','guards','king'],home:['brothers','fear','peace'],fire:['saved','left'],bridge:['freedom','threat','witness','knots','peace'],watch:['believed','watched','cut'],selo:['helped']};
 function cleanDeeds(d){ const r={}; if(!d||typeof d!=='object') return r; for(const k in DEED_WORDS) if(DEED_WORDS[k].includes(d[k])) r[k]=d[k];
   const o=d.o; if(o&&typeof o==='object'){ const q=r.o={}, who=a=>Array.isArray(a)?a.filter(w=>['Табіт','Борт','Аршак','Токсаріс'].includes(w)):[]; for(const k of ['herd','ref']) if(o[k]==='saved'||o[k]==='lost') q[k]=o[k]; if(o.well) q.well=true; if(o.quiet) q.quiet=true; if([0,1,2].includes(o.plan)) q.plan=o.plan; if(o.wagons!=null) q.wagons=Math.max(0,Math.min(4,o.wagons|0)); if(Array.isArray(o.res)&&o.res.length===4) q.res=o.res.map(v=>clamp(+v||0,0,100)); q.night=Math.max(0,Math.min(8,o.night|0)); q.taken=who(o.taken); q.freed=who(o.freed); } return r; }
 /* tamed horses {own:{white:'name'},cur:'white'} and the best hunt with the eagle (53-horse-and-eagle.js) */
@@ -6594,7 +6620,7 @@ function waterTick(dt){ if(RIVER){ RIVER.tex.offset.x-=dt*0.045; RIVER.tex.offse
   const walkers=[{o:P,pos:P.mounted?HS.pos:P.pos,sp:P.speed,big:P.mounted}]; if(!P.mounted) walkers.push({o:HS,pos:HS.pos,sp:HS.speed||0,big:true}); for(const e of (G.squad||[])) if(e&&e.pos) walkers.push({o:e,pos:e.pos,sp:e.speed||(e.H&&e.H.speed)||3,big:true});
   for(const w of walkers){ const dep=waterDepth(w.pos.x,w.pos.z); if(dep<=0.02) continue; if(Math.hypot(w.pos.x-camera.position.x,w.pos.z-camera.position.z)>70) continue; let a=(_wadeAcc.get(w.o)||0)+dt*(0.8+Math.min(w.sp,12)*0.35); if(a>1){ a=0; ripple(w.pos.x+rand(-0.3,0.3),w.pos.z+rand(-0.3,0.3),w.big?1.2:0.6,w.big?4.2:2.4,w.big?1.6:1.2,Math.min(0.6,0.25+dep*0.4)); if(w.sp>6&&Math.random()<0.6) splash(w.pos,w.big?5:2); } _wadeAcc.set(w.o,a); }
   // still water rings where a fish rose
-  if(Math.random()<dt*0.5){ const x=camera.position.x+rand(-35,35), z=riverZ(x)+rand(-7,7); if(waterDepth(x,z)>0.3) ripple(x,z,0.2,1.6,1.8,0.35); } }
+  if(Math.random()<dt*0.5){ const x=camera.position.x+rand(-35,35), z=inLand(x)?camera.position.z+rand(-35,35):riverZ(x)+rand(-7,7); if(waterDepth(x,z)>0.3) ripple(x,z,0.2,1.6,1.8,0.35); } }
 
 // ---------- feet on the ground: knees bend so both feet meet a slope; the body sinks to the lower foot ----------
 const _ipIK=FEAT.idlePose;
@@ -8766,7 +8792,7 @@ function loreTick(real){ const play=G.state==='play';
    the channel wade at chest height instead of sinking out of sight.
    ===================================================================== */
 const DEEP_RIVER=1.3;
-function deepAt(x,z){ return Math.abs(z-riverZ(x))<9 && waterDepth(x,z)>DEEP_RIVER; }
+function deepAt(x,z){ return riverVd(x,z)<9 && waterDepth(x,z)>DEEP_RIVER; }
 const RIVERX={hintT:0, said:0, markT:0};
 { const _up=updatePlayer;
   updatePlayer=function(dt){
@@ -8778,11 +8804,11 @@ const RIVERX={hintT:0, said:0, markT:0};
       P.speed=Math.min(P.speed,P.mounted?3:2);
     } else {
       // spawned or knocked into the channel: carry back to the nearest bank
-      const s=P.pos.z>riverZ(P.pos.x)?1:-1; P.pos.z+=s*Math.max(4,dt*8);
+      if(inLand(P.pos.x)) P.pos.x+=Math.max(4,dt*8); else { const s=P.pos.z>riverZ(P.pos.x)?1:-1; P.pos.z+=s*Math.max(4,dt*8); }
     }
     if(P.mounted&&Math.random()<dt*2) splash(P.pos,3);
     if(RIVERX.hintT<=0){
-      RIVERX.hintT=6; RIVERX.markT=12;
+      RIVERX.hintT=6; if(inLand(P.pos.x)){ toast('Борисфен не має броду. Його переходять на плотах'); return; } RIVERX.markT=12;
       const d=Math.round(Math.abs(P.pos.x-FORD.x)), side=FORD.x<P.pos.x?'на схід':'на захід';
       toast(P.mounted?`Кінь хропе й не йде у вир. Брід ${side}, кроків ${d}.`:`Тут глибоко, течія зіб'є з ніг. Брід ${side}, кроків ${d}.`);
       if(!RIVERX.said++ && G.squad&&G.squad.length) bark('Табіт','Не лізь у вир! Переходимо бродом, там по коліна.',3.6);
@@ -8792,7 +8818,7 @@ const RIVERX={hintT:0, said:0, markT:0};
 { const _post=FEAT.post; FEAT.post=function(real){ _post(real); RIVERX.hintT-=real; RIVERX.markT-=real; }; }
 { const _sm=FEAT.sideMarks; FEAT.sideMarks=function(list){ _sm(list);
     if(RIVERX.markT>0&&!list.some(m=>m.label==='Брід')) list.push({x:FORD.x,z:FORD.z,label:'Брід',h:1}); }; }
-{ const _fa=floorAt; floorAt=function(x,z){ const h=_fa(x,z); return Math.abs(z-riverZ(x))<11?Math.max(h,WATER_Y-1.15):h; }; }
+{ const _fa=floorAt; floorAt=function(x,z){ const h=_fa(x,z); return riverVd(x,z)<11?Math.max(h,WATER_Y-1.15):h; }; }
 /* ================= Argis's new body: how he holds things ================= */
 if(P.h.hero){
   P.spear.rotation.x=Math.PI/2; P.spear.position.y=0.1;   // the shaft lies in the fist like the sword does
@@ -8893,15 +8919,17 @@ setTimeout(texPass,50); setInterval(()=>{ if(!document.hidden&&!CTX_LOST) texPas
 { const _r=window.__volyaRestored; window.__volyaRestored=()=>{ if(_r) _r(); for(const ms of [60,1500,5000]) setTimeout(texRestore,ms); }; }
 /* ================= The look of the steppe: short grass underfoot and a real sky ================= */
 // ---------- short grass: one draw call that follows the camera; height, colour and density come from textures baked from the ground ----------
+/* the place of a point of either land in a texture baked from the ground */
+const LAND_UV=(nx,nz)=>p=>`((clamp(${p}.x>4000.0?${p}-vec2(${LND.x.toFixed(1)},0.0):${p},vec2(-240.0),vec2(240.0,560.0))+240.0)/2.0+0.5+vec2(0.0,${p}.x>4000.0?${nz/2}.0:0.0))/vec2(${nx}.0,${nz}.0)`;
 const TURF={mesh:null,N:0};
 if(GROUND_MESH&&!isTouch) try{ (function(){
   const pr=GROUND_MESH.geometry.parameters, nx=pr.widthSegments+1, nz=pr.heightSegments+1, pos=GROUND_MESH.geometry.attributes.position, col=GROUND_MESH.geometry.attributes.color, H=new Uint16Array(nx*nz*4), hf=T3.DataUtils.toHalfFloat;
   const noise=(x,z)=>0.5+0.28*Math.sin(x*0.21+Math.cos(z*0.17)*2.3)+0.22*Math.sin(z*0.37-x*0.29+Math.sin(x*0.11)*2);
-  for(let i=0;i<nx*nz;i++){ const x=pos.getX(i), z=pos.getZ(i), dc=Math.hypot(x-CAMP.x,z-CAMP.z), vd=Math.abs(z-riverZ(x)); let k=1;
-    if(dc<72) k=(dc<12?0.2:0.85)*smooth(0.3,0.75,noise(x,z)); if(Math.hypot(x-PCAMP.x,z-PCAMP.z)<22) k=0.25*noise(x,z); if(trailDist(x,z)<2.2) k=0; if(vd<9) k=0; else if(vd<12) k*=(vd-9)/3; if(scorchAt(x,z)>0.25) k=0; if(inArena(x,z)) k=0; if(Math.hypot(x-SHRINE.x,z-SHRINE.z)<5) k=0;
+  for(let i=0;i<nx*nz;i++){ const x=pos.getX(i), z=pos.getZ(i), dc=Math.hypot(x-CAMP.x,z-CAMP.z), vd=riverVd(x,z); let k=1;
+    if(dc<72) k=(dc<12?0.2:0.85)*smooth(0.3,0.75,noise(x,z)); if(Math.hypot(x-PCAMP.x,z-PCAMP.z)<22) k=0.25*noise(x,z); if(trailDist(x,z)<2.2) k=0; if(vd<9) k=0; else if(vd<12) k*=(vd-9)/3; if(scorchAt(x,z)>0.25) k=0; if(inArena(x,z)) k=0; else if(inLand(x)) k*=1-seloBare(x,z); if(Math.hypot(x-SHRINE.x,z-SHRINE.z)<5) k=0;
     // height in red, density in green, how green the turf is in blue
     H[i*4]=hf(pos.getY(i)); H[i*4+1]=hf(k); H[i*4+2]=hf(clamp((col.getY(i)-col.getX(i))*6+0.5,0,1)); // bare earth in alpha: trails, the camp, the river banks
-    { const td=trailDist(x,z), n=noise(x*0.8,z*0.8); let b=1-smooth(1.1,3.1,td); b=Math.max(b,(1-smooth(20,66,dc))*(0.20+0.46*n),(1-smooth(8,14,dc))*0.75,(1-smooth(12,24,Math.hypot(x-PCAMP.x,z-PCAMP.z)))*(0.4+0.4*n),1-smooth(5,10.5,vd)); if(inArena(x,z)) b=Math.max(b,0.8); H[i*4+3]=hf(b); } }
+    { const td=trailDist(x,z), n=noise(x*0.8,z*0.8); let b=1-smooth(1.1,3.1,td); b=Math.max(b,(1-smooth(20,66,dc))*(0.20+0.46*n),(1-smooth(8,14,dc))*0.75,(1-smooth(12,24,Math.hypot(x-PCAMP.x,z-PCAMP.z)))*(0.4+0.4*n),1-smooth(5,10.5,vd)); if(inLand(x)) b=Math.max(b,seloBare(x,z)*0.85); if(inArena(x,z)) b=Math.max(b,0.8); H[i*4+3]=hf(b); } }
   const tx=new T3.DataTexture(H,nx,nz,T3.RGBAFormat,T3.HalfFloatType); tx.magFilter=tx.minFilter=T3.LinearFilter; tx.needsUpdate=true;
   const MAXN=15000, L=46, g=new T3.InstancedBufferGeometry(), P0=[], I=[]; let v=0;   // a tuft: four bent blades of three triangles
   for(let b=0;b<4;b++){ const a=b*1.7+0.3, r=0.05+0.03*b, cx=Math.sin(a)*r, cz=Math.cos(a)*r, dx=Math.cos(a*2.1), dz=Math.sin(a*2.1), h=0.75+0.25*((b*7)%4)/3, w=0.013; for(const [s,y] of [[-1,0],[1,0],[-0.75,0.55],[0.75,0.55],[0,1]]) P0.push(cx+dx*w*s+Math.sin(a)*0.07*y*y,y*h,cz+dz*w*s+Math.cos(a)*0.07*y*y); I.push(v,v+1,v+2,v+1,v+3,v+2,v+2,v+3,v+4); v+=5; }
@@ -8911,7 +8939,7 @@ if(GROUND_MESH&&!isTouch) try{ (function(){
   m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); cloudify(sh,false);
     sh.vertexShader='attribute vec4 aOff; uniform sampler2D uBurn; uniform sampler2D uTurf; uniform vec2 uCam; uniform float uWindT; uniform float uStorm; varying vec3 vTurf;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
       vec2 wp=uCam+mod(aOff.xy*${L.toFixed(1)}-uCam,${L.toFixed(1)})-${(L/2).toFixed(1)}; float ds=length(wp-uCam);
-      vec2 tuv=vec2((wp.x+240.0)/2.0+0.5,(wp.y+240.0)/2.0+0.5)/vec2(${nx}.0,${nz}.0); vec4 gd=texture2D(uTurf,tuv); gd.g*=1.0-smoothstep(0.2,0.8,texture2D(uBurn,${BURN_UV('wp')}).r);
+      vec2 tuv=${LAND_UV(nx,nz)('wp')}; vec4 gd=texture2D(uTurf,tuv); gd.g*=1.0-smoothstep(0.2,0.8,texture2D(uBurn,${BURN_UV('wp')}).r);
       float on=smoothstep(aOff.z*0.9,aOff.z*0.9+0.12,gd.g)*(1.0-smoothstep(${(L*0.33).toFixed(1)},${(L*0.49).toFixed(1)},ds));
       float hg=(0.13+0.17*aOff.w)*on, an=aOff.w*43.0, ca=cos(an), sa=sin(an), wd=1.0+ds*0.075;
       vec3 q=vec3(position.x*ca-position.z*sa,position.y,position.x*sa+position.z*ca); q.xz*=wd*on;
@@ -8956,7 +8984,7 @@ function matteAll(m){ if(Array.isArray(m)) for(const x of m) matteOne(x); else m
 scene.traverse(o=>{ if(o.isMesh) matteAll(o.material); });
 
 // ---------- the ground in tiles: only the part in front of the camera is drawn ----------
-if(GROUND_MESH) try{ (function(){ const G0=GROUND_MESH.geometry, pr=G0.parameters, nx=pr.widthSegments, nz=pr.heightSegments, ix=G0.index, CX=6, CZ=10, pos=G0.attributes.position;
+if(GROUND_MESH) try{ (function(){ const G0=GROUND_MESH.geometry, pr=G0.parameters, nx=pr.widthSegments, nz=pr.heightSegments, ix=G0.index, CX=6, CZ=20, pos=G0.attributes.position;
   for(let a=0;a<CX;a++) for(let b=0;b<CZ;b++){ const x0=Math.floor(nx*a/CX), x1=Math.floor(nx*(a+1)/CX), z0=Math.floor(nz*b/CZ), z1=Math.floor(nz*(b+1)/CZ), I=new Uint32Array((x1-x0)*(z1-z0)*6), box=new T3.Box3(), v=new V(); let k=0;
     for(let z=z0;z<z1;z++) for(let x=x0;x<x1;x++){ const q=(z*nx+x)*6; for(let j=0;j<6;j++){ const id=ix.getX(q+j); I[k++]=id; if((x+z)%2===0||x===x0||x===x1-1||z===z0||z===z1-1) box.expandByPoint(v.fromBufferAttribute(pos,id)); } }
     const g=new T3.BufferGeometry(); for(const n in G0.attributes) g.setAttribute(n,G0.attributes[n]); g.setIndex(new T3.BufferAttribute(I,1)); g.boundingBox=box; g.boundingSphere=box.getBoundingSphere(new T3.Sphere()); g.boundingSphere.radius+=2;
@@ -9363,7 +9391,7 @@ function bedTick(){ const on=G.state==='play'||G.state==='choice'||G.state==='ti
   bed('wind',(0.3+0.5*st+(P.mounted?0.45*clamp(P.speed/17,0,1):0))*roof,0,muf||(P.mounted?900+clamp(P.speed/17,0,1)*5000:2600));
   bed('birds',S.night<0.6&&G.state!=='title'?0.42*(1-S.night/0.6)*(1-clamp(st*2,0,1))*(SCORE.now==='battle'?0.3:1)*roof:0,0,muf);
   bed('rain',clamp(SOUNDBED.rain,0,1)*0.85*(Y?0.6:1),0,Y?1500:0);
-  { const rz=riverZ(p.x), d=Math.abs(p.z-rz); bed('river',d<75?0.75*Math.pow(1-d/75,2)*roof:0,d>4?panTo(p.x,rz)*0.7:0,muf||1200+14000*Math.exp(-d/16)); }
+  { const L=inLand(p.x), sx=LND.x+shoreX(p.z), rz=L?p.z:riverZ(p.x), d=L?Math.max(0,p.x-sx):Math.abs(p.z-rz); bed('river',d<75?0.75*Math.pow(1-d/75,2)*roof:0,d>4?panTo(L?sx:p.x,rz)*0.7:0,muf||1200+14000*Math.exp(-d/16)); }
   /* a camp fire only snaps now and then and is heard from close by; the roar belongs to what burns down: tents, wagons, the steppe */
   { let b=null, bd=9, big=null, gd=26; for(const f of fires){ const d=Math.hypot(f.x-p.x,f.z-p.z); if(f.fear){ if(d<gd){ gd=d; big=f; } } else if(d<bd){ bd=d; b=f; } } bed('hearth',b?0.34*Math.pow(1-bd/9,1.5)*(G.talk||G.cine?0.5:1):0,b&&bd>1.5?panTo(b.x,b.z)*0.6:0,3200+5000*Math.exp(-bd/3)); let v=big?0.6*Math.pow(1-gd/26,2):0, at=big;
     for(const w of pWagons){ if(!(w.burned||w.heatT>0)) continue; const d=Math.hypot(w.x-p.x,w.z-p.z), q=d<70?1.1*Math.pow(1-d/70,2):0; if(q>v){ v=q; at=w; } }
@@ -10212,7 +10240,7 @@ if(QUAL.mode==='ultra') ultraSwitch(true);
 const STEP={on:false,ready:false,uReal:{value:0},uMask:{value:null},uSod:{value:null},uRel:{value:null},meshes:[],mats:new Set()};
 { const px=new T3.DataTexture(new Uint8Array([128,128,128,255]),1,1,T3.RGBAFormat); px.needsUpdate=true; STEP.uMask.value=STEP.uSod.value=STEP.uRel.value=px; }
 const STEP_NX=GROUND_MESH?GROUND_MESH.geometry.parameters.widthSegments+1:2, STEP_NZ=GROUND_MESH?GROUND_MESH.geometry.parameters.heightSegments+1:2;
-const STEP_UV=p=>`((${p}+240.0)/2.0+0.5)/vec2(${STEP_NX}.0,${STEP_NZ}.0)`;
+const STEP_UV=LAND_UV(STEP_NX,STEP_NZ);
 
 // ---------- the ground of the lighter levels: the same photograph, small and already tinted. It takes the place of the painted tile, so a pixel costs what it did ----------
 const SOD_LITE={tex:null};
@@ -10243,9 +10271,9 @@ function steppeBuild(){
   STEP.uSod.value=load('textures/sod.webp',true); STEP.uRel.value=load('textures/sod-relief.webp');
   // height, feather grass, bare earth, moisture for every second metre
   const pos=GROUND_MESH.geometry.attributes.position, H=new Uint16Array(STEP_NX*STEP_NZ*4), hf=T3.DataUtils.toHalfFloat;
-  for(let i=0;i<STEP_NX*STEP_NZ;i++){ const x=pos.getX(i), z=pos.getZ(i), dc=Math.hypot(x-CAMP.x,z-CAMP.z), dp=Math.hypot(x-PCAMP.x,z-PCAMP.z), vd=Math.abs(z-riverZ(x)), td=trailDist(x,z), sc=scorchAt(x,z), n=0.5+0.5*Math.sin(x*0.19+Math.sin(z*0.13)*2.1)*Math.cos(z*0.17-x*0.05);
-    let k=1; k*=smooth(66,84,dc)*smooth(18,26,Math.hypot(x-CAMP.x-80,z-CAMP.z+12))*smooth(18,27,dp)*smooth(1.6,3.6,td)*smooth(11.5,17,vd)*(1-smooth(0.15,0.4,sc))*smooth(7.5,11,Math.hypot(x-SHRINE.x,z-SHRINE.z)); if(inArena(x,z)) k=0;
-    let b=1-smooth(1.1,3.1,td); b=Math.max(b,(1-smooth(20,66,dc))*(0.20+0.46*n),(1-smooth(8,14,dc))*0.75,(1-smooth(12,24,dp))*(0.4+0.4*n),1-smooth(5,10.5,vd)); if(inArena(x,z)) b=Math.max(b,0.8);
+  for(let i=0;i<STEP_NX*STEP_NZ;i++){ const x=pos.getX(i), z=pos.getZ(i), dc=Math.hypot(x-CAMP.x,z-CAMP.z), dp=Math.hypot(x-PCAMP.x,z-PCAMP.z), vd=riverVd(x,z), td=trailDist(x,z), sc=scorchAt(x,z), n=0.5+0.5*Math.sin(x*0.19+Math.sin(z*0.13)*2.1)*Math.cos(z*0.17-x*0.05);
+    let k=1; k*=smooth(66,84,dc)*smooth(18,26,Math.hypot(x-CAMP.x-80,z-CAMP.z+12))*smooth(18,27,dp)*smooth(1.6,3.6,td)*smooth(11.5,17,vd)*(1-smooth(0.15,0.4,sc))*smooth(7.5,11,Math.hypot(x-SHRINE.x,z-SHRINE.z)); if(inArena(x,z)) k=0; else if(inLand(x)){ k*=1-seloBare(x,z); if(Math.hypot(x-SELO.x,z-SELO.z)<34) k*=0.35; }
+    let b=1-smooth(1.1,3.1,td); b=Math.max(b,(1-smooth(20,66,dc))*(0.20+0.46*n),(1-smooth(8,14,dc))*0.75,(1-smooth(12,24,dp))*(0.4+0.4*n),1-smooth(5,10.5,vd)); if(inLand(x)) b=Math.max(b,seloBare(x,z)*0.85); if(inArena(x,z)) b=Math.max(b,0.8);
     H[i*4]=hf(pos.getY(i)); H[i*4+1]=hf(k); H[i*4+2]=hf(b); H[i*4+3]=hf(clamp(1-smooth(12,46,vd)*0.72-sc+0.3*(1-smooth(50,80,dc)),0,1)); }
   const tx=new T3.DataTexture(H,STEP_NX,STEP_NZ,T3.RGBAFormat,T3.HalfFloatType); tx.magFilter=tx.minFilter=T3.LinearFilter; tx.needsUpdate=true; STEP.uMask.value=tx;
 
@@ -10262,7 +10290,7 @@ function steppeBuild(){
   const COL=`vec3 stipa(vec3 k,float rn,float wet){ vec3 leaf=mix(mix(vec3(0.095,0.085,0.035),vec3(0.31,0.26,0.125),k.x),mix(vec3(0.055,0.070,0.024),vec3(0.185,0.21,0.080),k.x),clamp(wet+k.z*0.5-0.2,0.0,1.0)); vec3 pl=mix(vec3(0.16,0.125,0.05),vec3(0.70,0.60,0.41),smoothstep(0.25,0.75,k.x)); return mix(leaf,pl,k.y)*(0.80+0.36*rn)*vec3(0.47,0.40,0.29); }`;
   const U=STEP.U={uTurf:STEP.uMask,uCam:{value:new T3.Vector2()},uCamF:{value:new T3.Vector2()},uEye:{value:new V()},uWindT:WIND_T,uStorm:STORM_U,uP:{value:new T3.Vector4(0,0,0,1)},uSunV:{value:new V(0,1,0)},uGlowC:{value:new T3.Color()}};
   const place=(L,cam,hs)=>`vec2 wp=${cam}+mod(aOff.xy*${L.toFixed(1)}-${cam},${L.toFixed(1)})-${(L/2).toFixed(1)}; float ds=length(wp-${cam}), de=length(wp-uEye.xz); vec4 gd=textureLod(uTurf,${STEP_UV('wp')},0.0);
-      vec2 inw=step(abs(wp-vec2(0.0,160.0)),vec2(238.0,398.0)); gd.g*=inw.x*inw.y; float an=aOff.w*43.0, ca=cos(an), sa=sin(an), edge=1.0-smoothstep(${(L*0.36).toFixed(1)},${(L*0.495).toFixed(1)},ds);
+      vec2 inw=step(abs(wp-vec2(wp.x>4000.0?${LND.x.toFixed(1)}:0.0,160.0)),vec2(238.0,398.0)); gd.g*=inw.x*inw.y; float an=aOff.w*43.0, ca=cos(an), sa=sin(an), edge=1.0-smoothstep(${(L*0.36).toFixed(1)},${(L*0.495).toFixed(1)},ds);
       vec4 bq=texture2D(uBurn,${BURN_UV('wp')}); gd.g*=1.0-smoothstep(0.2,0.8,bq.r); float patchy=smoothstep(0.30,0.62,texture2D(uCloudTex,wp*0.021+0.13).r*0.7+texture2D(uCloudTex,wp*0.077).r*0.3); wetV=clamp(gd.a*0.9+(texture2D(uCloudTex,wp*0.013).r-0.5)*0.9,0.0,1.0);
       float roll=sin(dot(wp,vec2(0.86,0.5))*0.075-uWindT*(1.25+uStorm*1.4)+sin(wp.x*0.013+wp.y*0.021)*1.9), gust=0.5+0.5*sin(uWindT*(0.42+uStorm*0.9)+wp.x*0.022-wp.y*0.017), flut=sin(uWindT*(3.1+aOff.z*1.3)+aOff.z*40.0); ${hs}`;
   const WIND=`float bend=(0.13+0.40*gust+0.30*max(roll,0.0)+0.05*flut)*(1.0+uStorm*1.2);`;
@@ -10512,7 +10540,7 @@ if(RIVER){ const m=RIVER.mesh.material; m.envMap=null; m.onBeforeCompile=sh=>{ O
 { const N=230, g=ROCK_GEO||new T3.DodecahedronGeometry(1,1), im=new T3.InstancedMesh(g,new T3.MeshStandardMaterial({color:'#ffffff',roughness:0.85}),N), o=new T3.Object3D(), c=new T3.Color(); let n=0; for(let i=0;i<600&&n<N;i++){ const a=rand(-1,1), z=FORD.z+rand(-9.5,9.5), x=FORD.x+a*Math.abs(a)*9.5, y=groundH(x,z), wd=WATER_Y-y; if(wd<-0.45||(wd<0&&Math.random()<0.55)) continue; const big=n%14===0&&Math.abs(x-FORD.x)>2.6, s=big?rand(0.35,0.6):rand(0.09,0.26); o.position.set(x,y-s*0.12,z); o.rotation.set(rand(-0.2,0.2),rand(0,TAU),rand(-0.2,0.2)); o.scale.set(s*rand(0.9,1.5),s*rand(0.4,0.65),s*rand(0.8,1.1)); o.updateMatrix(); im.setMatrixAt(n,o.matrix); c.set(['#7d766a','#6b6962','#8d8270','#5d5c58'][n%4]).multiplyScalar(wd>-0.12?0.62:1); im.setColorAt(n++,c); } im.count=n; im.receiveShadow=true; im.frustumCulled=true; im.computeBoundingSphere&&im.computeBoundingSphere(); scene.add(im); }
 /* ---------- the mirror of «ультра»: the place drawn once more from under the water, half as sharp, only when there is water to look at ---------- */
 const MIRR={rt:null,cam:new T3.PerspectiveCamera(),B:new T3.Matrix4().set(0.5,0,0,0.5,0,0.5,0,0.5,0,0,0.5,0.5,0,0,0,1),pl:new T3.Plane(),v:new T3.Vector4(),q:new T3.Vector4(),k:0,n:new V(),bg:new T3.Color()};
-function mirrorDraw(){ if(CTX_LOST||window.__NORENDER||!ULTRA.on) { WF.uMirK.value=0; return; } const c=camera.position, onR=RIVER?clamp(1-(Math.abs(c.z-riverZ(c.x))-45)/20,0,1):0, wet=WF.uWet.value>0.15?1:0; if(!onR&&!wet){ WF.uMirK.value=0; return; }
+function mirrorDraw(){ if(CTX_LOST||window.__NORENDER||!ULTRA.on) { WF.uMirK.value=0; return; } const c=camera.position, onR=RIVER?clamp(1-(riverVd(c.x,c.z)-45)/20,0,1):0, wet=WF.uWet.value>0.15?1:0; if(!onR&&!wet){ WF.uMirK.value=0; return; }
   const y=onR?WATER_Y:groundH(P.pos.x,P.pos.z); if(!onR){ MIRR.y=MIRR.y===undefined?y:lerp(MIRR.y,y,0.15); } const Y=onR?WATER_Y:MIRR.y; if(c.y<Y+0.15){ WF.uMirK.value=0; return; }
   const sz=renderer.getDrawingBufferSize(new T3.Vector2()), w=Math.max(2,sz.x>>1), h=Math.max(2,sz.y>>1); if(!MIRR.rt) MIRR.rt=new T3.WebGLRenderTarget(w,h,{type:T3.HalfFloatType}); else if(MIRR.rt.width!==w||MIRR.rt.height!==h) MIRR.rt.setSize(w,h);
   /* the camera under the surface, turned upside down with the world */
@@ -10520,7 +10548,7 @@ function mirrorDraw(){ if(CTX_LOST||window.__NORENDER||!ULTRA.on) { WF.uMirK.val
   WF.uMirM.value.copy(MIRR.B).multiply(m.projectionMatrix).multiply(m.matrixWorldInverse);
   /* the near plane is the water: nothing under it gets into the picture */
   MIRR.pl.setFromNormalAndCoplanarPoint(MIRR.n.set(0,1,0),new V(0,Y+0.02,0)).applyMatrix4(m.matrixWorldInverse); const p=MIRR.v.set(MIRR.pl.normal.x,MIRR.pl.normal.y,MIRR.pl.normal.z,MIRR.pl.constant), M=m.projectionMatrix.elements, q=MIRR.q; q.x=(Math.sign(p.x)+M[8])/M[0]; q.y=(Math.sign(p.y)+M[9])/M[5]; q.z=-1; q.w=(1+M[10])/M[14]; p.multiplyScalar(2/p.dot(q)); M[2]=p.x; M[6]=p.y; M[10]=p.z+1; M[14]=p.w;
-  const off=[RIVER&&RIVER.mesh,GROUND_MESH,ULTRA.far,WX.rain,P.archer&&typeof VM!=='undefined'?VM.g:null].filter(o=>o&&o.visible); for(const o of off) o.visible=false; const rt=renderer.getRenderTarget(), sa=renderer.shadowMap.autoUpdate, tm=renderer.toneMapping; renderer.shadowMap.autoUpdate=false; renderer.toneMapping=T3.NoToneMapping; WF.uMirK.value=0; const was=WF.uMir.value; WF.uMir.value=null;
+  const off=[RIVER&&RIVER.mesh,RIVER&&RIVER.wide,GROUND_MESH,ULTRA.far,WX.rain,P.archer&&typeof VM!=='undefined'?VM.g:null].filter(o=>o&&o.visible); for(const o of off) o.visible=false; const rt=renderer.getRenderTarget(), sa=renderer.shadowMap.autoUpdate, tm=renderer.toneMapping; renderer.shadowMap.autoUpdate=false; renderer.toneMapping=T3.NoToneMapping; WF.uMirK.value=0; const was=WF.uMir.value; WF.uMir.value=null;
   try{ renderer.setRenderTarget(MIRR.rt); renderer.clear(); renderer.render(scene,m); } finally{ renderer.setRenderTarget(rt); renderer.shadowMap.autoUpdate=sa; renderer.toneMapping=tm; for(const o of off) o.visible=true; } WF.uMir.value=MIRR.rt.texture; WF.uMirK.value=onR?Math.min(1,onR*3):1; }
 
 /* ---------- the hearths ---------- */
@@ -10735,6 +10763,7 @@ function crouchLegs(h){ if(!CRL.B){ const g={}; h.root.traverse(o=>{ const m=o.i
    ====================================================================== */
 const ICO=(p,f)=>'<svg viewBox="0 0 24 24" width="34" height="34" fill="'+(f||'none')+'" stroke="#e6bd62" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">'+p+'</svg>';
 const ITEMS={
+  bread:{n:'Корж орачів',x:'Пшеничний корж із глиняної печі. Скіфи-орачі сіяли хліб на продаж (Геродот, IV.17). У степу такого не печуть.',eat:22,k:'food',ico:ICO('<ellipse cx="12" cy="13" rx="9" ry="6"/><path d="M8 11l2 4M12 10l1 5M16 11l0 4"/>')},
   meat:{n:'В\'ялена яловичина',x:'М\'ясо, висушене на вітрі. Скіфи варили м\'ясо в казанах, а де не було дров, палили кістки самої тварини (Геродот, IV.61). Пес піде за тобою на край степу.',eat:18,k:'food',ico:ICO('<path d="M5 14c-2-5 4-10 9-9s7 6 3 10-10 4-12-1z"/><path d="M9 11c1-2 4-2 5 0M5 17l-2 3"/>')},
   cheese:{n:'Гіпака, кобилячий сир',x:'Сир із кобилячого молока. Про нього пише Гіппократ, коли розповідає, чим живуть скіфи в степу.',eat:15,k:'food',ico:ICO('<path d="M3 16l9-9 9 6v5H3z"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="14.5" r="1.2"/>')},
   onion:{n:'Дика цибуля',x:'Каліпіди й алазони сіють і їдять цибулю, часник, сочевицю та просо (Геродот, IV.17). Ця росте сама на схилах.',eat:6,k:'food',ico:ICO('<path d="M12 9c5 2 6 5 5 8s-8 4-10 0 0-6 5-8zM12 9c-1-3-3-4-4-6M12 9c0-3 1-5 3-6M12 9V3"/>')},
@@ -10911,7 +10940,7 @@ const vBtns=(()=>{ const d=document.createElement('div'); d.id='vbtns'; const ad
 
 /* ---------- the camera ---------- */
 const inFray=()=>D.on||G.duelOn||!!P.lock||FIST.on;
-const viewNow=()=>{ const v=VIEWS[SETS.view]; if(contestAim()||HAWK.on||TAM.ride) return VIEWS.back; if(KIB.in&&!P.mounted&&P.pos.y>KIB.cur.base+0.5&&!P.dead) return VIEWS.eyes; if(v.eyes&&(fightK>0||P.dead||PET.t>0||G.state!=='play'&&G.state!=='paused')) return P.dead?VIEWS.back:VIEWS.shoulder; if(v===VIEWS.film&&fightK>0) return VIEWS.back; return v; };
+const viewNow=()=>{ const v=VIEWS[SETS.view]; if(contestAim()||HAWK.on||TAM.ride) return VIEWS.back; if(KIB.in&&!P.mounted&&P.pos.y>KIB.cur.base+0.5&&!P.dead) return VIEWS.eyes; if(P.hut&&!P.mounted&&!P.dead) return VIEWS.eyes; if(v.eyes&&(fightK>0||P.dead||PET.t>0||G.state!=='play'&&G.state!=='paused')) return P.dead?VIEWS.back:VIEWS.shoulder; if(v===VIEWS.film&&fightK>0) return VIEWS.back; return v; };
 let fightK=0, bobT=0;
 camEyes=()=>CMV.eyes&&!P.dead&&G.state!=='title'&&!G.duelOn&&!D.on;
 eyesCam=real=>{ if(CAM.mode!=='eyes'){ CAM.mode='eyes'; CAM.fpPitch=clamp(0.15-CAM.pitch*0.4,-0.3,0.3); } CAM.eyes=true; if(G.state==='play'){ const ky=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0); if(ky) CAM.fpPitch=clamp(CAM.fpPitch-ky*1.7*real,-0.6,0.9); }
@@ -10932,7 +10961,7 @@ function drawCompass(){ const x=cmpEl.x, w=760, yaw=CAM.yaw, span=1.25, X=a=>{ c
   const g=objTarget; if(g&&g.x!=null){ const p=X(Math.atan2(g.x-P.pos.x,g.z-P.pos.z)); if(p!=null){ x.globalAlpha=1; x.fillStyle='#f0c868'; x.beginPath(); x.moveTo(p,42); x.lineTo(p+8,51); x.lineTo(p,60); x.lineTo(p-8,51); x.fill(); } } x.globalAlpha=1; }
 let viewT=0;
 { const _p=FEAT.post; FEAT.post=function(real){ const full=SETS.scr==='fight'; if(full&&G.state==='play') CALM.peek=Math.max(CALM.peek,G.clock+0.5); _p(real); if(cardT>0){ cardT-=real; if(cardT<=0) viewCard.classList.remove('on'); }
-    viewT-=real; if(viewT<=0){ viewT=0.2; const b=document.body.classList, play=G.state==='play'||G.state==='choice', film=SETS.scr==='film'&&play&&!NET.on&&!LORE.open; b.toggle('scr-film',film); b.toggle('in-kib',KIB.in); b.toggle('film-bars',film&&!G.cine&&(SETS.view==='film')); vBtns.classList.toggle('on',isTouch&&G.state==='play'&&!G.cine);
+    viewT-=real; if(viewT<=0){ viewT=0.2; const b=document.body.classList, play=G.state==='play'||G.state==='choice', film=SETS.scr==='film'&&play&&!NET.on&&!LORE.open; b.toggle('scr-film',film); b.toggle('in-kib',KIB.in||!!P.hut); b.toggle('film-bars',film&&!G.cine&&(SETS.view==='film')); vBtns.classList.toggle('on',isTouch&&G.state==='play'&&!G.cine);
       const on=play&&!G.cine&&!film&&!G.duelOn&&!fpMode()&&(full||SETS.scr==='road'&&danger29()&&!D.on); if(on!==cmpEl.on){ cmpEl.on=on; cmpEl.c.classList.toggle('on',on); } }
     if(cmpEl.on){ cmpEl.t-=real; if(cmpEl.t<=0){ cmpEl.t=0.05; drawCompass(); } } }; }
 { const _b=toast; toast=function(t,red){ if(SETS.scr==='film'&&!NET.on&&!red) return; _b(t,red); }; }
@@ -10949,6 +10978,282 @@ if(WASH){ const k=new Kit(), f=new Kit(), y=groundH(WASH.x,WASH.z); /* a trough 
     if(vilFar(e.pos)<22&&(dip>0.9||face>0.9)&&Math.random()<dt*7){ const f=e.facing; chips.emit(e.pos.x+Math.sin(f)*0.45+rand(-0.1,0.1),floorAt(e.pos.x,e.pos.z)+(face>0.9?1.35:0.7),e.pos.z+Math.cos(f)*0.45+rand(-0.1,0.1),rand(-0.3,0.3),rand(0.2,0.9),rand(-0.3,0.3),0.4,0.75,0.85,0.9,7); } return null; };
   const at=(n,...t)=>{ const e=campNPC.find(q=>q&&q.who===n); if(e&&e.vil) e.vil.plan.unshift(...t.map(q=>[q[0],q[1],'wash'])); }; at('Коваль',[0.085,0.115],[0.565,0.598]); at('Дроворуб',[0.09,0.118],[0.62,0.655]); at('Лимар',[0.08,0.11]); at('Конюх',[0.075,0.112],[0.64,0.675]);
   const F=[...VIL.men].filter(m=>m.e.kind==='npc'&&m.e.h&&m.e.h.cfg&&!m.e.h.woman&&!m.e.h.cfg.kid&&!m.plan.some(q=>q[2]==='wash')); F.slice(0,6).forEach((m,i)=>m.plan.unshift([0.09+i*0.012,0.115+i*0.012,'wash'])); }
+/* =====================================================================================================
+   THE VILLAGE OF THE PLOUGHMEN (Herodotus IV.17: Scythians who sow grain, not to eat but to sell). It lies
+   in the second land, on the high bank of the Borysthenes, two days west of the camp: a bank with a palisade, houses of wattle and daub under thatch, a store
+   on posts, pits for grain, an oven, a field of wheat. The houses can be entered.
+   The place itself (height, bank, road, field) is set in 02-world-layout.js.
+   Everything stands in a frame of its own: a runs from the middle toward the ford gate, b toward the river.
+   ===================================================================================================== */
+const SL={y:0,huts:[],solid:[],folk:[],pits:[],inner:null,cut:0,seen:false,t:0,wheat:[],sheaf:null,nSheaf:0,oven:null,q:0,bread:-1};
+{ const u=[Math.sin(SELO.gates[0]),Math.cos(SELO.gates[0])], w=[-u[1],u[0]]; if(w[1]<0){ w[0]*=-1; w[1]*=-1; } SL.u=u; SL.w=w; }
+const sAt=(a,b)=>({x:SELO.x+SL.u[0]*a+SL.w[0]*b,z:SELO.z+SL.u[1]*a+SL.w[1]*b});
+const sDir=(a,b)=>Math.atan2(SL.u[0]*a+SL.w[0]*b,SL.u[1]*a+SL.w[1]*b);
+const sLoc=(o,x,z)=>{ const dx=x-o.x, dz=z-o.z, c=Math.cos(o.f), s=Math.sin(o.f); return {x:dx*c-dz*s,z:dx*s+dz*c}; };
+const sOut=(o,lx,lz)=>{ const c=Math.cos(o.f), s=Math.sin(o.f); return {x:o.x+lx*c+lz*s,z:o.z-lx*s+lz*c}; };
+
+/* walls and things are boxes in the frame of their house: [x, z, half width, half depth, only for the one on foot] */
+function seloCollide(o,r,foot){ const d=Math.hypot(o.x-SELO.x,o.z-SELO.z); if(d>SELO.wall+2) return; const g=SELO.wall;
+  if(Math.abs(d-g)<r+0.25&&d>0.1){ const a=Math.atan2(o.x-SELO.x,o.z-SELO.z); let open=false; for(const q of SELO.gates){ const e=Math.atan2(Math.sin(a-q),Math.cos(a-q))*g; if(Math.abs(e)<2.05-Math.min(r,0.8)){ open=true; } } if(!open){ const t=d<g?g-r-0.25:g+r+0.25; o.x=SELO.x+(o.x-SELO.x)/d*t; o.z=SELO.z+(o.z-SELO.z)/d*t; } }
+  if(d>g) return; const small=foot||r<0.55;
+  for(const h of SL.solid){ if(Math.abs(o.x-h.x)>h.R+r||Math.abs(o.z-h.z)>h.R+r) continue; const l=sLoc(h,o.x,o.z); let ch=false;
+    for(const b of (small?h.box:h.full||h.box)){ const px=b[2]+r*(small?0.72:1)-Math.abs(l.x-b[0]), pz=b[3]+r*(small?0.72:1)-Math.abs(l.z-b[1]); if(px>0&&pz>0){ ch=true; if(px<pz) l.x=b[0]+Math.sign(l.x-b[0]||1)*(b[2]+r*(small?0.72:1)); else l.z=b[1]+Math.sign(l.z-b[1]||1)*(b[3]+r*(small?0.72:1)); } }
+    if(ch){ const p=sOut(h,l.x,l.z); o.x=p.x; o.z=p.z; } } }
+
+/* ---------- what it is made of ---------- */
+const SMAT=(()=>{ const wrap=(t,a)=>{ t.wrapS=t.wrapT=T3.RepeatWrapping; t.anisotropy=a||4; return t; };
+  /* clay with chopped straw, smeared by hand, cracked by the sun */
+  const clay=wrap(canvasTex(512,512,(x,w,h)=>{ x.fillStyle='#cfc4b0'; x.fillRect(0,0,w,h); const tile=(px,py,r,f)=>{ for(const a of [-w,0,w]) for(const b of [-h,0,h]) if(px+a>-r&&px+a<w+r&&py+b>-r&&py+b<h+r) f(px+a,py+b); };
+    for(let i=0;i<90;i++){ const r=rand(24,80), v=Math.random()<0.5?'104,82,56':'244,236,220'; tile(Math.random()*w,Math.random()*h,r,(a,b)=>{ const g=x.createRadialGradient(a,b,0,a,b,r); g.addColorStop(0,'rgba('+v+',.075)'); g.addColorStop(1,'rgba('+v+',0)'); x.fillStyle=g; x.fillRect(a-r,b-r,r*2,r*2); }); }
+    x.lineCap='round'; for(let i=0;i<260;i++){ const a=rand(-0.5,0.5), l=rand(18,60), k=Math.random()<0.5; tile(Math.random()*w,Math.random()*h,70,(px,py)=>{ x.strokeStyle=k?'rgba(90,70,46,.10)':'rgba(255,250,238,.13)'; x.lineWidth=rand(2,6); x.beginPath(); x.moveTo(px,py); x.quadraticCurveTo(px+l*0.5,py+a*l-5,px+l,py+a*l); x.stroke(); }); }
+    for(let i=0;i<1500;i++){ const a=Math.random()*TAU, l=rand(3,10); tile(Math.random()*w,Math.random()*h,12,(px,py)=>{ x.strokeStyle=i%3?'rgba(232,208,150,.5)':'rgba(96,74,44,.42)'; x.lineWidth=rand(0.6,1.4); x.beginPath(); x.moveTo(px,py); x.lineTo(px+Math.cos(a)*l,py+Math.sin(a)*l); x.stroke(); }); }
+    for(let i=0;i<26;i++){ let px=Math.random()*w, py=Math.random()*h, a=Math.random()*TAU; const n=6+Math.random()*14|0; for(let k=0;k<n;k++){ const qx=px+Math.cos(a)*9, qy=py+Math.sin(a)*9; for(const ox of [-w,0,w]) for(const oy of [-h,0,h]){ x.strokeStyle='rgba(62,46,30,.45)'; x.lineWidth=1.3*(1-k/n)+0.4; x.beginPath(); x.moveTo(px+ox,py+oy); x.lineTo(qx+ox,qy+oy); x.stroke(); } px=qx; py=qy; a+=rand(-0.7,0.7); } } }),8);
+  /* reed and straw laid down the slope */
+  const thatch=wrap(canvasTex(512,512,(x,w,h)=>{ x.fillStyle='#c9bb99'; x.fillRect(0,0,w,h); x.lineCap='round';
+    for(let i=0;i<5200;i++){ const px=Math.random()*w, py=Math.random()*h, l=rand(24,90), q=Math.random(), c=q<0.26?'104,86,58':q<0.72?'240,226,190':'186,168,130', lean=rand(-5,5); x.strokeStyle='rgba('+c+','+rand(0.2,0.6)+')'; x.lineWidth=rand(0.8,2.4); for(const ox of [-w,0,w]) for(const oy of [-h,0]){ if(px+ox<-8||px+ox>w+8||py+oy+l<0) continue; x.beginPath(); x.moveTo(px+ox,py+oy); x.lineTo(px+ox+lean,py+oy+l); x.stroke(); } } }),8);
+  const lam=(t,o)=>new T3.MeshStandardMaterial(Object.assign({map:t,vertexColors:true,roughness:1,side:T3.DoubleSide},o||{}));
+  return {clay:lam(clay),thatch:lam(thatch)}; })();
+const STRAW='#b39a62', CLAYC='#b49672', CLAYW='#cdbfa4', EARTH='#5d4630';
+
+/* a kit whose walls are a little uneven and dirty at the foot */
+function daub(k,w,h,d,col,x,y,z,ry,seed){ const n=Math.max(2,Math.round(w/0.45)), g=new T3.BoxGeometry(w,h,d,n,Math.max(2,Math.round(h/0.4)),1), p=g.attributes.position; for(let i=0;i<p.count;i++){ const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i), q=0.022*(Math.sin(X*2.3+seed)+Math.sin(X*5.1+Y*3.7+seed*2)+Math.sin(Y*4.3-X*1.7)); p.setZ(i,Z+Math.sign(Z)*(q+0.05*Math.pow(clamp(0.5-Y/h,0,1),3))); } g.computeVertexNormals();
+  const o=k.P.length/3; k.add(g,col,x,y+h/2,z,0,ry||0,0); for(let i=o;i<k.P.length/3;i++){ const t=(k.P[i*3+1]-y)/h, s=0.62+0.38*smooth(0,0.28,t)-0.16*smooth(0.86,1,t)+0.05*Math.sin(k.P[i*3]*3.1+k.P[i*3+2]*2.7); const f=(1-smooth(0,0.22,t))*0.45; k.C[i*3]=k.C[i*3]*s*(1-f)+0.12*f; k.C[i*3+1]=k.C[i*3+1]*s*(1-f)+0.085*f; k.C[i*3+2]=k.C[i*3+2]*s*(1-f)+0.055*f; } }
+
+/* a house: posts, wattle and daub, a roof of thatch with four slopes. The door looks along +z of its own frame */
+function hut(a,b,f,W,Dp,o){ o=o||{}; const p=sAt(a,b), H={x:p.x,z:p.z,f,W,D:Dp,R:Math.hypot(W,Dp)/2+1,kind:o.kind||'home',floor:SL.y+(o.up||0),box:[]}, C=new Kit(), T=new Kit(), w=new Kit(), F=new Kit(), B=new Kit(), h=o.h||2.35, t=0.26, dw=1.16, dh=2.04, dx=o.dx||0, sd=W*7+Dp, col=o.col||CLAYC, r=mulberry(Math.round(sd*13));
+  const x0=-W/2, x1=W/2, zf=Dp/2-t/2, zb=-zf, L=dx-dw/2-x0, Rr=x1-dx-dw/2;
+  daub(C,W,h,t,col,0,0,zb,0,sd); daub(C,L,h,t,col,x0+L/2,0,zf,0,sd+1); daub(C,Rr,h,t,col,x1-Rr/2,0,zf,0,sd+2); daub(C,dw,h-dh,t,col,dx,dh,zf,0,sd+3); for(const s of [-1,1]) daub(C,Dp-t*2+0.02,h,t,col,s*(W/2-t/2),0,0,Math.PI/2,sd+4+s);
+  H.box=[[0,zb,W/2,t/2],[x0+L/2,zf,L/2,t/2],[x1-Rr/2,zf,Rr/2,t/2],[x0+t/2,0,t/2,Dp/2],[x1-t/2,0,t/2,Dp/2]]; H.full=[[0,0,W/2,Dp/2]];
+  /* the frame shows at the corners, at the door and where the clay has come off */
+  for(const sx of [-1,1]) for(const sz of [-1,1]) w.rod(new V(sx*(W/2+0.01),-0.1,sz*(Dp/2+0.01)),new V(sx*(W/2-0.01),h+0.12,sz*(Dp/2-0.01)),0.095,OAK,7);
+  for(const s of [-1,1]) w.box(0.14,dh+0.1,t+0.12,WOOD[1],dx+s*(dw/2+0.03),dh/2,zf); w.box(dw+0.5,0.16,t+0.16,OAK,dx,dh+0.06,zf); w.box(dw+0.1,0.1,t+0.2,WOOD[3],dx,0.03,zf);
+  { const px=x0+L*0.42, pw=0.72, ph=0.62, py=0.95, zz=Dp/2+0.02; if(L>1.3){ C.box(pw+0.1,ph+0.1,0.03,'#5a4631',px,py,zz-0.01); for(let i=0;i<6;i++) w.rod(new V(px-pw/2+0.06+i*0.12,py-ph/2,zz+0.02),new V(px-pw/2+0.06+i*0.12,py+ph/2,zz+0.02),0.014,WOOD[3],5); for(let i=0;i<9;i++) w.tube(Array.from({length:7},(_,k)=>new V(px-pw/2+k*pw/6,py-ph/2+0.04+i*0.068,zz+0.02+0.018*((k+i)%2?1:-1))),0.013,i%2?'#7d6748':'#6b563a',4); } }
+  /* a door of planks, thrown open against the wall */
+  { const d=new Kit(); for(let i=0;i<5;i++) d.box(0.215,dh-0.1,0.045,WOOD[i%4],0.12+i*0.222,dh/2,0); for(const y of [0.4,1.6]) d.box(1.06,0.11,0.05,OAK,0.56,y,0.045); w.put(d,dx+dw/2+0.08,0.02,Dp/2+0.12,-0.28); }
+  /* roof */
+  const ov=0.62, rh=o.rh||Dp*0.52+0.35, A=W/2+ov, E=Dp/2+ov, rg=Math.max(0.35,W/2-Dp*0.36), ey=h-ov*0.42, per=(A+E)*4, at=u=>{ let s=u*per; const c=[[A*2,s=>[-A+s,E]],[E*2,s=>[A,E-s]],[A*2,s=>[A-s,-E]],[E*2,s=>[-A,-E+s]]]; for(const q of c){ if(s<=q[0]) return q[1](s); s-=q[0]; } return [-A,E]; };
+  const roof=(th,rag)=>(u,v)=>{ const e=at(u), q=1-v, X=clamp(e[0],-rg,rg), st=5, l=(v*st)%1, jag=th?0.04*(1-l)*(v<0.999?1:0):0, sag=0.07*Math.sin(v*Math.PI), n=rag*(Math.sin(u*per*7)+Math.sin(u*per*17+2)+Math.sin(u*per*3.1))*0.03*(v<0.02?1.6:0.55); return [X+(e[0]-X)*q,ey+(h+rh-ey)*v+th+jag-sag+n,e[1]*q]; };
+  const N=Math.round(per*1.6); T.skin(roof(0.2,1),N,20,per*0.42,Dp*0.36,o.roof||'#a3967c',(u,v)=>(0.80+0.20*((v*5)%1))*(0.86+0.14*Math.sin(u*per*1.3+sd)*Math.sin(v*9))*(1-0.25*(1-smooth(0,0.06,v)))); T.skin((u,v)=>{ const e=at(u), c=0.24*v; return [e[0],ey+0.255-c,e[1]]; },N,1,per*0.42,0.12,'#7c6a48');
+  T.skin(roof(0.0,0),24,4,per*0.42,Dp*0.36,'#c2ae88',null,true);
+  { const top=h+rh+0.2; T.add(new T3.CylinderGeometry(0.17,0.17,rg*2+0.55,9).rotateZ(Math.PI/2),'#8f8468',0,top+0.02,0); for(let i=0;i<Math.round(rg*2/0.55)+1;i++){ const x=-rg+i*0.55; for(const s of [-1,1]) w.rod(new V(x,top+0.24,s*-0.1),new V(x+0.04,top-0.42,s*0.5),0.028,WOOD[(i+1)%4],5); } }
+  /* rafters, tie beams and the posts that hold the ridge */
+  for(let i=0;i<=Math.round(W/1.1);i++){ const x=-W/2+0.2+i*(W-0.4)/Math.round(W/1.1), X=clamp(x,-rg,rg); for(const s of [-1,1]) w.rod(new V(x,h-0.06,s*(Dp/2-0.1)),new V(X,h+rh-0.1,0),0.042,WOOD[3],5); } for(const x of [-W/4,W/4]) w.rod(new V(x,h-0.03,-Dp/2+0.05),new V(x,h-0.03,Dp/2-0.05),0.065,OAK,6); for(const x of [-rg*0.9,rg*0.9]) if(o.post!==false){ w.rod(new V(x,0,0),new V(x,h+rh-0.1,0),0.085,OAK,7); H.box.push([x,0,0.09,0.09]); }
+  /* floor of beaten clay */
+  C.box(W-0.3,0.05,Dp-0.3,'#8c7354',0,0.015,0); C.box(dw+0.5,0.05,0.9,'#80694c',dx,0.0,Dp/2+0.25);
+  /* furniture */
+  const In={w:new Kit(),f:new Kit(),b:new Kit()}, put=(n,x,z,ry,sw,sdp,arg)=>{ const q={w:new Kit(),f:new Kit(),b:new Kit(),r}; if(typeof n==='string') THINGS[n](q,arg); else n(q); for(const m of 'wfb') In[m].put(q[m],x,0.045,z,ry); if(sw){ const c=Math.abs(Math.cos(ry)), s=Math.abs(Math.sin(ry)); H.box.push([x+Math.sin(ry)*sdp/2,z+Math.cos(ry)*sdp/2,(sw*c+sdp*s)/2,(sw*s+sdp*c)/2]); } };
+  if(o.fit) o.fit(put,{X:W/2-t,Z:Dp/2-t,dx}); for(const m of 'wfb'){ const c=In[m].C; for(let i=0;i<c.length;i++) c[i]=Math.min(2.4,c[i]*2.3+0.015); }
+  /* under a roof the day is a third of what it is outside: the inner faces are painted lighter to stay readable */
+  for(const [k,m] of [[C,1.75],[w,1.5]]) for(let i=0;i<k.P.length;i+=3) if(Math.abs(k.P[i])<W/2-t+0.09&&Math.abs(k.P[i+2])<Dp/2-t+0.09&&k.P[i+1]<h+rh) for(let q=0;q<3;q++) k.C[i+q]*=m;
+  SL.solid.push(H); SL.huts.push(H); H.kits={C,T,w,In};
+  /* for the camera and the horse: two round bodies */
+  for(const s of [-1,1]){ const q=sOut(H,s*W/4,0); obstacles.push({x:q.x,z:q.z,r:Dp/2+0.25,np:true,ghost:true}); }
+  return H; }
+const hearthBit=q=>{ const w=q.f; for(let i=0;i<11;i++) w.add(new T3.DodecahedronGeometry(0.12+0.03*(i%3),0),'#6f675b',Math.sin(i/11*TAU)*0.52,0.05,Math.cos(i/11*TAU)*0.52+0.6,i,i*2); w.add(new T3.CylinderGeometry(0.46,0.5,0.05,18),'#2c241d',0,0.03,0.6); for(let i=0;i<12;i++) w.add(new T3.DodecahedronGeometry(0.05,0),i%3?'#2a2320':'#5a3a28',Math.sin(i*2.4)*0.1*Math.sqrt(i),0.07,0.6+Math.cos(i*2.4)*0.1*Math.sqrt(i),i); };
+/* a big jar for grain, dug a little into the floor */
+const PITHOS=[[0,0],[0.14,0],[0.3,0.16],[0.39,0.42],[0.41,0.64],[0.34,0.88],[0.22,1.02],[0.2,1.08],[0.26,1.12],[0.24,1.15],[0.17,1.1],[0.17,1.0]];
+const jarRow=n=>q=>{ for(let i=0;i<n;i++) q.f.add(potTurn(PITHOS,18),['#8a5f40','#6e4c36','#96694a'][i%3],(i-(n-1)/2)*0.86,0,0.45,0,i,0,1-0.08*(i%2),1-0.1*(i%2),1-0.08*(i%2)); };
+const sackPile=n=>q=>{ const g=potTurn([[0,0],[0.24,0.01],[0.33,0.14],[0.33,0.36],[0.24,0.56],[0.1,0.64],[0.15,0.74],[0.08,0.74]],12), c=['#a68c62','#b89e74','#957a52','#ab9468']; for(let i=0;i<n;i++) q.f.add(g,c[i%4],(i%4-1.5)*0.62+0.1*Math.sin(i*3),(i/4|0)*0.42,0.42+0.12*Math.sin(i*5),(i/4|0)?0.5*Math.sin(i):0,i*1.7,0); };
+
+/* a sheaf lying along z: thin stalks crossing at the band, ears at one end */
+function sheafKit(k,_,n){ const r=mulberry(n); for(let i=0;i<n;i++){ const a=i*2.39996, q=0.105*Math.sqrt((i+0.5)/n), A=new V(Math.sin(a)*q*1.35,0.13+Math.cos(a)*q*1.1,-0.52-r()*0.06), B=new V(-Math.sin(a+0.5)*q*1.9,0.15-Math.cos(a+0.5)*q*1.35,0.42+r()*0.1), c=['#c9b88c','#b5a273','#d6c69b'][i%3], g=B.clone().sub(A), L=g.length(), e=new T3.Euler().setFromQuaternion(new T3.Quaternion().setFromUnitVectors(new V(0,1,0),g.normalize())), m=A.clone().lerp(B,0.5), t=B.clone().addScaledVector(g,0.07); k.add(new T3.CylinderGeometry(0.011,0.016,L,3,1,true),c,m.x,m.y,m.z,e.x,e.y,e.z); k.add(new T3.ConeGeometry(0.026,0.2,4,1,true),['#d9c48c','#c4a968'][i%2],t.x,t.y,t.z,e.x,e.y,e.z); } k.add(new T3.TorusGeometry(0.105,0.02,4,10),'#93805a',0,0.13,-0.03); }
+
+/* ---------- the village ---------- */
+(function seloBuild(){ SL.y=groundH(SELO.x,SELO.z); const y=SL.y, S={C:new Kit(),T:new Kit(),w:new Kit()}, I={w:new Kit(),f:new Kit(),b:new Kit()}, PI=Math.PI, half=PI/2;
+  hut(-19,1,sDir(1,0),8.6,5.6,{kind:'elder',col:CLAYW,h:2.45,dx:0.6,fit:(put,q)=>{ put('bed',-q.X+0.9+0.2,-q.Z,0,2.0,0.9); put('chest',0.5,-q.Z,0,0.95,0.5); put('loom',2.2,-q.Z,0,1.2,0.5); put(hearthBit,-0.2,-0.6,0,1.1,1.1); put('dishes',-q.X,0.7,half,0.8,0.48); put(jarRow(2),q.X,0.4,-half,1.8,0.85); put('herbs',-1.8,q.Z,PI,0,0); }});
+  hut(-9,20.5,sDir(0,-1),7.2,5.0,{fit:(put,q)=>{ put('bed',-q.X+1.1,-q.Z,0,2.0,0.9); put('cradle',0.9,-q.Z+0.15,0,0,0); put(hearthBit,0.3,-0.6,0,1.1,1.1); put('sacks',q.X-0.75,-q.Z,0,1.3,0.62); put('dishes',q.X,0.4,-half,0.8,0.48); put('clothes',-q.X,0.6,half,0,0); }});
+  hut(10,20.5,sDir(0,-1),6.6,4.8,{dx:-0.5,col:'#a98d6a',fit:(put,q)=>{ put('loom',0.6,-q.Z,0,1.2,0.5); put('furs',-q.X+0.7,-q.Z,0,1.0,0.7); put(hearthBit,-0.3,-0.5,0,1.1,1.1); put('chest',q.X,-0.2,-half,0.95,0.5); put('mirror',-q.X,0.2,half,0.66,0.46); }});
+  hut(-9,-20.5,sDir(0,1),8.0,5.2,{kind:'store',col:'#a48a68',post:false,fit:(put,q)=>{ put(sackPile(8),-2.0,-q.Z,0,2.6,0.85); put(sackPile(7),1.0,-q.Z,0,2.6,0.85); put(jarRow(4),q.X,0,-half,3.4,0.9); put('amphorae',-q.X,0.8,half,1.35,0.45); }});
+  hut(11,-20.5,sDir(0,1),6.4,4.8,{dx:0.4,fit:(put,q)=>{ put('bed',-q.X+1.1,-q.Z,0,2.0,0.9); put(hearthBit,0.5,-0.5,0,1.1,1.1); put('chest',q.X-0.6,-q.Z,0,0.95,0.5); put('sacks',-q.X,0.7,half,1.3,0.62); }});
+  hut(1.4,-22.6,sDir(0,1),5.6,4.4,{h:2.15,col:'#bba380',dx:-0.4,fit:(put,q)=>{ put('bed',q.X-1.1,-q.Z,0,2.0,0.9); put(hearthBit,-0.6,-0.5,0,1.1,1.1); put('dishes',-q.X,0.5,half,0.8,0.48); put('cradle',0.9,0.7,0,0,0); }});
+  /* the threshing floor: beaten clay, a ring of poles, straw trodden by the oxen */
+  { const p=sAt(13.4,-8.6), R=3.7; S.C.skin((u,v)=>{ const a=u*TAU, r=R*(1-v)*(1+0.03*Math.sin(a*5)); return [p.x+Math.sin(a)*r,y+0.05*smooth(0,0.12,v)-0.02,p.z+Math.cos(a)*r]; },36,8,9,1.6,'#a98f6a'); const rn=mulberry(19); for(let i=0;i<300;i++){ const a=rn()*TAU, r=R*0.9*Math.sqrt(rn()); S.T.add(new T3.PlaneGeometry(0.2+0.3*rn(),0.045),['#b8a67c','#9d8c66','#c4b48c'][i%3],p.x+Math.sin(a)*r,y+0.05+0.006*(i%6),p.z+Math.cos(a)*r,-half+0.12*Math.sin(i),0,rn()*TAU); } S.T.skin((u,v)=>{ const a=u*TAU, r=0.95*(1-v); return [p.x+1.4+Math.sin(a)*r,y+0.03+0.42*v*(2-v),p.z-0.6+Math.cos(a)*r]; },20,6,3,0.8,'#d8b566'); S.w.rod(new V(p.x,y,p.z),new V(p.x,y+1.5,p.z),0.07,OAK,7); obstacles.push({x:p.x,z:p.z,r:0.25}); }
+  for(const H of SL.huts){ S.C.put(H.kits.C,H.x,y,H.z,H.f); S.T.put(H.kits.T,H.x,y,H.z,H.f); S.w.put(H.kits.w,H.x,y,H.z,H.f); for(const m of 'wfb') I[m].put(H.kits.In[m],H.x,y,H.z,H.f); H.kits=null; }
+
+  for(const i of [0,1]){ const H=SL.huts[i], q=sOut(H,i?0.3:-0.2,i?0:0); addFire(q.x,q.z,0.32,{small:true,lift:0.05}); }
+
+  /* the palisade on the bank, a gate toward the ford and a wicket toward the river */
+  { const r=mulberry(77), n=Math.round(TAU*SELO.wall/0.37); for(let i=0;i<n;i++){ const a=i/n*TAU; if(SELO.gates.some(g=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))*SELO.wall<2.35)) continue; const R=SELO.wall+(r()-0.5)*0.12, x=SELO.x+Math.sin(a)*R, z=SELO.z+Math.cos(a)*R, g=groundH(x,z), h=1.75+r()*0.4, q=0.13+r()*0.045, c=WOOD[(r()*4)|0]; S.w.add(new T3.CylinderGeometry(q*0.92,q,h+0.4,6,1,true),c,x,g+h/2-0.2,z,(r()-0.5)*0.08,r()*3,(r()-0.5)*0.08); S.w.add(new T3.ConeGeometry(q*0.92,0.32,6,1,true),'#9a8562',x,g+h+0.15,z,0,r()*3,0); }
+    for(const g of SELO.gates){ const big=g===SELO.gates[0], hh=big?3.5:2.6, P3=s=>{ const a=g+s*2.2/SELO.wall; return new V(SELO.x+Math.sin(a)*SELO.wall,y,SELO.z+Math.cos(a)*SELO.wall); }, A=P3(-1), B=P3(1), up=(p,h)=>p.clone().setY(y+h); for(const p of [A,B]) S.w.rod(up(p,-0.3),up(p,hh),0.17,OAK,8); const ov=B.clone().sub(A).normalize().multiplyScalar(0.6); S.w.rod(up(A,hh-0.15).sub(ov),up(B,hh-0.15).add(ov),0.13,OAK,7);
+      if(big){ S.w.rod(up(A,hh-0.75),up(B,hh-0.75),0.08,WOOD[0],6); for(let i=0;i<7;i++){ const p=A.clone().lerp(B,(i+0.5)/7); S.T.add(new T3.ConeGeometry(0.12,0.5,7),STRAW,p.x,y+hh-1.02,p.z,Math.PI); } /* a bunch of ears over the gate, for luck */ }
+      for(const s of [-1,1]){ const p=s<0?A:B, d=new Kit(); for(let i=0;i<6;i++) d.box(0.29,big?2.3:1.9,0.06,WOOD[i%4],0.16+i*0.3,(big?2.3:1.9)/2+0.08,0); for(const yy of [0.45,1.65]) d.box(1.8,0.13,0.07,OAK,0.92,yy,0.06); d.rod(new V(0.1,0.45,0.08),new V(1.75,1.65,0.08),0.04,OAK,5); S.w.put(d,p.x,y,p.z,g+(s>0?half+0.25:half-0.25)); } }
+    for(const g of SELO.gates) for(const s of [-1,1]){ const a=g+s*2.5/SELO.wall; obstacles.push({x:SELO.x+Math.sin(a)*(SELO.wall-0.9),z:SELO.z+Math.cos(a)*(SELO.wall-0.9),r:0.35}); } }
+
+  /* the oven: a dome of clay on a stone footing, its mouth toward the yard; a table for the loaves */
+  { const p=sAt(3,10), f=sDir(0,-1), C=new Kit(), w=new Kit(), T=new Kit(); for(let i=0;i<20;i++){ const a=i/20*TAU; C.add(new T3.DodecahedronGeometry(0.21+0.04*(i%3),0),['#8f877a','#7d766b','#9c9486'][i%3],Math.sin(a)*1.05,0.14,Math.cos(a)*1.05,i,i*3); }
+    C.add(new T3.CylinderGeometry(0.98,1.04,0.5,24),'#9a7c58',0,0.25,0); C.cutSkin((x,yy,z)=>z>0.45&&Math.abs(x)<0.32&&yy<0.6+0.34*Math.sqrt(Math.max(0,1-x*x/0.1)),(u,v)=>{ const a=u*TAU, e=v*half, n=1+0.02*Math.sin(a*5+v*7); return [Math.sin(a)*Math.cos(e)*0.92*n,0.5+Math.sin(e)*0.86*n,Math.cos(a)*Math.cos(e)*0.92*n]; },72,26,5,1.6,'#a98a64',(u,v)=>0.9-0.35*Math.exp(-Math.pow((u<0.5?u:u-1)*9,2))*smooth(0.35,0.6,v)); C.skin((u,v)=>{ const a=u*TAU, e=v*half; return [Math.sin(a)*Math.cos(e)*0.78,0.5+Math.sin(e)*0.72,Math.cos(a)*Math.cos(e)*0.78]; },24,8,4,1,'#2a1d15',null,true); C.add(new T3.TorusGeometry(0.35,0.095,9,20,PI),'#9c7d59',0,0.6,0.84,-0.32); C.box(0.86,0.1,0.42,'#8d7050',0,0.5,1.02);
+    for(let i=0;i<9;i++) w.rod(new V(-1.7+0.13*(i%5),0.09+(i/5|0)*0.13,-0.35),new V(-1.66+0.13*(i%5),0.09+(i/5|0)*0.13,0.62),0.065,WOOD[i%4],6);
+    w.box(1.5,0.07,0.6,WOOD[2],2.0,0.72,0.5); for(const s of [-1,1]) for(const q of [-1,1]) w.rod(new V(2.0+s*0.62,0,0.5+q*0.2),new V(2.0+s*0.6,0.7,0.5+q*0.18),0.04,OAK,6); for(let i=0;i<7;i++) T.add(new T3.SphereGeometry(0.13,12,7),['#a8763c','#98652f','#b38548'][i%3],1.44+0.19*i,0.8,0.42+0.16*(i%2),0,i,0,1,0.42,1);
+    S.C.put(C,p.x,y,p.z,f); S.w.put(w,p.x,y,p.z,f); S.T.put(T,p.x,y,p.z,f); SL.oven={x:p.x,z:p.z,f}; SL.solid.push({x:p.x,z:p.z,f,R:3.4,box:[[0,0.05,1.1,1.15],[-1.45,0.13,0.35,0.5],[2.0,0.5,0.78,0.33]]});
+    const m=sOut(SL.oven,0,0.2); SL.fire=addFire(m.x,m.z,0.16,{small:true,lift:0.5}); }
+
+  /* pits: a collar of clay round a throat that widens below; grain, or a lid, or straw over the lid */
+  [[-5,-6.5,'open'],[-1.6,-8.6,'open'],[2.2,-6.4,'shut'],[5.0,-9.0,'shut'],[-7.6,-10,'dig']].forEach((q,i)=>{ const p=sAt(q[0],q[1]), C=new Kit(), T=new Kit(); C.add(potTurn([[0.62,-0.05],[0.98,0],[0.9,0.16],[0.7,0.26],[0.58,0.24],[0.56,0.1],[0.56,-0.05]],26),'#a5875f'); C.add(new T3.CircleGeometry(0.58,24).rotateX(-half),q[2]==='dig'?'#1c140e':'#2a1f15',0,0.04,0); S.C.put(C,p.x,y,p.z,i);
+    const P={x:p.x,z:p.z,k:q[2],i}; SL.pits.push(P); SL.solid.push({x:p.x,z:p.z,f:0,R:1.2,box:[[0,0,0.72,0.72]]});
+    if(q[2]!=='dig'){ const g=new T3.Group(), gr=new T3.Mesh(new T3.SphereGeometry(0.56,22,6,0,TAU,0,half),new T3.MeshStandardMaterial({color:'#b98f45',roughness:1,map:SMAT.thatch.map})); gr.scale.y=0.22; gr.position.y=0.1; const lid=new Kit(); lid.add(new T3.CylinderGeometry(0.68,0.74,0.12,22),'#94774f',0,0.3,0); lid.add(new T3.TorusGeometry(0.12,0.03,6,12),'#7f6442',0,0.36,0,half*0.2); const ld=new T3.Mesh(lid.geo(),SMAT.clay); const st=new Kit(); for(let k=0;k<60;k++){ const a=k*2.4, r=0.95*Math.sqrt(k/60); st.add(new T3.PlaneGeometry(0.5,0.09),['#b39a62','#8f7a4c','#c4ad76'][k%3],Math.sin(a)*r,0.40-0.26*r+0.02*(k%4),Math.cos(a)*r,-half+0.2*Math.sin(k),k*1.7,0.3*Math.sin(k*3)); } const so=new T3.Mesh(st.geo(),SMAT.thatch); for(const o of [gr,ld,so]){ o.castShadow=o.receiveShadow=true; g.add(o); } g.position.set(p.x,y,p.z); scene.add(g); P.grain=gr; P.lid=ld; P.straw=so; seloPit(P,q[2]); }
+    else { const h=sAt(q[0]-1.7,q[1]-0.6); S.C.skin((u,v)=>{ const a=u*TAU, r=(1-v)*1.05*(1+0.12*Math.sin(a*3)+0.06*Math.sin(a*7)); return [h.x+Math.sin(a)*r,y-0.04+0.55*v*(2-v),h.z+Math.cos(a)*r]; },22,6,3,1,EARTH); } });
+
+  /* sheaves in shocks, a stack of straw, a wooden ard with a yoke, a fence with the oxen */
+  const sheafK=(k,x,z,h,lx,lz)=>{ const o=new Kit(); sheafKit(o,m=>m,20); const q=new T3.Matrix4().compose(new V(x,y,z),new T3.Quaternion().setFromUnitVectors(new V(0,0,1),new V(lx*0.45,1,lz*0.45).normalize()),new V(1,1,1)), v=new V(); for(let i=0;i<o.P.length;i+=3){ v.set(o.P[i],o.P[i+1]-0.13,o.P[i+2]+0.55).applyMatrix4(q); o.P[i]=v.x; o.P[i+1]=v.y; o.P[i+2]=v.z; v.set(o.N[i],o.N[i+1],o.N[i+2]).transformDirection(q); o.N[i]=v.x; o.N[i+1]=v.y; o.N[i+2]=v.z; } k.put(o,0,0,0,0); };
+  SL.sheafK=sheafK; for(const q of [[21,-9],[22.5,-11.8],[19.2,-12.4],[24.5,-8.4]]){ const p=sAt(q[0],q[1]); for(let i=0;i<5;i++){ const a=i/5*TAU; sheafK(S.T,p.x+Math.sin(a)*0.45,p.z+Math.cos(a)*0.45,1.15,-Math.sin(a)*0.5,-Math.cos(a)*0.5); } obstacles.push({x:p.x,z:p.z,r:0.8}); }
+  { const p=sAt(-20,-14); S.T.skin((u,v)=>{ const a=u*TAU, r=2.1*Math.pow(1-v,0.55)*(1+0.12*Math.sin(v*PI))*(1+0.03*Math.sin(a*9+v*5)); return [p.x+Math.sin(a)*r,y-0.05+3.4*v,p.z+Math.cos(a)*r]; },34,14,6,2.2,'#b39a60',(u,v)=>0.72+0.28*Math.abs(Math.sin(v*17+Math.sin(u*TAU*3)))); S.w.rod(new V(p.x,y+3,p.z),new V(p.x+0.1,y+4.1,p.z),0.05,WOOD[1],6); obstacles.push({x:p.x,z:p.z,r:2.2}); }
+  { const p=sAt(17,9), w=new Kit(); w.tube([new V(0,0.1,1.7),new V(0,0.02,0.9),new V(0,0.12,0.3),new V(0,0.75,-0.15),new V(0,1.05,-0.1)],0.055,OAK,7); w.box(0.16,0.09,0.85,'#4a4038',0,0.05,1.45,0.1); w.tube([new V(0,0.2,0.55),new V(0,0.75,1.2),new V(0,0.95,2.4),new V(0,0.85,3.5)],0.05,WOOD[1],7); w.box(1.7,0.1,0.12,WOOD[2],0,0.9,3.5); for(const s of [-1,1]) for(const q of [-1,1]) w.rod(new V(s*0.5+q*0.14,0.9,3.5),new V(s*0.5+q*0.11,0.52,3.5),0.02,OAK,5); w.box(0.4,0.06,0.06,WOOD[0],0,1.05,-0.1); S.w.put(w,p.x,y,p.z,sDir(-0.4,1)); SL.solid.push({x:p.x,z:p.z,f:sDir(-0.4,1),R:3.8,box:[[0,1.7,0.2,1.9]]}); }
+  { const c=sAt(20,15), n=13, R=4.0; for(let i=0;i<n;i++){ const a=i/n*TAU, b=(i+1)/n*TAU; const p=new V(c.x+Math.sin(a)*R,y,c.z+Math.cos(a)*R), q=new V(c.x+Math.sin(b)*R,y,c.z+Math.cos(b)*R); S.w.rod(p.clone().setY(y-0.2),p.clone().setY(y+1.25),0.07,OAK,6); for(let k=0;k<6;k++){ const m=p.clone().lerp(q,0.5); S.w.tube([p.clone().setY(y+0.22+k*0.17),m.setY(y+0.24+k*0.17).add(new V(Math.sin((a+b)/2)*0.05*(k%2?1:-1),0,Math.cos((a+b)/2)*0.05*(k%2?1:-1))),q.clone().setY(y+0.22+k*0.17)],0.024,WOOD[k%4],4); } const m=(a+b)/2; obstacles.push({x:c.x+Math.sin(m)*R*0.98,z:c.z+Math.cos(m)*R*0.98,r:0.8}); }
+    addOx(c.x+1.3,c.z-0.6,0.6,'#8a6a4a',{yoked:true}); addOx(c.x-1.4,c.z+0.5,0.9,'#6e5038',{yoked:true}); for(let i=0;i<26;i++) S.T.add(new T3.PlaneGeometry(0.6,0.12),STRAW,c.x+Math.sin(i*2.4)*0.55*Math.sqrt(i),y+0.03+0.004*(i%5),c.z+Math.cos(i*2.4)*0.55*Math.sqrt(i),-half,0,i); }
+  /* a granary on posts with flat stones against the mice, a shed with a cart, a woodpile, garden beds behind wattle */
+  { const p=sAt(-21,-7.2), f=sDir(1,0.15), H=1.0, w=new Kit(), T=new Kit(), C=new Kit(); for(const sx of [-1,0,1]) for(const sz of [-1,1]){ w.rod(new V(sx*1.35,-0.2,sz*0.95),new V(sx*1.35,H-0.1,sz*0.95),0.13,OAK,8); w.add(new T3.CylinderGeometry(0.27,0.3,0.1,10),'#8a8276',sx*1.35,H-0.08,sz*0.95); } w.box(3.3,0.14,2.4,WOOD[1],0,H+0.04,0); for(let i=0;i<9;i++) for(const s of [-1,1]){ w.rod(new V(-1.65,H+0.2+i*0.19,s*1.02),new V(1.65,H+0.2+i*0.19,s*1.02),0.1,WOOD[i%4],7); w.rod(new V(s*1.45,H+0.29+i*0.19,-1.2),new V(s*1.45,H+0.29+i*0.19,1.2),0.1,WOOD[(i+1)%4],7); } w.box(0.72,1.1,0.06,WOOD[2],0,H+0.95,1.13); w.box(0.86,0.08,0.1,OAK,0,H+1.54,1.13); w.rod(new V(-0.2,H+0.9,1.19),new V(0.2,H+0.9,1.19),0.03,OAK,6); for(const s of [-1,1]) w.rod(new V(s*0.24,0,2.2),new V(s*0.2,H+0.1,1.24),0.045,OAK,6); for(let i=0;i<4;i++) w.rod(new V(-0.24,0.2+i*0.25,2.0-i*0.21),new V(0.24,0.2+i*0.25,2.0-i*0.21),0.03,WOOD[0],5);
+    for(const s of [-1,1]) T.skin((u,v)=>[(u-0.5)*4.1,H+1.75+1.35*v+0.05*(1-((v*4)%1))+0.02*Math.sin(u*60),s*(1.75-1.75*v)],36,14,2,1.2,'#a3967c',(u,v)=>0.82+0.18*((v*4)%1),s<0); for(const s of [-1,1]) for(let i=0;i<5;i++) w.rod(new V(s*1.5,H+1.9+i*0.24,-1.12*(1-i/5.2)),new V(s*1.5,H+1.9+i*0.24,1.12*(1-i/5.2)),0.1,WOOD[i%4],6); T.add(new T3.CylinderGeometry(0.13,0.13,4.2,8).rotateZ(half),'#8f8468',0,H+3.12,0);
+    S.w.put(w,p.x,y,p.z,f); S.T.put(T,p.x,y,p.z,f); SL.solid.push({x:p.x,z:p.z,f,R:3.2,box:[[0,0,1.7,1.25],[0,1.7,0.35,0.6]]}); obstacles.push({x:p.x,z:p.z,r:1.6,np:true}); }
+  { const p=sAt(0.5,28.2), f=sDir(0,-1), w=new Kit(), T=new Kit(); for(const s of [-1,0,1]) for(const q of [-1,1]) w.rod(new V(s*2.3,-0.2,q*1.35),new V(s*2.3,q>0?2.35:1.8,q*1.35),0.09,OAK,7); for(const q of [-1,1]) w.rod(new V(-2.6,q>0?2.38:1.83,q*1.35),new V(2.6,q>0?2.38:1.83,q*1.35),0.07,OAK,6); T.skin((u,v)=>[(u-0.5)*5.6,2.55-0.68*v+0.05*(1-((v*4)%1)),1.8-3.5*v],36,12,2.6,1.5,'#a3967c',(u,v)=>0.82+0.18*((v*4)%1),true); T.skin((u,v)=>[(u-0.5)*5.5,2.42-0.68*v,1.75-3.4*v],4,2,2.6,1.5,'#6e5d42');
+    for(let i=0;i<44;i++){ const a=(i*0.618)%1; w.rod(new V(-2.1+a*0.05+(i%11)*0.17,0.09+(i/11|0)*0.16,-0.95),new V(-2.1+(i%11)*0.17,0.09+(i/11|0)*0.16,-0.1),0.078,WOOD[i%4],6); } /* a two-wheeled cart, its shaft on the ground: wheels of solid planks */
+    for(const s of [-1,1]){ w.add(new T3.CylinderGeometry(0.5,0.5,0.08,20).rotateZ(half),WOOD[1],1.25+s*0.68,0.5,0); w.add(new T3.CylinderGeometry(0.1,0.1,0.22,10).rotateZ(half),OAK,1.25+s*0.7,0.5,0); for(const q of [-0.22,0.22]) w.box(0.09,0.08,0.86,OAK,1.25+s*0.71,0.5+q,0); } w.rod(new V(0.5,0.5,0),new V(2.0,0.5,0),0.05,OAK,6); const c=new Kit(); c.box(1.05,0.05,1.7,WOOD[2],0,0,0); for(const s of [-1,1]){ c.box(0.05,0.38,1.7,WOOD[0],s*0.52,0.2,0); c.box(1.05,0.38,0.05,WOOD[3],0,0.2,s*0.85); } c.rod(new V(0,-0.02,0.8),new V(0,-0.05,2.6),0.05,OAK,6); w.put(c,1.25,0.63,0,0); for(let i=0;i<24;i++) T.add(new T3.PlaneGeometry(0.55,0.1),STRAW,1.25+0.4*Math.sin(i*2.4),0.72+0.012*i,0.6*Math.cos(i*1.7),-half+0.3*Math.sin(i),0,i);
+    S.w.put(w,p.x,y,p.z,f); S.T.put(T,p.x,y,p.z,f); SL.solid.push({x:p.x,z:p.z,f,R:3.6,box:[[-1.2,-0.5,1.05,0.55],[1.25,0.3,0.8,1.3],[-2.3,1.35,0.12,0.12],[2.3,1.35,0.12,0.12],[0,1.35,0.12,0.12]]}); }
+  { const wat=(A,B,h)=>{ const L=A.distanceTo(B), n=Math.max(2,Math.round(L/0.42)); for(let i=0;i<=n;i++){ const p=A.clone().lerp(B,i/n); S.w.rod(p.clone().setY(y-0.15),p.clone().setY(y+h+0.08+0.05*(i%2)),0.028,OAK,5); } const m=Math.round(h/0.075), d=B.clone().sub(A).normalize(), nx=-d.z*0.035, nz=d.x*0.035; for(let k=0;k<m;k++) S.w.tube(Array.from({length:n+1},(_,i)=>{ const p=A.clone().lerp(B,i/n), s=(i+k)%2?1:-1; return new V(p.x+nx*s,y+0.05+k*0.075,p.z+nz*s); }),0.024,['#7d6748','#6b563a','#8a7352'][k%3],4); }, P=(a,b)=>{ const q=sAt(a,b); return new V(q.x,y,q.z); };
+    for(const G4 of [[-1.6,17.6,5.4,4.4,17.6+5.2],[16.6,-24.6,21.4,-19.6,0]]){ const a0=G4[0], a1=G4[4]?4.4:21.4, b0=G4[4]?17.6:-24.6, b1=G4[4]?22.8:-19.6; const c=[P(a0,b0),P(a1,b0),P(a1,b1),P(a0,b1)]; wat(c[0],c[1],0.75); wat(c[1],c[2],0.75); wat(c[2],c[3],0.75); wat(c[3],c[0].clone().lerp(c[3],0.3),0.75); const m=sAt((a0+a1)/2,(b0+b1)/2), f=sDir(0,1); SL.solid.push({x:m.x,z:m.z,f,R:5,box:[[0,(b1-b0)/2,(a1-a0)/2,0.07],[0,-(b1-b0)/2,(a1-a0)/2,0.07],[(a1-a0)/2,0,0.07,(b1-b0)/2],[-(a1-a0)/2,0,0.07,(b1-b0)/2]]});
+      for(let r=0;r<4;r++){ const aa=a0+0.9+r*((a1-a0-1.8)/3), A=P(aa,b0+0.6), B=P(aa,b1-0.6), L=A.distanceTo(B); S.C.skin((u,v)=>{ const p=A.clone().lerp(B,v), s=(u-0.5)*1.0, d=B.clone().sub(A).normalize(); return [p.x-d.z*s,y-0.02+0.2*Math.sin(u*Math.PI),p.z+d.x*s]; },6,12,1,3,'#5a4430'); for(let i=0;i<13;i++){ const p=A.clone().lerp(B,(i+0.5)/13), cab=r%2; for(let k=0;k<(cab?7:6);k++){ const t=k*2.4+i; if(cab) S.T.add(new T3.PlaneGeometry(0.24,0.26),['#6f8a4a','#5c7a42','#86995a'][k%3],p.x+Math.sin(t)*0.12,y+0.27,p.z+Math.cos(t)*0.12,-0.9,t,0); else S.T.add(new T3.ConeGeometry(0.017,0.42,4,1,true),['#6d8a45','#839a50'][k%2],p.x+Math.sin(t)*0.05,y+0.36,p.z+Math.cos(t)*0.05,0.25*Math.cos(t),0,-0.25*Math.sin(t)); } } } } }
+  /* pots drying on stakes, benches by the houses, a rack for tools */
+  { const p=sAt(-13,9), w=new Kit(), F=new Kit(); for(const s of [-1,1]) w.rod(new V(s*1.1,0,0),new V(s*1.1,1.25,0),0.05,OAK,6); w.rod(new V(-1.2,1.15,0),new V(1.2,1.15,0),0.035,WOOD[1],6); for(let i=0;i<5;i++){ const x=-0.86+i*0.43; w.rod(new V(x,1.12,0),new V(x,1.42,0),0.016,OAK,5); S.C.put(new Kit().add(potTurn([[0,0.02],[0.1,0],[0.15,0.1],[0.13,0.2],[0.08,0.25],[0.1,0.29]],14),['#2c221c','#7a5238','#3a2a20','#8a5c3e','#2a211c'][i],0,0,0,PI),...(()=>{ const q=sOut({x:p.x,z:p.z,f:sDir(1,0)},x,0); return [q.x,y+1.48,q.z,0]; })()); } S.w.put(w,p.x,y,p.z,sDir(1,0)); obstacles.push({x:p.x,z:p.z,r:0.7}); }
+  for(const q of [[-15.2,-2.6,sDir(1,0)],[-6.2,17.2,sDir(0,-1)],[12.8,-17.2,sDir(0,1)]]){ const p=sAt(q[0],q[1]), w=new Kit(); w.add(new T3.CylinderGeometry(0.17,0.17,1.7,10,1,false,0,PI).rotateZ(half).rotateX(PI),WOOD[0],0,0.44,0); w.box(1.7,0.05,0.34,WOOD[2],0,0.45,0); for(const s of [-1,1]) w.rod(new V(s*0.6,0,0),new V(s*0.6,0.32,0),0.09,OAK,7); S.w.put(w,p.x,y,p.z,q[2]); SL.solid.push({x:p.x,z:p.z,f:q[2],R:1.2,box:[[0,0,0.85,0.18]]}); }
+
+  { const c=S.w.C; for(let i=0;i<c.length;i+=3){ const m=(c[i]+c[i+1]+c[i+2])/3; for(let k=0;k<3;k++) c[i+k]=Math.min(1.8,(c[i+k]*0.72+m*0.28)*1.75+0.012); } } /* timber greyed by the sun */
+  const g=new T3.Group(); g.userData.landmark=true; for(const [k,m] of [['C',SMAT.clay],['T',SMAT.thatch],['w',wagonMats().wood]]){ const o=new T3.Mesh(S[k].geo(),m); o.castShadow=o.receiveShadow=true; o.userData.landmark=true; g.add(o); } scene.add(g); SL.g=g;
+  const n=new T3.Group(); for(const k of 'wfb'){ if(!I[k].P.length) continue; const o=new T3.Mesh(I[k].geo(),wagonMats()[{w:'wood',f:'felt',b:'band'}[k]]); o.receiveShadow=true; o.userData.landmark=true; n.add(o); } n.visible=false; scene.add(n); SL.inner=n; })();
+function seloPit(p,k){ p.k=k; p.grain.visible=k==='open'; p.lid.visible=k!=='open'; p.straw.visible=k==='hid'; }
+
+/* ---------- wheat: cards with ears, swayed by the wind; the reaped ones go down to stubble ---------- */
+(function wheat(){ const tex=canvasTex(256,256,(x,w,h)=>{ x.clearRect(0,0,w,h); x.lineCap='round'; for(let i=0;i<34;i++){ const bx=14+Math.random()*(w-28), lean=rand(-20,20), top=rand(12,74), ex=clamp(bx+lean,10,w-10), g=x.createLinearGradient(0,h,0,top); g.addColorStop(0,'#77663a'); g.addColorStop(0.5,'#a98f50'); g.addColorStop(1,'#c9a95e'); x.strokeStyle=g; x.lineWidth=rand(2.2,3.4); x.beginPath(); x.moveTo(bx,h); x.quadraticCurveTo(bx+lean*0.2,h*0.5,ex,top+36); x.stroke(); if(i%3===0){ x.strokeStyle='#9c8a4c'; x.lineWidth=3; x.beginPath(); x.moveTo(bx,h*0.62); x.quadraticCurveTo(bx+16,h*0.45,bx+rand(20,34)*(i%2?1:-1),h*0.56); x.stroke(); }
+      const dr=lean*0.16; for(let k=0;k<9;k++){ const yy=top+36-k*4.4, xx=ex+dr*k*0.25; x.fillStyle=k%2?'#dcc48a':'#bfa262'; for(const s of [-1,1]){ x.beginPath(); x.ellipse(xx+s*2.9,yy,2.5,4.4,s*0.45,0,TAU); x.fill(); } x.strokeStyle='rgba(228,200,128,.85)'; x.lineWidth=1.2; x.beginPath(); x.moveTo(xx,yy); x.lineTo(xx+(k%2?1:-1)*rand(5,9),yy-rand(14,22)); x.stroke(); } } });
+  const m=new T3.MeshStandardMaterial({map:tex,alphaTest:0.4,roughness:1,color:'#b0a78f'}); windify(m,1.05);
+  const geo=(()=>{ const P=[],U=[],N=[]; for(let i=0;i<4;i++){ const g=new T3.PlaneGeometry(0.98,1.05).translate(0,0.525,0).rotateY(i*Math.PI/2+0.3).toNonIndexed(); P.push(...g.attributes.position.array); U.push(...g.attributes.uv.array); for(let k=0;k<6;k++) N.push(0,1,0); } const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P,3)); g.setAttribute('uv',new T3.Float32BufferAttribute(U,2)); g.setAttribute('normal',new T3.Float32BufferAttribute(N,3)); return g; })();
+  const f=SELO.field, st=isTouch?0.72:0.52, r=mulberry(5), CH=[[],[],[],[]], mx=(f.x0+f.x1)/2, mz=(f.z0+f.z1)/2; for(let x=f.x0+0.4;x<f.x1;x+=st) for(let z=f.z0+0.4;z<f.z1;z+=st){ const X=x+(r()-0.5)*st, Z=z+(r()-0.5)*st; if(X>f.x1-5.5&&Z>f.z1-7) continue; /* this corner is reaped already */ CH[(X>mx?1:0)+(Z>mz?2:0)].push({x:X,z:Z,s:0.86+r()*0.3,a:r()*TAU,cut:false}); }
+  const M=new T3.Matrix4(), Q=new T3.Quaternion(), Y=new V(0,1,0), c=new T3.Color(); SL.setStalk=(q,im,i)=>{ const h=q.cut?0.13:q.s; M.compose(new V(q.x,groundH(q.x,q.z)-0.03,q.z),Q.setFromAxisAngle(Y,q.a),new V(q.s,h,q.s)); im.setMatrixAt(i,M); };
+  for(const L of CH){ const gg=geo.clone(), im=new T3.InstancedMesh(gg,m,L.length); L.forEach((q,i)=>{ SL.setStalk(q,im,i); im.setColorAt(i,c.setHSL(0.11+0.02*r(),0.35,0.78+0.2*r())); }); im.castShadow=false; im.receiveShadow=true; im.computeBoundingSphere(); gg.boundingSphere=im.boundingSphere.clone(); im.userData.chunkR=im.boundingSphere.radius; scene.add(im); SL.wheat.push({im,L}); }
+  const kk=new Kit(); sheafKit(kk,m=>m,34);
+  SL.sheaf=new T3.InstancedMesh(kk.geo(),SMAT.thatch,60); SL.sheaf.castShadow=true; SL.sheaf.count=0; SL.sheaf.frustumCulled=false; scene.add(SL.sheaf); for(let i=0;i<9;i++) sheafAt(f.x1-1.2-1.5*(i%3),f.z1-1.6-1.8*(i/3|0),i*1.3); })();
+function sheafAt(x,z,a){ if(SL.nSheaf>=60) return; const M=new T3.Matrix4().makeRotationY(a); M.setPosition(x,groundH(x,z),z); SL.sheaf.setMatrixAt(SL.nSheaf++,M); SL.sheaf.count=SL.nSheaf; SL.sheaf.instanceMatrix.needsUpdate=true; }
+/* the sickle takes what stands within an arm's reach before him */
+function reapCount(x,z,r){ let n=0; for(const w of SL.wheat) for(const q of w.L) if(!q.cut&&(q.x-x)*(q.x-x)+(q.z-z)*(q.z-z)<r*r) n++; return n; }
+function reapAt(x,z,r){ let n=0; for(const w of SL.wheat){ let ch=false; w.L.forEach((q,i)=>{ if(!q.cut&&(q.x-x)*(q.x-x)+(q.z-z)*(q.z-z)<r*r){ q.cut=true; SL.setStalk(q,w.im,i); n++; ch=true; } }); if(ch) w.im.instanceMatrix.needsUpdate=true; } return n; }
+
+/* ---------- people ---------- */
+FJOBS.reap=(e,p,dt,ck)=>{ const c=(ck*0.55)%1, s=Math.sin(c*TAU); e.facing=turnTo(e.facing,e.baseFacing+0.35*Math.sin(ck*0.13),2*dt); if((ck*0.07+e.phase)%1<0.16&&!e.talking){ p.ux=-0.08; p.aRx=-0.2; p.aLx=-2.1; p.eL=-1.7; return null; } p.ux=0.85; p.lL=-0.25; p.lR=0.12; p.aLx=-1.25; p.aLz=-0.25; p.aRx=-1.0+0.35*s; p.aRz=0.25*s; p.eR=-0.5; return null; };
+FJOBS.guard=(e,p,dt)=>{ e.facing=turnTo(e.facing,e.baseFacing+0.4*Math.sin(G.clock*0.2),dt); return null; };
+(function seloFolk(){ const W=(tunic,hatC,o)=>Object.assign({sex:'f',tunic,pants:'#6a5a48',skin:'#dba47c',hat:'wrap',hatC,belt:'#7a3a2a'},o||{}), M=(tunic,o)=>Object.assign({tunic,pants:'#6a5a46',skin:'#c99070',hat:'none',belt:'#6a4426',beard:'#5a3a20'},o||{});
+  const put=(kind,p,f,look,o)=>{ const e=mkEnt(kind,p.x,p.z,f,Object.assign({look:Object.assign({farm:true},look)},o)); e.selo=true; e.phase0=e.phase0||SL.folk.length*1.7; e.home0={x:p.x,z:p.z}; e.jobFace=f; campNPC.push(e); SL.folk.push(e); return e; }, wood=TM.wood;
+  const sickle=e=>handTool(e,'R',[[new T3.CylinderGeometry(0.016,0.018,0.15,6),wood,0,-0.02,0],[new T3.TorusGeometry(0.17,0.011,4,14,2.5),TM.iron,0.12,-0.2,0,0,0,0.9]]);
+  SL.elder=put('npc',sAt(20.5,-3.2),sDir(1,0),{tunic:'#8d7d5e',pants:'#6a5a46',skin:'#b9866a',hat:'none',belt:'#7a3a2a',beard:'#c9c2b4',plain:true},{who:'Старійшина орачів',quest:seloElder});
+  SL.lada=put('npc',sAt(-2.4,-4.6),sDir(0.5,1),W('#b9a57e','#8e3a2c',{hair:'#7a4c26',open:true}),{who:'Лада',quest:seloLada});
+  SL.baker=put('npc',sAt(4.9,7.4),sDir(-0.55,1),W('#7c6a50','#d8ccb0'),{who:'Пекарка',quest:seloBaker});
+  const f=SELO.field, R=[[f.x1-6.4,f.z1-2.2],[f.x1-6.6,f.z1-5.2],[f.x1-3.2,f.z1-8.4]]; R.forEach((q,i)=>{ const e=put('npc',{x:q[0],z:q[1]},i<2?-Math.PI/2:Math.PI,i===1?M('#b8a67e'):W(['#a88a5e','','#7a6a52'][i],['#e0d4b8','','#b8a888'][i]),{job:'reap',who:i===1?'Жнець':'Жниця',line:[LINE('ploughmen.reaper.01'),LINE('ploughmen.reaper.02'),LINE('ploughmen.reaper.03')][i],reply:[LINE('ploughmen.arhis.01'),LINE('ploughmen.arhis.02'),LINE('ploughmen.arhis.03')][i]}); sickle(e); });
+  put('npc',sAt(-7.6,-8.7),sDir(0,-1),M('#8f7a58'),{job:'scrape',who:'Копач ям',line:LINE('ploughmen.digger.01'),reply:LINE('ploughmen.arhis.04')});
+  put('npc',sAt(28.6,3.6),sDir(1,0.1),M('#7d6a4a',{}),{job:'guard',who:'Вартовий орачів',line:LINE('ploughmen.guard.01'),reply:LINE('ploughmen.arhis.05')}).h.handR.add(weaponSpear(2.0,'#9aa0a4','#b8a070'));
+  { const e=put('npc',sAt(-13.4,-3.8),sDir(1,0),W('#7a6a5a','#cfc6b4',{hair:'#b8b0a4'}),{job:'quern',who:'Стара Мілка',line:LINE('ploughmen.old.01'),reply:LINE('ploughmen.arhis.06')}), x=e.pos.x+Math.sin(e.facing)*0.52, z=e.pos.z+Math.cos(e.facing)*0.52, k=new Kit(); k.add(new T3.SphereGeometry(0.3,14,9),'#7f7a70',0,0.04,0,0,0,0,0.8,0.42,1.35); k.add(new T3.CapsuleGeometry(0.055,0.26,4,10).rotateZ(Math.PI/2),'#9a948a',0,0.225,0.02); k.add(new T3.ConeGeometry(0.16,0.12,12),'#cdb47a',0.36,0.07,0.3); const o=new T3.Mesh(k.geo(),wagonMats().wood); o.position.set(x,SL.y,z); o.rotation.y=e.facing; o.castShadow=true; scene.add(o); }
+  put('npc',sAt(-6.4,15.9),sDir(0,-1),M('#9a8662',{beard:'#d8d2c4'}),{job:'sit',who:'Дід Борич',line:LINE('ploughmen.grandad.01'),reply:LINE('ploughmen.arhis.07')});
+  { const L=(x,z)=>({x:LND.x+x,z}), up=[sAt(9,8),sAt(27,1),sAt(39,0),L(18,199),L(-10,199),L(-38,213),L(-60,221),L(-73,224)], path=up.concat(up.slice(1,-1).reverse()); put('npc',path[0],0,W('#6e7a5a','#d0c0a0'),{job:'walk',path,spd:1.35,jug:true,who:'Дівчина з водою',line:LINE('ploughmen.water.01'),reply:LINE('ploughmen.arhis.08')}); }
+  const kc=sAt(9,-1), a=put('kid',kc,0,{tunic:'#b8a47a',pants:'#6a5a46',skin:'#dba47c'},{scale:0.58,job:'circle',center:kc,rad:3.0,spd:2.9,ang:0,who:'Малий орач',line:LINE('ploughmen.kid.01'),reply:LINE('ploughmen.arhis.09')}); put('kid',kc,0,{sex:'f',tunic:'#a86a4a',pants:'#6a5a46',skin:'#dba47c'},{scale:0.54,job:'circle',center:kc,rad:3.0,spd:2.9,ang:2.6,who:'Мала орачка',line:LINE('ploughmen.kid.02'),reply:LINE('ploughmen.arhis.10')});
+  dogs.push(makeDog('#8a6a44',a,1.7)); { const q=sAt(-14.6,1.4), d=makeDog('#4a3c2e',null,0); d.stay={x:q.x,z:q.z}; d.pos.set(q.x,0,q.z); d.facing=sDir(1,0); d.lie=true; dogs.push(d); } { const q=sAt(-6,-15.2); makeCat(q.x,SL.y,q.z,sDir(0,1),null); } })();
+
+/* ---------- talks and work ---------- */
+const seloDone=()=>DEEDS.selo==='helped', seloReady=()=>SL.q===1&&SL.cut>=5&&SL.hid>=2;
+SL.hid=0;
+function seloElder(){ const e=SL.elder, N='Старійшина орачів';
+  if(SL.q===0&&!seloDone()){ speak(e,[[N,LINE('ploughmen.elder.01'),3],['Аргіс',LINE('ploughmen.arhis.11'),1.8],[N,LINE('ploughmen.elder.02'),4.4],['Аргіс',LINE('ploughmen.arhis.12'),2.6],[N,LINE('ploughmen.elder.03'),3.4]],()=>ask({e,who:N,text:LINE('ploughmen.elder.04'),opts:[
+      {t:LINE('ploughmen.arhis.13'),s:'Зажати п\'ять снопів і накрити дві ями',go:()=>{ SL.q=1; speak(e,[[N,LINE('ploughmen.elder.05'),4.4]],()=>toast('Поле за брамою, ями посеред двору')); }},
+      {t:LINE('ploughmen.arhis.14'),s:'До нього можна повернутися згодом',go:()=>speak(e,[[N,LINE('ploughmen.elder.06'),3]])}]})); return; }
+  if(seloReady()){ SL.q=2; deed('selo','helped'); addWill(8,'працював поруч з орачами'); speak(e,[[N,LINE('ploughmen.elder.07'),4.2],['Аргіс',LINE('ploughmen.arhis.15'),2.6],[N,LINE('ploughmen.elder.08'),4.6]],()=>{ bagAdd('bread',2); banner('Хліб орачів','Аргіс знає, де лежить зерно і як його ховають',4.5); }); return; }
+  if(SL.q===1){ speak(e,[[N,LINE('ploughmen.elder.09'),3.6]],()=>toast(seloLeft())); return; }
+  speak(e,[[N,LINE('ploughmen.elder.10'),4],['Аргіс',LINE('ploughmen.arhis.16'),2.4]]); }
+const seloLeft=()=>[SL.cut<5&&'снопів: '+SL.cut+' з 5',SL.hid<2&&'накрито ям: '+SL.hid+' з 2'].filter(Boolean).join(', ')||'Усе зроблено: повернися до старійшини';
+function seloLada(){ const e=SL.lada; if(!SL.met){ SL.met=true; speak(e,[['Лада',LINE('ploughmen.lada.01'),2.4],['Аргіс',LINE('ploughmen.arhis.17'),1.6],['Лада',LINE('ploughmen.lada.02'),3.6],['Аргіс',LINE('ploughmen.arhis.18'),1.6],['Лада',LINE('ploughmen.lada.03'),4.4]]); return; }
+  if(seloDone()) speak(e,[['Лада',LINE('ploughmen.lada.06'),4.2],['Аргіс',LINE('ploughmen.arhis.20'),2.4]]); else speak(e,[['Лада',LINE('ploughmen.lada.04'),3.8],['Аргіс',LINE('ploughmen.arhis.19'),2],['Лада',LINE('ploughmen.lada.05'),3]]); }
+function seloBaker(){ const e=SL.baker; if(SL.bread===BAG.day){ speak(e,[['Пекарка',LINE('ploughmen.baker.02'),3]]); return; } SL.bread=BAG.day; speak(e,[['Пекарка',LINE('ploughmen.baker.01'),3.8],['Аргіс',LINE('ploughmen.arhis.21'),2]],()=>bagAdd('bread',1)); }
+{ const _q=questOpen; questOpen=function(e){ if(!e.selo) return _q(e); return e===SL.elder&&(SL.q===0&&!seloDone()||seloReady()); }; }
+{ const _i=FEAT.inter; FEAT.inter=function(list){ _i(list); if(P.dead||NET.on||D.on||G.cine||G.talk||G.duelOn) return; const d=Math.hypot(P.pos.x-SELO.x,P.pos.z-SELO.z); if(d>95) return; for(let i=list.length-1;i>=0;i--) if(/^Говорити/.test(list[i].label)&&SL.folk.some(e=>e.asleep&&e.pos.x===list[i].x&&e.pos.z===list[i].z)) list.splice(i,1);
+    if(P.mounted) return; if(inWheat(P.pos.x,P.pos.z,1.2)){ const x=P.pos.x+Math.sin(P.heading)*0.9, z=P.pos.z+Math.cos(P.heading)*0.9; if(reapCount(x,z,1.25)>4) list.push({x,z,r:2.6,label:'Жати пшеницю',hold:1.3,go:()=>{ reapAt(x,z,1.35); SL.cut++; clipOn(P.h,'PickUp',{ts:cd('PickUp')/0.9,dur:0.9,fade:0.1}); noise(0.16,1900,900,0.8,0.09); sheafAt(x,z,rand(0,6)); if(SL.q===1) toast(SL.cut<=5?'Снопів: '+SL.cut+' з 5':'Женці вже кивають: досить'); if(SL.cut===3) bark('Жниця',LINE('ploughmen.reaper.04'),3.2); if(seloReady()) toast(seloLeft()); }}); }
+    if(d<SELO.wall) for(const p of SL.pits){ if(p.k!=='open'&&p.k!=='shut') continue; const q=dP(p); if(q>2.1) continue; if(p.k==='open') list.push({x:p.x,z:p.z,r:2.1,label:'Накрити яму із зерном',hold:1.8,go:()=>{ seloPit(p,'shut'); noise(0.2,500,200,0.8,0.12); toast('Глина ляже зверху, і дощ не дістане зерна'); }}); else if(SL.q===1&&SL.hid<2) list.push({x:p.x,z:p.z,r:2.1,label:'Притрусити яму соломою',hold:1.4,go:()=>{ seloPit(p,'hid'); SL.hid++; noise(0.2,1500,700,0.7,0.08); if(SL.hid===1) bark('Лада',LINE('ploughmen.lada.07'),4); toast(seloLeft()); }}); } }; }
+{ const _sm=FEAT.sideMarks; FEAT.sideMarks=function(list){ _sm(list); if(NET.on||G.night||STP.on||busyGame()||!inLand(P.pos.x)) return; const d=Math.hypot(P.pos.x-SELO.x,P.pos.z-SELO.z);     if(SL.q===1&&d<120){ if(seloReady()) list.push({x:SL.elder.pos.x,z:SL.elder.pos.z,label:'Старійшина орачів'}); else { if(SL.cut<5) list.push({x:SELO.field.x1-7,z:SELO.field.z1-7,label:'Пшениця',h:1.6}); if(SL.hid<2){ const p=SL.pits.find(q=>q.k==='open')||SL.pits.find(q=>q.k==='shut'); if(p) list.push({x:p.x,z:p.z,label:'Зернова яма',h:1.2}); } } } }; }
+
+/* ---------- every frame ---------- */
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); const pd=Math.hypot(P.pos.x-SELO.x,P.pos.z-SELO.z); let hut=null; if(pd<SELO.wall&&!P.mounted) for(const h of SL.huts){ const l=sLoc(h,P.pos.x,P.pos.z); if(Math.abs(l.x)<h.W/2-0.1&&Math.abs(l.z)<h.D/2-0.05){ hut=h; break; } } P.hut=hut;
+    SL.t-=real; if(SL.t>0) return; SL.t=0.4; const cd2=Math.hypot(camera.position.x-SELO.x,camera.position.z-SELO.z); SL.inner.visible=cd2<62;
+    /* at night they sleep in their houses, only the watchman stays */
+    const n=G.night||dayPart(G.dayT)==='night'; for(const e of SL.folk){ if(e.job==='guard'||e.talking) continue; if(n!==!!e.asleep&&(vilFar(e.pos)>26||n===false)){ e.asleep=n; e.root.visible=!n; } }
+    if(G.state!=='play'||NET.on) return; if(!SL.seen&&pd<SELO.wall+4){ SL.seen=true; banner('Село орачів','Тут сіють, чекають і рахують зими',4); codexOpen('ploughmen'); } if(hut&&hut.kind==='store') codexOpen('grainpits'); }; }
+CODEX.push({id:'ploughmen',t:'Скіфи-орачі',s:'Геродот, IV.17–18, IV.52',x:'За Геродотом, над Гіпанісом жили скіфи-орачі, «які сіють хліб не для їжі, а на продаж». Далі на північ археологи знають цілі лісостепові городища з валами: Більське, Мотронинське, Трахтемирівське. Будинки там ставили на стовпах, стіни плели з лози й обмазували глиною, дах крили соломою або очеретом. Якою мовою говорили орачі, невідомо: одні дослідники бачать у них іранців, інші предків слов\'ян. Ім\'я Лади та вигляд саме цього села: художня вільність.'});
+CODEX.push({id:'grainpits',t:'Зерно в землі',s:'Зернові ями лісостепових поселень',x:'Зерно тримали в ямах, викопаних дзвоном: вузьке горло, широке дно. Стінки обмазували глиною й випалювали, горло закривали й замазували. Зерно біля стінок проростало, забирало повітря, і решта лежала сухою роками. Таку яму легко сховати: досить соломи зверху.'});
+WORLD.push({id:'selo',n:'село орачів',k:['село','орач','хлібороб','пшениц','=лада','=ладу','зерно','зерна','зернов'],d:'Село орачів за два дні їзди на захід, на високому березі Борисфену. Дорога починається за табором. Там вал із частоколом, пшениця й хліб, який ми міняємо на захист.',pos:()=>WPOST});
+/* =====================================================================================================
+   THE BORYSTHENES (Herodotus IV.53: the greatest of the rivers after the Istros, its water clean where others are muddy).
+   The second land: 760 m of open water with wooded islands, a low far bank in the haze, the high right bank with
+   the road and the village. The camp and this land are joined by a journey of two days: a post at the west edge of the camp.
+   ===================================================================================================== */
+const BOR={on:false,back:null,seen:false,t:0,g:new T3.Group(),near:[]};
+BOR.g.visible=false; scene.add(BOR.g);
+
+/* ---------- the land beyond the edges and the bed under the river ---------- */
+if(GROUND_MESH){ const NA=300, NR=40, P0=[], C0=[], U0=[], I0=[], A=new T3.Color('#a08a58'), B=new T3.Color('#6e7a44'), S=new T3.Color('#4d5a34'), t=new T3.Color();
+  for(let r=0;r<=NR;r++) for(let a=0;a<=NA;a++){ const th=a/NA*TAU, s=Math.sin(th), c=Math.cos(th), k=1/Math.max(Math.abs(s)/240,Math.abs(c)/400), D=2300*Math.pow(r/NR,2), x=s*(k-1.5+D), z=160+c*(k-1.5+D);
+    P0.push(LND.x+x,landH(x,z)-(r?0.03:0.06),z); const n=0.5+0.5*Math.sin(x*0.031-z*0.027+Math.sin(z*0.05)*1.5), far=farShoreX(z)-x; t.copy(A).lerp(B,n*0.5); if(far>0) t.lerp(S,0.7); C0.push(t.r,t.g,t.b); U0.push((x+240)/480,1-(z+240)/800); if(r<NR&&a<NA){ const i=r*(NA+1)+a, j=i+NA+1; I0.push(i,j,i+1,i+1,j,j+1); } }
+  const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setAttribute('color',new T3.Float32BufferAttribute(C0,3)); g.setAttribute('uv',new T3.Float32BufferAttribute(U0,2)); g.setIndex(I0); g.computeVertexNormals(); if(g.attributes.normal.getY(5)<0){ for(let i=0;i<I0.length;i+=3){ const q=I0[i]; I0[i]=I0[i+1]; I0[i+1]=q; } g.setIndex(I0); g.computeVertexNormals(); }
+  const m=new T3.Mesh(g,GROUND_MESH.material); m.frustumCulled=false; m.renderOrder=-5; m.receiveShadow=false; m.userData.landmark=true; BOR.g.add(m); }
+
+/* ---------- the water: the stream of the small river, turned south and calmed at a distance ---------- */
+if(RIVER){ const off=[3,1,0,-1,-2.5,-5,-9,-16,-28,-50,-90,-160,-260,-380,-500,-600,-680,-735], P0=[], U0=[], D0=[], C0=[], I0=[], zs=[]; for(let z=-2400;z<2700;z+=Math.abs(z-160)<420?4:Math.abs(z-160)<900?20:100) zs.push(z); const n=off.length+3;
+  zs.forEach((z,r)=>{ const a=shoreX(z), b=farShoreX(z), X=off.map(q=>a+q).concat([b+12,b,b-3]); X.forEach((x,k)=>{ P0.push(LND.x+x,WATER_Y,z); U0.push(z/9,-x/9); D0.push(WATER_Y-landH(x,z)); C0.push(1,1,1); if(r<zs.length-1&&k<n-1){ const i=r*n+k; I0.push(i,i+1,i+n,i+1,i+n+1,i+n); } }); });
+  const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setAttribute('uv',new T3.Float32BufferAttribute(U0,2)); g.setAttribute('aDep',new T3.Float32BufferAttribute(D0,1)); g.setAttribute('color',new T3.Float32BufferAttribute(C0,3)); g.setAttribute('normal',new T3.Float32BufferAttribute(D0.flatMap(()=>[0,1,0]),3)); g.setIndex(I0);
+  const m0=RIVER.mesh.material, m=m0.clone(); m.side=T3.DoubleSide; m.onBeforeCompile=function(sh,r){ m0.onBeforeCompile.call(this,sh,r); sh.vertexShader=sh.vertexShader.replace('vFlow=position.xz;',`vFlow=vec2(-position.z,position.x-${LND.x.toFixed(1)});`);
+      sh.fragmentShader=sh.fragmentShader.replace('sky=mix(sky,uSkM*vec3(0.17,0.19,0.10),bk*0.8);','').replace('vec3 N=normalize(vec3(n.x,1.0,n.y)), R=reflect(-v,N); R.y=abs(R.y);','/* wind over open water: broad dark and bright lanes */ float ln=texture2D(normalMap,w*0.0031+vec2(-uTm*0.0021,0.0)).r+0.5*texture2D(normalMap,w*vec2(0.011,0.0052)).g; n*=0.55+0.9*smoothstep(0.55,0.95,ln); vec3 N=normalize(vec3(-n.y,1.0,n.x)), R=reflect(-v,N); R.y=abs(R.y);'); }; m.customProgramCacheKey=()=>'borysthenes';
+  const w=new T3.Mesh(g,m); w.renderOrder=1; w.frustumCulled=false; w.userData.landmark=true; BOR.g.add(w); RIVER.wide=w; }
+
+/* ---------- islands, trees, the woods of the far bank ---------- */
+{ const mt=new T3.MeshLambertMaterial({vertexColors:true}), K=['oak','willow','poplar'].map((k,i)=>treeParts(k,51+i)), L=[[],[],[]], P0=[], C0=[], I0=[], t=new T3.Color(), sand=new T3.Color('#a8966c'), gr=new T3.Color('#6d7440'), r=mulberry(91); let v=0;
+  const tree=(k,x,y,z,s)=>L[k].push({x:LND.x+x,y,z,ry:r()*TAU,s});
+  for(const q of [[-255,330,26,110],[-330,40,34,150],[-520,250,48,190],[-420,560,40,140],[-590,-170,44,160]]){ const NA=44, NR=7, H=(u,a)=>WATER_Y-0.9+2.9*(1-Math.pow(u,3))*(0.85+0.15*Math.sin(a*3+q[0])), at=(u,a)=>{ const w=1+0.16*Math.sin(a*2+q[1])+0.09*Math.sin(a*5+q[0]); return [q[0]+Math.sin(a)*q[2]*u*w,H(u,a),q[1]+Math.cos(a)*q[3]*u*w]; };
+    for(let i=0;i<=NR;i++) for(let j=0;j<=NA;j++){ const p=at(i/NR,j/NA*TAU); P0.push(LND.x+p[0],p[1],p[2]); t.copy(gr).lerp(sand,smooth(0.5,0.05,p[1]-WATER_Y+0.1)); t.multiplyScalar(0.85+0.2*r()); C0.push(t.r,t.g,t.b); if(i<NR&&j<NA){ const a=v+i*(NA+1)+j, b=a+NA+1; I0.push(a,b,b+1,a,b+1,a+1); } } v+=(NR+1)*(NA+1);
+    for(let i=0;i<30;i++){ const a=r()*TAU, u=Math.sqrt(r())*0.8, p=at(u,a); tree(r()<0.6?1:2,p[0],p[1]-0.2,p[2],1.1+r()*0.7); } }
+  const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setAttribute('color',new T3.Float32BufferAttribute(C0,3)); g.setIndex(I0); g.computeVertexNormals(); const m=new T3.Mesh(g,mt); mt.side=T3.DoubleSide; m.userData.landmark=true; BOR.g.add(m);
+  /* the far bank: a wall of willows and oaks, uneven at the top */
+  { const P1=[], C1=[], I1=[]; let v1=0; for(let l=0;l<3;l++) for(let i=0;i<=420;i++){ const z=-2200+i*11.2, x=farShoreX(z)-9-l*26, y=landH(x,z)-0.5, n=Math.sin(z*0.043+l*2)+Math.sin(z*0.131+l)*0.7+Math.sin(z*0.37)*0.5+r()*1.2, h=(l*2.6+7+n*1.9)*(0.35+0.65*smooth(-1.4,0.1,Math.sin(z*0.0083+l*1.3)+0.7*Math.sin(z*0.021))); P1.push(LND.x+x,y,z,LND.x+x-3,y+h,z); const s=0.8+0.3*r(); t.set('#3c4527').multiplyScalar(s*0.8); C1.push(t.r,t.g,t.b); t.set('#5f6a38').multiplyScalar(s); C1.push(t.r,t.g,t.b); if(i<420) I1.push(v1,v1+1,v1+2,v1+1,v1+3,v1+2); v1+=2; }
+    const q=new T3.BufferGeometry(); q.setAttribute('position',new T3.Float32BufferAttribute(P1,3)); q.setAttribute('color',new T3.Float32BufferAttribute(C1,3)); q.setAttribute('normal',new T3.Float32BufferAttribute(P1.map((_,i)=>i%3===0?0.7:i%3===1?0.7:0),3)); q.setIndex(I1); const w=new T3.Mesh(q,mt); w.userData.landmark=true; BOR.g.add(w); }
+  /* willows by the water, oaks in the hollows of the slope and here and there on the plain */
+  const ok=(x,z,m)=>{ const X=LND.x+x; return !inArena(X,z)&&Math.hypot(X-SELO.x,z-SELO.z)>54&&!inWheat(X,z,7)&&trailDist(X,z)>m&&!(Math.abs(z-LND.z)<26&&x<-20); };
+  for(let i=0;i<74;i++){ const z=-225+r()*770, a=shoreX(z), low=i<46, s=low?4+r()*11:16+r()*22, x=a+s; if(!ok(x,z,7)) continue; tree(low?(r()<0.7?1:2):(r()<0.6?0:2),x,groundH(LND.x+x,z)-0.15,z,0.75+r()*0.5); obstacles.push({x:LND.x+x,z,r:0.6}); }
+  for(const q of [[150,40,9,22],[175,330,11,26],[60,-120,7,18],[120,460,9,24],[200,170,8,20],[40,400,5,14]]) for(let i=0;i<q[2];i++){ const a=r()*TAU, d=Math.sqrt(r())*q[3], x=q[0]+Math.sin(a)*d, z=q[1]+Math.cos(a)*d; if(!ok(x,z,9)) continue; tree(r()<0.8?0:2,x,groundH(LND.x+x,z)-0.15,z,0.8+r()*0.5); obstacles.push({x:LND.x+x,z,r:0.6}); }
+  /* on the islands the leaves are seen from far: the cut-out is softer there, or the smaller copies of the picture lose them */
+  const far=K.map(q=>q.map(o=>{ const m=o.mat.alphaTest>0?o.mat.clone():o.mat; if(m!==o.mat){ m.alphaTest=0.13; m.side=T3.DoubleSide; matteOne(m); } return {geo:o.geo,mat:m}; })); L.forEach((l,k)=>{ instancedParts(K[k],l.filter(t=>t.x-LND.x>-110)); instancedParts(far[k],l.filter(t=>t.x-LND.x<=-110),false); }); }
+
+/* ---------- the landing: dugouts, a raft on skins, nets on their poles ---------- */
+{ const w=new Kit(), n=new Kit(), Q=(x,z)=>{ const X=LND.x+x; return new V(X,groundH(X,z),z); };
+  const boat=(x,z,ry,L,afloat,roll)=>{ const b=new Kit(), R=0.44;
+      const sh=(rr,dy)=>(u,v)=>{ const a=u*Math.PI, q=v*2-1, e=Math.sqrt(Math.max(0,1-Math.pow(Math.abs(q),4.5))); return [Math.cos(a)*rr*(0.10+0.90*e),0.48+dy-Math.sin(a)*rr*(0.45+0.55*e)+0.14*Math.pow(Math.abs(q),4),q*L/2]; };
+      b.skin(sh(R,0),14,22,2,3,'#6b5138',(u,v)=>0.8+0.2*Math.sin(v*40+u*9)); b.skin(sh(R-0.06,0.01),14,22,2,3,'#8b6d4a',(u,v)=>0.62+0.38*Math.abs(u*2-1),true); for(const s of [0,1]) b.tube(Array.from({length:15},(_,i)=>new V(...sh(R-0.03,0.01)(s,i/14))),0.035,'#7c6042',5); for(const q of [-0.22,0.24]) b.box(R*1.7,0.05,0.2,WOOD[1],0,0.4,q*L); b.rod(new V(0.1,0.42,-L*0.3),new V(-0.05,0.5,L*0.32),0.025,WOOD[2],5); b.box(0.16,0.03,0.5,WOOD[2],-0.06,0.51,L*0.38);
+      const p=Q(x,z); w.put(b,p.x,afloat?WATER_Y-0.24:p.y-0.05,p.z,ry); obstacles.push({x:p.x,z:p.z,r:0.9}); };
+  const sx=z=>shoreX(z); boat(sx(212)+4.2,212,1.35,5.2,false); boat(sx(216.5)+2.6,216.5,1.6,4.6,false); boat(sx(230)-3.2,230,0.25,5.6,true);
+  /* the raft: logs over blown-up skins, tied to a post */
+  { const z=237, x=sx(z)-3.6, b=new Kit(); for(let i=0;i<13;i++) b.rod(new V(-1.75+i*0.29,0.14+0.02*(i%2),-2.4-0.1*(i%3)),new V(-1.75+i*0.29,0.14+0.02*((i+1)%2),2.4+0.12*(i%2)),0.135,WOOD[i%4],8); for(const q of [-1.7,0,1.7]) b.rod(new V(-1.95,0.31,q),new V(1.95,0.31,q),0.06,OAK,6); for(const a of [-1,1]) for(let i=0;i<4;i++) b.add(new T3.SphereGeometry(0.34,12,8),'#8a6a48',a*1.85,-0.02,-1.7+i*1.13,0,0,0,0.8,0.75,1.4); w.put(b,LND.x+x,WATER_Y+0.02,z,0.12); const p=Q(sx(z)+3,z+0.4); w.rod(p.clone().setY(p.y-0.3),p.clone().setY(p.y+0.9),0.08,OAK,7); w.tube([p.clone().setY(p.y+0.6),new V(LND.x+x+2.6,WATER_Y+0.25,z+0.3),new V(LND.x+x+1.7,WATER_Y+0.35,z+0.2)],0.02,'#a08a60',5); }
+  /* nets hung to dry: sagging lines of knots */
+  { const z0=205.5, A=Q(sx(z0)+9.5,z0), dir=new V(0.55,0,-0.83), N=3, S=2.6; for(let i=0;i<=N;i++){ const p=A.clone().addScaledVector(dir,i*S); p.y=groundH(p.x,p.z); w.rod(p.clone().setY(p.y-0.3),p.clone().setY(p.y+1.85),0.05,OAK,6); obstacles.push({x:p.x,z:p.z,r:0.3}); if(i<N){ const q=A.clone().addScaledVector(dir,(i+1)*S); q.y=groundH(q.x,q.z); const at=(u,v)=>{ const o=p.clone().lerp(q,u); o.y=lerp(p.y,q.y,u)+1.75-0.28*Math.sin(u*Math.PI)-v*(1.15+0.12*Math.sin(u*9)); o.x+=0.06*Math.sin(v*4+u*7); return o; }; for(let k=0;k<=12;k++) n.tube(Array.from({length:6},(_,j)=>at(clamp(k/12+(j%2?0.02:-0.02),0,1),j/5)),0.007,'#9a8a68',3); for(let j=0;j<=7;j++) n.tube(Array.from({length:7},(_,k)=>at(k/6,j/7)),j?0.007:0.016,'#a8976f',3); } } }
+  const M=wagonMats().wood; for(const k of [w,n]){ const o=new T3.Mesh(k.geo(),M); o.castShadow=o.receiveShadow=true; BOR.g.add(o); }
+  const e=mkEnt('npc',LND.x+shoreX(203)+13,203.6,-1.9,{look:{farm:true,tunic:'#8a7a5c',pants:'#6a5a46',skin:'#b9815e',hat:'none',belt:'#6a4426',beard:'#8a7a66'},job:'sew',who:'Рибалка Ждан',line:LINE('ploughmen.fisher.01'),reply:LINE('ploughmen.arhis.22')}); campNPC.push(e); SL.folk.push(e); }
+
+/* ---------- the post at the edge of the camp and the road between the lands ---------- */
+{ const w=new Kit(), y=groundH(WPOST.x,WPOST.z); w.rod(new V(0,-0.4,0),new V(0.05,2.5,0),0.1,OAK,8); w.rod(new V(-0.45,2.1,0),new V(0.55,2.16,0),0.05,WOOD[1],6); w.add(new T3.DodecahedronGeometry(0.34,0),'#8a8276',0.3,0.1,0.2,1); w.add(new T3.DodecahedronGeometry(0.28,0),'#7a7266',-0.28,0.08,0.22,2); w.add(new T3.DodecahedronGeometry(0.3,0),'#948b7d',0.02,0.08,-0.3,3); const h=new Kit(); for(let i=0;i<3;i++) h.box(0.13,0.75-0.12*i,0.02,['#8e3a2c','#c8b48c','#3d5a63'][i],-0.3+i*0.28,1.72+0.06*i,0.05,0.05*i); w.put(h,0,0,0,0); const o=new T3.Mesh(w.geo(),wagonMats().wood); o.position.set(WPOST.x,y,WPOST.z); o.rotation.y=-0.4; o.castShadow=true; scene.add(o); obstacles.push({x:WPOST.x,z:WPOST.z,r:0.4}); }
+const borCan=()=>!NET.on&&!STP.on&&!G.night&&!D.on&&!G.duelOn&&!G.talk&&!G.cine&&!P.dead&&['camp','free'].includes(G.phase)&&(!G.race||G.race.state==='none')&&!busyGame();
+function borPlace(x,z,h){ if(!P.mounted){ HS.pos.set(P.pos.x+1,0,P.pos.z); mountHorse(); } P.pos.set(x,groundH(x,z),z); P.heading=h; P.speed=0; CAM.yaw=h; CAM.init=false; for(const d of dogs) if(d.follow===heroHead) d.pos.set(x-2,0,z-2); }
+function borShow(on){ BOR.on=on; BOR.g.visible=on; if(!ULTRA.on){ const f=on?1500:600; if(camera.far!==f){ camera.far=f; camera.updateProjectionMatrix(); } } if(RIDGE) RIDGE.visible=!on&&!ULTRA.on; if(ULTRA.far) ULTRA.far.visible=!on&&ULTRA.on; }
+function goBorysthenes(){ if(BOR.busy) return; BOR.busy=true; fade(()=>{ BOR.busy=false; BOR.back={o:[ui.objMain.textContent,objTarget],cp:G.checkpoint}; const x=LND.x-8, z=-184; borPlace(x,z,0); borShow(true); G.dayT=0.2; TOD.cur=0.2; TOD.target=0.2; G.checkpoint={x,z}; setObjective(SL.seen?'Село орачів над Борисфеном':'Рушай берегом до села орачів',sAt(36,0)); codexOpen('borysthenes');
+    if(BOR.seen){ banner('Борисфен','Два дні дороги позаду',3.5); return; } BOR.seen=true; const X=q=>LND.x+q;
+    playScene([
+      {d:7.5,p:[[X(-34),7,-150],[X(-30),13,-95]],l:[[X(-300),2,40],[X(-330),0,120]],say:[['Літопис',LINE('ploughmen.litopys.01'),6.6]]},
+      {d:6.5,p:[[X(-2),3.2,-196],[X(-3),2.6,-191]],l:[[X(-30),1.2,-150],[X(-40),2,-140]],say:[['Аргіс',LINE('ploughmen.arhis.23'),5.4]]}
+    ],()=>banner('Борисфен','Два дні дороги позаду',4)); }); }
+function goHome(){ if(BOR.busy) return; BOR.busy=true; fade(()=>{ BOR.busy=false; borPlace(WPOST.x-7,WPOST.z-4,-1.6); borShow(false); G.dayT=0.62; TOD.cur=0.62; TOD.target=0.62; if(BOR.back){ setObjective(BOR.back.o[0],BOR.back.o[1]); G.checkpoint=BOR.back.cp; BOR.back=null; } banner('Рідний табір','Два дні дороги позаду',3); }); }
+{ const _i=FEAT.inter; FEAT.inter=function(list){ _i(list); if(!borCan()) return; if(!inLand(P.pos.x)){ if(dP(WPOST)<9) list.push({x:WPOST.x,z:WPOST.z,r:9,label:'Їхати до Борисфену: два дні дороги',hold:0.7,go:goBorysthenes}); } else if(P.pos.z<-176) list.push({x:P.pos.x,z:P.pos.z,r:9,label:'Повернутися до табору: два дні дороги',hold:0.7,go:goHome}); }; }
+{ const _sm=FEAT.sideMarks; FEAT.sideMarks=function(list){ if(inLand(P.pos.x)){ list.length=0; } _sm(list); if(inLand(P.pos.x)){ for(let i=list.length-1;i>=0;i--) if(!inLand(list[i].x)) list.splice(i,1); if(SL.seen&&P.pos.z<60) list.push({x:LND.x-8,z:-196,label:'Дорога до табору',h:3}); } else if(!BOR.seen&&borCan()&&dP(WPOST)<190) list.push({x:WPOST.x,z:WPOST.z,label:'Дорога до Борисфену',h:3}); }; }
+/* wide water needs clear air: the haze of the lighter levels stands further off here */
+{ const _t=updateTOD; updateTOD=function(dt){ _t(dt); if(BOR.on&&!ULTRA.on){ scene.fog.near*=2.2; scene.fog.far*=4.2; } }; }
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); const on=inLand(P.pos.x); if(on!==BOR.on||(on&&RIDGE&&RIDGE.visible)||(on&&ULTRA.far&&ULTRA.far.visible)||(on&&!ULTRA.on&&camera.far!==1500)) borShow(on); if(on&&!BOR.back) borShow(true); }; }
+CODEX.push({id:'borysthenes',t:'Борисфен',s:'Геродот, IV.53',x:'Так греки звали Дніпро. Геродот ставив його другим після Нілу за щедрістю: найкращі пасовища, найбільше риби, найсмачніша вода, прозора поруч із каламутними. Плисти ним угору він радить сорок днів до землі Геррос, де ховали скіфських царів. До гребель річка була вільна, з плавнями й островами; правий берег високий, лівий низький. Скіфи переправлялися на плотах і надутих шкурах.'});
 requestAnimationFrame(frame);
 
 }

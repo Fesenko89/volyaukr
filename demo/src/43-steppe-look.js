@@ -1,14 +1,16 @@
 /* ================= The look of the steppe: short grass underfoot and a real sky ================= */
 // ---------- short grass: one draw call that follows the camera; height, colour and density come from textures baked from the ground ----------
+/* the place of a point of either land in a texture baked from the ground */
+const LAND_UV=(nx,nz)=>p=>`((clamp(${p}.x>4000.0?${p}-vec2(${LND.x.toFixed(1)},0.0):${p},vec2(-240.0),vec2(240.0,560.0))+240.0)/2.0+0.5+vec2(0.0,${p}.x>4000.0?${nz/2}.0:0.0))/vec2(${nx}.0,${nz}.0)`;
 const TURF={mesh:null,N:0};
 if(GROUND_MESH&&!isTouch) try{ (function(){
   const pr=GROUND_MESH.geometry.parameters, nx=pr.widthSegments+1, nz=pr.heightSegments+1, pos=GROUND_MESH.geometry.attributes.position, col=GROUND_MESH.geometry.attributes.color, H=new Uint16Array(nx*nz*4), hf=T3.DataUtils.toHalfFloat;
   const noise=(x,z)=>0.5+0.28*Math.sin(x*0.21+Math.cos(z*0.17)*2.3)+0.22*Math.sin(z*0.37-x*0.29+Math.sin(x*0.11)*2);
-  for(let i=0;i<nx*nz;i++){ const x=pos.getX(i), z=pos.getZ(i), dc=Math.hypot(x-CAMP.x,z-CAMP.z), vd=Math.abs(z-riverZ(x)); let k=1;
-    if(dc<72) k=(dc<12?0.2:0.85)*smooth(0.3,0.75,noise(x,z)); if(Math.hypot(x-PCAMP.x,z-PCAMP.z)<22) k=0.25*noise(x,z); if(trailDist(x,z)<2.2) k=0; if(vd<9) k=0; else if(vd<12) k*=(vd-9)/3; if(scorchAt(x,z)>0.25) k=0; if(inArena(x,z)) k=0; if(Math.hypot(x-SHRINE.x,z-SHRINE.z)<5) k=0;
+  for(let i=0;i<nx*nz;i++){ const x=pos.getX(i), z=pos.getZ(i), dc=Math.hypot(x-CAMP.x,z-CAMP.z), vd=riverVd(x,z); let k=1;
+    if(dc<72) k=(dc<12?0.2:0.85)*smooth(0.3,0.75,noise(x,z)); if(Math.hypot(x-PCAMP.x,z-PCAMP.z)<22) k=0.25*noise(x,z); if(trailDist(x,z)<2.2) k=0; if(vd<9) k=0; else if(vd<12) k*=(vd-9)/3; if(scorchAt(x,z)>0.25) k=0; if(inArena(x,z)) k=0; else if(inLand(x)) k*=1-seloBare(x,z); if(Math.hypot(x-SHRINE.x,z-SHRINE.z)<5) k=0;
     // height in red, density in green, how green the turf is in blue
     H[i*4]=hf(pos.getY(i)); H[i*4+1]=hf(k); H[i*4+2]=hf(clamp((col.getY(i)-col.getX(i))*6+0.5,0,1)); // bare earth in alpha: trails, the camp, the river banks
-    { const td=trailDist(x,z), n=noise(x*0.8,z*0.8); let b=1-smooth(1.1,3.1,td); b=Math.max(b,(1-smooth(20,66,dc))*(0.20+0.46*n),(1-smooth(8,14,dc))*0.75,(1-smooth(12,24,Math.hypot(x-PCAMP.x,z-PCAMP.z)))*(0.4+0.4*n),1-smooth(5,10.5,vd)); if(inArena(x,z)) b=Math.max(b,0.8); H[i*4+3]=hf(b); } }
+    { const td=trailDist(x,z), n=noise(x*0.8,z*0.8); let b=1-smooth(1.1,3.1,td); b=Math.max(b,(1-smooth(20,66,dc))*(0.20+0.46*n),(1-smooth(8,14,dc))*0.75,(1-smooth(12,24,Math.hypot(x-PCAMP.x,z-PCAMP.z)))*(0.4+0.4*n),1-smooth(5,10.5,vd)); if(inLand(x)) b=Math.max(b,seloBare(x,z)*0.85); if(inArena(x,z)) b=Math.max(b,0.8); H[i*4+3]=hf(b); } }
   const tx=new T3.DataTexture(H,nx,nz,T3.RGBAFormat,T3.HalfFloatType); tx.magFilter=tx.minFilter=T3.LinearFilter; tx.needsUpdate=true;
   const MAXN=15000, L=46, g=new T3.InstancedBufferGeometry(), P0=[], I=[]; let v=0;   // a tuft: four bent blades of three triangles
   for(let b=0;b<4;b++){ const a=b*1.7+0.3, r=0.05+0.03*b, cx=Math.sin(a)*r, cz=Math.cos(a)*r, dx=Math.cos(a*2.1), dz=Math.sin(a*2.1), h=0.75+0.25*((b*7)%4)/3, w=0.013; for(const [s,y] of [[-1,0],[1,0],[-0.75,0.55],[0.75,0.55],[0,1]]) P0.push(cx+dx*w*s+Math.sin(a)*0.07*y*y,y*h,cz+dz*w*s+Math.cos(a)*0.07*y*y); I.push(v,v+1,v+2,v+1,v+3,v+2,v+2,v+3,v+4); v+=5; }
@@ -18,7 +20,7 @@ if(GROUND_MESH&&!isTouch) try{ (function(){
   m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); cloudify(sh,false);
     sh.vertexShader='attribute vec4 aOff; uniform sampler2D uBurn; uniform sampler2D uTurf; uniform vec2 uCam; uniform float uWindT; uniform float uStorm; varying vec3 vTurf;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
       vec2 wp=uCam+mod(aOff.xy*${L.toFixed(1)}-uCam,${L.toFixed(1)})-${(L/2).toFixed(1)}; float ds=length(wp-uCam);
-      vec2 tuv=vec2((wp.x+240.0)/2.0+0.5,(wp.y+240.0)/2.0+0.5)/vec2(${nx}.0,${nz}.0); vec4 gd=texture2D(uTurf,tuv); gd.g*=1.0-smoothstep(0.2,0.8,texture2D(uBurn,${BURN_UV('wp')}).r);
+      vec2 tuv=${LAND_UV(nx,nz)('wp')}; vec4 gd=texture2D(uTurf,tuv); gd.g*=1.0-smoothstep(0.2,0.8,texture2D(uBurn,${BURN_UV('wp')}).r);
       float on=smoothstep(aOff.z*0.9,aOff.z*0.9+0.12,gd.g)*(1.0-smoothstep(${(L*0.33).toFixed(1)},${(L*0.49).toFixed(1)},ds));
       float hg=(0.13+0.17*aOff.w)*on, an=aOff.w*43.0, ca=cos(an), sa=sin(an), wd=1.0+ds*0.075;
       vec3 q=vec3(position.x*ca-position.z*sa,position.y,position.x*sa+position.z*ca); q.xz*=wd*on;

@@ -3,23 +3,47 @@
 const CAMP={x:-10,z:430}, LOOK={x:-30,z:10}, PCAMP={x:32,z:-80}, WELL={x:4,z:-44}, RAVINE={x:-80,z:-50}, FIELD={x:80,z:-44};
 const NETA={x:-186,z:514,R:18};
 const ARENA_EXCL=[{x:NETA.x,z:NETA.z,R:25},{x:CAMP.x-28,z:CAMP.z-84,R:9.6},{x:CAMP.x-56,z:CAMP.z-78,R:8.2},{x:PCAMP.x-26,z:PCAMP.z+40,R:10.4},{x:CAMP.x+86,z:CAMP.z+50,R:9.8},{x:CAMP.x-8,z:CAMP.z-102,R:6.6},{x:CAMP.x-90,z:CAMP.z+14,R:9.4},{x:CAMP.x-44,z:CAMP.z-116,R:9.2},{x:CAMP.x+58,z:CAMP.z+86,R:13},{x:CAMP.x+74,z:CAMP.z+86,R:11}];
-const inArena=(x,z)=>ARENA_EXCL.some(a=>Math.hypot(x-a.x,z-a.z)<a.R);
+/* THE SECOND LAND: the high right bank of the Borysthenes, two days' ride west of the camp. It has the same measure (480 x 800 m) and lies far off along x,
+   beyond sight. Local coordinates are (x-LND.x, z). East (-x) is the river, the length of a real Dnipro across: 760 m; the village of the ploughmen stands above it */
+const LND={x:8192,W:760,z:222}, inLand=x=>x>4000;
+const shoreX=z=>-82+14*Math.sin(z*0.011+0.6)+5*Math.sin(z*0.037), farShoreX=z=>-82-LND.W+34*Math.sin(z*0.006+2)+9*Math.sin(z*0.027);
+const SELO={x:LND.x+75,z:190,R:37,wall:33.5,gates:[-1.45,0.25],field:{x0:LND.x,x1:LND.x+30,z0:165,z1:192},
+  /* pits, the oven, the threshing floor: place and radius */ pits:[[-5,-6.5,1.3],[-1.6,-8.6,1.3],[2.2,-6.4,1.3],[5,-9,1.3],[-7.6,-10,1.3],[-9.3,-10.6,1.2],[3,10,1.7],[13.4,-8.6,3.8]],
+  /* houses: place in the frame of the village, length, depth */ huts:[[-19,1,8.6,5.6,0],[-9,20.5,7.2,5.0,1],[10,20.5,6.6,4.8,1],[-9,-20.5,8.0,5.2,1],[11,-20.5,6.4,4.8,1],[1.4,-22.6,5.6,4.4,1]]}; ARENA_EXCL.push(SELO);
+const LROAD=[{x:-8,z:-196},{x:-16,z:-120},{x:-6,z:-40},{x:-15,z:50},{x:-9,z:130},{x:-11,z:198},{x:20,z:198.5},{x:42,z:194}], LDOWN=[{x:-11,z:198},{x:-38,z:214},{x:-60,z:221},{x:-80,z:223}], WROAD=[{x:44,z:414},{x:104,z:396},{x:160,z:398},{x:236,z:392}];
+const WPOST={x:163,z:401};
+const inWheat=(x,z,m)=>x>SELO.field.x0-m&&x<SELO.field.x1+m&&z>SELO.field.z0-m&&z<SELO.field.z1+m;
+/* how far a point is from the axis of the water: under 9 it is the bed, about 9 to 12 the edge, more is the bank */
+function riverVd(x,z){ return inLand(x)?Math.max(0,9.5+x-LND.x-shoreX(z)):Math.abs(z-riverZ(x)); }
+/* 0 in a gate, 1 where the palisade stands */
+function seloShut(x,z){ const a=Math.atan2(x-SELO.x,z-SELO.z); let k=1; for(const g of SELO.gates){ const e=Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))*SELO.wall; k=Math.min(k,smooth(2.2,4.4,e)); } return k; }
+function seloBank(x,z,d){ const k=seloShut(x,z), a=(d-33.9)/2.6, b=(d-40.1)/2.2; return k*(1.45*Math.exp(-a*a)-0.95*Math.exp(-b*b)); }
+function landH(x,z){ const s=x-shoreX(z), n=Math.sin(x*0.031+1)*Math.cos(z*0.027)*1.1+Math.sin(x*0.09+z*0.07)*0.35+Math.sin(z*0.012-x*0.008)*1.3;
+  if(s<0){ const f=farShoreX(z)-x; if(f>0) return WATER_Y+Math.min(f*0.03,1.8)+9*smooth(150,900,f)*(0.6+0.4*Math.sin(z*0.004+x*0.002))+n*0.5*smooth(20,120,f); return WATER_Y-Math.min(7,Math.min(-s,-f)*0.13); }
+  const L=1-smooth(12,40,Math.abs(z-LND.z)), w=Math.sin(z*0.051)*3+Math.sin(z*0.13+1)*1.6, a=lerp(13+w,7,L), b=lerp(31+w,60,L), k=smooth(a,b,s), foot=WATER_Y+Math.min(s*0.085,1.25);
+  return lerp(foot,8.6+n*smooth(b,b+22,s),k)+16*smooth(150,460,x)*(0.55+0.45*Math.sin(z*0.007+x*0.005)); }
+/* where feet, hooves and carts have worn the yard bare: 0 grass .. 1 earth. Grass stays along the fence and in islands between the paths */
+function seloBare(x,z){ const dx=x-SELO.x, dz=z-SELO.z, d=Math.hypot(dx,dz); if(d>46) return 0; const g=SELO.gates[0], ux=Math.sin(g), uz=Math.cos(g), a=dx*ux+dz*uz, b=-dx*uz+dz*ux; let k=0; for(const h of SELO.huts){ const w=(h[4]?h[2]:h[3])/2, t=(h[4]?h[3]:h[2])/2, e=Math.max(Math.abs(a-h[0])-w,Math.abs(b-(-h[1]))-t,0), f=Math.max(Math.abs(a-h[0])-w,Math.abs(b-h[1])-t,0); k=Math.max(k,1-smooth(0.5,2.6,Math.min(e,f))); }
+  for(const q of SELO.pits) k=Math.max(k,1-smooth(q[2],q[2]+1,Math.min(Math.hypot(a-q[0],b-q[1]),Math.hypot(a-q[0],b+q[1]))));
+  k=Math.max(k,1-smooth(1.6,3.4,Math.abs(b-1.5*Math.sin(a*0.12)))*1, 1-smooth(1.3,3,Math.abs(a-1-1.5*Math.sin(b*0.15)))); const n=0.5+0.28*Math.sin(x*0.61+Math.cos(z*0.47)*2)+0.22*Math.sin(z*0.83-x*0.52); k=Math.max(k,smooth(0.42,0.75,n)*(1-smooth(20,30,d)),(1-smooth(4,11,d))*0.9); if(d>30) k=Math.max(k*(1-smooth(29,33,d)),seloShut(x,z)*0.35*(1-smooth(35,46,d))); return clamp(k,0,1); }
+const inArena=(x,z)=>ARENA_EXCL.some(a=>a!==SELO&&Math.hypot(x-a.x,z-a.z)<a.R)||inLand(x)&&seloBare(x,z)>0.55||inLand(x)&&inWheat(x,z,0.3);
 const RAV_A={x:-104,z:-26}, RAV_B={x:-62,z:-80};
 /* the long road: the home camp is far to the north, across a river, the Persians far to the south */
-function riverZ(x){ return 236+Math.sin(x*0.017)*14+Math.sin(x*0.051+1)*4; }
+function riverZ(x){ return x>4000?-1e5:236+Math.sin(x*0.017)*14+Math.sin(x*0.051+1)*4; }
 const FORD={x:-20,z:riverZ(-20)};
 const SHRINE={x:46,z:326}, REFUGE={x:-36,z:168}, TARP={x:-100,z:110}, DOZOR={x:4,z:74}, SAIGA={x:CAMP.x+150,z:CAMP.z+92}, LOSTK={x:CAMP.x-130,z:CAMP.z+30};
 const TRAIL=[{x:CAMP.x,z:CAMP.z-28},{x:-4,z:350},{x:-14,z:290},{x:FORD.x,z:FORD.z+16},{x:FORD.x,z:FORD.z-16},{x:-16,z:190},{x:-26,z:130},{x:-20,z:70},{x:-26,z:30}];
 const KURGANS=[[LOOK.x,LOOK.z,16,8],[62,42,10,3.5],[-72,72,12,4],[100,-118,14,5],[-130,-90,12,4],[SHRINE.x,SHRINE.z,24,6.5,7.5],[78,250,11,4],[-118,300,14,5],[70,410,10,3],[-150,160,12,4],[120,140,10,3.5],[-60,520,12,4]];
 const SCORCH=[[-125,-15],[118,18],[-40,-150],[148,-92],[60,120],[-150,40],[130,300],[-160,230],[160,470],[-170,420]];
 const WB={x0:-215,x1:215,z0:-210,z1:548};
-function clampWorld(p){ p.x=clamp(p.x,WB.x0,WB.x1); p.z=clamp(p.z,WB.z0,WB.z1); }
-function trailDist(x,z){ let d=1e9; for(let i=0;i<TRAIL.length-1;i++){ const a=TRAIL[i], b=TRAIL[i+1]; if(Math.abs(z-(a.z+b.z)/2)>Math.abs(a.z-b.z)/2+10) continue; d=Math.min(d,segDist(x,z,a,b)); } return d; }
+function clampWorld(p){ if(inLand(p.x)){ p.z=clamp(p.z,-214,542); p.x=clamp(p.x,LND.x+shoreX(p.z)-16,LND.x+214); return; } p.x=clamp(p.x,WB.x0,WB.x1); p.z=clamp(p.z,WB.z0,WB.z1); }
+const roadD=(L,x,z,d)=>{ for(let i=0;i<L.length-1;i++){ const a=L[i], b=L[i+1]; if(Math.abs(z-(a.z+b.z)/2)>Math.abs(a.z-b.z)/2+10) continue; d=Math.min(d,segDist(x,z,a,b)); } return d; };
+function trailDist(x,z){ if(inLand(x)) return roadD(LROAD,x-LND.x,z,roadD(LDOWN,x-LND.x,z,1e9)); let d=x>30&&z>370?roadD(WROAD,x,z,1e9):1e9; for(let i=0;i<TRAIL.length-1;i++){ const a=TRAIL[i], b=TRAIL[i+1]; if(Math.abs(z-(a.z+b.z)/2)>Math.abs(a.z-b.z)/2+10) continue; d=Math.min(d,segDist(x,z,a,b)); } return d; }
 function segDist(x,z,a,b){const vx=b.x-a.x,vz=b.z-a.z,wx=x-a.x,wz=z-a.z;const t=clamp((wx*vx+wz*vz)/(vx*vx+vz*vz),0,1);return Math.hypot(wx-vx*t,wz-vz*t);}
 function groundH(x,z){ let h=groundH0(x,z);
-  for(const a of ARENA_EXCL){ const d=Math.hypot(x-a.x,z-a.z); if(d<a.R+16){ if(a.h0===undefined) a.h0=groundH0(a.x,a.z); h=lerp(a.h0,h,smooth(a.R+1.8,a.R+16,d)); } }
+  for(const a of ARENA_EXCL){ const d=Math.hypot(x-a.x,z-a.z); if(d<a.R+16){ if(a.h0===undefined) a.h0=groundH0(a.x,a.z); h=lerp(a.h0,h,smooth(a.R+1.8,a.R+16,d)); if(a===SELO&&d>28&&d<44) h+=seloBank(x,z,d); } }
   return h; }
-function groundH0(x,z){
+function groundH0(x,z){ if(inLand(x)) return landH(x-LND.x,z);
   let h=Math.sin(x*0.045)*Math.cos(z*0.04)*2.2+Math.sin(x*0.13+z*0.09)*0.7+Math.cos(z*0.17-x*0.07)*0.45;
   h+=Math.sin(x*0.011+1.3)*Math.cos(z*0.009)*3.2;
   const flat=Math.min(smooth(66,112,Math.hypot(x-CAMP.x,z-CAMP.z)),smooth(12,34,Math.hypot(x-PCAMP.x,z-PCAMP.z)));
@@ -34,9 +58,9 @@ function groundH0(x,z){
   return h;
 }
 const WATER_Y=-0.55; let RIVER=null;
-function waterDepth(x,z){ return Math.abs(z-riverZ(x))<11?WATER_Y-groundH(x,z):-1; }
+function waterDepth(x,z){ return riverVd(x,z)<11?WATER_Y-groundH(x,z):-1; }
 const inField=(x,z)=>x>-40&&x<-14&&z>60&&z<92;
-function scorchAt(x,z){let b=0; for(const f of SCORCH){const dd=Math.hypot(x-f[0],z-f[1]); b=Math.max(b,1-smooth(6,22,dd));} return b;}
+function scorchAt(x,z){ if(inLand(x)) return 0; let b=0; for(const f of SCORCH){const dd=Math.hypot(x-f[0],z-f[1]); b=Math.max(b,1-smooth(6,22,dd));} return b;}
 
 
 function canvasTex(w,h,draw,srgb){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new T3.CanvasTexture(c); if(srgb!==false) t.colorSpace=T3.SRGBColorSpace; t.anisotropy=4; return t; }
@@ -88,7 +112,8 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   const g=mesh.geometry.clone(); g.applyMatrix4(mesh.matrixWorld); g.computeBoundingBox(); const b=g.boundingBox, c=new V(), sz=new V(); b.getCenter(c); b.getSize(sz);
   g.translate(-c.x,-b.min.y-0.25*sz.y,-c.z); const k=2/Math.max(sz.x,sz.y,sz.z); g.scale(k,k,k); g.computeVertexNormals(); return g; }catch(err){ return null; } })();
 (function buildWorld(){
-  const g=new T3.PlaneGeometry(480,800,isTouch?160:240,isTouch?266:400); g.rotateX(-Math.PI/2); g.translate(0,0,160);
+  /* one grid for both lands: the rows of the second follow the rows of the first, and the strip between them is left out */
+  const SX=isTouch?160:240, SZ=isTouch?266:400, g=new T3.PlaneGeometry(480,800,SX,SZ*2+1); { const q=g.attributes.position, uv=g.attributes.uv, ix=g.index; for(let r=0;r<(SZ+1)*2;r++) for(let k=0;k<=SX;k++){ const i=r*(SX+1)+k, two=r>SZ, zz=(two?r-SZ-1:r)/SZ; q.setXYZ(i,k/SX*480-240+(two?LND.x:0),0,zz*800-240); uv.setXY(i,k/SX,1-zz); } for(let k=0;k<SX*6;k++) ix.setX(SZ*SX*6+k,(SZ+1)*(SX+1)); }
   const p=g.attributes.position, c=new Float32Array(p.count*3);
   const cA=new T3.Color('#a08a58'), cB=new T3.Color('#6e7a44'), cC=new T3.Color('#c2a874'), cBurn=new T3.Color('#2b211b'), cEarth=new T3.Color('#5a3b24'), cSprout=new T3.Color('#6f8a3a'), cRav=new T3.Color('#6e6a34'), cMud=new T3.Color('#5a4c36'), cTrail=new T3.Color('#8c7250'), t=new T3.Color();
   for(let i=0;i<p.count;i++){
@@ -97,7 +122,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     const n2=0.5+0.5*Math.sin(x*0.031-z*0.027+Math.sin(z*0.05)*1.5);
     t.copy(cA).lerp(cB,n*0.75*n2).lerp(cC,clamp(Math.sin(x*0.5+z*0.3)*0.5,0,1)*0.3);
     const rd=segDist(x,z,RAV_A,RAV_B); if(rd<14) t.lerp(cRav,(1-rd/14)*0.7);
-    const vd=Math.abs(z-riverZ(x)); if(vd<22) t.lerp(vd<9?cMud:cSprout,vd<9?0.75*(1-smooth(5,9,vd)):(1-smooth(9,22,vd))*0.55);
+    const vd=riverVd(x,z); if(vd<22) t.lerp(vd<9?cMud:cSprout,vd<9?0.75*(1-smooth(5,9,vd)):(1-smooth(9,22,vd))*0.55);
     const td=trailDist(x,z); if(td<3.4) t.lerp(cTrail,(1-td/3.4)*0.6);
     t.lerp(cBurn,scorchAt(x,z)*0.85);
     c[i*3]=t.r;c[i*3+1]=t.g;c[i*3+2]=t.b;
@@ -146,8 +171,8 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     const keep=Math.round(PER*(QUAL.grassDens||1));
     for(let k=0;k<PER;k++){ const x=(cx+r())*CELL, z=(cz+r())*CELL, i=base+cnt; const ra=r(), rb=r(), rc=r(), rd=r(), re=r(), rf=r();
       if(k>=keep) continue;   // thinned by the quality level (same seeds, so the kept tufts stay put)
-      const vd=Math.abs(z-riverZ(x)), reed=vd>7.5&&vd<11.5&&Math.abs(x-FORD.x)>8;
-      if(!reed&&(STEP_ON()||vd<12||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))) continue;
+      const vd=riverVd(x,z), reed=vd>7.5&&vd<11.5&&Math.abs(x-FORD.x)>8;
+      if(!reed&&(STEP_ON()||vd<12||Math.hypot(x-SELO.x,z-SELO.z)<36&&rf<0.9||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))) continue;
       d.position.set(x,groundH(x,z)-0.05,z); d.rotation.set((ra-0.5)*0.24,rb*TAU,(rc-0.5)*0.24);
       const ts=(reed?1.25:0.62)+rd*0.75, tw=reed?1:1.12; d.scale.set(ts*tw*(0.9+re*0.4),ts*(reed?1.3:0.72+rf*0.4),ts*tw*(0.9+re*0.4)); d.updateMatrix(); d.matrix.toArray(GM,i*16);
       t.copy(reed?gReed[k%2]:gc[k%4]).multiplyScalar(0.72+rf*0.25).toArray(GCOL,i*3); cnt++; } GCNT[slot]=cnt; }
