@@ -127,7 +127,7 @@ function wagonHomes(list){ const G_=new Map(), o=new T3.Object3D(), M=wagonMats(
   for(const [key,e] of G_){ const q0=e.L[0].sp; LITE=true; let lite; try{ lite=wagonGeo(q0.type,!!q0.six,!!q0.yoked); }finally{ LITE=false; }
     const near=wagonInst(e,e.g.wood,'wood'), far=wagonInst(e,lite.wood,'wood'); near.forEach((n,i)=>{ far[i].visible=false; WAGON_LOD.push({n,f:far[i],far:false}); }); wagonInst(e,e.g.felt,'felt'); wagonInst(e,e.g.band,'band'); } }
 const WAGON_LOD=[], KIBS=[], KIB_IMS=[];
-function wagonLod(){ for(const q of WAGON_LOD){ const b=q.n.geometry.boundingSphere, d=b.center.distanceTo(camera.position)-b.radius, far=d>(q.far?20:24)*(QUAL.level>=2?0.7:1); if(far!==q.far){ q.far=far; q.n.visible=!far; q.f.visible=far; } } }
+function wagonLod(){ for(const q of WAGON_LOD){ const b=q.n.geometry.boundingSphere, d=b.center.distanceTo(camera.position)-b.radius, far=d>(q.far?20:24)*(QUAL.level>=2?0.7:[1,2.5,6][TOP()]); if(far!==q.far){ q.far=far; q.n.visible=!far; q.f.visible=far; } } }
 function wagonInst(e,geo,k){ const M=wagonMats(); { const im=new T3.InstancedMesh(geo,M[k],e.L.length); e.L.forEach((q,i)=>{ im.setMatrixAt(i,q.m); if(k==='felt') im.setColorAt(i,q.col); }); im.castShadow=k!=='band'; im.receiveShadow=true; const L=chunkStatic(im,28); KIB_IMS.push(...L); return L; } }
 
 /* a baggage cart: four wheels, a low deck 0.95 m up, a hooped cover (a tilt over the load for the Persians) */

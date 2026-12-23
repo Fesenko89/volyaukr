@@ -89,13 +89,17 @@ function setupBloom(){
   }catch(err){ console.warn('bloom off',err); composer=null; renderer.toneMapping=T3.ACESFilmicToneMapping; }
 }
 const ULTRA={on:false};   // the «ультра» look, see 55-ultra.js
+const TOP=()=>QUAL.mode==='max'?2:QUAL.mode==='ultra'?1:0;   /* the two best looks: «ультра» and, for real graphics cards, «максимальна» */
 const QUAL={mode:'auto',level:0,win:[],t:0,grace:0,bad:0,good:0,held:0,prob:null,down:null,ceil:0,ceilT:0,lastFps:0};
-try{ const m=localStorage.getItem('volya_quality'); if(m) QUAL.mode=m; }catch(err){}
+/* the best look is the first one a computer gets; whoever chose a lighter one before is moved up once and may choose again */
+try{ const m=localStorage.getItem('volya_quality'); if(m) QUAL.mode=m; if(!isTouch&&!localStorage.getItem('volya_look2')&&!window.NO_TOP){ let n=''; try{ const g=document.createElement('canvas').getContext('webgl'), e=g&&g.getExtension('WEBGL_debug_renderer_info'); n=String(e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):''); const l=g&&g.getExtension('WEBGL_lose_context'); if(l) l.loseContext(); }catch(err){}
+  QUAL.mode=/SwiftShader|llvmpipe|Basic Render/i.test(n)?(m||'auto'):/RTX|Radeon.{0,8}RX ?[5-9]\d{3}|Apple M[2-9]|Arc.{0,6}[AB]\d{3}/i.test(n)?'max':'ultra'; localStorage.setItem('volya_look2','1'); localStorage.setItem('volya_quality',QUAL.mode); const s=JSON.parse(localStorage.getItem('volya_settings')||'{}')||{}; s.q=QUAL.mode; localStorage.setItem('volya_settings',JSON.stringify(s)); } }catch(err){}
 function setMSAA(n){ if(!composer) return; for(const rt of [composer.renderTarget1,composer.renderTarget2]){ if(rt&&rt.samples!==undefined&&rt.samples!==n&&renderer.capabilities.isWebGL2!==false){ rt.samples=n; rt.dispose(); } } }
 function applyQuality(level){ level=clamp(level,0,4); const prev=QUAL.level; QUAL.level=level; const base=Math.min(window.devicePixelRatio||1,isTouch?1.5:2);
   let pr=[Math.min(base,1.5),Math.min(base,1.1),0.85,0.72,0.6][level];
   // big Retina screens: keep the frame under about 3.2 million pixels, the post-processing buffers grow with it and can exhaust video memory
-  { const px=Math.max(1,W*H), cap=3.2e6; if(px*pr*pr>cap) pr=Math.max(0.6,Math.sqrt(cap/px)); }
+  if(TOP()===2) pr=Math.min(2.5,Math.max(1,base)*1.5); else if(TOP()) pr=base;   /* «максимальна» is drawn one and a half times larger and then brought together: thin grass and hair stop crawling */
+  { const px=Math.max(1,W*H), cap=[3.2e6,5.2e6,9.5e6][TOP()]; if(px*pr*pr>cap) pr=Math.max(0.6,Math.sqrt(cap/px)); }
   renderer.setPixelRatio(pr); if(composer){ composer.setPixelRatio(pr); composer.setSize(W,H); }
   setMSAA(level>=2?0:level===1?2:4);
   if(bloomPass) bloomPass.enabled=level<3; if(FIN){ FIN.uniforms.uPaint.value=0;   /* the painted filter hid the new models and cost 20 texture reads a pixel */ if(FIN.uniforms.uSharp) FIN.uniforms.uSharp.value=[0.12,0.22,0.38,0.5,0.6][level]; }

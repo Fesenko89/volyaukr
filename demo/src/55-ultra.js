@@ -2,8 +2,8 @@
 // Everything here works only while the player has chosen the «ультра» graphics. The lighter levels keep their own sky, fog and final pass
 // untouched, and nothing of this is even created until the mode is switched on.
 Object.assign(ULTRA,{ready:false,skyDir:new V(0,1,0)});
-QLEVEL.ultra=0; QNAMES.ultra='ультра';
-{ const sel=document.querySelector('select[data-k="q"]'); if(sel&&!isTouch){ const o=document.createElement('option'); o.value='ultra'; o.textContent='ультра (потужна відеокарта)'; sel.insertBefore(o,sel.options[1]); } }
+QLEVEL.ultra=QLEVEL.max=0; QNAMES.ultra='ультра'; QNAMES.max='максимальна';
+{ const sel=document.querySelector('select[data-k="q"]'); if(sel&&!isTouch){ const o=document.createElement('option'); o.value='ultra'; o.textContent='ультра'; sel.insertBefore(o,sel.options[1]); const m=document.createElement('option'); m.value='max'; m.textContent='максимальна (для RTX, RX, Apple M)'; sel.insertBefore(m,sel.options[1]); } }
 
 const U_ATMO=`
   const float RE=6371.0, RA=6431.0; const vec3 BR=vec3(5.8e-3,13.5e-3,33.1e-3); const float BM=4.2e-3; const vec3 BO=vec3(0.65e-3,1.88e-3,0.085e-3);
@@ -37,7 +37,7 @@ function ultraBuild(){
     const val=(f,c,x,y,z)=>{ const X=x*f, Y=y*f, Z=z*f, i=X|0, j=Y|0, k=Z|0, S=t=>t*t*(3-2*t), u=S(X-i), v=S(Y-j), w=S(Z-k), g=(a,b,e)=>c[(((k+e)%f)*f*f+((j+b)%f)*f+((i+a)%f))*3], L=(a,b,t)=>a+(b-a)*t; return L(L(L(g(0,0,0),g(1,0,0),u),L(g(0,1,0),g(1,1,0),u),v),L(L(g(0,0,1),g(1,0,1),u),L(g(0,1,1),g(1,1,1),u),v),w); };
     let q=0; for(let z=0;z<N3;z++) for(let y=0;y<N3;y++) for(let x=0;x<N3;x++){ const a=x/N3, b=y/N3, c=z/N3; const w=C.map(e=>worley(e[0],e[1],a,b,c)), p=G.map(e=>val(e[0],e[1],a,b,c)); d3[q++]=255*(p[0]*0.55+p[1]*0.3+p[2]*0.15); d3[q++]=255*w[0]; d3[q++]=255*w[1]; d3[q++]=255*w[2]; } }
   const n3=new T3.Data3DTexture(d3,N3,N3,N3); n3.format=T3.RGBAFormat; n3.minFilter=n3.magFilter=T3.LinearFilter; n3.wrapS=n3.wrapT=n3.wrapR=T3.RepeatWrapping; n3.unpackAlignment=1; n3.needsUpdate=true;
-  const PW=window.__ULTRA_PANO||1536, PH=PW/4, clRT=[target(PW,PH),target(PW,PH),target(PW,PH)], TX=12, TY=8;
+  const PW=window.__ULTRA_PANO||(TOP()===2?3072:2304), PH=PW/4, clRT=[target(PW,PH),target(PW,PH),target(PW,PH)], TX=12, TY=8;
   const CL={uN:{value:n3},uSun:{value:new V(0,1,0)},uT:{value:0},uCov:{value:0.5}};
   const clM=mat(U_PANO+`precision highp sampler3D; varying vec2 vUv; uniform sampler3D uN; uniform vec3 uSun; uniform float uT,uCov; const float RE=6371.0, H0=1.35, H1=2.75;
     float rm(float v,float a,float b,float c,float d){ return c+(clamp(v,a,b)-a)/(b-a)*(d-c); }
@@ -119,11 +119,11 @@ function ultraSwitch(on){ on=!!on&&!!composer&&!!FIN&&!DIET.weak&&!CTX_FLOOR&&!R
   if(on&&!ULTRA.ready){ try{ ultraBuild(); }catch(err){ console.warn('ultra',err); return; } }
   ULTRA.on=on; ULTRA.first=true; ULTRA.slowT=0; if(on) ULTRA.depthOn(); else ULTRA.depthOff();
   ULTRA.air.enabled=ULTRA.film.enabled=on; FIN.enabled=!on; sky.material=on?ULTRA.dome:ULTRA.sky0; if(ULTRA.far) ULTRA.far.visible=on; if(RIDGE) RIDGE.visible=!on; if(MOON) MOON.scale.setScalar(70);
-  camera.far=on?3200:600; camera.updateProjectionMatrix(); STARS.scale.setScalar(1); DIET.entFar=on?260:(DIET.weak?80:140); if(!on) sunSprite.visible=true;
-  const q=on?74:42, ms=on?Math.min(4096,renderer.capabilities.maxTextureSize):(QUAL.level>=2?1024:2048); Object.assign(sun.shadow.camera,{left:-q,right:q,top:q,bottom:-q,far:on?260:150}); sun.shadow.camera.updateProjectionMatrix(); if(sun.shadow.mapSize.x!==ms){ sun.shadow.mapSize.set(ms,ms); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } renderer.shadowMap.needsUpdate=true; }
-{ const _aq=applyQuality; applyQuality=function(level){ _aq(level); if(ULTRA.on){ ULTRA.on=false; ultraSwitch(QUAL.mode==='ultra'); if(!ULTRA.on){ ULTRA.on=true; ultraSwitch(false); } } else if(QUAL.mode==='ultra') ultraSwitch(true); }; }
+  camera.far=on?3200:600; camera.updateProjectionMatrix(); STARS.scale.setScalar(1); DIET.entFar=on?[260,260,420][TOP()]:(DIET.weak?80:140); if(!on) sunSprite.visible=true;
+  const q=on?74:42, ms=on?Math.min(TOP()===2?8192:4096,renderer.capabilities.maxTextureSize):(QUAL.level>=2?1024:2048); Object.assign(sun.shadow.camera,{left:-q,right:q,top:q,bottom:-q,far:on?260:150}); sun.shadow.camera.updateProjectionMatrix(); if(sun.shadow.mapSize.x!==ms){ sun.shadow.mapSize.set(ms,ms); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } renderer.shadowMap.needsUpdate=true; }
+{ const _aq=applyQuality; applyQuality=function(level){ _aq(level); if(ULTRA.on){ ULTRA.on=false; ultraSwitch(TOP()>0); if(!ULTRA.on){ ULTRA.on=true; ultraSwitch(false); } } else if(TOP()>0) ultraSwitch(true); }; }
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); HORSE_LIFT.value=ULTRA.on?1:3.2; }; }
-{ const _da=dietApply; dietApply=function(){ _da(); ultraSwitch(QUAL.mode==='ultra'); if(ULTRA.on) DIET.entFar=260; }; }
+{ const _da=dietApply; dietApply=function(){ _da(); ultraSwitch(TOP()>0); if(ULTRA.on){ DIET.entFar=TOP()===2?420:260; DIET.view=TOP()===2?2.4:1.5; } }; }
 
 function ultraTick(real){ if(!ULTRA.on) return; const S=todSample(TOD.cur), n=S.night, el=S.el, U=ULTRA, ce=Math.cos(el);
   U.skyDir.set(Math.sin(S.az)*ce,Math.sin(el),Math.cos(S.az)*ce).normalize(); SUN_DIR.copy(U.skyDir);
@@ -142,4 +142,4 @@ function ultraTick(real){ if(!ULTRA.on) return; const S=todSample(TOD.cur), n=S.
   U.FF.uE.value=lerp(lerp(2.0,1.5,clamp((el-0.3)/0.5,0,1)),1.6,n); const low=(1-n)*clamp((0.26-el)/0.18,0,1); U.FF.uE.value*=1-0.24*low; U.FF.uTint.value.set(1+0.10*low,1-0.05*low,1-0.13*low); U.FF.uSat.value=lerp(0.86+0.42*low,0.8,n); su.uGlow.value=low; U.FF.uT.value=G.clock; if(bloomPass){ bloomPass.strength=0.22+0.2*n; } }
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); ultraTick(real);
     if(ULTRA.on&&!ULTRA.told&&G.state==='play'&&!G.cine){ ULTRA.slowT=Math.max(0,ULTRA.slowT+(real>1/22?real:-real)); if(ULTRA.slowT>12){ ULTRA.told=true; toast('«Ультра» заважка для цієї відеокарти. Легшу графіку можна обрати в налаштуваннях'); } } }; }
-if(QUAL.mode==='ultra') ultraSwitch(true);
+if(TOP()>0) ultraSwitch(true);

@@ -65,7 +65,7 @@ function steppeBuild(){
         .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);')
         .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*uGlowC*vTip*(0.18+0.82*pow(max(dot(-normalize(vViewPosition),uSunV),0.0),5.0));'); }; m.customProgramCacheKey=()=>'stipa|'+mask;
     const o=new T3.Mesh(g,m); o.frustumCulled=false; o.receiveShadow=true; o.castShadow=false; o.visible=false; scene.add(o); STEP.meshes.push(o); return o; };
-  const grid=(g,n)=>{ const off=new Float32Array(n*n*4); let q=0; const ord=Array.from({length:n*n},(_,i)=>i); for(let i=ord.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [ord[i],ord[j]]=[ord[j],ord[i]]; } for(const i of ord){ off[q++]=((i%n)+Math.random())/n; off[q++]=((i/n|0)+Math.random())/n; off[q++]=Math.random(); off[q++]=Math.random(); } g.setAttribute('aOff',new T3.InstancedBufferAttribute(off,4)); g.instanceCount=n*n; g.boundingSphere=new T3.Sphere(new V(),1e4); };
+  STEP.dens=[]; const grid=(g,n0)=>{ const n=Math.round(n0*1.38); STEP.dens.push([g,n*n,n0*n0]); const off=new Float32Array(n*n*4); let q=0; const ord=Array.from({length:n*n},(_,i)=>i); for(let i=ord.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [ord[i],ord[j]]=[ord[j],ord[i]]; } for(const i of ord){ off[q++]=((i%n)+Math.random())/n; off[q++]=((i/n|0)+Math.random())/n; off[q++]=Math.random(); off[q++]=Math.random(); } g.setAttribute('aOff',new T3.InstancedBufferAttribute(off,4)); g.instanceCount=TOP()===2?n*n:n0*n0; g.boundingSphere=new T3.Sphere(new V(),1e4); };
   const geo=p=>{ const g=new T3.InstancedBufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(p.P0,3)); g.setAttribute('normal',new T3.Float32BufferAttribute(p.P0.map((q,i)=>i%3===1?1:0),3)); g.setAttribute('uv',new T3.Float32BufferAttribute(p.U0,2)); g.setAttribute('aK',new T3.Float32BufferAttribute(p.K0,3)); g.setIndex(p.I0); return g; };
 
   // ---- near: whole plants, 26 m round the eye
@@ -100,10 +100,13 @@ function steppeBuild(){
       ` diffuseColor=vec4(vG,1.0);\n`,'turf'); }
   STEP.ready=true; }
 
+function steppeDens(){ if(STEP.dens) for(const [g,hi,lo] of STEP.dens) g.instanceCount=TOP()===2?hi:lo; }
 function steppeSwitch(on){ on=!!on&&!!GROUND_MESH; if(on===STEP.on) return; if(on&&!STEP.ready){ try{ steppeBuild(); }catch(err){ console.warn('steppe',err); return; } }
   STEP.on=on; STEP.uReal.value=on?1:0; for(const m of STEP.mats) m.needsUpdate=true; for(const m of STEP.meshes) m.visible=on; for(const m of WISPY_SET) m.visible=!on; if(QUAL.onGrass) QUAL.onGrass(); }
 { const _s=ultraSwitch; ultraSwitch=function(on){ _s(on); if(ULTRA.far&&ULTRA.far.material._sod!==true&&STEP.patch){ const m=ULTRA.far.material; m._sod=true; m.onBeforeCompile=STEP.patch; m.customProgramCacheKey=()=>'ground|sod'+STEP.on; m.needsUpdate=true; } steppeSwitch(ULTRA.on); }; }
 const _sf=new V();
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(!STEP.on) return; if(TURF.mesh) TURF.mesh.visible=false; const U=STEP.U, c=camera.position; camera.getWorldDirection(_sf); const l=Math.hypot(_sf.x,_sf.z)||1, fx=_sf.x/l, fz=_sf.z/l;
     U.uCam.value.set(c.x+fx*13,c.z+fz*13); U.uCamF.value.set(c.x+fx*62,c.z+fz*62); U.uEye.value.copy(c); U.uP.value.set(P.pos.x,P.pos.z,0,P.mounted?1.7:0.75); U.uSunV.value.copy(ULTRA.skyDir).transformDirection(camera.matrixWorldInverse); U.uGlowC.value.copy(sun.color).multiplyScalar(0.55*(1-todSample(TOD.cur).night)*(1-STORM_U.value)); }; }
-if(QUAL.mode==='ultra'){ ULTRA.on?ultraSwitch(true):0; }
+if(TOP()>0){ ULTRA.on?ultraSwitch(true):0; }
+
+{ const _s=ultraSwitch; ultraSwitch=function(on){ _s(on); steppeDens(); }; }
