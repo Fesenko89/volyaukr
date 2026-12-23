@@ -19,7 +19,7 @@ export function outfit(body,J,opts={}){
   const part=mat=>{ let o=out.find(q=>q.mat===mat); if(!o){ o={mat,pos:[],nrm:[],uv:[],col:[],w:[],idx:[]}; out.push(o); } return o; };
   const push=(o,p,nm,u,v,c,ww)=>{ o.pos.push(p.x,p.y,p.z); o.nrm.push(nm.x,nm.y,nm.z); o.uv.push(u,v); o.col.push(c,c,c,1); o.w.push(ww); return o.pos.length/3-1; };
   // cut a garment: ps displaced points, uvf(point,centroid)->[u,v,period]
-  const cut=(mat,test,ps,uvf,colf)=>{ const ts=tris.filter(t=>test(cen(t))), N=normals(ps,ts), o=part(mat), mp=new Map();
+  const cut=(mat,test,ps,uvf,colf)=>{ const ts=tris.filter(t=>test(cen(t))); if(O0.bare&&mat==='caftan') return ts.map(t=>t.map(i=>ps[i])); const N=normals(ps,ts), o=part(mat), mp=new Map();
     for(const t of ts){ const c=cen(t), uv=t.map(i=>uvf(pos[i],c)); const per=uv[0][2]; if(per){ const m=Math.max(...uv.map(q=>q[0])); for(const q of uv) if(m-q[0]>per/2) q[0]+=per; }
       const id3=t.map((i,k)=>{ const kk=i+'_'+uv[k][0].toFixed(3)+'_'+uv[k][1].toFixed(3); if(!mp.has(kk)) mp.set(kk,push(o,ps[i],N[i],uv[k][0],uv[k][1],colf(pos[i]),wt[i])); return mp.get(kk); }); o.idx.push(...id3); }
     return ts.map(t=>t.map(i=>ps[i])); };
@@ -54,7 +54,7 @@ export function outfit(body,J,opts={}){
     for(let i=0;i<=NZ;i++){ const f=i/NZ, z=lerp(Z0,Z1,f), [x0,x1,y1]=sm[i], e=Math.pow(Math.max(0,1-Math.pow(Math.abs(f*2-1),7)),0.5), cx=(x0+x1)/2, hx=((x1-x0)/2+0.013)*lerp(0.12,1,e), top=lerp(0.02,y1+0.016,e), r=[]; for(let k=0;k<=M;k++){ const a=k/M*TAU, c=Math.cos(a), n=Math.sin(a), y=n>0?0.022+(top-0.022)*Math.pow(n,0.85):0.022+0.032*Math.max(-1,n*1.6)*1; r.push(new V(s*(cx+hx*Math.sign(c)*Math.pow(Math.abs(c),n>0?0.9:0.6)),y,z)); } G.push(r); }
     sheet('leather',G,(i,j)=>[j/M*2,i/NZ*2],p=>near(p),(i,j)=>G[i][j].y<0.012?0.45:0.92,false,()=>null); } };
   // ---- skin that stays visible
-  { const o=part('skin'), mp=new Map(); for(let i=0;i<body.idx.length;i+=3){ const t=[0,1,2].map(k=>body.idx[i+k]), c=cen(t.map(k=>w[k])); if(!(arm(c)?Math.abs(c.x)>0.665:c.y>1.485&&(c.y>1.56||Math.hypot(c.x,c.z+0.03)<0.087))) continue;
+  { const o=part('skin'), mp=new Map(); for(let i=0;i<body.idx.length;i+=3){ const t=[0,1,2].map(k=>body.idx[i+k]), c=cen(t.map(k=>w[k])); if(!(O0.bare?arm(c)||c.y>0.985:arm(c)?Math.abs(c.x)>0.665:c.y>1.485&&(c.y>1.56||Math.hypot(c.x,c.z+0.03)<0.087))) continue;
       for(const k of t){ if(!mp.has(k)) mp.set(k,push(o,new V(P[k*3],P[k*3+1],P[k*3+2]),new V(body.NORMAL[k*3],body.NORMAL[k*3+1],body.NORMAL[k*3+2]),body.TEXCOORD_0[k*2],body.TEXCOORD_0[k*2+1],1,wt[w[k]])); o.idx.push(mp.get(k)); } } }
   // ---- helpers for bands laid on a garment
   const tri=new T.Triangle(), cp=new V(), hit=new V();
@@ -71,15 +71,15 @@ export function outfit(body,J,opts={}){
   const band=(mat,tr,rows,u,v,off,m,rep)=>{ const G=[]; for(const [c,o2] of rows) G.push(ringPts(tr,c,null,u,v,off+(o2||0),m)); sheet(mat,G,(i,j)=>[j/m*rep,i/(rows.length-1)],p=>near(p),null,Math.abs(rows[0][0].y-1.455)<0.01?'x':true); };
   const X=new V(1,0,0),Y=new V(0,1,0),Z=new V(0,0,1);
   for(const s of [-1,1]){ const tr=kTri.filter(t=>t[0].x*s>0.55), u=s>0?Z.clone():Z.clone().negate(); // cuffs
-    band('trim',tr,[0.632,0.637,0.668,0.673].map((x,i)=>[new V(s*x,1.455,-0.066),i%3?0.005:-0.006]),Y,u.clone(),0,20,6);
+    if(!O0.bare) band('trim',tr,[0.632,0.637,0.668,0.673].map((x,i)=>[new V(s*x,1.455,-0.066),i%3?0.005:-0.006]),Y,u.clone(),0,20,6);
     const bt=bTri.filter(t=>t[0].x*s>0&&t[0].y>0.05); // straps of the boots
     for(const [y,z] of [[0.325,-0.05],[0.13,-0.07]]) band(y>0.2?'trim':'leather',bt,[-0.014,-0.01,0.01,0.014].map((q,i)=>[new V(s*0.114,y+q,z),i%3?0.006:-0.003]),X.clone().negate(),Z,0,20,5); }
   footSheets();
   // collar
-  { const NK=tris.filter(t=>{ const c=cen(t); return c.y>1.5&&c.y<1.6&&Math.abs(c.x)<0.085; }).map(t=>t.map(i=>pos[i])), G=[]; for(let i=0;i<4;i++){ const r=[]; for(let k=0;k<=28;k++){ const a=k/28*TAU, fr=Math.max(0,Math.cos(a)); const d=new V(-Math.sin(a),0,Math.cos(a)), y=[1.478,1.505,1.553,1.551][i]-0.032*fr*fr+0.008*Math.max(0,-Math.cos(a)), c=new V(0,1.556,-0.03), q=ray(NK,c.clone().addScaledVector(d,0.4),d.clone().negate()), rr=q?q.distanceTo(c):0.07; r.push(c.setY(y).addScaledVector(d,rr+[0.046,0.034,0.014,0.003][i]+0.012*fr)); } G.push(r); }
+  if(!O0.bare){ const NK=tris.filter(t=>{ const c=cen(t); return c.y>1.5&&c.y<1.6&&Math.abs(c.x)<0.085; }).map(t=>t.map(i=>pos[i])), G=[]; for(let i=0;i<4;i++){ const r=[]; for(let k=0;k<=28;k++){ const a=k/28*TAU, fr=Math.max(0,Math.cos(a)); const d=new V(-Math.sin(a),0,Math.cos(a)), y=[1.478,1.505,1.553,1.551][i]-0.032*fr*fr+0.008*Math.max(0,-Math.cos(a)), c=new V(0,1.556,-0.03), q=ray(NK,c.clone().addScaledVector(d,0.4),d.clone().negate()), rr=q?q.distanceTo(c):0.07; r.push(c.setY(y).addScaledVector(d,rr+[0.046,0.034,0.014,0.003][i]+0.012*fr)); } G.push(r); }
     sheet('trim',G,(i,j)=>[j/28*7,i/3],()=>[[id('neck_01'),0.35],[id('spine_03'),0.65]],null,true); }
   // lapel: the left side is wrapped over the right and runs to the belt
-  { const tr=kTri.filter(t=>t[0].z>0&&Math.abs(t[0].x)<0.25), G=[[],[],[],[]], M=16; for(let k=0;k<=M;k++){ const t=k/M, x=lerp(0.035,-0.105,Math.pow(t,0.85)), y=lerp(1.482,1.03,t); for(let i=0;i<4;i++){ const dx=[-0.02,-0.017,0.017,0.02][i]; const p=ray(tr,new V(x+dx,y+dx*0.35,0.6),new V(0,0,-1))||new V(x+dx,y,0.12); p.z+=i%3?0.007:-0.004; G[i].push(p); } } G.reverse();
+  if(!O0.bare){ const tr=kTri.filter(t=>t[0].z>0&&Math.abs(t[0].x)<0.25), G=[[],[],[],[]], M=16; for(let k=0;k<=M;k++){ const t=k/M, x=lerp(0.035,-0.105,Math.pow(t,0.85)), y=lerp(1.482,1.03,t); for(let i=0;i<4;i++){ const dx=[-0.02,-0.017,0.017,0.02][i]; const p=ray(tr,new V(x+dx,y+dx*0.35,0.6),new V(0,0,-1))||new V(x+dx,y,0.12); p.z+=i%3?0.007:-0.004; G[i].push(p); } } G.reverse();
     sheet('trim',G,(i,j)=>[j/M*9,i/3],p=>near(p)); }
   // ---- skirts of the caftan, following the thighs
   const legW=(p,t)=>{ const l=ss(-0.09,0.09,p.x), k0=(O0.long?0.85:0.78)*ss(0.02,O0.long?0.45:0.75,t), k=O0.skirt<0.5?lerp(k0,0.97*ss(0,0.32,t),ss(-0.04,0.07,p.z)):k0, c=O0.long?0.85*ss(0.62,0.34,p.y):0; return [[id('pelvis'),1-k],[id('thigh_l'),k*l*(1-c)],[id('thigh_r'),k*(1-l)*(1-c)],[id('calf_l'),k*l*c],[id('calf_r'),k*(1-l)*c]].filter(q=>q[1]>0.001); };

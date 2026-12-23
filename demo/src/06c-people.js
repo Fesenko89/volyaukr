@@ -4,11 +4,16 @@
 const PEOPLE=HERO&&MODELS.people&&MODELS.people.scene&&T3.SkeletonUtils?(()=>{ const P1={m:{},f:{},root:{}}; MODELS.people.scene.updateMatrixWorld(true);
   MODELS.people.scene.traverse(o=>{ if(/^(Man|Woman)$/.test(o.name)) P1.root[o.name==='Man'?'m':'f']=o; if(o.isSkinnedMesh){ P1[o.name[0]][o.name.slice(2)]=o; P1[o.material.name]=o.material; } });
   if(P1.root.f) P1.root.f.traverse(o=>{ if(o.isBone) o.name=o.name.replace(/_\d+$/,''); });   // the loader numbers the second skeleton's bones; the clips look for the plain names
-  for(const k of ['cloth','atlas']){ const t=P1[k]&&P1[k].map; if(t){ t.wrapS=t.wrapT=T3.RepeatWrapping; t.anisotropy=2; } } return P1.root.m&&P1.root.f&&P1.cloth&&P1.atlas?P1:null; })():null;
+  for(const k of ['cloth','atlas']){ const t=P1[k]&&P1[k].map; if(t){ t.wrapS=t.wrapT=T3.RepeatWrapping; t.anisotropy=2; } } if(!(P1.root.m&&P1.root.f&&P1.cloth&&P1.atlas)) return null;
+  for(const k of ['m','f']) P1[k].eyes__lo=P1[k].eyes;
+  for(const k of ['m','f']) for(const lo of ['','__lo']){ const S=P1[k], f=k==='f', q=hairKit({skin:S['skin'+lo],wear:S.caftan,mat:P1.atlas},f,!!lo,false), add=(n,o)=>{ o.name=n; S[n+lo]=o; }; if(f){ add('shell',q.shell()); add('braids',q.braids(0.27)); add('kbraids',q.braids(0.13)); if(!lo){ add('jewel',q.jewel()); add('diadem',q.diadem()); } } else add('mlocks',q.locks()); }
+  return P1; })():null;
 const PERSON_K=1.05, WOMAN_K=1.02, PERSON_CACHE=new Map();
 let _pclips=null;
 function peopleClips(){ if(_pclips) return _pclips; _pclips={}; const have=new Set(); PEOPLE.root.m.traverse(o=>have.add(nmz(o.name)));
   const all=Object.assign({},clipsOf(HERO),MODELS.moves?clipsOf(MODELS.moves):{}); for(const n in all){ const c=all[n]; _pclips[n]=new T3.AnimationClip(c.name,c.duration,c.tracks.filter(t=>have.has(nmz(t.name.slice(0,t.name.lastIndexOf('.')))))); } return _pclips; }
+/* from fair steppe skin to the dark tan of the herdsmen */
+const SKINS=[[1,1,1],[1.06,1.1,1.16],[0.94,0.9,0.86],[0.84,0.79,0.74],[1.0,0.94,0.92],[0.74,0.67,0.61],[1.04,1.06,1.06]];
 const WOMAN_RE=/Жінка|мати|Мати|Баба|Стара |Дівчинка|Учениця|Танцівниц|Дружина|Віщунка|Доярка|Аміта/;
 /* Everyone gets a wardrobe of their own: the cut (short, knee-long, a robe), something over it (a fur jerkin, a cape, a cloak, an apron, a veil),
    one of several caps and a woven pattern. The choice follows from the name, so a person looks the same every day. */
@@ -17,21 +22,23 @@ function personSeed(c){ if(c.who||c.name){ let h=7; for(const q of String(c.who|
 const FURS=['#6a4a34','#94734e','#cdb98f','#46352a','#a98a68','#d8cfbc'], CLOAKS=['#7a3226','#3c4a5e','#6e5236','#c4b08a','#94702e','#56603a','#5a2c38'], TRIMS=['','#e8c8a0','#d89a86','#9fb0c4','#c8b870','#b8c49a'];
 // which pieces, in what colours and with what pattern (0 plain, 1 sewn plaques, 2 stripes, 3 lozenges, 4 herringbone, 5 borders, 6 checks, 7 fur)
 function personParts(c){ const f=c.sex==='f'||(c.sex!=='m'&&WOMAN_RE.test(c.who||'')), C=x=>new T3.Color(x), tun=C(c.tunic), L=[], put=(n,col,pat)=>L.push([n,col||C('#ffffff'),pat||0]);
-  const r=mulberry(c._v||1), is=p=>r()<p, one=a=>a[(r()*a.length)|0];
+  const r=mulberry(c._v||1), bare=!!c.bare&&!f, is=p=>r()<p, one=a=>a[(r()*a.length)|0];
   tun.offsetHSL((r()-0.5)*0.05,(r()-0.5)*0.1,(r()-0.5)*0.05);
   { const g=tun.r*0.3+tun.g*0.59+tun.b*0.11; tun.lerp(new T3.Color(g*1.15,g,g*0.8),0.32); }   // plant dyes, not paint
-  const base=C('#d9a27a'), sk=C(c.skin||'#d9a27a'); sk.setRGB(Math.min(1,sk.r/base.r*0.92),Math.min(1,sk.g/base.g*0.84),Math.min(1,sk.b/base.b*0.78)); const hair=C(typeof c.beard==='string'?c.beard:c.hair||['#3a2414','#5a3a22','#241a14','#7a5230'][(c.tunic.charCodeAt(2)+c.tunic.charCodeAt(4))%4]);
+  const base=C('#d9a27a'), sk=C(c.skin||'#d9a27a'); sk.setRGB(Math.min(1,sk.r/base.r*0.92),Math.min(1,sk.g/base.g*0.84),Math.min(1,sk.b/base.b*0.78)); { const q=mulberry((c._v||1)*7+3), t=SKINS[(q()*SKINS.length)|0], l=0.94+q()*0.1; if(!c.skin||f||q()<0.6) sk.setRGB(Math.min(1,sk.r*t[0]*l),Math.min(1,sk.g*t[1]*l),Math.min(1,sk.b*t[2]*l)); if(f){ sk.r=Math.min(1,sk.r*1.04); sk.g=Math.min(1,sk.g*1.12); sk.b=Math.min(1,sk.b*1.2); } }
+  const hair=C(typeof c.beard==='string'?c.beard:c.hair||(f?['#5a3a22','#8a5c34','#3a2414','#a87c48','#7a3e22','#6a4a2c']:['#3a2414','#5a3a22','#2a1c14','#7a5230'])[((c._v||1)>>5)%(f?6:4)]);
+  if(hair.r<0.35) hair.multiplyScalar(1.5); else hair.b*=0.8;
   const pers=c.hat==='tiara'||c.hat==='kidaris', old=typeof c.beard==='string'&&hair.r>0.45&&hair.g>0.4, rich=/c9a227|e0b04a|d9a441/i.test(c.belt||''), who=c.who||'', smith=/ковал/i.test(who), cook=/казан|кухар|Доярка/i.test(who), poor=!!c.plain;
   const cut=f?(c.kid||!is(0.32)?'':'_short'):pers?'_long':c.kid?'':smith?'_mid':old&&is(0.6)?'_long':is(0.3)?'_mid':'';
   const pat=poor?0:pers?one([1,3,1,5]):is(f?0.72:0.6)?(rich&&is(0.45)?1:one(f?[3,5,4,2,3]:[2,4,3,6,5])):0;
-  let over=''; if(!pers&&!smith&&!poor){ const q=r(); over=f?(q<0.2?'fur':q<0.4?'cape':''):(q<0.24?'fur':q<0.38?'cape':q<0.56&&!c.kid&&cut!=='_long'?'cloak':''); }
+  let over=''; if(!bare&&!pers&&!smith&&!poor){ const q=r(); over=f?(q<0.2?'fur':q<0.4?'cape':''):(q<0.24?'fur':q<0.38?'cape':q<0.56&&!c.kid&&cut!=='_long'?'cloak':''); }
   const dark=C(one(FURS)), wool=C(one(CLOAKS)), tr=one(TRIMS), trim=poor?tun.clone().multiplyScalar(0.7):tr?C(tr):null;
-  put('skin',sk); put('eyes'); put('brows',hair.clone().multiplyScalar(0.8)); put('caftan'+cut,tun,pat); put('trousers',C(c.pants),!pers&&is(0.4)?one([2,3,4]):0); put('leather',C(c.boots||one(['#6b442a','#54341f','#7d5636','#3e2c20']))); put('trim'+cut,trim); if(rich) put('gold',C('#e8b84a'));
+  put(bare?'skin_bare':'skin',sk); put('eyes'); put('brows',hair.clone().multiplyScalar(0.55)); put('caftan'+(bare?'_bare':cut),tun,pat); put('trousers',C(c.pants),!pers&&is(0.4)?one([2,3,4]):0); put('leather',C(c.boots||one(['#6b442a','#54341f','#7d5636','#3e2c20']))); put('trim'+(bare?'_bare':cut),trim); if(rich&&!bare) put('gold',C('#e8b84a'));
   if(over==='fur') put('fur',dark,7); if(over==='cape') put('cape',is(0.5)?dark:wool,L.length&&is(0.5)?7:0); if(over==='cloak'){ put('cloak',wool,is(0.4)?6:is(0.4)?5:0); put('cloaktrim',trim); }
-  if(smith||(f&&!cut&&!c.kid&&(cook||is(0.35)))){ const s=f?'':'_mid'; put('apron'+s,smith?C('#7a5434'):is(0.5)?C('#d8c8a4'):wool,smith?0:one([0,5,3])); put('aprontrim'+s,smith?C('#8a6a4a'):trim); }
+  if(smith&&!bare||(f&&!cut&&!c.kid&&(cook||is(0.35)))){ const s=f?'':'_mid'; put('apron'+s,smith?C('#7a5434'):is(0.5)?C('#d8c8a4'):wool,smith?0:one([0,5,3])); put('aprontrim'+s,smith?C('#8a6a4a'):trim); }
   const cap=C(c.hatC||'#8a6238'), hat=(k,col)=>{ put('felt'+k,col||cap); put('captrim'+k,k==='_round'&&!poor?dark:trim); };
-  if(f){ const veil=()=>{ put('veil',cap,is(0.3)?5:0); put('veiltrim',trim); }; if(c.hat==='hood') hat('_hood'); else if(c.kid||is(0.24)) put(c.kid?'buns':is(0.5)?'hair':'buns',hair); else { const q=r(); if(q<0.34){ hat('_kalath',rich?tun.clone().lerp(C('#8a2a22'),0.5):cap); if(is(0.6)) veil(); } else if(q<0.54) hat('_round'); else { hat(''); if(over!=='cape'&&is(0.45)) veil(); } } }
-  else { if(c.hat==='hood') hat(old?'':one(['','','_saka','_phryg','_round'])); else if(pers) hat('_'+c.hat); else if(!c.kid&&is(0.3)) hat(one(['_round','_phryg'])); else put(c.kid?'buzz':'hair',hair); if(c.beard&&!c.kid) put('beard',hair); }
+  if(f){ const veil=()=>{ put('veil',cap,is(0.3)?5:0); put('veiltrim',trim); }; put('shell',hair); put(c.kid?'kbraids':'braids',hair); if(!c.kid&&!poor) put('jewel',C('#ffc850')); if(c.hat==='hood') hat('_hood'); else if(c.kid||c.open||is(0.4)){ if(!c.kid&&is(0.7)) put('diadem',trim); } else { const q=r(); if(q<0.34){ hat('_kalath',rich?tun.clone().lerp(C('#8a2a22'),0.5):cap); if(is(0.6)) veil(); } else if(q<0.54) hat('_round'); else { hat(''); if(over!=='cape'&&is(0.45)) veil(); } } }
+  else { if(!c.kid&&!pers&&((c._v>>3)%5)<3) put('mlocks',hair); if(c.hat==='hood'&&!bare) hat(old?'':one(['','','_saka','_phryg','_round'])); else if(pers) hat('_'+c.hat); else if(!c.kid&&is(0.3)) hat(one(['_round','_phryg'])); else put(c.kid?'buzz':'hair',hair); if(c.beard&&!c.kid) put('beard',hair); }
   return {f,L}; }
 // woven patterns drawn by the shader over the cloth: the number of the pattern travels in the alpha of the vertex colour
 function weave(sh){ sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -44,21 +51,25 @@ function weave(sh){ sh.fragmentShader=sh.fragmentShader.replace('#include <color
     else if(pid<6.5) k=0.45*((1.0-smoothstep(0.12,0.12+e,c.x))+(1.0-smoothstep(0.12,0.12+e,c.y)));
     else { float n=texture2D(map,vMapUv*vec2(2.6,0.45)).g+texture2D(map,vMapUv*vec2(5.3,0.9)+0.3).g; k=0.0; diffuseColor.rgb*=clamp(1.0+(n-1.68)*2.4,0.45,1.7); }
     diffuseColor.rgb=mix(diffuseColor.rgb,s,k*(1.0-smoothstep(0.35,0.9,aa))+0.25*step(pid,6.5)*smoothstep(0.35,0.9,aa)*step(0.5,pid)*0.6); } }`); }
+const nmOf=o=>o.name.replace(/^[mf]_/,'').replace(/__lo$/,'');
 const HAIRY=/^(hair|buzz|buns)/, SCALPS=new Map();
 function scalpOf(sk,hr){ const key=sk.uuid+hr.uuid; let r=SCALPS.get(key); if(r) return r; r=[]; const p=sk.geometry.attributes.position, h=hr.geometry.attributes.position, G3=new Map(), c=0.02, id=(x,y,z)=>x*1e6+y*1e3+z; let y0=9; for(let i=0;i<h.count;i++){ const x=h.getX(i),y=h.getY(i),z=h.getZ(i), k=id(Math.floor(x/c)+100,Math.floor(y/c)+100,Math.floor(z/c)+100); y0=Math.min(y0,y); let a=G3.get(k); if(!a) G3.set(k,a=[]); a.push(x,y,z); }
   for(let i=0;i<p.count;i++){ const x=p.getX(i),y=p.getY(i),z=p.getZ(i); if(y<y0-c) continue; let d=1; const X=Math.floor(x/c)+100,Y=Math.floor(y/c)+100,Z=Math.floor(z/c)+100; for(let a=-1;a<2;a++) for(let b=-1;b<2;b++) for(let e=-1;e<2;e++){ const L=G3.get(id(X+a,Y+b,Z+e)); if(L) for(let q=0;q<L.length;q+=3) d=Math.min(d,Math.hypot(L[q]-x,L[q+1]-y,L[q+2]-z)); } if(d<c) r.push([i,1-smooth(0.012,c,d)]); }
   SCALPS.set(key,r); return r; }
-function personGeo(cfg,far){ const {f,L}=personParts(cfg), key=(far?'far ':'')+(f?'f':'m')+L.map(q=>q[0]+q[1].getHexString()+q[2]).join('|'); let r=PERSON_CACHE.get(key); if(r) return r;
-  const src=PEOPLE[f?'f':'m'], use=L.filter(q=>src[q[0]+(far?'__lo':'')]).map(q=>[src[q[0]+(far?'__lo':'')],q[1],q[2]]).sort((a,b)=>(a[0].material===PEOPLE.cloth?0:1)-(b[0].material===PEOPLE.cloth?0:1)); const long=L.some(q=>q[0]==='caftan_long'||f&&q[0]==='caftan'); let nv=0,ni=0,cut=0; for(const [o] of use){ const g=o.geometry; nv+=g.attributes.position.count; ni+=g.index.count; if(o.material===PEOPLE.cloth) cut=ni; }
+function personGeo(cfg,far){ const {f,L}=personParts(cfg), key=(far?'far ':'')+(f?'f':'m')+L.map(q=>q[0]+q[1].getHexString()+q[2]).join('|')+'f'+(cfg._v||1)%16+(cfg.brawn||''); let r=PERSON_CACHE.get(key); if(r) return r;
+  const src=PEOPLE[f?'f':'m'], use=L.filter(q=>src[q[0]+(far?'__lo':'')]).map(q=>[src[q[0]+(far?'__lo':'')],q[1],q[2]]).sort((a,b)=>(a[0].material===PEOPLE.cloth?0:1)-(b[0].material===PEOPLE.cloth?0:1)); const long=L.some(q=>q[0]==='caftan_long'||f&&q[0]==='caftan'); const FC=faceOf(f,(cfg._v||1)%16+(f?1:40)); let nv=0,ni=0,cut=0; for(const [o] of use){ const g=o.geometry; nv+=g.attributes.position.count; ni+=g.index.count; if(o.material===PEOPLE.cloth) cut=ni; }
   const A={position:new Float32Array(nv*3),normal:new Int8Array(nv*4),uv:new Float32Array(nv*2),color:new Uint8Array(nv*4),skinIndex:new Uint8Array(nv*4),skinWeight:new Uint8Array(nv*4)}, idx=new Uint16Array(ni); let v=0,i=0;
   for(const [o,c,pat] of use){ const g=o.geometry, a=g.attributes, n=a.position.count; for(let k=0;k<n;k++){ const w=v+k; A.position[w*3]=a.position.getX(k); A.position[w*3+1]=a.position.getY(k); A.position[w*3+2]=a.position.getZ(k); A.normal[w*4]=a.normal.getX(k)*127; A.normal[w*4+1]=a.normal.getY(k)*127; A.normal[w*4+2]=a.normal.getZ(k)*127; A.uv[w*2]=a.uv.getX(k); A.uv[w*2+1]=a.uv.getY(k);
       const s=a.color?a.color.getX(k):1; A.color[w*4]=Math.min(1,c.r*s)*255; A.color[w*4+1]=Math.min(1,c.g*s)*255; A.color[w*4+2]=Math.min(1,c.b*s)*255; A.color[w*4+3]=255-pat*10; for(let q=0;q<4;q++){ A.skinIndex[w*4+q]=a.skinIndex.getComponent(k,q); A.skinWeight[w*4+q]=Math.round(a.skinWeight.getComponent(k,q)*255); } }
     for(let k=0;k<g.index.count;k++) idx[i++]=g.index.getX(k)+v; 
     /* the locks stand a little off the head, and the scalp under them has the colour of the hair: before that bare skin showed through */
-    if(HAIRY.test(o.name)) for(let k=0;k<n;k++) for(let q=0;q<3;q++) A.position[(v+k)*3+q]+=A.normal[(v+k)*4+q]/127*0.005;
-    const hs=/^skin/.test(o.name)&&use.find(q=>HAIRY.test(q[0].name)); if(hs){ const W=scalpOf(o,hs[0]), hc=hs[1]; for(const [k,t] of W){ const w=v+k; for(let q=0;q<3;q++) A.position[w*3+q]-=A.normal[w*4+q]/127*0.007*t; const C=[hc.r,hc.g,hc.b]; for(let q=0;q<3;q++) A.color[w*4+q]=lerp(A.color[w*4+q],Math.min(255,C[q]*150),t); } }
+    if(HAIRY.test(nmOf(o))) for(let k=0;k<n;k++) for(let q=0;q<3;q++) A.position[(v+k)*3+q]+=A.normal[(v+k)*4+q]/127*0.005;
+    const hs=/^skin/.test(nmOf(o))&&use.find(q=>HAIRY.test(nmOf(q[0]))); if(hs){ const W=scalpOf(o,hs[0]), hc=hs[1]; for(const [k,t] of W){ const w=v+k; for(let q=0;q<3;q++) A.position[w*3+q]-=A.normal[w*4+q]/127*0.007*t; const C=[hc.r,hc.g,hc.b]; for(let q=0;q<3;q++) A.color[w*4+q]=lerp(A.color[w*4+q],Math.min(255,C[q]*150),t); } }
     /* under a long dress the leg is drawn thin: its cloth hangs on a few straight folds, and a full knee or calf came out through them at every step */
-    if(long&&/^(trousers|leather|trim)/.test(o.name)) for(let k=0;k<n;k++){ const w=(v+k)*3, x=A.position[w], y=A.position[w+1], z=A.position[w+2], ax=x>0?0.111:-0.111, az=lerp(-0.075,-0.03,clamp((y-0.07)/0.46,0,1)); if(y<0.15||y>0.62||Math.hypot(x-ax,z-az)>0.13) continue; const t=1-0.62*smooth(0.15,0.31,y); A.position[w]=ax+(x-ax)*t; A.position[w+2]=az+(z-az)*t; }
+    if(long&&/^(trousers|leather|trim)/.test(nmOf(o))) for(let k=0;k<n;k++){ const w=(v+k)*3, x=A.position[w], y=A.position[w+1], z=A.position[w+2], ax=x>0?0.111:-0.111, az=lerp(-0.075,-0.03,clamp((y-0.07)/0.46,0,1)); if(y<0.15||y>0.62||Math.hypot(x-ax,z-az)>0.13) continue; const t=1-0.62*smooth(0.15,0.31,y); A.position[w]=ax+(x-ax)*t; A.position[w+2]=az+(z-az)*t; }
+    const nk=nmOf(o); if(nk==='shell'&&use.some(q=>/^felt/.test(nmOf(q[0])))) for(let k=0;k<n;k++){ const w=(v+k)*3, t=smooth(0.025,0.06,A.position[w+1]-FACE_EYE.f); for(let q=0;q<3;q++) A.position[w+q]-=A.normal[(v+k)*4+q]/127*0.0085*t; }
+    if(/kalath/.test(nk)) for(let k=0;k<n;k++){ const w=(v+k)*3+1; A.position[w]+=0.013; if(A.position[w]>1.69) A.position[w]=1.69+(A.position[w]-1.69)*0.66; }
+    sculpt(A.position,v,n,nmOf(o),f,FC,far); if(cfg.brawn&&/^(m_)?(skin|mlocks)/.test(o.name)&&!f) brawn(A.position,v,n,cfg.brawn);
     v+=n; }
   const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.BufferAttribute(A.position,3)); g.setAttribute('normal',new T3.BufferAttribute(A.normal,4,true)); g.setAttribute('uv',new T3.BufferAttribute(A.uv,2)); g.setAttribute('color',new T3.BufferAttribute(A.color,4,true)); g.setAttribute('skinIndex',new T3.BufferAttribute(A.skinIndex,4)); g.setAttribute('skinWeight',new T3.BufferAttribute(A.skinWeight,4,true)); g.setIndex(new T3.BufferAttribute(idx,1));
   g.addGroup(0,cut,0); g.addGroup(cut,ni-cut,1); g.boundingSphere=new T3.Sphere(new V(0,0.95,0),1.7); r={g,f}; PERSON_CACHE.set(key,r); return r; }
@@ -70,7 +81,7 @@ function holdShaft(h){ for(const s of h.handR.children){ const ax=s.userData.sha
 const PERSON_PROTO={};
 function personProto(f){ const k=f?'f':'m'; if(PERSON_PROTO[k]) return PERSON_PROTO[k]; const src=PEOPLE.root[k], any=PEOPLE[k].caftan, keep=new T3.Group(), c=T3.SkeletonUtils.clone(src); let sk=null; for(const o of c.children.slice()){ if(o.isSkinnedMesh){ if(o.name===any.name) sk=o; else c.remove(o); } } c.position.set(0,0,0); keep.add(c); sk.name='person'; sk.boundingSphere=new T3.Sphere(new V(0,0.95,0),1.7); return PERSON_PROTO[k]=keep; }
 function makePerson(cfg){ cfg=Object.assign({},cfg); if(!cfg._v) cfg._v=personSeed(cfg)||1; const {g,f}=personGeo(cfg), model=T3.SkeletonUtils.clone(personProto(f)); let m=null; model.traverse(o=>{ if(o.isSkinnedMesh) m=o; }); m.geometry=g; m.boundingSphere=new T3.Sphere(new V(0,0.95,0),1.7);
-  const mt=[PEOPLE.cloth,PEOPLE.atlas].map(q=>{ const c=q.clone(); c.vertexColors=true; c.side=T3.DoubleSide; return c; }); mt[0].onBeforeCompile=weave; grainify(mt[0],3,2.5); mt[0].customProgramCacheKey=()=>'weave'; m.material=mt[0]; const h=rigBody(model,f?WOMAN_K:PERSON_K,cfg); m.material=mt; h.mats.length=0; h.mats.push(...mt); h.woman=f; h.mesh=m; h.cfg=cfg; h.far=false; CROWD.push(h); return h; }
+  const mt=[PEOPLE.cloth,PEOPLE.atlas].map(q=>{ const c=q.clone(); c.vertexColors=true; c.side=T3.DoubleSide; return c; }); mt[0].onBeforeCompile=weave; grainify(mt[0],3,2.5); mt[0].customProgramCacheKey=()=>'weave'; m.material=mt[0]; const bq=mulberry(cfg._v*11+9), tall=cfg.kid?1:1+(bq()-0.5)*0.10+(cfg.brawn?0.02:0), wide=cfg.kid?1:1+(bq()-0.42)*(f?0.10:0.17); const h=rigBody(model,(f?WOMAN_K:PERSON_K)*tall,cfg); model.scale.x*=wide; model.scale.z*=wide; m.material=mt; h.mats.length=0; h.mats.push(...mt); h.woman=f; h.mesh=m; h.cfg=cfg; h.far=false; CROWD.push(h); return h; }
 // people beyond a few steps from the camera are drawn with a quarter of the triangles
 const CROWD=[], _cw=new V(); let crowdI=0;
 function crowdLod(){ const n=Math.min(CROWD.length,30); for(let k=0;k<n;k++){ if(crowdI>=CROWD.length) crowdI=0; const h=CROWD[crowdI]; if(!h.root.parent){ h.gone=(h.gone||0)+1; if(h.gone>200){ CROWD[crowdI]=CROWD[CROWD.length-1]; CROWD.pop(); } else crowdI++; continue; } h.gone=0; crowdI++;

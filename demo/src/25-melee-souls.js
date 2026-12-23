@@ -319,7 +319,7 @@ function trainHitFb(e,dmg,front){ floatText(e.pos.x,e.pos.y+2.8,e.pos.z,String(M
   const sp=DUELS.spar, e=spawnFoe(sp,{tunic:'#4a5a3a',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#3a2a1a',belt:'#c9a227',beard:'#c8c0b0'},{});
   e.hostile=false; e.facing=Math.PI*0.2; e.h.handR.add(woodSword()); const sh=shield('#8a6a3e'); if(e.h.armMount){ sh.position.set(0.06,0.27,0.18); e.h.armMount.add(sh); } else e.h.armL.add(sh);
   sp.spect=spawnSpect(sp,[SCY[0],SCY[1],SCY[2]],5);
-  const fi=DUELS.fist, t=spawnFoe(fi,{tunic:'#6a3a22',pants:'#4a3d30',skin:'#d9a27a',hat:'wrap',hatC:'#5a3a22',belt:'#6a4426',beard:'#3a2412'},{scale:1.16}); t.hostile=false; t.facing=-0.6;
+  const fi=DUELS.fist, t=spawnFoe(fi,{tunic:'#6a3a22',pants:'#4a3d30',skin:'#d9a27a',hat:'wrap',hatC:'#5a3a22',belt:'#6a4426',beard:'#3a2412',bare:true,brawn:1},{scale:1.16}); t.hostile=false; t.facing=-0.6;
   fi.spect=spawnSpect(fi,[SCY[1],SCY[2],SCY[0]],6);
   const am=DUELS.amazon, z=spawnFoe(am,{tunic:'#8a2a3a',pants:'#3a3028',skin:'#e0ad86',hat:'wrap',hatC:'#c9a227',belt:'#e0b04a'},{}); z.hostile=false; z.facing=Math.PI; z.h.handR.add(weaponSword('#cfd3d6','#e0b04a')); z.h.handL.add(weaponSword('#cfd3d6','#e0b04a'));
   am.spect=spawnSpect(am,[{tunic:'#7a3a4a',pants:'#3a3028',skin:'#e0ad86',hat:'wrap',hatC:'#8a5a32',belt:'#c9a227'},{tunic:'#5a3a5a',pants:'#4a3d30',skin:'#d9a27a',hat:'wrap',hatC:'#c8b088',belt:'#6a4426'}],6);
