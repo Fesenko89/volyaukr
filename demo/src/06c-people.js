@@ -28,12 +28,13 @@ function personParts(c){ const f=c.sex==='f'||(c.sex!=='m'&&WOMAN_RE.test(c.who|
   const base=C('#d9a27a'), sk=C(c.skin||'#d9a27a'); sk.setRGB(Math.min(1,sk.r/base.r*0.92),Math.min(1,sk.g/base.g*0.84),Math.min(1,sk.b/base.b*0.78)); { const q=mulberry((c._v||1)*7+3), t=SKINS[(q()*SKINS.length)|0], l=0.94+q()*0.1; if(!c.skin||f||q()<0.6) sk.setRGB(Math.min(1,sk.r*t[0]*l),Math.min(1,sk.g*t[1]*l),Math.min(1,sk.b*t[2]*l)); if(f){ sk.r=Math.min(1,sk.r*1.04); sk.g=Math.min(1,sk.g*1.12); sk.b=Math.min(1,sk.b*1.2); } }
   const hair=C(typeof c.beard==='string'?c.beard:c.hair||(f?['#5a3a22','#8a5c34','#3a2414','#a87c48','#7a3e22','#6a4a2c']:['#3a2414','#5a3a22','#2a1c14','#7a5230'])[((c._v||1)>>5)%(f?6:4)]);
   if(hair.r<0.35) hair.multiplyScalar(1.5); else hair.b*=0.8;
-  const pers=c.hat==='tiara'||c.hat==='kidaris', old=typeof c.beard==='string'&&hair.r>0.45&&hair.g>0.4, rich=/c9a227|e0b04a|d9a441/i.test(c.belt||''), who=c.who||'', smith=/ковал/i.test(who), cook=/казан|кухар|Доярка/i.test(who), poor=!!c.plain;
+  const pers=c.hat==='tiara'||c.hat==='kidaris', old=typeof c.beard==='string'&&hair.r>0.45&&hair.g>0.4, rich=/c9a227|e0b04a|d9a441/i.test(c.belt||''), who=c.who||'', smith=/ковал/i.test(who), cook=/казан|кухар|Доярка/i.test(who), poor=!!c.plain||!!c.neur;
   /* the ploughmen dress otherwise than the riders: linen to the ankle and a kerchief for women, a shirt and a bare head for men, no pointed caps */
   const cut=c.farm?(f||c.kid?'':is(0.5)?'_mid':''):f?(c.kid||!is(0.32)?'':'_short'):pers?'_long':c.kid?'':smith?'_mid':old&&is(0.6)?'_long':is(0.3)?'_mid':'';
   const pat=poor?0:pers?one([1,3,1,5]):is(f?0.72:0.6)?(rich&&is(0.45)?1:one(f?[3,5,4,2,3]:[2,4,3,6,5])):0;
   let over=''; if(!bare&&!pers&&!smith&&!poor&&!c.farm){ const q=r(); over=f?(q<0.2?'fur':q<0.4?'cape':''):(q<0.24?'fur':q<0.38?'cape':q<0.56&&!c.kid&&cut!=='_long'?'cloak':''); }
-  const dark=C(one(FURS)), wool=C(one(CLOAKS)), tr=one(TRIMS), trim=poor?tun.clone().multiplyScalar(0.7):tr?C(tr):null;
+  if(c.neur) over='fur';   /* the men of the forest: a wolf skin over dark wool, no pointed caps */
+  const dark=c.neur?C(one(['#77736a','#5f5a52','#8a857a'])):C(one(FURS)), wool=C(one(CLOAKS)), tr=one(TRIMS), trim=poor?tun.clone().multiplyScalar(0.7):tr?C(tr):null;
   put(bare?'skin_bare':'skin',sk); put('eyes'); put('brows',hair.clone().multiplyScalar(0.55)); put('caftan'+(bare?'_bare':cut),tun,pat); put('trousers',C(c.pants),!pers&&is(0.4)?one([2,3,4]):0); put('leather',C(c.boots||one(['#6b442a','#54341f','#7d5636','#3e2c20']))); put('trim'+(bare?'_bare':cut),trim); if(rich&&!bare) put('gold',C('#e8b84a'));
   if(over==='fur') put('fur',dark,7); if(over==='cape') put('cape',is(0.5)?dark:wool,L.length&&is(0.5)?7:0); if(over==='cloak'){ put('cloak',wool,is(0.4)?6:is(0.4)?5:0); put('cloaktrim',trim); }
   if(smith&&!bare||(f&&!cut&&!c.kid&&(cook||is(0.35)))){ const s=f?'':'_mid'; put('apron'+s,smith?C('#7a5434'):is(0.5)?C('#d8c8a4'):wool,smith?0:one([0,5,3])); put('aprontrim'+s,smith?C('#8a6a4a'):trim); }
