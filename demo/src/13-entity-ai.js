@@ -189,8 +189,8 @@ function bodyCollide(o,r){
   if(typeof OXEN!=='undefined') for(const x of OXEN){ const g=x.g.position; if(Math.abs(g.x-o.x)<4&&Math.abs(g.z-o.z)<4) _pLong(o,g.x,g.z,x.g.rotation.y,0.7,0.55,r); }
   for(const n of campNPC){ const H=n.grazeHorse; if(!H) continue; const g=H.root.position; if(Math.abs(g.x-o.x)<4&&Math.abs(g.z-o.z)<4) _pLong(o,g.x,g.z,H.root.rotation.y,0.7,0.45,r); }
   if(typeof flock!=='undefined') for(const sh of flock){ const g=sh.g.position; if(Math.abs(g.x-o.x)<3&&Math.abs(g.z-o.z)<3) _pc(o,g.x,g.z,0.45+r); }
-  for(const d of dogs){ if(d.pos&&Math.abs(d.pos.x-o.x)<2&&Math.abs(d.pos.z-o.z)<2) _pc(o,d.pos.x,d.pos.z,0.3+r); }
-  if(!P.mounted&&P.H&&P.H.root.visible&&P.H.root.parent) _pLong(o,HS.pos.x,HS.pos.z,HS.heading||0,0.7,0.45,r);
+  for(const d of dogs){ if(d.pos&&Math.abs(d.pos.x-o.x)<2&&Math.abs(d.pos.z-o.z)<2) _pc(o,d.pos.x,d.pos.z,d===FEAT.petObj&&o===P.pos?0.34:0.3+r); }
+  if(!P.mounted&&P.H&&P.H.root.visible&&P.H.root.parent) _pLong(o,HS.pos.x,HS.pos.z,HS.heading||0,0.7,FEAT.petHorse&&o===P.pos?0.10:0.45,r);
   const pen=G.pen; if(pen){ const dx=o.x-pen.x, dz=o.z-pen.z, d=Math.hypot(dx,dz); if(Math.abs(d-7)<r+0.15&&d>0.01){
       let a=Math.atan2(dx,dz); if(a<0) a+=TAU; const gap=a>3/14*TAU&&a<4/14*TAU; if(!gap){ const tgt=d<7?7-r-0.15:7+r+0.15; o.x=pen.x+dx/d*tgt; o.z=pen.z+dz/d*tgt; } } } }
 function pushOut(o,r,foot){ seloCollide(o,r,foot);
