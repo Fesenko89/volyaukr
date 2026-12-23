@@ -136,7 +136,7 @@ const VOICE={mode:'off'   /* the system's robot voice is heard only by those who
 try{ const m=localStorage.getItem('volya_voice'); if(m) VOICE.mode=m; }catch(err){}
 function pickVoice(){ try{ const vs=speechSynthesis.getVoices(); VOICE.uk=vs.find(v=>/^uk/i.test(v.lang))||null; VOICE.ready=true; }catch(err){} }
 try{ if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; } }catch(err){}
-const FEMALE=/Аміт|савромат|вождин|віщун|мати|жінк|дружин|пастушк|бабус|дівчин|ткал|доярк|сестр|Табіті|Апі/i, KIDS=/малий|скіла|хлоп|пастушок|дит/i;
+const FEMALE=/Аміт|савромат|вождин|віщун|мати|жінк|дружин|пастушк|бабус|дівчин|ткал|доярк|сестр|Табіті|Апі|Зарин|Лада|Жниц|Пекарк|Мілк/i, KIDS=/малий|скіла|хлоп|пастушок|дит|Палак|Атей/i;
 function speakerKind(who){ if(!who) return 'm'; if(KIDS.test(who)) return 'k'; if(FEMALE.test(who)) return 'f'; if(/старійшин|спаргап|старий|ойор|коваль|співець/i.test(who)) return 'o'; return 'm'; }
 function formant(){ }
 // battle cries removed: only the main cast speaks, through speech synthesis
@@ -261,7 +261,7 @@ FEAT.job=function(job,e,p,dt,ck,dist){ const f=FJOBS[job]; if(!f) return false; 
   npc(CC(0,3.6),W[0],{job:'dance',who:'Танцівниця',line:'Танцюю, щоб сонце швидше пройшло небо й повернуло вас додому.',reply:'Танцюй за нас.'});
   // kids playing tag
   const tc=CC(15,-19); G.kidsTag={c:tc,kids:[],it:0,cool:0};
-  for(let i=0;i<3;i++){ const k=mkEnt('kid',tc.x+rand(-3,3),tc.z+rand(-3,3),0,{look:SCY[i%3],scale:0.55+i*0.04,job:'tag',who:['Малий Ілек','Мала Зарина','Малий Тагай'][i]}); campNPC.push(k); G.kidsTag.kids.push(k); }
+  for(let i=0;i<3;i++){ const k=mkEnt('kid',tc.x+rand(-3,3),tc.z+rand(-3,3),0,{look:SCY[i%3],scale:0.55+i*0.04,job:'tag',who:['Малий Ілек','Мала Опоя','Малий Тагай'][i]}); campNPC.push(k); G.kidsTag.kids.push(k); }
 })();
 
 /* ---------- 7. Legends by the fire and the blood oath ---------- */
