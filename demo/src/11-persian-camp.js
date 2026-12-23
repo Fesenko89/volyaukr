@@ -10,9 +10,13 @@ function buildPersians(){
   for(let i=0;i<4;i++) mkEnt('archer',PCAMP.x-7+i*4.5,PCAMP.z+11,0,{hostile:true,hp:25,camp:true,look:Object.assign({},PERS_LOOK,{tunic:'#4d6a3a',hat:'wrap',hatC:'#d6c39a'})});
   for(let i=0;i<3;i++) mkEnt('rider',PCAMP.x-16+i*3,PCAMP.z-2,0,{hostile:true,hp:40,camp:true});
   for(let i=0;i<4;i++) mkEnt('forager',FIELD.x+rand(-8,8),FIELD.z+rand(-8,8),rand(0,TAU),{hostile:true,hp:15,look:Object.assign({},PERS_LOOK,{tunic:'#8a7a5a',hat:'wrap',hatC:'#e6dcc4'})});
-  const w=new T3.Group(); const ring=new T3.Mesh(new T3.CylinderGeometry(1.2,1.3,0.8,10,1,true),matU('#8f887b')); ring.material.side=T3.DoubleSide; ring.position.y=0.4; w.add(ring);
-  const water=new T3.Mesh(new T3.CircleGeometry(1.15,12).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:'#3b5a6a',roughness:0.2,metalness:0.2})); water.position.y=0.5; w.add(water);
-  const sweep=new T3.Mesh(new T3.CylinderGeometry(0.06,0.06,4,5),mat('#5a3e26')); sweep.position.set(1.4,1.6,0); sweep.rotation.z=0.9; w.add(sweep);
+  // an old steppe well: a kerb of field stones, a forked post and a sweep with a stone for weight
+  const k=new Kit(), rs=new Kit(), rw=mulberry(77); for(let y=0;y<4;y++) for(let i=0;i<17;i++){ const a=(i+(y%2)*0.5)/17*TAU+(rw()-0.5)*0.06, R=1.24-y*0.02+(rw()-0.5)*0.05; rs.add(new T3.DodecahedronGeometry(0.2,0),['#7d7566','#8a8272','#6f6a5e','#938a78'][(rw()*4)|0],Math.sin(a)*R,0.04+y*0.17,Math.cos(a)*R,rw()*0.5,a+rw()*0.4,rw()*0.4,1.2+rw()*0.25,0.55+rw()*0.15,0.95+rw()*0.3); }
+  k.rod(new V(2.1,-0.3,0),new V(2.1,2.05,0),0.09,'#5a4632',8); for(const q of [-1,1]) k.rod(new V(2.1,2.0,0),new V(2.1,2.45,q*0.17),0.05,'#5a4632',6); k.rod(new V(0.05,3.15,0),new V(4.1,1.35,0),0.055,'#6b5540',7); k.rod(new V(0.05,3.13,0),new V(0.05,0.98,0),0.012,'#a08a64',4); k.add(new T3.CylinderGeometry(0.17,0.12,0.26,10,1,true),'#5a3a22',0.05,0.86,0); k.add(new T3.TorusGeometry(0.17,0.014,5,12).rotateX(Math.PI/2),'#7a5636',0.05,0.99,0); for(let i=0;i<5;i++) k.add(new T3.TorusGeometry(0.075,0.014,4,9),'#a08a64',3.72+i*0.03,1.52-i*0.013,0,0,Math.PI/2,0); rs.add(new T3.DodecahedronGeometry(0.24,0),'#7d7566',3.8,1.24,0,0.3,0.5,0.2,1.1,0.8,0.9);
+  const w=kitGroup([[k.geo(),'wood']]), sg=new T3.Mesh(rs.geo(),new T3.MeshStandardMaterial({vertexColors:true,roughness:0.95,flatShading:true})); sg.castShadow=sg.receiveShadow=true; w.add(sg);
+  const water=new T3.Mesh(new T3.CircleGeometry(1.15,18).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:'#1c2a2c',roughness:0.12,metalness:0.1})); water.position.y=0.16; w.add(water);
+  // the spearmen's wicker shields stand propped in a row by the tents, spears beside them (Herodotus VII.61, IX.61)
+  for(let i=0;i<7;i++){ const x=PCAMP.x-9+i*1.15, z=PCAMP.z-13.2, q=shield(['#6a4a34','#7a5638','#5e4430'][i%3],true), st=new T3.Mesh(new T3.CylinderGeometry(0.018,0.022,1.15,5),mat('#5a4632')); st.position.set(x,groundH(x,z)+0.5,z-0.42); st.rotation.x=0.42; scene.add(st); q.position.set(x,groundH(x,z)+0.53,z); q.rotation.x=-0.22; scene.add(q); }
   w.position.set(WELL.x,groundH(WELL.x,WELL.z),WELL.z); scene.add(w); obstacles.push({x:WELL.x,z:WELL.z,r:1.4});
   G.wellWater=water;
 }
