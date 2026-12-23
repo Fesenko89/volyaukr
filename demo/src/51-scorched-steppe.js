@@ -71,7 +71,9 @@ function fireHurts(dt){ BF.hurt-=dt; if(P.dead||!BF.live.length) return; if(P.mo
 
 /* ---------- small helpers ---------- */
 const sqHas=w=>G.squad.some(e=>e.who===w&&mateOk(e));
-const sayAll=(arr,done)=>{ const L=arr.filter(l=>l&&(!SQUAD_DEF.some(q=>q[0]===l[0])||sqHas(l[0]))); if(L.length) lines(L,done); else if(done) done(); };
+/* when Bort is gone, Arshak says his words */
+const inFor3=l=>l&&l[0]==='Борт'&&!sqHas('Борт')&&sqHas('Аршак')?['Аршак'].concat(l.slice(1)):l;
+const sayAll=(arr,done)=>{ const L=arr.map(inFor3).filter(l=>l&&(!SQUAD_DEF.some(q=>q[0]===l[0])||sqHas(l[0]))); if(L.length) lines(L,done); else if(done) done(); };
 const fade=(go)=>{ fadeEl.style.opacity=1; setTimeout(()=>{ try{ go(); }catch(err){ console.error(err); } fadeEl.style.opacity=0; },1300); };
 const objOnly=()=>{ opts.length=0; renderOpts(); };
 
@@ -123,7 +125,7 @@ function startWagons(){ if(STP.stage==='wagons') return; STP.stage='wagons'; G.p
   for(let i=0;i<4;i++) STP.wag.push(mkWagon(i)); setObjective('Прикрий вози, поки вони переходять брід',{x:FORD.x,z:FORD.z}); addOpt('wag','Уціліло возів: 4 / 4'); G.checkpoint={x:FORD.x+4,z:FORD.z-20}; P.arrows=MAXA; banner('Брід','Останні вози роду ще на цьому березі',3.6);
   const e=STP.man; const L=saved?[['Лісій',LINE('steppe.lisii.01'),4.6]]:[]; if(e) { e.state='run'; e.kind='herder'; e.runTo=CAMP; }
   P.pos.set(FORD.x+5,0,FORD.z-24); P.heading=Math.PI; CAM.yaw=Math.PI;
-  playScene([{d:4.6,p:[[FORD.x+17,3.4,FORD.z+3],[FORD.x+13,2.2,FORD.z-3]],l:[[FORD.x-2,1.4,FORD.z-14],[FORD.x-1,1.6,FORD.z-12]],say:L.concat([['Жінка на возі',LINE('steppe.zhinka-na-vozi.01'),3.6],['Борт',LINE('steppe.bort.02'),3]]).filter(l=>l[0]!=='Борт'||sqHas('Борт'))}],null); }
+  playScene([{d:4.6,p:[[FORD.x+17,3.4,FORD.z+3],[FORD.x+13,2.2,FORD.z-3]],l:[[FORD.x-2,1.4,FORD.z-14],[FORD.x-1,1.6,FORD.z-12]],say:L.concat([['Жінка на возі',LINE('steppe.zhinka-na-vozi.01'),3.6],['Борт',LINE('steppe.bort.02'),3]]).map(inFor3).filter(l=>l[0]!=='Борт'||sqHas('Борт'))}],null); }
 function wave(n,side){ const live=STP.wag.filter(w=>!w.dead&&!w.home); if(!live.length) return; for(let i=0;i<n;i++){ const s=side||(i%2?1:-1), x=FORD.x+s*rand(66,80), z=FORD.z-34-rand(0,22); const e=mkEnt('rider',x,z,-s*1.5,{hostile:true,hp:40,free:true,coat:'#2a2018',cloth:'#b8443a'}); e.state='hunt'; e.wagRider=true; e.huntList=live.slice().sort((a,b)=>Math.hypot(a.pos.x-x,a.pos.z-z)-Math.hypot(b.pos.x-x,b.pos.z-z)); if(i%2) e.huntList.reverse(); STP.van.push(e); } }
 function loseWagon(w){ w.dead=true; w.state='caught'; addFire(w.pos.x,w.pos.z,1.1,{}); w.fire=fires[fires.length-1]; for(const o of w.ox){ o.yoked=false; o.home={x:w.pos.x+rand(-6,6),z:w.pos.z-8}; } if(!w.man.dead){ w.man.state='run'; w.man.runTo=CAMP; } toast('Перси підпалили воза!',true); wagOpt(); }
 function wagOpt(){ optText('wag','Уціліло возів: '+STP.wag.filter(w=>!w.dead).length+' / 4'); }
