@@ -107,7 +107,11 @@ const SEAT_COL=['#ffffff','#b8c4d8','#d8c098','#a8b890','#e0a890'];
   const seatStep=()=>{ for(let k=0;k<10;k++){ const L=campNPC, e=L[si++%Math.max(1,L.length)]; if(!e||!e.h||!e.pos) continue; const nm=e.h.clip&&e.h.clip.camp?e.h.clip.name:'', sit=/^C_Sit/.test(nm)&&!e.asleep&&!e.noSeat; if(!sit){ if(e._lift){ e.jy=0; e._lift=0; } continue; }
       if(e.seatI===undefined){ if(SEATS.n>=SEATS.N) continue; e.seatI=SEATS.n++; const c=new T3.Color(SEAT_COL[e.seatI%5]); SEATS.c.setColorAt(e.seatI,c); SEATS.c.instanceColor.needsUpdate=true; }
       const s=e.scale||1; e._lift=0.085*s; e.jy=e._lift; const id=e.pos.x.toFixed(1)+e.pos.z.toFixed(1); if(e.seatAt===id) continue; e.seatAt=id; Q.setFromAxisAngle(U,e.facing+(e.seatI%3-1)*0.12); const y=floorAt(e.pos.x,e.pos.z), bx=Math.sin(e.facing)*0.04, bz=Math.cos(e.facing)*0.04; M.compose(Pp.set(e.pos.x+bx,y+0.012,e.pos.z+bz),Q,Sc.set(s,s,s)); SEATS.c.setMatrixAt(e.seatI,M); M.compose(Pp.set(e.pos.x+bx*3,y+0.004,e.pos.z+bz*3),Q,Sc.set(s,1,s)); SEATS.m.setMatrixAt(e.seatI,M); SEATS.c.instanceMatrix.needsUpdate=SEATS.m.instanceMatrix.needsUpdate=true; } };
-  const _p=FEAT.post; FEAT.post=function(real){ _p(real); seatStep(); }; }
+  const _p=FEAT.post; FEAT.post=function(real){ _p(real); seatStep(); if(XR.on||SEATS.aft) seatRaft(); };
+  /* those who sit on the raft take their mats along: every frame, with its turns and its rocking (they used to be laid anew one by one, and slid) */
+  const Qf=new T3.Quaternion(); function seatRaft(){ SEATS.aft=XR.on; let ch=false; for(const n in XR.f){ const e=XR.f[n]; if(!e||e.seatI===undefined) continue; ch=true; const s=e.scale||1; if(!XR.on||!e._lift||!onRaft(e.pos.x,e.pos.z)){ M.makeScale(0,0,0); SEATS.c.setMatrixAt(e.seatI,M); SEATS.m.setMatrixAt(e.seatI,M); e.seatAt=null; continue; }
+      Qf.setFromAxisAngle(U,e.facing-XR.h); Q.copy(XR.g.quaternion).multiply(Qf); const bx=Math.sin(e.facing)*0.04, bz=Math.cos(e.facing)*0.04; e.seatAt=''; Pp.set(e.pos.x+bx,0,e.pos.z+bz); Pp.y=e.pos.y+0.012; M.compose(Pp,Q,Sc.set(s,s,s)); SEATS.c.setMatrixAt(e.seatI,M); Pp.set(e.pos.x+bx*3,e.pos.y+0.004,e.pos.z+bz*3); M.compose(Pp,Q,Sc.set(s,1,s)); SEATS.m.setMatrixAt(e.seatI,M); }
+    if(ch) SEATS.c.instanceMatrix.needsUpdate=SEATS.m.instanceMatrix.needsUpdate=true; } }
 
 /* ---------- walking bent low: B on the keyboard ---------- */
 P.sneak=false; let sneakK=0;
