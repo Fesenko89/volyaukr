@@ -71,8 +71,8 @@ function wildDead(w,dt){ w.dt+=dt; const b=w.b, gy=groundH(w.pos.x,w.pos.z); if(
   if(w.kind==='boar'){ const k=aS(0,0.55,w.dt); w.v*=Math.exp(-dt*3); w.pos.x+=Math.sin(w.f)*w.v*dt; w.pos.z+=Math.cos(w.f)*w.v*dt; b.body.rotation.z=1.42*k; b.body.position.set(-0.50*k,0.20*k-0.0,0); b.body.rotation.x=0.18*Math.sin(k*Math.PI); b.L.forEach((l,i)=>{ const j=Math.exp(-w.dt*1.6)*Math.sin(w.dt*17+i*2)*0.3; l.u.rotation.x=lerp(l.u.rotation.x,(l.f?-0.35:0.30)+j,0.12); l.l.rotation.x=lerp(l.l.rotation.x,l.f?0.5:-0.35,0.12); }); b.hd.rotation.x=lerp(b.hd.rotation.x,0.12,0.1); }
   else if(b.gr.visible){ const k=aS(0,0.4,w.dt); b.gr.rotation.z=1.45*k; b.gr.position.y=(w.kind==='bustard'?0.13:0.06)*k; b.gr.position.x=(w.kind==='bustard'?0.45:0.13)*k; b.legs.forEach((l,i)=>{ l.rotation.x=0.5+0.3*i+0.4*Math.sin(w.dt*18)*Math.exp(-w.dt*3); }); }
   w.g.position.set(w.pos.x,gy,w.pos.z); }
-{ const _us=updateSaigas; updateSaigas=function(dt){ _us(dt); wildTick(dt); }; }
-let wildT=0; function wildTick(dt){ if(!GAME_B.length) return; const on=huntOn(); for(const w of GAME_B){ if(!on){ w.g.visible=false; continue; }
+{ const _us=updateSaigas; updateSaigas=function(dt){ _us(dt); preyTick(dt); }; }
+let wildT=0; function preyTick(dt){ if(!GAME_B.length) return; const on=huntOn(); for(const w of GAME_B){ if(!on){ w.g.visible=false; continue; }
     const cd=Math.hypot(w.pos.x-camera.position.x,w.pos.z-camera.position.z), d=dP(w.pos); if(w.took){ w.g.visible=false; w.back+=dt; continue; } w.g.visible=cd<(w.kind==='partridge'?75:210); if(cd>230) continue; if(w.dead){ wildDead(w,dt); if(w.dt>150&&cd>60){ w.took=true; w.back=0; } continue; } const toP=Math.atan2(P.pos.x-w.pos.x,P.pos.z-w.pos.z), dd=G.cine||SCN.on||P.dead?999:d; w.kind==='boar'?boarTick(w,dt,dd,toP):birdTick(w,dt,dd,toP); }
   /* others come to the empty place, but not soon and not before one's eyes */
   wildT-=dt; if(on&&wildT<=0){ wildT=5; for(const g of new Set(GAME_B.map(w=>w.grp))){ const L=GAME_B.filter(w=>w.grp===g); if(L.every(w=>w.took||w.dead&&w.dt>240)&&L.every(w=>w.back>360||w.dt>600)&&Math.hypot(g.home.x-P.pos.x,g.home.z-P.pos.z)>90) wildPlace(g); } } }

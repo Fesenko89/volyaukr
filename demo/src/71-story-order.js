@@ -35,7 +35,7 @@ function stStep(){ const away=!inLand(P.pos.x), T=XF('Токсаріс');
   if(!DEEDS.ingot) return ['ingot','Знайди Токсаріса біля комори: час торгувати',T.pos];
   if(!DEEDS.camp) return ['forest','Вези зброю до Чорного лісу: стежка на північ від села',FPOST];
   return away?['eve','Удома',null]:['home','Час додому: пліт чекає на пристані',xLanding()]; }
-const stBusy=()=>SCN.on||G.talk||ASK.open||BOR.busy||XR.st||FR.on||HM.on||AS.on||D.on||G.duelOn||G.cine||P.dead||sayDone||ST.on||G.race&&G.race.state!=='none'||busyGame();
+const stBusy=()=>PRO.on||PRO.pend||SCN.on||G.talk||ASK.open||BOR.busy||XR.st||FR.on||HM.on||AS.on||D.on||G.duelOn||G.cine||P.dead||sayDone||ST.on||G.race&&G.race.state!=='none'||busyGame();
 
 /* ---------- 1.1 the steppe: a hill above the camp, three signs, Bort ---------- */
 const SIGN=[
