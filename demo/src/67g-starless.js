@@ -91,7 +91,7 @@ function nHome(){ OR.st='father2'; BOR.busy=true; fade(()=>{ BOR.busy=false; nCl
       P.hp=100; ask({e:Object.create(elder,{kind:{value:'npc'}}),who:'Спаргапіс',text:'Батько дивиться на порожнє сідло.',opts:[{t:DEEDS.pass==='fought'?LINE('starless.arhis.19'):LINE('starless.arhis.18'),s:'Відповісти',go:end('said')},{t:'Мовчати',s:'Він і так зрозуміє',go:end('silent')}]}); }); }); }); }
 
 /* ---------- joints ---------- */
-ITEMS.torc={n:'Гривна Борта',x:'Кручене золото, стерте з одного боку. Він просив не казати, що вибрав.',k:'craft',ico:ICO('<path d="M8 5a8 8 0 1 0 8 0"/><circle cx="8" cy="5" r="1.4"/><circle cx="16" cy="5" r="1.4"/>')};
+ITEMS.torc={n:'Гривна Борта',x:'Кручене срібло, стерте з одного боку. Він просив не казати, що вибрав.',k:'craft',ico:ICO('<path d="M8 5a8 8 0 1 0 8 0"/><circle cx="8" cy="5" r="1.4"/><circle cx="16" cy="5" r="1.4"/>')};
 FEAT.trial=startTrial;
 FEAT.orderResume=()=>{ if(!DEEDS.pass&&!DEEDS.guide) return false; orPeople(); if(DEEDS.pass){ xHide('Борт'); nHome(); } else { startStarless(); } return true; };
 { const _h=hurtPlayer; hurtPlayer=function(d,f,x,z,o){ if(OR.on&&OR.st==='hold'&&P.hp-d<18){ if(P.iframes>0) return false; P.hp=18; P.iframes=0.5; if(NB.t>18) nFall(); return true; } if(OR.on&&(OR.st==='fallen'||OR.st==='pass'||OR.st==='guide')) return false; return _h(d,f,x,z,o); }; }
