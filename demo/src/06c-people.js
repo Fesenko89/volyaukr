@@ -87,4 +87,4 @@ function makePerson(cfg){ cfg=Object.assign({},cfg); if(!cfg._v) cfg._v=personSe
 // people beyond a few steps from the camera are drawn with a quarter of the triangles
 const CROWD=[], _cw=new V(); let crowdI=0;
 function crowdLod(){ const n=Math.min(CROWD.length,30); for(let k=0;k<n;k++){ if(crowdI>=CROWD.length) crowdI=0; const h=CROWD[crowdI]; if(!h.root.parent){ h.gone=(h.gone||0)+1; if(h.gone>200){ CROWD[crowdI]=CROWD[CROWD.length-1]; CROWD.pop(); } else crowdI++; continue; } h.gone=0; crowdI++;
-    _cw.setFromMatrixPosition(h.root.matrixWorld); const d=_cw.distanceTo(camera.position)/((h.root.scale.x||1)*(QUAL.level>=2?0.7:1)), far=d>(h.far?12:14); if(far!==h.far){ h.far=far; h.mesh.geometry=personGeo(h.cfg,far).g; } } }
+    _cw.setFromMatrixPosition(h.root.matrixWorld); const d=_cw.distanceTo(camera.position)/((h.root.scale.x||1)*(QUAL.level>=2?0.7:[1,3,7][TOP()])), far=d>(h.far?12:14); if(far!==h.far){ h.far=far; h.mesh.geometry=personGeo(h.cfg,far).g; } } }

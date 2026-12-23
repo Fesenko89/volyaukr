@@ -60,5 +60,5 @@ if(HORSE2) makeHorseSK=function(coat,mane,cloth){
   const mixer=new T3.AnimationMixer(model), play=makePlayer(mixer,SK.horseClips); play('Idle',0); const dummy=new T3.Object3D();
   return {root,rig,body,saddle,model,torso,restY,mixer,play,mats:[Q.body.material],flashC:new T3.Color(),phase:rand(0,6),skel:true,dead:false,cur:'Idle',_baked:true,Q,saddled:!!cloth,neck:dummy,head:dummy,tail:dummy,legs:[],knees:[]}; };
 if(HORSE2){ const _an=animHorse, _sr=seatRider; seatRider=function(h,Hs){ Hs.saddled=true; return _sr(h,Hs); };
-  animHorse=function(Hs,dt,speed,grazing){ _an(Hs,dt,speed,grazing); const Q=Hs.Q; if(!Q) return; const d=Math.hypot(Hs.root.matrixWorld.elements[12]-camera.position.x,Hs.root.matrixWorld.elements[14]-camera.position.z), L=typeof QUAL==='undefined'?2:QUAL.level, u=QUAL.mode==='ultra'?1.6:1;
+  animHorse=function(Hs,dt,speed,grazing){ _an(Hs,dt,speed,grazing); const Q=Hs.Q; if(!Q) return; const d=Math.hypot(Hs.root.matrixWorld.elements[12]-camera.position.x,Hs.root.matrixWorld.elements[14]-camera.position.z), L=typeof QUAL==='undefined'?2:QUAL.level, u=[1,2.2,5][TOP()];
     const g=d<(Hs===P.H?26:[20,15,10,6,4][L])*u?HORSE2.body.geometry:HORSE2.bodyLo.geometry; if(Q.body.geometry!==g) Q.body.geometry=g; Q.hair.visible=d<[90,70,50,36,26][L]*u; Q.tack.visible=Hs.saddled&&d<[80,60,45,34,26][L]*u; }; }
