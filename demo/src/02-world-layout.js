@@ -11,7 +11,7 @@ const SELO={x:LND.x+75,z:190,R:37,wall:33.5,gates:[-1.45,0.25],field:{x0:LND.x,x
   /* pits, the oven, the threshing floor: place and radius */ pits:[[-5,-6.5,1.3],[-1.6,-8.6,1.3],[2.2,-6.4,1.3],[5,-9,1.3],[-7.6,-10,1.3],[-9.3,-10.6,1.2],[3,10,1.7],[13.4,-8.6,3.8]],
   /* houses: place in the frame of the village, length, depth */ huts:[[-19,1,8.6,5.6,0],[-9,20.5,7.2,5.0,1],[10,20.5,6.6,4.8,1],[-9,-20.5,8.0,5.2,1],[11,-20.5,6.4,4.8,1],[1.4,-22.6,5.6,4.4,1]]}; ARENA_EXCL.push(SELO);
 /* a clear spot in the ravine: no tall grass, the ground stays as it is (act III, 67g) */
-const RAVSPOT={x:-94,z:-59,R:3.8,soft:true}; ARENA_EXCL.push(RAVSPOT,{x:-140,z:-186,R:9,soft:true},{x:160,z:470,R:14,soft:true});
+const RAVSPOT={x:-94,z:-59,R:3.8,soft:true}; ARENA_EXCL.push(RAVSPOT,{x:-140,z:-186,R:9,soft:true},{x:160,z:470,R:14,soft:true},{x:PCAMP.x,z:PCAMP.z-31,R:7.5,soft:true},{x:-63,z:143,R:12,soft:true});
 const LROAD=[{x:-8,z:-196},{x:-16,z:-120},{x:-6,z:-40},{x:-15,z:50},{x:-9,z:130},{x:-11,z:198},{x:20,z:198.5},{x:42,z:194}], LDOWN=[{x:-11,z:198},{x:-38,z:214},{x:-60,z:221},{x:-80,z:223}], WROAD=[{x:44,z:414},{x:104,z:396},{x:160,z:398},{x:236,z:392}];
 const WPOST={x:163,z:401};
 /* THE THIRD PLACE: a glade in the Black forest, a day's ride north of the village. A round of 60 m with its own ground (67d), far off along x */
@@ -108,7 +108,7 @@ BURN.tex=new T3.DataTexture(BURN.data,BURN.nx,BURN.nz,T3.RGBAFormat); BURN.tex.m
 const BURN_U={uBurn:{value:BURN.tex}}, BURN_UV=p=>'(('+p+'-vec2('+BURN.x0.toFixed(1)+','+BURN.z0.toFixed(1)+'))/vec2('+(BURN.nx*BURN.cell).toFixed(1)+','+(BURN.nz*BURN.cell).toFixed(1)+'))';
 function cloudify(sh,instanced){ sh.uniforms.uBurn=BURN_U.uBurn; sh.uniforms.uCloudOff=CLOUD_OFF; sh.uniforms.uCloudK=CLOUD_K; sh.uniforms.uCloudTex={value:CLOUD_TEX};
   sh.vertexShader='varying vec2 vCloudP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+(instanced?'#ifdef USE_INSTANCING\n vCloudP=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xz;\n#else\n vCloudP=(modelMatrix*vec4(transformed,1.0)).xz;\n#endif':' vCloudP=(modelMatrix*vec4(transformed,1.0)).xz;'));
-  sh.fragmentShader=CLOUD_GLSL+'\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=1.0-cloudShade(vCloudP); vec2 bq=vCloudP+vec2(sin(vCloudP.y*1.9)+sin(vCloudP.y*0.73+vCloudP.x),sin(vCloudP.x*1.7)+sin(vCloudP.x*0.81-vCloudP.y))*0.75; vec4 brn=texture2D(uBurn,'+BURN_UV('bq')+'); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.021,0.017,0.014)*(0.6+diffuseColor.g*2.0),brn.r*0.93);')
+  sh.fragmentShader=CLOUD_GLSL+'\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=1.0-cloudShade(vCloudP); vec2 bq=vCloudP+vec2(sin(vCloudP.y*1.9)+sin(vCloudP.y*0.73+vCloudP.x),sin(vCloudP.x*1.7)+sin(vCloudP.x*0.81-vCloudP.y))*0.75; vec4 brn=texture2D(uBurn,'+BURN_UV('bq')+'); float ashN=texture2D(uCloudTex,vCloudP*0.037).r*0.62+texture2D(uCloudTex,vCloudP*0.29).r*0.38; vec3 ashC=mix(vec3(0.021,0.017,0.014)*(0.6+diffuseColor.g*2.0),vec3(0.115,0.104,0.092)*(0.55+diffuseColor.g*1.6),smoothstep(0.42,0.78,ashN)*(1.0-brn.g)); diffuseColor.rgb=mix(diffuseColor.rgb,ashC,brn.r*0.93);')
     .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=vec3(1.0,0.3,0.05)*smoothstep(0.7,1.0,brn.g)*0.3+vec3(1.0,0.2,0.02)*brn.g*0.5*smoothstep(0.7,0.95,fract(sin(dot(floor(vCloudP*11.0),vec2(12.9898,78.233)))*43758.5453))*smoothstep(-0.2,0.9,sin(vCloudP.x*2.3+sin(vCloudP.y*1.7)*2.0)*sin(vCloudP.y*2.9+sin(vCloudP.x*1.3)*2.0))*1.7;').replace('#include <common>','#include <common>\nuniform sampler2D uBurn;'); }
 let GRASS_UPDATE=()=>{}, RIDGE=null, GROUND_MESH=null;
 const WIND_DIR=new V(0.86,0,0.5).normalize();
@@ -260,7 +260,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   for(let i=0;i<0;i++){ const x=rand(-200,200), z=rand(-180,530); if(Math.hypot(x-CAMP.x,z-CAMP.z)<100||Math.hypot(x-PCAMP.x,z-PCAMP.z)<40||trailDist(x,z)<6||Math.abs(z-riverZ(x))<14) continue; const y=groundH(x,z);
     const b=bushMesh(); b.scale.set(rand(1.2,2.2),rand(0.7,1.3),rand(1.2,2.2)); b.position.set(x,y+0.5,z);  }
   const rock=ROCK_GEO||new T3.DodecahedronGeometry(1,0);
-  for(let i=0;i<150;i++){ const x=rand(-210,210), z=rand(-200,540); if(Math.hypot(x-CAMP.x,z-CAMP.z)<60||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<26||Math.hypot(x-PCAMP.x,z-PCAMP.z)<24||Math.abs(z-riverZ(x))<10) continue;
+  for(let i=0;i<150;i++){ const x=rand(-210,210), z=rand(-200,540); if(Math.hypot(x-CAMP.x,z-CAMP.z)<60||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<26||Math.hypot(x-PCAMP.x,z-PCAMP.z)<24||Math.abs(z-riverZ(x))<10||ARENA_EXCL.some(q=>Math.hypot(x-q.x,z-q.z)<q.R+4)) continue;
     const s=new T3.Object3D(); ROCKS.push(s); s.scale.set(rand(0.3,0.9),rand(0.2,0.5),rand(0.3,0.8)); s.position.set(x,groundH(x,z),z); s.rotation.y=rand(0,TAU); }
   { const cm=new T3.MeshLambertMaterial({map:crownTex,vertexColors:true,alphaTest:0.42,side:T3.DoubleSide}); windify(cm,5); instAll(CROWNS,crownGeo,cm,()=>new T3.Color().setHSL(rand(0.12,0.24),rand(0.2,0.45),rand(0.62,0.8)),true); }
   instAll(TRUNKS,new T3.CylinderGeometry(0.14,0.23,2.8,8),trunk,null,true); instAll(ROCKS,rock,stone,null,true);
