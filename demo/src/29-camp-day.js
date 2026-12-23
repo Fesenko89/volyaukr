@@ -4,15 +4,24 @@ function dayPart(t){ t=((t%1)+1)%1; return t<0.06||t>=0.86?'night':t<0.13?'dawn'
 const DPNAME={night:'Ніч',dawn:'Світанок',morning:'Ранок',day:'День',evening:'Вечір'};
 const clockEl=(()=>{ const d=document.createElement('div'); d.style.cssText='position:fixed;right:14px;top:12px;font:600 12px/1 system-ui,sans-serif;color:#f2e6cc;text-shadow:0 1px 3px #000;opacity:.8;pointer-events:none;z-index:6;letter-spacing:.06em'; document.body.appendChild(d); return d; })();
 // ---------- hornless oxen (Herodotus IV.29; Hippocrates, Airs Waters Places 18), modelled here from simple shapes ----------
-const OXEN=[];
+const OXEN=[], OXK=0.98;
+const OXC=['#6b4e2a','#33281f','#7d6238','#8f7850'];   /* red-dun, almost black, dun, pale grey-dun */
+/* a yoke for the necks of two beasts, which stand at their own place (0,0,0) between them and look along +z: a beam with two hollows carved for the
+   withers, bows of bent ash round the necks, pins, and the ring of rawhide where the pole hangs */
+const YK={y:1.45,z:0.86,gap:0.60};
+function yokeKit(k){ const y=YK.y, z=YK.z, g=YK.gap, n=26, P=[]; for(let i=0;i<=n;i++){ const x=lerp(-1.02,1.02,i/n), d=Math.min(Math.abs(x-g),Math.abs(x+g)); P.push(new V(x,y+0.075*Math.exp(-d*d/0.028)+0.02*Math.cos(x*1.4),z)); } k.tube(P,0.058,OAK,10);
+  for(const s of [-1,1]){ const B=[]; for(let i=0;i<=16;i++){ const a=Math.PI*(i/16); B.push(new V(s*g+0.245*Math.cos(a),y+0.10-0.66*Math.pow(Math.sin(a),0.55),z+0.03)); } B.unshift(new V(s*g+0.245,y+0.16,z+0.01)); B.push(new V(s*g-0.245,y+0.16,z+0.01)); k.tube(B,0.019,WOOD[0],7); for(const d of [-0.245,0.245]) k.rod(new V(s*g+d-0.05,y+0.115,z),new V(s*g+d+0.05,y+0.115,z),0.010,WOOD[2],5); k.rod(new V(s*0.95,y-0.09,z),new V(s*0.95,y+0.09,z),0.014,WOOD[2],5); }
+  for(let i=0;i<4;i++) k.add(new T3.TorusGeometry(0.075,0.012,6,14).rotateY(XHP2),'#5a3c22',-0.045+i*0.03,y-0.035,z); }
+const XHP2=Math.PI/2;
+/* the yoke alone, or with a pole back to the point (py up, pz behind) */
+function yokeMesh(py,pz){ const k=new Kit(); yokeKit(k); if(pz) k.rod(new V(0,YK.y-0.09,YK.z+0.16),new V(0,py,-pz),0.05,OAK,9); const m=new T3.Mesh(k.geo(),wagonMats().wood); m.castShadow=true; m.receiveShadow=true; scene.add(m); return m; }
 function makeOx(col){ const g=new T3.Group(), c=new T3.Color(col);
   if(COW_SK&&T3.SkeletonUtils){ // the cattle model of the game, rebuilt as a draught ox: bigger and heavier, one dun or dark coat, a hump on the withers
-    const model=T3.SkeletonUtils.clone(COW_SK.scene); model.scale.multiplyScalar(COW_SK.k*1.2); g.add(model); const mats=[];
+    const model=T3.SkeletonUtils.clone(COW_SK.scene); model.scale.multiplyScalar(COW_SK.k*OXK); g.add(model); const mats=[];
     recolor(model,mats,{White:c,Black:c.clone().multiplyScalar(0.62),Pink:c.clone().multiplyScalar(0.45)});
     const mixer=new T3.AnimationMixer(model), play=makePlayer(mixer,COW_SK.clips); play('Idle',0); mixer.update(rand(0,2)); g.updateMatrixWorld(true);
     const hd=findBone(model,'Head'), hp=findBone(model,'Hips')||findBone(model,'root'), nb=findBone(model,'Neck');
     if(hd&&hp){ const a=new V(), b=new V(); hd.getWorldPosition(a); hp.getWorldPosition(b); model.rotation.y=-Math.atan2(a.x-b.x,a.z-b.z); g.updateMatrixWorld(true); }
-    model.scale.x*=1.06; g.updateMatrixWorld(true);
     let neck=null; if(nb){ const Wi=new T3.Quaternion(); nb.getWorldQuaternion(Wi); neck={b:nb,Wi,WiInv:Wi.clone().invert(),q:new T3.Quaternion(),ang:0}; }
     const mkB=b=>{ if(!b) return null; const Wi=new T3.Quaternion(); b.getWorldQuaternion(Wi); return {b,Wi,WiInv:Wi.clone().invert(),q0:b.quaternion.clone()}; };
     const tail=[1,2,3,4].map(i=>mkB(findBone(model,'Tail'+i))).filter(Boolean), head=mkB(hd), body=mkB(findBone(model,'Body')||findBone(model,'Torso'));
@@ -53,16 +62,15 @@ function oxLife(X,dt){ const L=X.life||(X.life={sw:rand(0,6),swA:0.3,next:rand(1
 { const an=1.18, R=50, x=CAMP.x+Math.sin(an)*R, z=CAMP.z+Math.cos(an)*R, rot=an+Math.PI/2, L=5.0, WS=1.3, fx=Math.sin(rot), fz=Math.cos(rot), sx=Math.cos(rot), sz=-Math.sin(rot);
   wagonHomes([{a:an,L,six:false,ws:WS,x,z,rot,type:'dome',light:true,yoked:true}]);
   const fx0=x+fx*(L*WS/2+3.3), fz0=z+fz*(L*WS/2+3.3);
-  for(const s of [-1,1]){ addOx(fx0+sx*s*0.85,fz0+sz*s*0.85,rot,s<0?'#6a5040':'#4a3a2c',{yoked:true}); }
-  const wd=mat('#5e4026'), yk=new T3.Mesh(new T3.BoxGeometry(2.3,0.14,0.18),wd); yk.position.set(fx0+fx*0.85,groundH(fx0,fz0)+1.62,fz0+fz*0.85); yk.rotation.y=rot; yk.castShadow=true; scene.add(yk);
-  const sh=poleAB(new V(x+fx*L*WS/2,groundH(x,z)+1.0,z+fz*L*WS/2),new V(fx0+fx*0.85,groundH(fx0,fz0)+1.55,fz0+fz*0.85),0.07,wd); sh.castShadow=true; scene.add(sh); }
+  for(const s of [-1,1]){ addOx(fx0+sx*s*YK.gap,fz0+sz*s*YK.gap,rot,OXC[s<0?0:1],{yoked:true}); }
+  const Y=yokeMesh(1.0+groundH(x,z)-groundH(fx0,fz0),3.3); Y.position.set(fx0,groundH(fx0,fz0),fz0); Y.rotation.y=rot; }
 // unyoked oxen resting inside the ring and grazing outside with the horses
-for(const an of [2.9,5.15]){ const r=48.3, cx=CAMP.x+Math.sin(an)*r, cz=CAMP.z+Math.cos(an)*r; for(const sd of [-1,1]){ const o=addOx(cx+Math.cos(an)*sd*2.2,cz-Math.sin(an)*sd*2.2,an+Math.PI/2+rand(-0.3,0.3),['#6a5040','#8a7058','#4a3a2c','#9a8a74'][(Math.random()*4)|0]); o.r=1.2; } }
+for(const an of [2.9,5.15]){ const r=48.3, cx=CAMP.x+Math.sin(an)*r, cz=CAMP.z+Math.cos(an)*r; for(const sd of [-1,1]){ const o=addOx(cx+Math.cos(an)*sd*2.2,cz-Math.sin(an)*sd*2.2,an+Math.PI/2+rand(-0.3,0.3),OXC[(Math.random()*4)|0]); o.r=1.2; } }
 // ---------- herds outside the ring: horses and oxen north-east of the north gate, the flock to the north-west ----------
 const HERD={day:{x:CAMP.x+20,z:CAMP.z+96},eve:{x:CAMP.x+8,z:CAMP.z+79},horses:[],flockDay:{x:CAMP.x-30,z:CAMP.z+90},flockEve:{x:CAMP.x-12,z:CAMP.z+80}};
 for(let i=0;i<8;i++){ const c=[['#7a4a28','#2a1a10'],['#3a2a20','#1a120c'],['#a8865a','#5a4030'],['#5a3a22','#e8dcc0'],['#c8b8a0','#8a7a6a'],['#6a3a1a','#2a1a10']][i%6]; const H=makeHorse(c[0],c[1],null);
   const x=HERD.day.x+rand(-9,9), z=HERD.day.z+rand(-7,7); H.root.position.set(x,groundH(x,z),z); H.root.rotation.y=rand(0,TAU); scene.add(H.root); HERD.horses.push({H,pos:new V(x,0,z),facing:H.root.rotation.y,off:{x:x-HERD.day.x,z:z-HERD.day.z},t:rand(0,6),tx:x,tz:z,graze:true,sp:0}); }
-for(let i=0;i<3;i++){ const o=addOx(HERD.day.x-6+i*5,HERD.day.z+rand(-4,4),rand(0,TAU),['#6a5040','#4a3a2c','#9a8a74'][i]); o.herd=true; o.r=7; }
+for(let i=0;i<3;i++){ const o=addOx(HERD.day.x-6+i*5,HERD.day.z+rand(-4,4),rand(0,TAU),OXC[i]); o.herd=true; o.r=7; }
 const herdBoy=mkEnt('kid',HERD.day.x,HERD.day.z,0,{look:SCY[0],scale:0.62,job:'circle',center:{x:HERD.day.x,z:HERD.day.z},rad:11,spd:1.4,ang:0,who:'Табунник',line:'Коні сьогодні неспокійні. Чують вовка.',reply:'Пильнуй їх, малий.'}); campNPC.push(herdBoy);
 function herdTick(dt,eve){ const hx=lerp(HERD.day.x,HERD.eve.x,eve), hz=lerp(HERD.day.z,HERD.eve.z,eve); herdBoy.center.x=hx; herdBoy.center.z=hz; herdBoy.rad=lerp(11,8,eve);
   for(const o of OXEN) if(o.herd){ o.home.x=hx+((o._ox===undefined?(o._ox=o.home.x-HERD.day.x):o._ox))*0.8; o.home.z=hz+((o._oz===undefined?(o._oz=o.home.z-HERD.day.z):o._oz))*0.8; }

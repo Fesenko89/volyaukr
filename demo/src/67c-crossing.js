@@ -27,7 +27,9 @@ const xBundle=(k,x,y,z,ry)=>{ const b=new Kit(); b.add(new T3.CapsuleGeometry(0.
   for(const q of [[-1.05,-0.35,0.34],[-0.62,-0.75,0.3],[-1.1,-1.05,0.3]]){ b.add(new T3.SphereGeometry(q[2],12,9),'#9a8560',q[0],0.3+q[2]*0.72,q[1],0,q[0]*3,0,1,0.85,0.9); b.add(new T3.ConeGeometry(0.1,0.16,8),'#8a7552',q[0],0.3+q[2]*1.6,q[1]); }
   b.tube([new V(-1.8,0.4,0.55),new V(-0.5,0.66,0.74),new V(0.5,0.66,0.74),new V(1.8,0.4,0.55)],0.016,'#b09a6c',5);
   const o=new T3.Mesh(b.geo(),M); o.castShadow=o.receiveShadow=true; XR.g.add(o);
-  { const k=new Kit(); xBundle(k,0,0,0,0); XR.slip=new T3.Mesh(k.geo(),M); XR.slip.castShadow=true; XR.slip.position.set(0,0.78,0.75); XR.g.add(XR.slip); }
+  { const k=new Kit(); xBundle(k,0,0,0,0); XR.slip=new T3.Mesh(k.geo(),M); XR.slip.castShadow=true; XR.slip.position.set(0,0.78,0.75); XR.g.add(XR.slip);
+    const mk=(L,c)=>{ const q=new Kit(); for(const l of L) q.tube(l,0.017,c,5); const m=new T3.Mesh(q.geo(),M); m.castShadow=true; XR.g.add(m); return m; }, hoop=x=>{ const L=[]; for(let i=0;i<=10;i++){ const a=Math.PI*(i/10), w=Math.cos(a); L.push(new V(x,0.44+0.53*Math.pow(Math.sin(a),0.75),0.75+0.43*w)); } return L; };
+    XR.strap=[mk([hoop(-0.34),hoop(0.36)],'#4a3320')]; XR.loose=mk([[new V(-0.34,0.44,1.18),new V(-0.42,0.36,1.32),new V(-0.62,0.31,1.45),new V(-0.55,0.31,1.7)],[new V(0.36,0.44,0.32),new V(0.5,0.35,0.18),new V(0.75,0.31,0.05)]],'#4a3320'); XR.loose.visible=false; }
   { const k=new Kit(); k.rod(new V(0,0,1.45),new V(0,0,-2.6),0.036,WOOD[1],7); k.box(0.26,0.035,1.15,WOOD[2],0,0,-3.0); XR.oar=new T3.Group(); XR.oar.add(new T3.Mesh(k.geo(),M)); XR.oar.position.set(0,0.98,-HALFZ+0.02); XR.oar.rotation.order='YXZ'; XR.g.add(XR.oar); }
   { const k=new Kit(); k.rod(new V(0,-1.9,0),new V(0,2.0,0),0.028,WOOD[3],6); XR.pole=new T3.Mesh(k.geo(),M); XR.pole.visible=false; XR.g.add(XR.pole); }
   for(let i=0;i<4;i++){ const k=new Kit(), L=2.3+i*0.25; k.rod(new V(0,0,-L/2),new V(0.12,0.05,L/2),0.2,'#5c5044',8); k.rod(new V(0.05,0.05,0.2),new V(0.55,0.5,0.55),0.05,'#5c5044',5); k.rod(new V(0.05,0.05,-0.5),new V(-0.4,0.42,-0.8),0.04,'#4c4238',5); const m=new T3.Mesh(k.geo(),M); m.visible=false; BOR.g.add(m); XR.logs.push({m,x:0,z:0,r:0.3*i,on:false}); }
@@ -35,7 +37,15 @@ const xBundle=(k,x,y,z,ry)=>{ const b=new Kit(); b.add(new T3.CapsuleGeometry(0.
   XR.bars=[[-184,234,6.5],[-150,263,7.5],[-116,238,5.5]].map(q=>{ const g=new T3.SphereGeometry(1,28,10,0,TAU,0,XHP), p=g.attributes.position; for(let i=0;i<p.count;i++){ const a=Math.atan2(p.getX(i),p.getZ(i)), w=1+0.13*Math.sin(a*2+q[0])+0.07*Math.sin(a*5); p.setXYZ(i,p.getX(i)*w*q[2]*0.62,p.getY(i)*0.62,p.getZ(i)*w*q[2]*1.25); } g.computeVertexNormals(); const m=new T3.Mesh(g,new T3.MeshStandardMaterial({color:'#857350',roughness:1})); m.position.set(LND.x+q[0],WATER_Y-0.27,q[1]); m.receiveShadow=true; m.userData.landmark=true; BOR.g.add(m);
     const k=new Kit(); k.rod(new V(-1.2,0.35,-1.4),new V(0.8,0.5,1.6),0.17,'#7a6e60',7); k.rod(new V(0.3,0.42,0.8),new V(1.0,1.15,0.7),0.05,'#7a6e60',5); const t=new T3.Mesh(k.geo(),M); t.castShadow=true; m.add(t); return {x:q[0],z:q[1],r:q[2],hit:false}; });
   BOR.g.add(XR.g); xPark(); })();
-function xPark(){ XR.on=false; XR.st=''; XR.x=LND.x+XLAND.x; XR.z=XLAND.z; XR.h=0.12; XR.g.position.set(XR.x,WATER_Y+0.02,XR.z); XR.g.rotation.set(0,XR.h,0); XR.oar.rotation.set(-0.36,0,0); XR.slip.visible=true; XR.slip.position.x=0; XR.pole.visible=false; for(const q of XR.logs) q.m.visible=q.on=false; }
+/* the upper bundle: a strap holds it; when the strap gives it creeps by jerks with the rocking, end first, tips over the edge log and, if
+   nobody pulls it back, falls and floats away. Pulled in, it is dragged back hand over hand, not put back in one moment */
+XR.sg=0; XR.sv=0;
+function xSlipAt(g,j){ const e=clamp((g-0.62)/0.38,0,1); XR.slip.position.set(g*1.5,0.78-0.10*smooth(0.05,0.35,g)-0.16*e*e,0.75+0.05*Math.sin(g*5)); XR.slip.rotation.set(0.5*g+(j||0),0.16*Math.sin(g*4),-0.10*g-0.42*e*e); }
+function xSlip(g,dt,pull){ const w=pull?1:0.35+0.9*Math.max(0,Math.sin(XR.ph*1.21+1)); XR.sg+=(g-XR.sg)*Math.min(1,dt*(pull?3.4+2.6*Math.sin(XR.t*7):2.6*w)); xSlipAt(XR.sg,pull?0.03*Math.sin(XR.t*14):0); }
+function xSlipRest(dt){ const A=XR.adrift; if(A){ A.t+=dt; const t=A.t; XR.slip.position.set(1.6+Math.min(1.5,t*1.7),0.36-0.62*smooth(0,0.45,t)+0.05*Math.sin(t*2.6),0.75-Math.max(0,t-0.4)*0.9); XR.slip.rotation.set(0.5+t*0.5,0.5*t*0.4,-0.5+0.5*smooth(0,0.6,t)); if(t>7){ XR.slip.visible=false; XR.adrift=null; } return; }
+  if(!XR.ev&&XR.sg>0.002){ XR.sg+=(0-XR.sg)*Math.min(1,dt*3); xSlipAt(XR.sg); } else if(!XR.ev&&XR.sg){ XR.sg=0; xSlipAt(0); } }
+function xStrap(on){ for(const q of XR.strap||[]) q.visible=on; if(XR.loose) XR.loose.visible=!on; }
+function xPark(){ XR.adrift=null; XR.sg=0; XR.slip.rotation.set(0,0,0); XR.slip.position.set(0,0.78,0.75); xStrap(true); XR.on=false; XR.st=''; XR.x=LND.x+XLAND.x; XR.z=XLAND.z; XR.h=0.12; XR.g.position.set(XR.x,WATER_Y+0.02,XR.z); XR.g.rotation.set(0,XR.h,0); XR.oar.rotation.set(-0.36,0,0); XR.slip.visible=true; XR.slip.position.x=0; XR.pole.visible=false; for(const q of XR.logs) q.m.visible=q.on=false; }
 
 /* ---------- the four who ride with him ---------- */
 FJOBS.halt=(e,p,dt)=>{ e.facing=turnTo(e.facing,e.baseFacing,4*dt); return null; };
@@ -117,10 +127,10 @@ function xTick(dt){ if(G.cine!==XR.cine){ if(G.cine||SCN.on) return; G.cine=XR.c
     if(!q.hit){ const dx=q.x-XR.x, dz=q.z-XR.z, c=Math.cos(XR.h), s=Math.sin(XR.h); if(Math.abs(dx*c-dz*s)<HALFX+0.9&&Math.abs(dx*s+dz*c)<HALFZ+0.9){ q.hit=true; q.x+=Math.sign(dx||1)*0.6; q.sp*=0.6; xHit(8,0.5); if(XR.hits===1) bark('Токсаріс',LINE('crossing.toksaris.01'),2.6); } } if(q.z<XR.z-34){ q.on=false; q.m.visible=false; q.wait=rand(9,15); } }
   for(const b of XR.bars){ const dx=X-b.x, dz=(XR.z-b.z)/1.9, d=Math.hypot(dx,dz), R=b.r*0.62+2.6; if(d<R){ XR.x+=dx/(d||1)*(R-d); XR.z+=dz/(d||1)*(R-d); XR.z+=(dz<0?-1:1)*2.2*dt; /* slides along the sand */ if(!b.hit){ b.hit=true; xHit(6,0.35); bark('Борт',LINE('crossing.bort.06'),2.6); } } }
   /* the strap gives: the upper bundle slides to the edge */
-  if(!XR.evDone&&k>0.42){ XR.evDone=true; XR.ev={t:8,hold:0}; XR.rock=Math.min(1,XR.rock+0.25); bark('Токсаріс',LINE('crossing.toksaris.02'),3); noise(0.12,900,300,0.8,0.2); }
-  const E=XR.ev; if(E){ E.t-=dt; if(actHeld||keys.KeyE) E.hold+=dt; const g=clamp((8-E.t)/8-E.hold*0.42,0,1); XR.slip.position.set(g*1.55,0.78-0.12*g,0.75); XR.slip.rotation.z=-0.25*g;
-    if(E.hold>=1.9){ XR.ev=null; XR.slip.position.set(0,0.78,0.75); XR.slip.rotation.z=0; bark('Борт',LINE('crossing.bort.07'),2.8); } else if(E.t<=0){ XR.ev=null; XR.lost=true; XR.wet=Math.min(100,XR.wet+30); XR.slip.rotation.z=0; XR.slip.position.set(0,0.78,0.75); const w=xW(2.4,0.75); splash(w,26); G.shake=0.4; bark('Борт',LINE('crossing.bort.08'),3.2); } }
-  xStep(dt); xCam(Math.min(1,dt*3.2));
+  if(!XR.evDone&&k>0.42){ XR.evDone=true; XR.ev={t:8,hold:0}; XR.rock=Math.min(1,XR.rock+0.25); bark('Токсаріс',LINE('crossing.toksaris.02'),3); banner('Ремінь лопнув',isTouch?'Тримай «Дія»: втягни в\'язку зброї':'Тримай E: втягни в\'язку зброї',3.4); xStrap(false); noise(0.12,900,300,0.8,0.2); }
+  const E=XR.ev; if(E){ E.t-=dt; if(actHeld||keys.KeyE) E.hold+=dt; const g=clamp((8-E.t)/8-E.hold*0.42,0,1); xSlip(g,dt,actHeld||keys.KeyE);
+    if(E.hold>=1.9){ XR.ev=null; xStrap(true); bark('Борт',LINE('crossing.bort.07'),2.8); } else if(E.t<=0){ XR.ev=null; XR.lost=true; XR.wet=Math.min(100,XR.wet+30); const w=xW(2.4,0.75); splash(w,26); XR.adrift={t:0}; G.shake=0.4; bark('Борт',LINE('crossing.bort.08'),3.2); } }
+  xSlipRest(dt); xStep(dt); xCam(Math.min(1,dt*3.2));
   const left=Math.max(0,shoreX(XR.z)-5.5-X), off=clamp((XR.z-XLAND.z-cur*Math.min(left/2,16))/34,-1,1), dry=1-XR.wet/100;
   mini('До пристані '+Math.round(left*1.35)+' кроків · вантаж '+(XR.wet<30?'сухий':XR.wet<62?'вологий':'мокрий'),dry,-off,E?(isTouch?'Тримай «Дія»: втягни в\'язку':'Тримай E: втягни в\'язку'):XR.rock>0.6?'Хвиля заливає вантаж: сповільнись':Math.abs(off)>0.45?(off<0?(isTouch?'Зносить униз: праворуч':'Зносить униз: тримай D'):(isTouch?'Завеликий запас: ліворуч':'Завеликий запас: тримай A')):isTouch?'Кермуй проти течії':'Кермуй проти течії · X: пропустити',dry>0.7?'#8fc9d8':dry>0.38?'#f2c65c':'#d8523a');
   if(left<=0||keys.KeyX){ if(keys.KeyX&&left>0) XR.wet=Math.max(XR.wet,40); xLand(); } }

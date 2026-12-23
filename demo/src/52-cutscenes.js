@@ -27,7 +27,7 @@ document.querySelector('#startBtn').addEventListener('click',()=>{ if(SCN.seen||
     {d:5.2,p:[[112,3.2,268],[118,5.5,276]],l:[[130,3,300],[128,4,302]],say:[['Літопис',LINE('scenes.litopys.01'),5]]},
     {d:5.4,p:[[CAMP.x-92,30,CAMP.z-96],[CAMP.x-62,17,CAMP.z-70]],l:[[CAMP.x,3,CAMP.z],[CAMP.x,2,CAMP.z]],say:[['Літопис',LINE('scenes.litopys.02'),5.2]]},
     {d:4.6,p:[k=>[P.pos.x+Math.sin(h()+0.5)*lerp(6,3.4,k),1.7,P.pos.z+Math.cos(h()+0.5)*lerp(6,3.4,k)]][0],l:[k=>[P.pos.x,1.5,P.pos.z]][0],say:[['Літопис',LINE('scenes.litopys.03'),4.2]]}
-  ],()=>{ lines([['Аргіс',LINE('camera-hud-flow.arhis.01'),4]]); }); if(FEAT.prologue) FEAT.prologue(open); else open(); });
+  ],()=>{ if(FEAT.act1&&!(window.NO_PROLOGUE&&!window.HILL)&&!DEEDS.steppe) FEAT.act1(); else lines([['Аргіс',LINE('camera-hud-flow.arhis.01'),4]]); }); if(FEAT.prologue) FEAT.prologue(open); else open(); });
 { const _as=applySave; applySave=function(s){ SCN.seen=true; sceneDrop(); hush(); _as(s); }; }
 { const _b=bark; bark=function(...a){ if(!SCN.on) return _b(...a); }; }
 FEAT.scene={play:playScene,skip:sceneEnd,SCN};
