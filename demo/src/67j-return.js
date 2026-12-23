@@ -93,7 +93,7 @@ function avZaryna(){ avStage('zaryna'); orTime(0.68); const z=XR.zar, a={x:ZAR.x
 function avTell(){ AV.st='tell'; AV.mk=null; setObjective('',null); const z=XR.zar, zf=0.4, me={x:z.pos.x+Math.sin(zf+2.5)*1.5,z:z.pos.z+Math.cos(zf+2.5)*1.5}; orStand(me.x,me.z,avFace(me,z.pos)); const t=AV.tq||(AV.tq=(()=>{ const q=NB.torc.clone(); q.position.set(0,-0.05,0.08); P.h.handR.add(q); return q; })()); t.visible=false; AV.give=0;
   const f=avFace(me,z.pos), R=(d,s,h)=>[me.x+Math.sin(f)*d+Math.cos(f)*s,h,me.z+Math.cos(f)*d-Math.sin(f)*s];
   playScene([
-    {d:6.4,p:[R(3.6,1.9,1.05),R(3.2,1.6,1.1)],l:[R(0.7,0,1.05),R(0.7,0,1.08)],say:[['',' ',1.6],['Зарина',LINE('return.zaryna.01'),2.8]]},
+    {d:6.4,p:[R(0.7,-2.9,1.2),R(0.75,-2.5,1.15)],l:[R(0.95,0,1.0),R(1.0,0,1.0)],say:[['',' ',1.6],['Зарина',LINE('return.zaryna.01'),2.8]]},
     {d:5.6,on:()=>{ t.visible=true; },each:(dt,k)=>{ AV.give=smooth(0.05,0.35,k); },p:[R(0.9,1.05,1.5),R(0.85,0.9,1.42)],l:[R(0.45,-0.1,1.16),R(0.48,-0.1,1.12)]}
   ],()=>{ AV.give=1; t.visible=true; const go=(k,L,w)=>()=>{ deed('truth',k); if(w) addWill(w[0],w[1]); speak(z,L,avTold); }; ask({e:Object.create(z,{facing:{value:avFace(z.pos,P.pos)},hy:{value:0.95}}),who:'Зарина',text:LINE('return.zaryna.01'),opts:[
     {t:LINE('return.arhis.01'),s:'Це правда, але не вся',go:go('road',[['Аргіс',LINE('return.arhis.01'),2],['Зарина',LINE('return.zaryna.02'),4]],[3,'не сховався від розмови'])},

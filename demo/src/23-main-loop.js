@@ -4,7 +4,7 @@ const grazers=campNPC.filter(n=>n.grazeHorse).map(n=>n.grazeHorse);
 const _sd=new V(), _sr=new V(), _su=new V(), _ss=new V();
 function frame(now){
   requestAnimationFrame(frame);
-  const real=clamp((now-last)/1000,0,0.05); last=now; G.clock+=real;
+  TOPK.raw=(now-last)/1000; const real=clamp(TOPK.raw,0,0.05); last=now; G.clock+=real;
   let dt=real;
   if(G.state==='play'){
     if(G.hitstop>0){ G.hitstop-=real; dt*=0.08; } else if(G.slow>0){ G.slow-=real; dt*=0.4; }

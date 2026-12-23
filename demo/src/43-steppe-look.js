@@ -2,6 +2,7 @@
 // ---------- short grass: one draw call that follows the camera; height, colour and density come from textures baked from the ground ----------
 /* the place of a point of either land in a texture baked from the ground */
 const LAND_UV=(nx,nz)=>p=>`((clamp(${p}.x>4000.0?${p}-vec2(${LND.x.toFixed(1)},0.0):${p},vec2(-240.0),vec2(240.0,560.0))+240.0)/2.0+0.5+vec2(0.0,${p}.x>4000.0?${nz/2}.0:0.0))/vec2(${nx}.0,${nz}.0)`;
+const ROAD_U={value:new T3.Vector4(0,0,0,0)};   /* a strip where no blade grows: x of the axis, -, last z, on */
 const TURF={mesh:null,N:0};
 if(GROUND_MESH&&!isTouch) try{ (function(){
   const pr=GROUND_MESH.geometry.parameters, nx=pr.widthSegments+1, nz=pr.heightSegments+1, pos=GROUND_MESH.geometry.attributes.position, col=GROUND_MESH.geometry.attributes.color, H=new Uint16Array(nx*nz*4), hf=T3.DataUtils.toHalfFloat;
@@ -16,17 +17,17 @@ if(GROUND_MESH&&!isTouch) try{ (function(){
   for(let b=0;b<4;b++){ const a=b*1.7+0.3, r=0.05+0.03*b, cx=Math.sin(a)*r, cz=Math.cos(a)*r, dx=Math.cos(a*2.1), dz=Math.sin(a*2.1), h=0.75+0.25*((b*7)%4)/3, w=0.013; for(const [s,y] of [[-1,0],[1,0],[-0.75,0.55],[0.75,0.55],[0,1]]) P0.push(cx+dx*w*s+Math.sin(a)*0.07*y*y,y*h,cz+dz*w*s+Math.cos(a)*0.07*y*y); I.push(v,v+1,v+2,v+1,v+3,v+2,v+2,v+3,v+4); v+=5; }
   g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setAttribute('normal',new T3.Float32BufferAttribute(P0.map((q,i)=>i%3===1?1:0),3)); g.setIndex(I);
   const off=new Float32Array(MAXN*4); for(let i=0;i<MAXN*4;i++) off[i]=Math.random(); g.setAttribute('aOff',new T3.InstancedBufferAttribute(off,4)); g.instanceCount=MAXN; g.boundingSphere=new T3.Sphere(new V(),1e4);
-  const U={uTurf:{value:tx},uCam:{value:new T3.Vector2()},uWindT:WIND_T,uStorm:STORM_U}, m=new T3.MeshLambertMaterial({color:'#ffffff',side:T3.DoubleSide});
+  const U={uTurf:{value:tx},uCam:{value:new T3.Vector2()},uWindT:WIND_T,uStorm:STORM_U,uRoad:ROAD_U}, m=new T3.MeshLambertMaterial({color:'#ffffff',side:T3.DoubleSide});
   m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); cloudify(sh,false);
-    sh.vertexShader='attribute vec4 aOff; uniform sampler2D uBurn; uniform sampler2D uTurf; uniform vec2 uCam; uniform float uWindT; uniform float uStorm; varying vec3 vTurf;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+    sh.vertexShader='attribute vec4 aOff; uniform vec4 uRoad; uniform sampler2D uBurn; uniform sampler2D uTurf; uniform vec2 uCam; uniform float uWindT; uniform float uStorm; varying vec3 vTurf;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
       vec2 wp=uCam+mod(aOff.xy*${L.toFixed(1)}-uCam,${L.toFixed(1)})-${(L/2).toFixed(1)}; float ds=length(wp-uCam);
-      vec2 tuv=${LAND_UV(nx,nz)('wp')}; vec4 gd=texture2D(uTurf,tuv); gd.g*=1.0-smoothstep(0.2,0.8,texture2D(uBurn,${BURN_UV('wp')}).r);
+      vec2 tuv=${LAND_UV(nx,nz)('wp')}; vec4 gd=texture2D(uTurf,tuv); gd.g*=1.0-smoothstep(0.2,0.8,texture2D(uBurn,${BURN_UV('wp')}).r); gd.g*=1.0-uRoad.w*(1.0-smoothstep(2.95,3.7,abs(wp.x-uRoad.x)))*step(wp.y,uRoad.z);
       float on=smoothstep(aOff.z*0.9,aOff.z*0.9+0.12,gd.g)*(1.0-smoothstep(${(L*0.33).toFixed(1)},${(L*0.49).toFixed(1)},ds));
       float hg=(0.13+0.17*aOff.w)*on, an=aOff.w*43.0, ca=cos(an), sa=sin(an), wd=1.0+ds*0.075;
       vec3 q=vec3(position.x*ca-position.z*sa,position.y,position.x*sa+position.z*ca); q.xz*=wd*on;
       float sway=(0.35+uStorm)*sin(uWindT*2.1+wp.x*0.35+wp.y*0.22)+0.5*sin(uWindT*0.7+wp.x*0.05); q.xz+=vec2(0.86,0.5)*sway*0.11*position.y*position.y*on;
       vec3 transformed=vec3(wp.x+q.x,gd.r-0.015+q.y*hg,wp.y+q.z);
-      float gr=clamp(gd.b*0.7+aOff.z*0.3,0.0,1.0); vTurf=mix(vec3(0.27,0.215,0.105),vec3(0.145,0.160,0.062),gr)*(0.6+0.75*position.y)+vec3(0.045,0.032,0.008)*position.y*position.y;`)
+      float gr=clamp(gd.b*0.7+aOff.z*0.3,0.0,1.0); vTurf=mix(vec3(0.27,0.215,0.105),vec3(0.145,0.160,0.062),gr)*(0.42+0.5*position.y)+vec3(0.030,0.021,0.004)*position.y*position.y;`)
       .replace(' vCloudP=','\n vCloudP=');
     if(!/vCloudP=\(modelMatrix/.test(sh.vertexShader)) sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>','vCloudP=transformed.xz;\n#include <project_vertex>');
     sh.fragmentShader='varying vec3 vTurf;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=vTurf;').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);'); };

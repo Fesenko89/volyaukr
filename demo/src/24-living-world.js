@@ -35,6 +35,7 @@
     const free=[]; for(let i=0;i<SL;i++){ const c=slotCell[i]; if(c===null||!need.has(c)){ if(c!==null) cellSlot.delete(c); slotCell[i]=null; free.push(i); } }
     let ch=false; for(const c of need){ if(cellSlot.has(c)) continue; const i=free.pop(); const q=c.split(','); fill(i,+q[0],+q[1]); slotCell[i]=c; cellSlot.set(c,i); ch=true; }
     if(ch) meshes.forEach(m=>m.instanceMatrix.needsUpdate=true); };
+  FEAT.flowersOn=v=>{ for(const m of meshes) m.visible=v; };
   FEAT.flowers(CAMP.x,CAMP.z);
 })();
 

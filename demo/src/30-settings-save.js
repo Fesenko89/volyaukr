@@ -1,6 +1,6 @@
 // ---------- settings: graphics, music and sound volume, mouse sensitivity, names over heads ----------
 const SETS=Object.assign({q:QUAL.mode,mus:1,sfx:1,sens:1,names:true},(()=>{ try{ return JSON.parse(localStorage.getItem('volya_settings')||'{}')||{}; }catch(err){ return {}; } })());
-function applySets(){ MUSVOL=SETS.mus; SFXVOL=SETS.sfx; MSENS=SETS.sens; if(master&&!muted) master.gain.value=0.7*SFXVOL; if(SETS.q!==QUAL.mode){ QUAL.mode=SETS.q; try{ localStorage.setItem('volya_quality',QUAL.mode); }catch(err){} applyQuality(QUAL.mode==='auto'?QUAL.level:QLEVEL[QUAL.mode]); }
+function applySets(){ MUSVOL=SETS.mus; SFXVOL=SETS.sfx; MSENS=SETS.sens; if(master&&!muted) master.gain.value=0.7*SFXVOL; if(SETS.q!==QUAL.mode){ QUAL.mode=SETS.q; topReset(); try{ localStorage.setItem('volya_quality',QUAL.mode); }catch(err){} applyQuality(QUAL.mode==='auto'?QUAL.level:QLEVEL[QUAL.mode]); }
   try{ localStorage.setItem('volya_settings',JSON.stringify(SETS)); }catch(err){} }
 applySets();
 const setEl=(()=>{ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:21;display:none;align-items:center;justify-content:center;background:rgba(10,7,4,.72);font:500 14px/1.5 system-ui,sans-serif;color:#f2e6cc';
