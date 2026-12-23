@@ -126,13 +126,29 @@ const QUAL={mode:'auto',level:0,win:[],t:0,grace:0,bad:0,good:0,held:0,prob:null
 try{ const m=localStorage.getItem('volya_quality'); if(m) QUAL.mode=m; if(!isTouch&&!localStorage.getItem('volya_look2')&&!window.NO_TOP){ let n=''; try{ const g=document.createElement('canvas').getContext('webgl'), e=g&&g.getExtension('WEBGL_debug_renderer_info'); n=String(e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):''); const l=g&&g.getExtension('WEBGL_lose_context'); if(l) l.loseContext(); }catch(err){}
   QUAL.mode=/SwiftShader|llvmpipe|Basic Render/i.test(n)?(m||'auto'):/RTX|Radeon.{0,8}RX ?[5-9]\d{3}|Apple M[2-9]|Arc.{0,6}[AB]\d{3}/i.test(n)?'max':'ultra'; localStorage.setItem('volya_look2','1'); localStorage.setItem('volya_quality',QUAL.mode); const s=JSON.parse(localStorage.getItem('volya_settings')||'{}')||{}; s.q=QUAL.mode; localStorage.setItem('volya_settings',JSON.stringify(s)); } }catch(err){}
 function setMSAA(n){ if(!composer) return; for(const rt of [composer.renderTarget1,composer.renderTarget2]){ if(rt&&rt.samples!==undefined&&rt.samples!==n&&renderer.capabilities.isWebGL2!==false){ rt.samples=n; rt.dispose(); } } }
+/* the two best looks keep every effect, but a computer that cannot hold them draws fewer pixels: a Retina screen has four times
+   more of them than it needs, and Safari calls every chip just "Apple GPU", so the chip cannot be known beforehand */
+const TOPK={k:1,pr:1,win:[],t:0,wait:4,bad:0,told:false,was:null,stop:false,vain:0,k0:1};
+try{ const k=+localStorage.getItem('volya_topk'); if(k>=0.3&&k<=1) TOPK.k=TOPK.k0=k; }catch(err){}
+function topTick(real){ if(!TOP()||G.state!=='play'||document.hidden){ TOPK.wait=4; TOPK.win.length=0; TOPK.t=TOPK.bad=0; return; }
+  if(real>1) return; if(TOPK.wait>0){ TOPK.wait-=real; return; }
+  TOPK.win.push(real); TOPK.t+=real; if(TOPK.t<2) return;
+  const w=TOPK.win.sort((a,b)=>a-b), fps=1/w[w.length>>1]; TOPK.win.length=0; TOPK.t=0; QUAL.lastFps=fps;
+  /* fewer pixels and no more frames: the limit is elsewhere (30 a second on battery, the processor), so give the sharp picture back */
+  if(TOPK.was){ const q=TOPK.was; TOPK.was=null; if(fps<q.fps*1.07){ if(++TOPK.vain>=2){ TOPK.stop=true; topSet(q.k0); return; } } else { TOPK.vain=0; TOPK.k0=TOPK.k; } }
+  if(fps>=42||TOPK.stop){ TOPK.bad=0; return; } if(++TOPK.bad<2) return; TOPK.bad=0;
+  if(TOPK.pr<=0.86){ if(fps<24&&!TOPK.told){ TOPK.told=true; toast('Графіка заважка для цього комп\'ютера: у налаштуваннях вибери «висока» або «авто»'); } return; }
+  if(!TOPK.vain) TOPK.k0=TOPK.k; TOPK.was={fps,k0:TOPK.k0}; topSet(Math.max(0.3,TOPK.k*(fps<25?0.7:0.84))); }
+function topSet(k){ TOPK.k=k; TOPK.wait=3; try{ localStorage.setItem('volya_topk',k.toFixed(3)); }catch(err){} applyQuality(QUAL.level); }
+function topReset(){ TOPK.k=TOPK.k0=1; TOPK.vain=0; TOPK.was=null; TOPK.told=TOPK.stop=false; try{ localStorage.removeItem('volya_topk'); }catch(err){} }
 function applyQuality(level){ level=clamp(level,0,4); const prev=QUAL.level; QUAL.level=level; const base=Math.min(window.devicePixelRatio||1,isTouch?1.5:2);
   let pr=[Math.min(base,1.5),Math.min(base,1.1),0.85,0.72,0.6][level];
   // big Retina screens: keep the frame under about 3.2 million pixels, the post-processing buffers grow with it and can exhaust video memory
   if(TOP()===2) pr=Math.min(2.5,Math.max(1,base)*1.5); else if(TOP()) pr=base;   /* «максимальна» is drawn one and a half times larger and then brought together: thin grass and hair stop crawling */
   { const px=Math.max(1,W*H), cap=[3.2e6,5.2e6,9.5e6][TOP()]; if(px*pr*pr>cap) pr=Math.max(0.6,Math.sqrt(cap/px)); }
-  renderer.setPixelRatio(pr); if(composer){ composer.setPixelRatio(pr); composer.setSize(W,H); }
-  setMSAA(level>=2?0:level===1?2:4);
+  if(TOP()) pr=Math.max(Math.min(pr,0.85),pr*TOPK.k);
+  TOPK.pr=pr; renderer.setPixelRatio(pr); if(composer){ composer.setPixelRatio(pr); composer.setSize(W,H); }
+  setMSAA(level>=2?0:level===1||TOP()&&TOPK.k<0.99?2:4);
   if(bloomPass) bloomPass.enabled=level<3; if(FIN){ FIN.uniforms.uPaint.value=0;   /* the painted filter hid the new models and cost 20 texture reads a pixel */ if(FIN.uniforms.uSharp) FIN.uniforms.uSharp.value=[0.12,0.22,0.38,0.5,0.6][level]; }
   const ms=level>=2?1024:2048; if(sun.shadow.mapSize.x!==ms){ sun.shadow.mapSize.set(ms,ms); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } }
   // geometry follows the quality too: the levels used to change only pixels, post and shadows, so a weak laptop drew
@@ -150,7 +166,7 @@ function noteRefresh(real){ if(G.state!=='title'||REFRESH.capped||REFRESH.dts.le
 // auto quality: measure only settled play (not the first seconds, cutscenes or a hidden tab), judge the typical frame rather than the
 // average so a single hitch is not a slow minute, step one level at a time, and climb back up when there is headroom
 const QWIN=2, QGRACE=6, QBAD=2, QGOOD=10, QSAVE=30;
-function qualityTick(real){ noteRefresh(real);
+function qualityTick(real){ noteRefresh(real); topTick(TOPK.raw||real);   /* the true length of the frame: the game's own is cut at a twentieth of a second */
   if(QUAL.mode!=='auto'||G.state!=='play'||document.hidden){ QUAL.grace=0; QUAL.win.length=0; QUAL.t=0; return; }
   if(G.cine){ QUAL.win.length=0; QUAL.t=0; return; }
   QUAL.grace+=real; if(QUAL.grace<QGRACE) return;      // shaders, textures and shadow maps are still arriving
@@ -4073,7 +4089,7 @@ const grazers=campNPC.filter(n=>n.grazeHorse).map(n=>n.grazeHorse);
 const _sd=new V(), _sr=new V(), _su=new V(), _ss=new V();
 function frame(now){
   requestAnimationFrame(frame);
-  const real=clamp((now-last)/1000,0,0.05); last=now; G.clock+=real;
+  TOPK.raw=(now-last)/1000; const real=clamp(TOPK.raw,0,0.05); last=now; G.clock+=real;
   let dt=real;
   if(G.state==='play'){
     if(G.hitstop>0){ G.hitstop-=real; dt*=0.08; } else if(G.slow>0){ G.slow-=real; dt*=0.4; }
@@ -5163,7 +5179,7 @@ const QNAMES={auto:'авто',high:'висока',medium:'середня',low:'�
   applyQuality(Math.max(CTX_FLOOR,lv-1)); })();
 (function qualityButton(){ const box=document.querySelector('#pause .actions'); if(!box) return; const b=document.createElement('button'); b.className='btn ghost'; b.type='button';
   const lab=()=>{ b.textContent='Графіка: '+QNAMES[QUAL.mode]+(QUAL.mode==='auto'?' ('+['висока','висока-','середня','низька','мінімальна'][QUAL.level]+')':''); };
-  b.addEventListener('click',()=>{ QUAL.mode={auto:'max',max:'ultra',ultra:'high',high:'medium',medium:'low',low:'weak',weak:'auto'}[QUAL.mode]||'auto'; if(TOP()&&isTouch) QUAL.mode='high'; SETS.q=QUAL.mode; try{ localStorage.setItem('volya_quality',QUAL.mode); }catch(err){} applyQuality(QUAL.mode==='auto'?0:QLEVEL[QUAL.mode]); dietApply(); lab(); });
+  b.addEventListener('click',()=>{ QUAL.mode={auto:'max',max:'ultra',ultra:'high',high:'medium',medium:'low',low:'weak',weak:'auto'}[QUAL.mode]||'auto'; if(TOP()&&isTouch) QUAL.mode='high'; SETS.q=QUAL.mode; topReset(); try{ localStorage.setItem('volya_quality',QUAL.mode); }catch(err){} applyQuality(QUAL.mode==='auto'?0:QLEVEL[QUAL.mode]); dietApply(); lab(); });
   lab(); setInterval(lab,2000); box.insertBefore(b,box.lastElementChild); })();
 setTimeout(function warmShaders(){ try{ const tmp=[WX.rain,WX.bolt,WX.cap].filter(Boolean), was=tmp.map(o=>o.visible); tmp.forEach(o=>o.visible=true);
     const arc=new T3.Mesh(ARC_GEO,new T3.MeshBasicMaterial({color:'#fff2d8',transparent:true,opacity:0.5,side:T3.DoubleSide,blending:T3.AdditiveBlending,depthWrite:false,fog:false})); arc.position.copy(camera.position); scene.add(arc);
@@ -6537,7 +6553,7 @@ function nameTick(dt){ const N=NAMEP; N.t-=dt; if(N.t<=0){ N.t=0.5; N.list=nameC
 
 // ---------- settings: graphics, music and sound volume, mouse sensitivity, names over heads ----------
 const SETS=Object.assign({q:QUAL.mode,mus:1,sfx:1,sens:1,names:true},(()=>{ try{ return JSON.parse(localStorage.getItem('volya_settings')||'{}')||{}; }catch(err){ return {}; } })());
-function applySets(){ MUSVOL=SETS.mus; SFXVOL=SETS.sfx; MSENS=SETS.sens; if(master&&!muted) master.gain.value=0.7*SFXVOL; if(SETS.q!==QUAL.mode){ QUAL.mode=SETS.q; try{ localStorage.setItem('volya_quality',QUAL.mode); }catch(err){} applyQuality(QUAL.mode==='auto'?QUAL.level:QLEVEL[QUAL.mode]); }
+function applySets(){ MUSVOL=SETS.mus; SFXVOL=SETS.sfx; MSENS=SETS.sens; if(master&&!muted) master.gain.value=0.7*SFXVOL; if(SETS.q!==QUAL.mode){ QUAL.mode=SETS.q; topReset(); try{ localStorage.setItem('volya_quality',QUAL.mode); }catch(err){} applyQuality(QUAL.mode==='auto'?QUAL.level:QLEVEL[QUAL.mode]); }
   try{ localStorage.setItem('volya_settings',JSON.stringify(SETS)); }catch(err){} }
 applySets();
 const setEl=(()=>{ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:21;display:none;align-items:center;justify-content:center;background:rgba(10,7,4,.72);font:500 14px/1.5 system-ui,sans-serif;color:#f2e6cc';
