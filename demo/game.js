@@ -11279,6 +11279,18 @@ FJOBS.guard=(e,p,dt)=>{ e.facing=turnTo(e.facing,e.baseFacing+0.4*Math.sin(G.clo
   const kc=sAt(9,-1), a=put('kid',kc,0,{tunic:'#b8a47a',pants:'#6a5a46',skin:'#dba47c'},{scale:0.58,job:'circle',center:kc,rad:3.0,spd:2.9,ang:0,who:'Малий орач',line:LINE('ploughmen.kid.01'),reply:LINE('ploughmen.arhis.09')}); put('kid',kc,0,{sex:'f',tunic:'#a86a4a',pants:'#6a5a46',skin:'#dba47c'},{scale:0.54,job:'circle',center:kc,rad:3.0,spd:2.9,ang:2.6,who:'Мала орачка',line:LINE('ploughmen.kid.02'),reply:LINE('ploughmen.arhis.10')});
   dogs.push(makeDog('#8a6a44',a,1.7)); { const q=sAt(-14.6,1.4), d=makeDog('#4a3c2e',null,0); d.stay={x:q.x,z:q.z}; d.pos.set(q.x,0,q.z); d.facing=sDir(1,0); d.lie=true; dogs.push(d); } { const q=sAt(-6,-15.2); makeCat(q.x,SL.y,q.z,sDir(0,1),null); } })();
 
+/* ---------- the sickle: two lie on a block by the sheaves; without one nobody reaps ---------- */
+SL.block={x:SELO.field.x1+0.6,z:SELO.field.z1-3.6}; SL.has=false; SL.rk=0; SL.work=0;
+(function sickles(){ const b=SL.block, y=groundH(b.x,b.z), k=new Kit(); k.add(new T3.CylinderGeometry(0.27,0.31,0.46,14),'#7a6248',b.x,y+0.2,b.z); k.add(new T3.CylinderGeometry(0.25,0.26,0.02,14),'#b89a6c',b.x,y+0.435,b.z); const o=new T3.Mesh(k.geo(),wagonMats().wood); o.castShadow=o.receiveShadow=true; scene.add(o); obstacles.push({x:b.x,z:b.z,r:0.34});
+  const mk=()=>{ const g=new T3.Group(); for(const [geo,m,x,yy,rz] of [[new T3.CylinderGeometry(0.016,0.018,0.15,8),TM.wood,0,-0.02,0],[new T3.TorusGeometry(0.17,0.011,5,20,2.5),TM.iron,0.12,-0.2,0.9]]){ const q=new T3.Mesh(geo,m); q.position.set(x,yy,0); q.rotation.z=rz; q.castShadow=true; g.add(q); } return g; };
+  SL.sk=[[-0.1,0.02,0.5],[0.06,-0.08,2.4]].map(([x,z,a])=>{ const g=mk(); g.rotation.set(Math.PI/2,0,a); g.position.set(b.x+x,y+0.462,b.z+z); scene.add(g); return g; }); SL.hand=mk(); SL.hand.visible=false; P.h.handR.add(SL.hand); })();
+function sickleTake(on){ if(SL.has===on) return; SL.has=on; SL.sk[0].visible=!on; SL.hand.visible=on; if(on&&P.sneak) setSneak(false); clipOn(P.h,'PickUp',{ts:cd('PickUp')/0.8,dur:0.8,fade:0.1}); if(on) toast('Серп у руці. Стань у пшеницю й тримай '+(isTouch?'кнопку дії':'E')); }
+/* the work itself: he bends, the left hand gathers the ears, the right one draws the sickle toward him */
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); const reap=SL.has&&!P.mounted&&P.speed<0.6&&curAct&&curAct.label==='Жати пшеницю'&&actHeld&&G.state==='play'; SL.rk=Math.max(0,SL.rk-real); SL.work=lerp(SL.work,reap||SL.rk>0?1:0,Math.min(1,real*7)); if(SL.work>0.02) SL.ph=(SL.ph||0)+real;
+    if(!SL.has) return; const far=Math.hypot(P.pos.x-SL.block.x,P.pos.z-SL.block.z)>46; if(P.mounted||far||P.dead||SCN.on&&!inLand(P.pos.x)||typeof OR!=='undefined'&&OR.on){ SL.has=false; SL.sk[0].visible=true; SL.hand.visible=false; if(!P.dead&&!OR.on) toast('Серп лишився женцям'); return; } SL.hand.visible=!P.drawing; };
+  const _ip=FEAT.idlePose; FEAT.idlePose=function(h,p){ _ip(h,p); if(h!==P.h||SL.work<0.02) return; const w=SL.work, c=(SL.ph*0.95)%1, grab=smooth(0,0.28,c)*(1-smooth(0.8,1,c)), cut=smooth(0.34,0.66,c), m=(k,v)=>{ p[k]=lerp(p[k]||0,v,w); };
+    m('ux',0.98+0.05*grab); m('uy',0.22*(cut-0.4)); m('bz',-0.12); m('by',(-0.13-0.03*cut)*(h.root.scale.x||1)); m('hx',-0.18); m('lL',-0.42); m('lR',0.16); m('aLx',-1.42+0.22*grab-0.2*cut*grab); m('aLz',-0.22+0.28*grab); m('eL',-0.35-0.35*grab*cut); m('aRx',-1.32+0.42*cut); m('aRz',0.62-0.95*cut); m('eR',-0.35-0.45*cut); }; }
+
 /* ---------- talks and work ---------- */
 const seloDone=()=>DEEDS.selo==='helped', seloReady=()=>SL.q===1&&SL.cut>=5&&SL.hid>=2;
 SL.hid=0;
@@ -11295,7 +11307,7 @@ function seloLada(){ const e=SL.lada; if(!SL.met){ SL.met=true; speak(e,[['Ла�
 function seloBaker(){ const e=SL.baker; if(SL.bread===BAG.day){ speak(e,[['Пекарка',LINE('ploughmen.baker.02'),3]]); return; } SL.bread=BAG.day; speak(e,[['Пекарка',LINE('ploughmen.baker.01'),3.8],['Аргіс',LINE('ploughmen.arhis.21'),2]],()=>bagAdd('bread',1)); }
 { const _q=questOpen; questOpen=function(e){ if(!e.selo) return _q(e); return e===SL.elder&&(SL.q===0&&!seloDone()||seloReady()); }; }
 { const _i=FEAT.inter; FEAT.inter=function(list){ _i(list); if(P.dead||NET.on||D.on||G.cine||G.talk||G.duelOn) return; const d=Math.hypot(P.pos.x-SELO.x,P.pos.z-SELO.z); if(d>95) return; for(let i=list.length-1;i>=0;i--) if(/^Говорити/.test(list[i].label)&&SL.folk.some(e=>e.asleep&&e.pos.x===list[i].x&&e.pos.z===list[i].z)) list.splice(i,1);
-    if(P.mounted) return; if(inWheat(P.pos.x,P.pos.z,1.2)){ const x=P.pos.x+Math.sin(P.heading)*0.9, z=P.pos.z+Math.cos(P.heading)*0.9; if(reapCount(x,z,1.25)>4) list.push({x,z,r:2.6,label:'Жати пшеницю',hold:1.3,go:()=>{ reapAt(x,z,1.35); SL.cut++; clipOn(P.h,'PickUp',{ts:cd('PickUp')/0.9,dur:0.9,fade:0.1}); noise(0.16,1900,900,0.8,0.09); sheafAt(x,z,rand(0,6)); if(SL.q===1) toast(SL.cut<=5?'Снопів: '+SL.cut+' з 5':'Женці вже кивають: досить'); if(SL.cut===3) bark('Жниця',LINE('ploughmen.reaper.04'),3.2); if(seloReady()) toast(seloLeft()); }}); }
+    if(P.mounted) return; if(dP(SL.block)<2.1&&(!SL.has||SL.cut)) list.push({x:SL.block.x,z:SL.block.z,r:2.1,label:SL.has?'Покласти серп':'Взяти серп',go:()=>sickleTake(!SL.has)}); if(inWheat(P.pos.x,P.pos.z,1.2)){ const x=P.pos.x+Math.sin(P.heading)*0.9, z=P.pos.z+Math.cos(P.heading)*0.9; if(reapCount(x,z,1.25)>4&&!SL.has) list.push({x,z,r:2.6,label:'Пшениця: жати нічим, серпи на колоді біля снопів',go:()=>toast('Візьми серп на колоді біля снопів')}); else if(reapCount(x,z,1.25)>4) list.push({x,z,r:2.6,label:'Жати пшеницю',hold:1.5,go:()=>{ reapAt(x,z,1.35); SL.cut++; SL.rk=0.5; noise(0.16,1900,900,0.8,0.09); sheafAt(x,z,rand(0,6)); if(SL.q===1) toast(SL.cut<=5?'Снопів: '+SL.cut+' з 5':'Женці вже кивають: досить'); if(SL.cut===3) bark('Жниця',LINE('ploughmen.reaper.04'),3.2); if(seloReady()) toast(seloLeft()); }}); }
     if(d<SELO.wall) for(const p of SL.pits){ if(p.k!=='open'&&p.k!=='shut') continue; const q=dP(p); if(q>2.1) continue; if(p.k==='open') list.push({x:p.x,z:p.z,r:2.1,label:'Накрити яму із зерном',hold:1.8,go:()=>{ seloPit(p,'shut'); noise(0.2,500,200,0.8,0.12); toast('Глина ляже зверху, і дощ не дістане зерна'); }}); else if(SL.q===1&&SL.hid<2) list.push({x:p.x,z:p.z,r:2.1,label:'Притрусити яму соломою',hold:1.4,go:()=>{ seloPit(p,'hid'); SL.hid++; noise(0.2,1500,700,0.7,0.08); if(SL.hid===1) bark('Лада',LINE('ploughmen.lada.07'),4); toast(seloLeft()); }}); } }; }
 { const _sm=FEAT.sideMarks; FEAT.sideMarks=function(list){ _sm(list); if(NET.on||G.night||STP.on||busyGame()||!inLand(P.pos.x)) return; const d=Math.hypot(P.pos.x-SELO.x,P.pos.z-SELO.z);     if(SL.q===1&&d<120){ if(seloReady()) list.push({x:SL.elder.pos.x,z:SL.elder.pos.z,label:'Старійшина орачів'}); else { if(SL.cut<5) list.push({x:SELO.field.x1-7,z:SELO.field.z1-7,label:'Пшениця',h:1.6}); if(SL.hid<2){ const p=SL.pits.find(q=>q.k==='open')||SL.pits.find(q=>q.k==='shut'); if(p) list.push({x:p.x,z:p.z,label:'Зернова яма',h:1.2}); } } } }; }
 
@@ -12656,7 +12668,7 @@ function prologue(then){ PRO.on=true; PRO.then=then; PRO.keep={t:TOD.cur,st:STOR
     {d:7.6,on:()=>filmShot(1),p:k=>[PRM.x+lerp(-0.62,0.5,smooth(0,1,k)),lerp(1.62,1.86,k)+PRO.medY-groundH(PRM.x,PRM.z),PRM.z+lerp(-0.62,-0.36,k)],l:k=>[PRM.x+lerp(-0.08,0.05,k),0.98+PRO.medY-groundH(PRM.x,PRM.z),PRM.z+0.22],say:[['Лікар',LINE('oles.likar.01'),2.8]]},
     {d:8.8,on:()=>{ filmShot(2); PRO.up=false; },each:(dt,k)=>{ PRO.look=k<0.5; },p:[M(0.42,1.95,-0.35),M(0.22,1.85,0.0)],l:[M(0,0.98,0.32),M(0,0.98,0.36)],say:[['Лікарка',LINE('oles.likarka.01'),4.6],['Лікар',LINE('oles.likar.02'),3.4]]},
     {d:7,on:()=>filmShot(3),p:[M(0.75,1.22,1.55),M(0.62,1.18,1.45)],l:[M(0,1.02,0.75),M(0,1.02,0.75)],say:[['Олесь',LINE('oles.oles.02'),2.8],['Лікарка',LINE('oles.likarka.02'),2.2]]},
-    {d:4.6,on:()=>filmShot(4),each:(dt,k)=>{ olWhite.style.opacity=smooth(0.3,0.95,k); },p:[M(0.1,1.15,0.25),M(0.02,1.45,0.28)],l:[M(0,2.3,0.29),M(0,2.3,0.29)]},
+    {d:4.6,on:()=>filmShot(4),each:(dt,k)=>{ olWhite.style.opacity=smooth(0.3,0.95,k); },p:[M(0.1,1.32,0.25),M(0.02,1.52,0.28)],l:[M(0,2.3,0.29),M(0,2.3,0.29)]},
     {d:11,on:()=>{ filmOff(); PRO.work=false; for(const e of [bare,D1,D2]) e.show=false; PRO.med.visible=false; PRO.grey=0; FEAT.flowersOn(true); orTime(0.17); deer.visible=true; A.show=true; A.gun.visible=false; olPut(A,DW.x-7,DW.z,XHP,'hmove'); },each:(dt,k)=>{ olWhite.style.opacity=1-smooth(0,0.3,k); const u=smooth(0.22,1,k), x=DW.x-1+u*8.5; deer.position.set(x,groundH(x,DW.z)-0.25,DW.z); deer.pose(u*15,k<0.24?0.16*Math.sin(k*70)*(1-k*4):0.03*Math.sin(u*15)); if(k>0.3) olMove(A,DW.x+3.2,DW.z,1.35,dt); else A.job='halt'; if(k>0.88) olDark(1,1.1); },p:[[DW.x+1.5,1.5,DW.z-8.6],[DW.x+4.5,1.8,DW.z-10.4]],l:[[DW.x-0.8,1.5,DW.z],[DW.x+4.6,1.7,DW.z]]}
   ],()=>{ PRO.up=PRO.work=PRO.drip=PRO.laugh=false; PRO.sitF=0; const t=PRO.then; PRO.then=null; olClear(); olDark(0,1.4); if(t) t(); setTimeout(()=>{ fadeEl.style.transition='opacity 1.2s'; },1500); }); }
 
@@ -12976,6 +12988,121 @@ kibRest=sleepOpen;
 { const _k=kurOpen; kurOpen=function(K){ _k(K); if(!sleepFree()) return; const box=kurEl.querySelector('[data-b]'), L=[...box.children].filter(b=>/^Чекати до/.test(b.textContent)); if(!L.length) return; const b=document.createElement('button'); b.className='btn ghost'; b.type='button'; b.textContent='Поспати: обрати години'; b.addEventListener('click',()=>{ kurClose(); sleepOpen(); }); box.insertBefore(b,L[0]); L.forEach(q=>q.remove()); }; }
 { const at=t=>clkText(dayHour(t)), R=k=>RINGS[k].h.map(q=>at(q[0])+'–'+at(q[1])).join(' і ');
   CODEX.push({id:'dayround',t:'День у таборі',s:'Розпорядок роду',x:'Табір прокидається близько '+at(0.065)+'. Зранку чоловіки вмиваються біля води, далі кожен при своїй роботі: кують, чешуть вовну, доять кобил. Навчальні бої: '+R('spar')+'. Кулачні бої: '+R('fist')+'. Савроматки б\'ються: '+R('amazon')+'. Від '+at(0.68)+' жінки сходяться до вогнів, за ними решта. Близько '+at(0.86)+' табір лягає спати, лишаються тільки вартові.'}); }
+/* =====================================================================================================
+   THE ORDER OF THE STORY. One spine for the whole script, act by act: every mission opens only after the one before it.
+   Before this the first talk with the father sent Argis straight to the Persian camp (act II, 2.4), and all of act I stayed a side road.
+   Here are: the list of missions (STORY), what is going on now (stNow), the objective of act I step by step (stStep), the gates,
+   the first mission on the hill (script 1.1), the father's errand (1.2) and the list "Шлях воїна" on the pause screen.
+   DEEDS.steppe: read; DEEDS.errand: bread; DEEDS.guest: yes (the talk at the gate of the village).
+   ===================================================================================================== */
+Object.assign(DEED_WORDS,{steppe:['read'],errand:['bread'],guest:['yes']});
+const STORY=[
+  ['Акт I. Хліб',[['1.1','Степ'],['1.2','Табір'],['1.3','Дорога і Дніпро'],['1.4','Село орачів'],['1.5','Злиток'],['1.6','Чорний ліс'],['1.7','Удома']]],
+  ['Акт II. Дим',[['2.1','Попіл'],['2.2','Місто зі шкіри'],['2.3','Рада'],['2.4','Обоз'],['2.5','Коні']]],
+  ['Акт III. Наказ',[['3.1','«Спали поля»'],['3.2','Ворота'],['3.3','Борт вибирає'],['3.5','Ніч без зірок'],['3.7','Батько']]],
+  ['Акт IV. Рештки',[['4.1','Випалений степ'],['4.2','Поле'],['4.3','Дари'],['4.4','Міст']]],
+  ['Акт V. Повернення',[['5.1','Зарина'],['5.2','Олень'],['5.3','Спаргапіс'],['5.4','Ворота'],['5.5','Трава']]]];
+const ST={now:'',t:0,on:'',seen:{},obj:'',log:[]}, S11={x:108,z:492,h:1.05};
+const STEP_FLAT=STORY.flatMap(([a,L],i)=>L.map(q=>({id:q[0],t:q[1],act:a,n:i})));
+const stAct1=()=>G.phase==='camp'&&!DEEDS.eve&&!NET.on;
+function stNow(){
+  if(G.phase==='free'||G.freeRoam) return '';
+  if(AV.on) return {zaryna:'5.2',barrow:'5.3',father:'5.4',gate:'5.5',spring:'5.5'}[DEEDS.av]||'5.1';
+  if(OR.on) return DEEDS.pass?'3.7':DEEDS.grain?(OR.st==='night'||OR.st==='night0'||NB.on?'3.5':'3.3'):inLand(P.pos.x)?'3.2':'3.1';
+  if(RF.on) return '4.2'; if(GIFTS.on) return '4.3'; if(STP.on) return STP.stage==='bridge'?'4.4':'4.1';
+  if(G.night) return '2.5'; if(G.phase!=='camp'&&G.phase!=='talk') return '2.4';
+  if(DEEDS.city) return '2.3'; if(DEEDS.ash) return '2.2'; if(DEEDS.eve) return '2.1';
+  if(DEEDS.camp) return '1.7'; if(DEEDS.ingot) return '1.6'; if(DEEDS.guest) return '1.5'; if(DEEDS.cargo) return '1.4';
+  if(DEEDS.word&&DEEDS.errand) return '1.3'; return DEEDS.steppe?'1.2':'1.1'; }
+/* what Argis has to do in act I: text and place. In this order and no other */
+function stStep(){ const away=!inLand(P.pos.x), T=XF('Токсаріс');
+  if(!DEEDS.steppe) return null;
+  if(!DEEDS.errand) return ['father','Поговори з батьком, Спаргапісом, у його кибитці',elder.pos];
+  if(!DEEDS.word) return ['zarina','Попрощайся з Бортовою родиною біля крайньої кибитки',XR.zar.pos];
+  if(!DEEDS.cargo) return ['road','Рушай з возами до Борисфену: дорога від стовпа на заході',WPOST];
+  if(!DEEDS.camp&&away) return ['back','Повертайся до села орачів: дорога від стовпа на заході',WPOST];
+  if(!DEEDS.guest) return ['guest','Поговори зі старійшиною орачів біля брами',SL.elder.pos];
+  if(!DEEDS.ingot) return ['ingot','Знайди Токсаріса біля комори: час торгувати',T.pos];
+  if(!DEEDS.camp) return ['forest','Вези зброю до Чорного лісу: стежка на північ від села',FPOST];
+  return away?['eve','Удома',null]:['home','Час додому: пліт чекає на пристані',xLanding()]; }
+const stBusy=()=>SCN.on||G.talk||ASK.open||BOR.busy||XR.st||FR.on||HM.on||AS.on||D.on||G.duelOn||G.cine||P.dead||sayDone||ST.on||G.race&&G.race.state!=='none'||busyGame();
+
+/* ---------- 1.1 the steppe: a hill above the camp, three signs, Bort ---------- */
+const SIGN=[
+  {k:'grass',a:7,b:16,t:'Прочитати траву',l:'Прим\'ята трава',h:0.8},
+  {k:'birds',a:-9,b:30,t:'Придивитися до птахів',l:'Птахи знялися',h:7},
+  {k:'dust',a:3,b:43,t:'Придивитися до пилу',l:'Пилок над балкою',h:2.2}].map(q=>{ const s=Math.sin(S11.h), c=Math.cos(S11.h); return Object.assign(q,{x:S11.x+s*q.b+c*q.a,z:S11.z+c*q.b-s*q.a}); });
+ST.g=new T3.Group(); ST.g.visible=false; scene.add(ST.g); ST.wing=[];
+(function signs(){ const [g,b]=SIGN, r=mulberry(11);
+  /* grass laid down by lying animals: three beds with the stalks all one way, and small two-toed prints between them */
+  const k=new Kit(); for(const [ox,oz,R] of [[0,0,1.1],[2.1,1.3,0.9],[-1.2,2.3,0.85]]) for(let i=0;i<120;i++){ const a=r()*TAU, d=Math.sqrt(r())*R, x=g.x+ox+Math.sin(a)*d, z=g.z+oz+Math.cos(a)*d*0.7, y=groundH(x,z)+0.03+r()*0.03, f=0.8+0.35*(r()-0.5)+a*0.05, L=0.22+r()*0.2; k.rod(new V(x,y,z),new V(x+Math.sin(f)*L,y+0.015+r()*0.03,z+Math.cos(f)*L),0.006,['#b59a58','#9c8444','#c8b070'][i%3],3); }
+  for(let i=0;i<34;i++){ const u=i/34, x=g.x+lerp(0.6,6.4,u)+(r()-0.5)*0.5, z=g.z+lerp(1.4,9,u)+(r()-0.5)*0.5, y=groundH(x,z)+0.02; for(const s of [-0.016,0.016]) k.add(new T3.SphereGeometry(0.02,6,4),'#3a2c1c',x+s,y,z,0,0.6,0,0.7,0.3,1.7); }
+  const o=new T3.Mesh(k.geo(),wagonMats().felt); o.receiveShadow=true; ST.g.add(o);
+  /* a small flock gone up in alarm: body, tail and two wings each */
+  const m=new T3.MeshStandardMaterial({color:'#4a4038',roughness:1,side:T3.DoubleSide}); const wg=new T3.BufferGeometry(); wg.setAttribute('position',new T3.Float32BufferAttribute([0,0,0.07, 0,0,-0.06, 0.2,0.02,0.05, 0,0,-0.06, 0.2,0.02,-0.05, 0.2,0.02,0.05, 0.2,0.02,0.05, 0.2,0.02,-0.05, 0.42,0,-0.07],3)); wg.computeVertexNormals();
+  for(let i=0;i<9;i++){ const q=new T3.Group(), bd=new T3.Mesh(new T3.SphereGeometry(0.06,8,6).scale(0.8,0.75,2.1),m), tl=new T3.Mesh(new T3.ConeGeometry(0.05,0.16,5).rotateX(XHP).scale(1.3,0.25,1),m); tl.position.z=-0.17; const w=[1,-1].map(s=>{ const n=new T3.Mesh(wg,m); n.scale.x=s; q.add(n); return n; }); q.add(bd,tl); ST.g.add(q); ST.wing.push({q,w,p:i*0.7,r:3+(i%4)*1.1,h:6.5+(i%3)*0.9}); } })();
+function stSigns(dt){ const b=SIGN[1], d=SIGN[2], t=G.clock; for(const o of ST.wing){ const a=t*0.9*(6/(o.r+3))+o.p, x=b.x+Math.sin(a)*o.r, z=b.z+Math.cos(a)*o.r*0.8; o.q.position.set(x,groundH(b.x,b.z)+o.h+0.5*Math.sin(t*1.3+o.p*3),z); o.q.rotation.set(0,a+XHP,-0.35); const f=Math.sin(t*13+o.p*5)*0.75; o.w[0].rotation.z=f; o.w[1].rotation.z=-f; }
+  ST.dt=(ST.dt||0)-dt; if(ST.dt<=0){ ST.dt=0.16; hoofDust({x:d.x+rand(-3,3),y:groundH(d.x,d.z),z:d.z+rand(-3,3)},rand(0,TAU),12); } }
+function stBort(){ if(ST.bort) return ST.bort; const q=SQUAD_DEF.find(s=>s[0]==='Борт'), s=Math.sin(S11.h), c=Math.cos(S11.h), x=S11.x-s*26+c*3, z=S11.z-c*26-s*3; const e=mkEnt('scy',x,z,S11.h,{look:q[1],coat:q[2],mode:'hold',hold:{x,z},holdFace:S11.h,slot:{side:3.0,back:0.4},who:'Борт'}); return ST.bort=e; }
+function stStart(){ if(ST.on||NET.on) return; ST.on='ride'; ST.sgn={}; ST.n=0; BOR.busy=true; fade(()=>{ BOR.busy=false; FEAT.homeOn=true; xHide('Борт'); XR.H2.root.visible=false; BHO.r=0; const s=Math.sin(S11.h), c=Math.cos(S11.h); borPlace(S11.x,S11.z,S11.h); G.checkpoint={x:S11.x,z:S11.z}; G.dayT=0.13; TOD.cur=TOD.target=0.13; ST.g.visible=true;
+    saigas.forEach((q,i)=>{ q.flee=0; q.pos.x=SIGN[2].x+s*(37+i*1.4)+c*(i%3-1)*5; q.pos.z=SIGN[2].z+c*(37+i*1.4)-s*(i%3-1)*5; });
+    const B=stBort(), A=(a,h,b)=>[S11.x+s*b+c*a,h,S11.z+c*b-s*a];
+    playScene([
+      {d:6.4,p:[A(-7,2.1,-3),A(-5.6,2.3,-3.8)],l:[A(6,2.2,9),A(4,2.2,9)],say:[['Літопис',LINE('story.litopys.01'),5.8]]},
+      {d:6.2,on:()=>{ B.hold={x:S11.x-s*0.6+c*2.6,z:S11.z-c*0.6-s*2.6}; },p:[A(-3.2,2.5,4.6),A(-2.7,2.45,4.2)],l:[A(1.0,2.15,-2),A(1.2,2.15,-0.6)],say:[['Борт',LINE('story.bort.01'),1.6],['Аргіс',LINE('story.arhis.01'),1.8],['Борт',LINE('story.bort.02'),2.8]]},
+      {d:3.4,p:[A(2.2,2.6,2.6),A(1.9,2.55,2.4)],l:[A(0,2.3,0),A(0,2.3,0)],say:[['Аргіс',LINE('story.arhis.02'),2.4]]}
+    ],()=>{ ST.on='read'; B.mode='follow'; setObjective('Прочитай степ: 0 з 3',null); banner('Акт I. Хліб','Степ',4.5); toast(isTouch?'Їдь до знаків і тисни кнопку дії':'W, A, S, D: їхати верхи. Миша: огляд. E: придивитися'); }); }); }
+const S11L={grass:()=>LINE('story.arhis.03'),birds:()=>LINE('story.arhis.04'),dust:()=>LINE('story.arhis.05')};
+function stRead(q){ if(ST.sgn[q.k]) return; ST.sgn[q.k]=1; ST.n++; setObjective('Прочитай степ: '+ST.n+' з 3',null); lines([['Аргіс',S11L[q.k](),3.6]],()=>{ if(ST.n>=3&&ST.on==='read') stTalk(); }); }
+function stTalk(){ ST.on='talk'; P.speed=0; const B=ST.bort, h=P.heading, s=Math.sin(h), c=Math.cos(h), A=(a,y,b)=>[P.pos.x+s*b+c*a,y,P.pos.z+c*b-s*a]; B.pos.set(P.pos.x+c*2.3-s*0.3,0,P.pos.z-s*2.3-c*0.3); B.facing=h; B.mode='hold'; B.hold={x:B.pos.x,z:B.pos.z}; B.holdFace=h-0.35; B.speed=0; for(const q of saigas) q.flee=6;
+  const sg=saigas.reduce((m,q)=>Math.hypot(q.pos.x-P.pos.x,q.pos.z-P.pos.z)<Math.hypot(m.pos.x-P.pos.x,m.pos.z-P.pos.z)?q:m);
+  playScene([
+    {d:4.6,p:[A(-1.6,2.9,-4.6),A(-1.4,3.0,-4.4)],l:[()=>[sg.pos.x,1,sg.pos.z]][0],say:[['Аргіс',LINE('story.arhis.06'),2],['Борт',LINE('story.bort.03'),2.4]]},
+    {d:7,p:[A(-1.7,2.45,3.4),A(-1.4,2.4,3.1)],l:[A(1.5,2.2,-0.3),A(1.5,2.2,-0.3)],say:[['Борт',LINE('story.bort.04'),2.4],['Аргіс',LINE('story.arhis.07'),3.8]]},
+    {d:4.6,p:[A(3.2,2.5,2.6),A(3.0,2.45,2.4)],l:[A(0.2,2.3,0),A(0.2,2.3,0)],say:[['Борт',LINE('story.bort.05'),1.4],['Аргіс',LINE('story.arhis.08'),2.4]]}
+  ],()=>{ ST.on='down'; B.mode='follow'; setObjective('Спускайся до табору. Борт їде поруч і мовчить',{x:CAMP.x+30,z:CAMP.z+22}); }); }
+function stSteppeEnd(){ ST.on=''; ST.g.visible=false; if(ST.bort){ removeEnt(ST.bort); ST.bort=null; } FEAT.homeOn=false; deed('steppe','read'); G.checkpoint={x:P.pos.x,z:P.pos.z}; ST.obj=''; }
+FEAT.act1=()=>{ if(window.NO_PROLOGUE&&!window.HILL||DEEDS.steppe||NET.on||G.phase!=='camp') return; stStart(); };
+
+/* ---------- 1.2 the errand ---------- */
+{ const _t=talkElder; talkElder=function(){ if(!stAct1()){ _t(); return; }
+    const N='Спаргапіс', s=stStep(), k=s?s[0]:'';
+    if(!DEEDS.errand){ speak(elder,[[N,LINE('story.sparhapis.01'),4.6],[N,LINE('story.sparhapis.02'),5],[N,LINE('story.sparhapis.03'),4.4],['Аргіс',LINE('story.arhis.09'),1.8],[N,LINE('story.sparhapis.04'),2.6]],()=>{ if(!DEEDS.steppe) deed('steppe','read'); deed('errand','bread'); toast('У таборі ще є кому допомогти: шукай знак «!»'); }); return; }
+    speak(elder,[[N,k==='zarina'?LINE('story.sparhapis.05'):LINE('story.sparhapis.06'),3.4]]); }; }
+/* the elder of the ploughmen first, then the trade */
+{ const _e=seloElder; seloElder=function(){ if(stAct1()&&DEEDS.cargo&&!DEEDS.guest) deed('guest','yes'); _e(); }; SL.elder.quest=()=>seloElder(); }
+{ const _x=xTalk; xTalk=function(e){ if(e.who==='Токсаріс'&&stAct1()&&xDone()&&!DEEDS.guest&&!DEEDS.ingot){ speak(e,[['Токсаріс',LINE('story.toksaris.01'),3.4]]); return; } _x(e); }; }
+{ const _q=questOpen; questOpen=function(e){ if(stAct1()){ if(e===XR.zar&&!DEEDS.errand) return false; if(e===XF('Токсаріс')&&!DEEDS.guest) return false; } return _q(e); }; }
+{ const _z=zarTalk; zarTalk=function(){ if(stAct1()&&!DEEDS.errand&&!DEEDS.word){ speak(XR.zar,[['Зарина',LINE('story.zaryna.01'),3.2]]); return; } _z(); }; XR.zar.quest=()=>zarTalk(); }
+
+/* ---------- the gates: the road opens after the errand and the farewell, the way back after the forest ---------- */
+{ const _i=FEAT.inter; FEAT.inter=function(list){ if(ST.on){ list.length=0; if(ST.on==='read'&&!SCN.on&&!sayDone) for(const q of SIGN) if(!ST.sgn[q.k]&&Math.hypot(P.pos.x-q.x,P.pos.z-q.z)<8) list.push({x:q.x,z:q.z,r:8,label:q.t,go:()=>stRead(q)}); return; }
+    _i(list); if(!stAct1()) return; for(let i=list.length-1;i>=0;i--){ const l=list[i].label; if(/^Їхати до Борисфену/.test(l)&&!(DEEDS.errand&&DEEDS.word)) list[i]={x:WPOST.x,z:WPOST.z,r:9,label:'Дорога до Борисфену',go:()=>toast(DEEDS.errand?'Спершу попрощайся з Бортовою родиною':'Спершу поговори з батьком')}; else if(/^Повернутися до табору/.test(l)&&!DEEDS.camp) list.splice(i,1); } }; }
+{ const _s=FEAT.sideMarks; FEAT.sideMarks=function(list){ if(ST.on){ list.length=0; if(ST.on==='read'&&!SCN.on) for(const q of SIGN) if(!ST.sgn[q.k]) list.push({x:q.x,z:q.z,label:q.l,h:q.h}); return; } _s(list); if(!stAct1()) return; for(let i=list.length-1;i>=0;i--) if(/^Дорога до Борисфену/.test(list[i].label)||/^Пліт до табору/.test(list[i].label)&&!DEEDS.camp||list[i].label==='Токсаріс біля комори'&&!DEEDS.guest) list.splice(i,1); }; }
+
+/* ---------- every frame ---------- */
+{ const tag=document.querySelector('.objective .tag'); const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(G.state!=='play'||NET.on) return; const dt=Math.min(real,0.05);
+    if(ST.on){ stSigns(dt); if(G.phase!=='camp'){ ST.on=''; ST.g.visible=false; if(ST.bort){ removeEnt(ST.bort); ST.bort=null; } FEAT.homeOn=false; return; } if(ST.on==='down'&&(dP(CAMP)<62||!P.mounted&&dP(CAMP)<80)) stSteppeEnd(); }
+    ST.t-=dt; if(ST.t>0) return; ST.t=0.4;
+    const n=stNow(); if(n!==ST.now){ ST.now=n; const q=STEP_FLAT.find(s=>s.id===n); if(tag) tag.textContent=q?q.act.replace(/\..*/,'')+' · '+q.t:'Завдання'; }
+    if(!stAct1()||stBusy()) return;
+    if(hmDue()&&!inLand(P.pos.x)){ goEvening(); return; }          /* a save made between the forest and the last evening */
+    if(!DEEDS.steppe&&SCN.seen){ if(window.NO_PROLOGUE&&!window.HILL) DEEDS.steppe='read'; else stStart(); return; }   /* the opening skipped in any way leads here too */
+    const s=stStep(); if(!s) return; if(ST.obj!==s[0]||ui.objMain.textContent!==s[1]){ ST.obj=s[0]; setObjective(s[1],s[2]?{x:s[2].x,z:s[2].z}:null); } else if(s[2]&&objTarget){ objTarget.x=s[2].x; objTarget.z=s[2].z; } }; }
+
+/* ---------- saves ---------- */
+/* what a save made by the older order lacks: later deeds mean the earlier ones; a save that jumped over act I goes back to where the story was left */
+function stMend(d,ch){ const late=d.cargo||d.trade||d.ingot||d.camp||d.eve; if(late||d.word) d.steppe='read'; if(late){ d.errand='bread'; d.word=d.word||'zarina'; } if(d.trade||d.ingot||d.camp||d.eve) d.guest='yes'; if(late&&!d.cargo) d.cargo='damp'; if(d.camp||d.eve) d.ingot=d.ingot||'missed'; return (ch==='march'||ch==='kurgan')&&!d.eve?'camp':ch; }
+{ const _a=applySave; applySave=function(s){ const d=cleanDeeds(s.deeds), ch=stMend(d,s.ch), back=ch!==s.ch; if(back) for(const k of ['father','ref','watch','prisoner','arshama','o']) delete d[k]; if(ST.on){ ST.on=''; ST.g.visible=false; if(ST.bort){ removeEnt(ST.bort); ST.bort=null; } FEAT.homeOn=false; } _a(Object.assign({},s,{deeds:d,ch})); ST.obj='';
+    if(back) setTimeout(()=>toast('Історію впорядковано: спершу акт I, далі похід на персів'),1500);
+    if(ch==='camp'&&!d.steppe) setTimeout(()=>{ if(!ST.on&&!DEEDS.steppe&&G.phase==='camp') stStart(); },400); }; }
+
+/* ---------- "Шлях воїна": the list of missions on the pause screen ---------- */
+{ const css=document.createElement('style'); css.textContent='#stWay{margin:14px 0 4px;max-height:38vh;overflow:auto;text-align:left;font:15px/1.45 Georgia,serif;scrollbar-width:thin}#stWay h3{margin:10px 0 2px;font:600 13px/1.3 Georgia,serif;letter-spacing:.04em;color:#d8b06a}#stWay div{padding:2px 0 2px 24px;position:relative;color:#e9dcc2}#stWay div::before{position:absolute;left:4px;content:"";width:9px;height:9px;top:.55em;border-radius:50%;border:1px solid #a88a52}#stWay .done{color:#b9a987}#stWay .done::before{background:#a88a52}#stWay .now{color:#fff3d8;font-weight:700}#stWay .now::before{background:#c8452c;border-color:#e8a060}#stWay .no{color:#8c7f6a}'; document.head.appendChild(css);
+  const act=document.querySelector('#pause .actions'), box=document.createElement('div'); box.id='stWay'; box.tabIndex=0; box.setAttribute('aria-label','Шлях воїна: перелік місій'); act.parentNode.insertBefore(box,act);
+  const draw=()=>{ const n=stNow(), at=STEP_FLAT.findIndex(q=>q.id===n), end=at<0; box.textContent=''; STORY.forEach(([a,L])=>{ const f=STEP_FLAT.findIndex(q=>q.id===L[0][0]); const h=document.createElement('h3'); h.textContent=a; box.appendChild(h); if(!end&&f>at){ h.style.opacity=0.5; return; } L.forEach((q,i)=>{ const d=document.createElement('div'), k=f+i; d.className=end||k<at?'done':k===at?'now':'no'; d.textContent=end||k<=at?q[1]:'…'; box.appendChild(d); }); }); const c=box.querySelector('.now'); if(c) box.scrollTop=Math.max(0,c.offsetTop-box.offsetTop-90); };
+  const _p=pause; pause=function(...a){ const r=_p(...a); try{ draw(); }catch(e){ console.error(e); } return r; }; ST.draw=draw; }
+FEAT.story=ST;
 requestAnimationFrame(frame);
 
 }
