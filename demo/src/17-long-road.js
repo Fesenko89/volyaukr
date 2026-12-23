@@ -115,7 +115,7 @@ function saigaReady(){ G.q.saiga='ret'; setOpt('saiga','done'); addOpt('saiga2',
 function updateSaigas(dt){
   for(const s of saigas){
     if(Math.hypot(s.pos.x-camera.position.x,s.pos.z-camera.position.z)>190){ s.g.visible=false; continue; } s.g.visible=true;
-    if(s.dead){ s.deadT+=dt; s.body.rotation.z=lerp(s.body.rotation.z,1.45,Math.min(1,dt*6)); s.body.position.y=lerp(s.body.position.y,-0.2,Math.min(1,dt*6)); if(s.deadT>4) s.g.visible=false; continue; }
+    if(s.dead){ s.deadT+=dt; s.body.rotation.z=lerp(s.body.rotation.z,1.45,Math.min(1,dt*6)); s.body.position.y=lerp(s.body.position.y,-0.2,Math.min(1,dt*6)); if(s.deadT>45) s.g.visible=false; continue; }
     const px=s.pos.x-P.pos.x, pz=s.pos.z-P.pos.z, pd=Math.hypot(px,pz);
     if(G.state==='play'&&pd<(P.mounted?32:20)) s.flee=Math.max(s.flee,2.5); s.flee-=dt;
     let want=s.facing, sp=0;

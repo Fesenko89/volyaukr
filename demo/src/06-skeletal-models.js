@@ -7,7 +7,7 @@ if(MODELS) for(const k of ['horse','cow','sheep','dog']) try{ smoothHide(MODELS[
 const nmz=s=>String(s||'').replace(/[^A-Za-z0-9]/g,'').toLowerCase();
 function findBone(root,name){ let r=null; const t=nmz(name); root.traverse(o=>{ if(!r&&o.isBone&&nmz(o.name)===t) r=o; }); return r; }
 function clipsOf(g){ const m={}; (g.animations||[]).forEach(c=>{ if(c.name.indexOf('|')<0) m[c.name]=c; }); return m; }
-const ANIM={dog:MODELS&&MODELS.dog&&T3.SkeletonUtils?MODELS.dog:null,fauna:MODELS&&MODELS.fauna||null};
+const ANIM={dog:MODELS&&MODELS.dog&&T3.SkeletonUtils?MODELS.dog:null,fauna:MODELS&&MODELS.fauna||null,wild:MODELS&&MODELS.wild||null};
 const SK=SKEL?{char:MODELS.char.scene,horse:MODELS.horse.scene,charClips:clipsOf(MODELS.char),horseClips:clipsOf(MODELS.horse)}:null;
 const C_SCALE=0.72, H_SCALE=0.53, SEAT_Y=3.42*H_SCALE-0.99*C_SCALE+0.04;
 const _q=new T3.Quaternion(), _q2=new T3.Quaternion(), _e=new T3.Euler(), _wp=new V();

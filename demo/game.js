@@ -884,7 +884,7 @@ if(MODELS) for(const k of ['horse','cow','sheep','dog']) try{ smoothHide(MODELS[
 const nmz=s=>String(s||'').replace(/[^A-Za-z0-9]/g,'').toLowerCase();
 function findBone(root,name){ let r=null; const t=nmz(name); root.traverse(o=>{ if(!r&&o.isBone&&nmz(o.name)===t) r=o; }); return r; }
 function clipsOf(g){ const m={}; (g.animations||[]).forEach(c=>{ if(c.name.indexOf('|')<0) m[c.name]=c; }); return m; }
-const ANIM={dog:MODELS&&MODELS.dog&&T3.SkeletonUtils?MODELS.dog:null,fauna:MODELS&&MODELS.fauna||null};
+const ANIM={dog:MODELS&&MODELS.dog&&T3.SkeletonUtils?MODELS.dog:null,fauna:MODELS&&MODELS.fauna||null,wild:MODELS&&MODELS.wild||null};
 const SK=SKEL?{char:MODELS.char.scene,horse:MODELS.horse.scene,charClips:clipsOf(MODELS.char),horseClips:clipsOf(MODELS.horse)}:null;
 const C_SCALE=0.72, H_SCALE=0.53, SEAT_Y=3.42*H_SCALE-0.99*C_SCALE+0.04;
 const _q=new T3.Quaternion(), _q2=new T3.Quaternion(), _e=new T3.Euler(), _wp=new V();
@@ -3335,7 +3335,7 @@ function saigaReady(){ G.q.saiga='ret'; setOpt('saiga','done'); addOpt('saiga2',
 function updateSaigas(dt){
   for(const s of saigas){
     if(Math.hypot(s.pos.x-camera.position.x,s.pos.z-camera.position.z)>190){ s.g.visible=false; continue; } s.g.visible=true;
-    if(s.dead){ s.deadT+=dt; s.body.rotation.z=lerp(s.body.rotation.z,1.45,Math.min(1,dt*6)); s.body.position.y=lerp(s.body.position.y,-0.2,Math.min(1,dt*6)); if(s.deadT>4) s.g.visible=false; continue; }
+    if(s.dead){ s.deadT+=dt; s.body.rotation.z=lerp(s.body.rotation.z,1.45,Math.min(1,dt*6)); s.body.position.y=lerp(s.body.position.y,-0.2,Math.min(1,dt*6)); if(s.deadT>45) s.g.visible=false; continue; }
     const px=s.pos.x-P.pos.x, pz=s.pos.z-P.pos.z, pd=Math.hypot(px,pz);
     if(G.state==='play'&&pd<(P.mounted?32:20)) s.flee=Math.max(s.flee,2.5); s.flee-=dt;
     let want=s.facing, sp=0;
@@ -7149,7 +7149,7 @@ function dietRefs(){ const keep=new Set(), seen=new Set();
     if(Array.isArray(v)){ for(const x of v) visit(x,d+1); return; } if(v instanceof Map||v instanceof Set){ for(const x of v.values()) visit(x,d+1); return; } for(const k in v){ try{ visit(v[k],d+1); }catch(err){} } };
   const roots={G:()=>G,J:()=>J,NIGHT:()=>NIGHT,CT:()=>CT,PROPS:()=>PROPS,fires:()=>fires,pWagons:()=>pWagons,PLAQUES:()=>PLAQUES,campNPC:()=>campNPC,D:()=>D,DUELS:()=>DUELS,COWS:()=>COWS,
     ARENA_TORCHES:()=>ARENA_TORCHES,ARENA_RIBBONS:()=>ARENA_RIBBONS,ARENA_INCENSE:()=>ARENA_INCENSE,HS:()=>HS,RACK:()=>RACK,flock:()=>flock,dogs:()=>dogs,OXEN:()=>OXEN,SENTRY:()=>SENTRY,BARROWS:()=>BARROWS,
-    grazers:()=>grazers,NARROWS:()=>NARROWS,stuckArrows:()=>stuckArrows,MIST:()=>MIST,CLOUDS:()=>CLOUDS,FACE:()=>FACE,LMGR:()=>LMGR,FIRE_LIGHTS:()=>FIRE_LIGHTS,VET:()=>VET,FALC:()=>FALC,NET:()=>NET,TRIZNA:()=>TRIZNA,WILD:()=>WILD,HAWK:()=>HAWK,BRG:()=>BRG,STP:()=>STP};
+    grazers:()=>grazers,NARROWS:()=>NARROWS,stuckArrows:()=>stuckArrows,MIST:()=>MIST,CLOUDS:()=>CLOUDS,FACE:()=>FACE,LMGR:()=>LMGR,FIRE_LIGHTS:()=>FIRE_LIGHTS,VET:()=>VET,FALC:()=>FALC,NET:()=>NET,TRIZNA:()=>TRIZNA,WILD:()=>WILD,HAWK:()=>HAWK,BRG:()=>BRG,STP:()=>STP,WKEEP:()=>WKEEP};
   for(const k in roots){ try{ visit(roots[k](),0); }catch(err){} }
   return keep; }
 // runs as a job a few milliseconds per frame: merging all ~300 prop groups at once froze the game for most of a second
@@ -10911,7 +10911,7 @@ const _pt=new V(), _pt2=new V();
 const dogOf=d=>dogs.indexOf(d);
 function dogMenu(d){ const i=dogOf(d), nm=DOG_NAMES[i%4], key='d'+i, b=BAG.bond[key]|0, mine=d.follow===heroHead, near=()=>{ d.stay0=d.stay0===undefined?d.stay||null:d.stay0; d.lie=false; }; const o=[];
   o.push({t:'Погладити',s:b>2?'Він сам підставляє голову':'',go:()=>{ near(); d.stay={x:d.pos.x,z:d.pos.z}; d.petT=3; petStart(d.pos,'pet',0.55,()=>{ BAG.bond[key]=b+1; bagSave(); floatText(d.pos.x,d.g.position.y+1.2,d.pos.z,b?nm+' махає хвостом':nm+' обнюхав руку','info'); if(!mine) d.stay=d.stay0; },d); }});
-  if(inBag('meat')) o.push({t:'Дати м\'яса',s:'У торбі '+inBag('meat'),go:()=>{ bagAdd('meat',-1); near(); d.stay={x:d.pos.x,z:d.pos.z}; petStart(d.pos,'meat',0.5,()=>{ BAG.bond[key]=b+3; bagSave(); toast(nm+' тепер твій друг: можна покликати із собою'); if(!mine) d.stay=d.stay0; },d); }});
+  const mk=inBag('pork')?'pork':'meat'; if(inBag(mk)) o.push({t:mk==='pork'?'Дати кабанятини':'Дати м\'яса',s:'У торбі '+inBag(mk),go:()=>{ bagAdd(mk,-1); near(); d.stay={x:d.pos.x,z:d.pos.z}; petStart(d.pos,'meat',0.5,()=>{ BAG.bond[key]=b+3; bagSave(); toast(nm+' тепер твій друг: можна покликати із собою'); if(!mine) d.stay=d.stay0; },d); }});
   o.push(mine?{t:'Лишайся тут',s:'',go:()=>{ petStart(d.pos,'stay',0,null,d,1.5); d.follow=null; d.stay={x:d.pos.x,z:d.pos.z}; d.lie=true; toast(nm+' лишився стерегти'); }}:{t:'Ходімо зі мною',s:b<2?'Він тебе ще мало знає: погладь або нагодуй':'',go:()=>{ if(b<2){ toast(nm+' дивиться на тебе й не рушає'); return; } for(const q of dogs) if(q.follow===heroHead){ q.follow=null; q.stay=q.stay0||{x:q.pos.x,z:q.pos.z}; } near(); petStart(d.pos,'call',0,null,d,1.5); d.lie=false; d.follow=heroHead; d.off=1.9; toast(nm+' біжить поруч. Він загарчить, коли почує чужих'); }});
   o.push({t:'Піти',s:'',go:()=>{}}); ask({e:{pos:d.pos,facing:d.facing,h:null,hy:0.62,far:2.2},who:nm,text:mine?'Пес не зводить із тебе очей.':b>2?'Пес упізнав тебе й підбіг.':'Великий пастуший пес уважно принюхується.',opts:o}); }
 function catPet(c){ const p=c.g.position; petStart({x:p.x,z:p.z},'cat',p.y-P.pos.y,()=>{ tone('triangle',62,58,0.9,0.05); floatText(p.x,p.y+0.7,p.z,'Мурчить','info'); },c); }
@@ -10975,10 +10975,10 @@ function horseBones(){ const H=P.H; return H.acB||(H.acB=['Neck1','Neck2','Neck3
 function petSpot(f,s){ const h=HS.heading; return {x:HS.pos.x+Math.sin(h)*f+Math.cos(h)*s*PET.sd,z:HS.pos.z+Math.cos(h)*f-Math.sin(h)*s*PET.sd}; }
 function petStart(a,kind,y,done,obj,len){ const dx=a.x-P.pos.x, dz=a.z-P.pos.z; let l=Math.hypot(dx,dz), f=l>0.05?Math.atan2(dx,dz):P.heading; PET.a={x:a.x,z:a.z}; PET.y=y; PET.kind=kind; PET.obj=obj||null; PET.done=done||null; PET.u=0; PET.age=0; PET.go=true; PET.leg=0; PET.lw=undefined; PET.stall=0; PET.goT=0; PET.stops=null; PET.end=false; ACT.need=0;
   PET.horse=/^(pat|comb|apple)$/.test(kind); PET.sd=1; const stand=(d)=>({x:a.x-Math.sin(f)*d,z:a.z-Math.cos(f)*d});
-  ACT.both=kind==='pet'||kind==='cat'; ACT.sit=kind==='pet'?0.37:0.30; PET.low=kind==='pet'||kind==='meat'||kind==='cat'&&y<0.75?1:0;
+  ACT.both=kind==='pet'||kind==='cat'; ACT.sit=kind==='pet'?0.37:0.30; PET.low=kind==='pet'||kind==='meat'||kind==='loot'||kind==='cat'&&y<0.75?1:0;
   if(PET.horse){ const h=HS.heading; PET.sd=Math.sign((P.pos.x-HS.pos.x)*Math.cos(h)-(P.pos.z-HS.pos.z)*Math.sin(h))||1;
     PET.stops=(kind==='comb'?[[0.80,0.52],[0.15,0.57],[-0.50,0.57]]:kind==='pat'?[[0.92,0.46]]:[[1.70,0.62]]).map(q=>petSpot(q[0],q[1])); PET.spot=PET.stops[0]; f=HS.heading-PET.sd*Math.PI/2; if(kind==='apple') f-=PET.sd*0.25; }
-  else if(kind==='pet') PET.spot=stand(0.40); else if(kind==='meat') PET.spot=stand(1.30); else if(kind==='cat'){ PET.spot=stand(PET.low?0.58:0.50); }
+  else if(kind==='pet') PET.spot=stand(0.40); else if(kind==='meat') PET.spot=stand(1.30); else if(kind==='loot') PET.spot=stand(0.72); else if(kind==='cat'){ PET.spot=stand(PET.low?0.58:0.50); }
   else if(kind==='give') PET.spot=stand(1.02); else { PET.spot=null; PET.go=false; }
   PET.face=f; PET.len=len||({pet:7.4,meat:6.6,cat:5.6,pat:6.0,comb:8.4,apple:5.4,give:2.6,eat:2.6}[kind]||2.8); PET.t=PET.len;
   if(PET.obj&&PET.obj.bones&&kind!=='call'&&kind!=='stay'){ const d=PET.obj; d.act='Idle'; d.barkT=0; d.turn=kind==='pet'?f+Math.PI/2:f+Math.PI; }
@@ -11027,6 +11027,7 @@ function petTick(real){ if(ACT.pick){ const q=ACT.pick; q.t+=real; if(q.t>0.36) 
   if(PET.go) return; PET.t-=real; PET.u+=real; const K=PET.kind, u=PET.u, w=ACT.k, F=fwd3(P.heading), S=side3(P.heading);
   if(P.h.ikB&&!P.mounted){ if(K==='pet'&&d) petDog(d,u,w); else if(K==='meat'&&d) feedDog(d,u,w,real); else if(K==='cat') petCat(PET.obj,u,w); else if(PET.horse) petHorse(K,u,w,real);
     else if(K==='eat'){ const m=ACT.item, hd=P.h.headH.getWorldPosition(new V()), c=(u%0.9)/0.9, b=aS(0.05,0.4,c)*(1-aS(0.6,0.95,c)), near=hd.clone().addScaledVector(F,0.17).add(new V(0,-0.02,0)), low=P.pos.clone().addScaledVector(F,0.30).addScaledVector(S,-0.10).add(new V(0,1.20,0)); handTo('R',low.lerp(near,b),w,{out:0.5,fist:1}); if(m){ m.visible=u>0.15; P.h.handR.getWorldPosition(m.position); m.position.addScaledVector(F,0.03).y+=0.03; m.scale.setScalar(0.8*(1-0.33*Math.min(3,Math.floor((u+0.45)/0.9)))+0.001); } }
+    else if(K==='loot'){ /* both hands work low over the prey: one holds, the other cuts and pulls */ const A=new V(PET.a.x,floorAt(PET.a.x,PET.a.z)+0.24,PET.a.z).addScaledVector(F,-0.16), c=Math.sin(u*6.5); handTo('R',A.clone().addScaledVector(S,-0.10+0.07*c).add(new V(0,0.04+0.05*Math.max(0,c),0)),w,{fist:1}); handTo('L',A.clone().addScaledVector(S,0.13).add(new V(0,0.02,0)),w); }
     else if(K==='call'){ const c=Math.abs(Math.sin(u*7)), T=P.pos.clone().addScaledVector(S,-0.26-0.07*c).addScaledVector(F,0.13+0.03*c).add(new V(0,0.80,0)); handTo('R',T,w); if(d) d.petT=1; }
     else if(K==='stay'){ handTo('R',P.pos.clone().addScaledVector(F,0.52).addScaledVector(S,-0.12).add(new V(0,1.16+0.03*Math.sin(u*5),0)),w,{dir:new V(0,1,0)}); }
     else if(K==='give'){ const e=PET.e, m=ACT.item, pass=u>1.25, T=P.pos.clone().addScaledVector(F,0.50).addScaledVector(S,-0.06).add(new V(0,1.12,0)); handTo('R',T,w*(1-aS(1.5,2.0,u))); if(m){ m.visible=u>0.2; const eh=e&&e.h; if(eh&&eh.ikB&&eh.root.visible){ const Q=e.pos.clone().sub(P.pos).setY(0), l=Q.length()||1, df=Math.abs(angDiff(e.h.root.rotation.y,Math.atan2(-Q.x,-Q.z))); if(df<1.5&&l<1.5) osHand(eh,'R',T.clone().add(new V(0,0.03,0)),{w:aS(0.5,1.1,u)*(1-aS(1.9,2.4,u)),out:0.4}); if(pass&&df<1.5) eh.handR.getWorldPosition(m.position); else P.h.handR.getWorldPosition(m.position); } else P.h.handR.getWorldPosition(m.position); m.position.y+=0.04; if(u>2.1) m.visible=false; } } }
@@ -13135,6 +13136,93 @@ function stMend(d,ch){ const late=d.cargo||d.trade||d.ingot||d.camp||d.eve; if(l
   const draw=()=>{ const n=stNow(), at=STEP_FLAT.findIndex(q=>q.id===n), end=at<0; box.textContent=''; STORY.forEach(([a,L])=>{ const f=STEP_FLAT.findIndex(q=>q.id===L[0][0]); const h=document.createElement('h3'); h.textContent=a; box.appendChild(h); if(!end&&f>at){ h.style.opacity=0.5; return; } L.forEach((q,i)=>{ const d=document.createElement('div'), k=f+i; d.className=end||k<at?'done':k===at?'now':'no'; d.textContent=end||k<=at?q[1]:'…'; box.appendChild(d); }); }); const c=box.querySelector('.now'); if(c) box.scrollTop=Math.max(0,c.offsetTop-box.offsetTop-90); };
   const _p=pause; pause=function(...a){ const r=_p(...a); try{ draw(); }catch(e){ console.error(e); } return r; }; ST.draw=draw; }
 FEAT.story=ST;
+/* ======================================================================
+   72. THE HUNT. Few beasts live close to a road and a camp: one old boar in the tall grass, a pair of great bustards on the open steppe,
+   a covey of grey partridges that sits tight until it is almost trodden on. Each hears and sees in its own way: on foot and low you come near,
+   on horseback you do not. The boar turns on the man who has hurt him. Arrows are the only way; what is taken goes into the bag.
+   The Scythians do not keep swine and do not offer them (Herodotus IV.63), but the wild boar is cut on their hilts and quivers.
+   ====================================================================== */
+const wildGeo=n=>{ const F=ANIM.wild&&ANIM.wild.scene, o=F&&F.getObjectByName(n); return o||null; };
+const WILD_M={}; function wildMat(k){ if(!WILD_M[k]){ const m=new T3.MeshStandardMaterial({vertexColors:true,side:k==='boar'||k==='fur'?T3.FrontSide:T3.DoubleSide}); if(k==='boar') m.side=T3.DoubleSide; WILD_M[k]=furry(m,k==='boar'?44:k==='fur'?60:34,0); } return WILD_M[k]; }
+function wildPart(n,to,k,s){ const o=wildGeo(n); const g=new T3.Group(); if(!o) return g; const m=new T3.Mesh(o.geometry,wildMat(k)); m.castShadow=true; m.receiveShadow=true; g.add(m); g.position.copy(o.position); if(s<0){ g.position.x*=-1; m.scale.x=-1; } to.add(g); return g; }
+/* a four-legged beast out of parts; the legs have a shoulder and a knee, the step is as long as the way it goes, so no foot slides */
+function makeQuad(kind,buck){ const g=new T3.Group(), body=new T3.Group(), k=kind==='boar'?'boar':'fur', L=[]; g.add(body); wildPart(kind+'_body',body,k); const hd=wildPart(kind+'_head',body,k); if(buck){ const h=wildPart('saiga_horns',hd,k); h.position.set(0,0,0); }
+  for(const [a,b,f] of [['_fu','_fl',1],['_hu','_hl',0]]) for(const s of [1,-1]){ const u=wildPart(kind+a,body,k,s), l=wildPart(kind+b,u,k,s); l.position.x=0; L.push({u,l,f,s}); }
+  scene.add(g); return {g,body,hd,L,ph:Math.random(),kind,len:kind==='boar'?0.45:0.53}; }
+function quadStep(q,v,dt){ const run=v>3.2, ds=run?0.36:0.64, A=Math.min(run?0.85:0.42,0.16+v*(run?0.075:0.24)), f=v<0.05?0:v*ds/(2*q.len*Math.sin(A)); q.ph=(q.ph+f*dt)%1; const w=Math.min(1,v/0.25), e=1-Math.exp(-dt*14);
+  /* walk: left hind, left fore, right hind, right fore; gallop: the hind pair pushes, the fore pair catches */
+  const off=run?[0.55,0.67,0.02,0.14]:[0.25,0.75,0,0.5]; q.L.forEach((l,i)=>{ const c=(q.ph+off[i])%1, st=c<ds, u=st?c/ds:(c-ds)/(1-ds), a=st?lerp(-A,A,u):lerp(A,-A,aS(0,1,u)), k=st?0.10*Math.sin(u*Math.PI):Math.sin(u*Math.PI)*(run?1.5:0.85); const ua=(a-(l.f?0:0.45*k*0.6)-(l.f&&!st?0.25*k:0))*w, la=(l.f?k:-k*0.9)*w; l.u.rotation.x+=(ua-l.u.rotation.x)*e; l.l.rotation.x+=(la-l.l.rotation.x)*e; });
+  const b=q.ph*Math.PI*2; q.body.position.y=run?0.07*(1+Math.sin(b))*w:0.008*Math.sin(b*2)*w; q.body.rotation.x=run?0.09*Math.cos(b)*w:0; q.body.rotation.z=run?0:0.018*Math.sin(b)*w; }
+/* a bird has two shapes: on its feet with folded wings, and in the air; the wing's hand lags behind the arm */
+function makeBird(kind){ const g=new T3.Group(), gr=new T3.Group(), air=new T3.Group(), legs=[], W=[]; g.add(gr,air); const tr=new T3.Group(); gr.add(tr); wildPart(kind,tr,'bird'); wildPart(kind+'_air',air,'bird'); for(const s of [1,-1]){ legs.push(wildPart(kind+'_leg',gr,'bird',s)); const i=wildPart(kind+'_wi',air,'bird',s), o=wildPart(kind+'_wo',i,'bird',s); W.push({i,o,s}); } air.visible=false; scene.add(g);
+  return {g,gr,tr,air,legs,W,ph:Math.random()*9,lag:0,kind}; }
+function birdFlap(b,f,dih){ b.lag+=(f-b.lag)*0.4; for(const w of b.W){ w.i.rotation.z=w.s*(f*0.75+dih); w.o.rotation.z=w.s*((b.lag-f*0.2)*0.65+dih*0.5); w.o.rotation.y=w.s*Math.max(0,f-b.lag)*0.8; } }
+
+const GAME_B=[], WFREE=/^(camp|free|scout|talk)$/;
+const huntOn=()=>WFREE.test(G.phase)&&!G.night&&!NET.on&&!(typeof FIST!=='undefined'&&FIST.on);
+/* the old saigas get the new body: a swollen nose, thin legs, horns like amber on the bucks */
+if(ANIM.wild) saigas.forEach((s,i)=>{ const q=makeQuad('saiga',i%3===0); q.g.scale.setScalar(i%3===0?1.06:0.97); scene.remove(s.g); s.g=q.g; s.body=q.body; s.hd=q.hd; s.q=q; s.legs=[0,1,2,3].map(()=>({rotation:{x:0}})); q.g.position.copy(s.pos); });
+{ const _us=updateSaigas; updateSaigas=function(dt){ _us(dt); for(const s of saigas){ if(!s.q||!s.g.visible) continue; if(s.dead){ s.body.position.y=0.13*aS(0,0.5,s.deadT); s.q.L.forEach((l,i)=>{ l.u.rotation.x=lerp(l.u.rotation.x,l.f?-0.3:0.3,0.1); l.l.rotation.x=lerp(l.l.rotation.x,l.f?0.5:-0.3,0.1); }); continue; } quadStep(s.q,s.speed,dt); const gz=s.speed<0.3&&s.flee<=0&&Math.sin(G.clock*0.35+s.phase*0+s.g.id)>-0.2; s.gz=lerp(s.gz||0,gz?1:0,1-Math.exp(-dt*3)); s.hd.rotation.x=1.75*s.gz+(gz?0.05*Math.sin(G.clock*5+s.g.id):0)-(s.speed>5?0.25:0); } }; }
+/* where they keep: away from the camp, the road, the river and each other */
+function wildSpot(cx,cz,r){ for(let k=0;k<60;k++){ const a=Math.random()*TAU, d=Math.sqrt(Math.random())*r, x=cx+Math.sin(a)*d, z=cz+Math.cos(a)*d; if(Math.abs(z-riverZ(x))<20||trailDist(x,z)<12||Math.hypot(x-CAMP.x,z-CAMP.z)<62||x<WB.x0+8||x>WB.x1-8||z>WB.z1-12||obstacles.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+1.2)||typeof S11!=='undefined'&&Math.hypot(x-S11.x,z-S11.z)<34||Math.hypot(x-P.pos.x,z-P.pos.z)<60) continue; return {x,z}; } return {x:cx,z:cz}; }
+function wildAdd(kind,home,r,n){ const grp={kind,home,r}; for(let i=0;i<n;i++){ const b=kind==='boar'?makeQuad('boar'):makeBird(kind), w={kind,b,g:b.g,grp,i,pos:new V(),f:Math.random()*TAU,v:0,h:0,st:'calm',t:0,wt:0,hp:kind==='boar'?70:1,dead:false,took:false,back:0}; if(kind==='bustard') b.g.scale.setScalar(i?0.78:1.02); if(kind==='boar') b.g.scale.setScalar(1.06); GAME_B.push(w); } wildPlace(grp); return grp; }
+function wildPlace(grp){ const s=wildSpot(grp.home.x,grp.home.z,grp.r); GAME_B.filter(w=>w.grp===grp).forEach((w,i)=>{ const a=i*2.4, d=w.kind==='partridge'?0.45*Math.sqrt(i):w.kind==='bustard'?i*4:0; w.pos.set(s.x+Math.sin(a)*d,0,s.z+Math.cos(a)*d); Object.assign(w,{st:'calm',t:0,h:0,v:0,dead:false,took:false,back:0,hp:w.kind==='boar'?70:1,runs:0,dt:0}); w.g.visible=true; w.g.rotation.set(0,w.f,0); if(w.b.body){ w.b.body.rotation.set(0,0,0); w.b.body.position.set(0,0,0); } else { w.b.gr.visible=true; w.b.air.visible=false; } }); }
+if(ANIM.wild){ wildAdd('boar',{x:-168,z:330},42,1); wildAdd('bustard',{x:176,z:330},44,2); wildAdd('partridge',{x:-120,z:505},46,6); wildAdd('partridge',{x:-30,z:285},46,5); }
+
+/* every part moves by itself, so none may be melted into one piece with its neighbours, and the big ones are seen from afar */
+const WKEEP=[]; for(const g of [...GAME_B.map(w=>w.g),...saigas.map(q=>q.g)]) g.traverse(o=>WKEEP.push(o)); for(const w of GAME_B) if(w.kind!=='partridge') w.g.userData.landmark=true; for(const q of saigas) q.g.userData.landmark=true;
+
+/* how far off it knows of a man: low in the grass he is nearly gone, on a horse he is seen from everywhere */
+const wildSee=(far)=>far*(P.mounted?1.55:P.sneak?0.42:P.speed>4?1.2:0.85);
+const WDIR=new V();
+function wildFly(w,ang){ w.st='up'; w.t=0; w.f=ang; w.b.gr.visible=false; w.b.air.visible=true; w.fa=ang; w.len=w.kind==='bustard'?rand(15,20):rand(4.4,6.2); noise(0.3,300,900,1,0.1); if(Math.hypot(w.pos.x-camera.position.x,w.pos.z-camera.position.z)<40) dustAt(w.pos.x,w.pos.z,w.kind==='bustard'?5:1,1); }
+function wildDie(w){ w.dead=true; w.dt=0; w.vy=0; w.st='dead'; sfx.kill(); if(POL.blood!==false) for(let i=0;i<6;i++) sparks.emit(w.pos.x,w.g.position.y+0.3,w.pos.z,rand(-1,1),rand(0.4,1.6),rand(-1,1),0.35,0.45,0.05,0.03,6); floatText(w.pos.x,w.g.position.y+1.2,w.pos.z,w.kind==='boar'?'Вепра взято':w.kind==='bustard'?'Дрохва впала':'Куріпка впала','info'); DEEDS.hunt=(DEEDS.hunt|0)+1; if(w.b.air&&w.b.air.visible) w.fall=true; else w.fall=false; for(const o of GAME_B) if(o!==w&&!o.dead&&Math.hypot(o.pos.x-w.pos.x,o.pos.z-w.pos.z)<26&&o.st==='calm') wildAlarm(o); }
+function wildAlarm(w){ const a=Math.atan2(w.pos.x-P.pos.x,w.pos.z-P.pos.z); if(w.kind==='boar'){ w.st='run'; w.t=0; w.f2=a; } else wildFly(w,a+rand(-0.5,0.5)); }
+function wildHit(x,y,z){ if(!huntOn()) return false; for(const w of GAME_B){ if(w.dead||!w.g.visible) continue; const boar=w.kind==='boar', r=boar?0.85:w.kind==='bustard'?0.62:0.5, y0=w.g.position.y, top=boar?1.15:w.b.air.visible?0.5:w.kind==='bustard'?1.15:0.45; if(Math.hypot(w.pos.x-x,w.pos.z-z)>r||y>y0+top||y<y0-0.45) continue;
+    if(!boar){ wildDie(w); return true; } w.hp-=36; sfx.hit(); if(w.hp<=0){ wildDie(w); return true; } const d=dP(w.pos); w.st=d<34?'turn':'run'; w.t=0; w.runs=0; w.f2=Math.atan2(w.pos.x-P.pos.x,w.pos.z-P.pos.z); noise(0.4,240,130,2,0.3); if(!DEEDS.boarT){ DEEDS.boarT=1; toast('Поранений вепр розвертається на тебе: відскоч убік'); } return true; } return false; }
+{ const _sh=saigaHit; saigaHit=function(x,y,z){ return wildHit(x,y,z)||_sh(x,y,z); }; }
+
+function boarTick(w,dt,d,toP){ const b=w.b, tired=w.hp<70?0.86:1; let v=0, head=0, want=w.f, k=1.6; w.t+=dt;
+  if(w.st==='calm'){ w.wt-=dt; if(w.wt<=0){ w.wt=rand(3,8); w.go=Math.random()<0.45; w.wa=Math.hypot(w.pos.x-w.grp.home.x,w.pos.z-w.grp.home.z)>w.grp.r?Math.atan2(w.grp.home.x-w.pos.x,w.grp.home.z-w.pos.z):w.f+rand(-1.3,1.3); } if(w.go){ v=0.75; want=w.wa; head=0.16; } else head=0.62+0.10*Math.sin(G.clock*4.5)+0.06*Math.sin(G.clock*11);   /* he digs roots with his snout */
+    if(d<wildSee(17)){ w.st='look'; w.t=0; noise(0.2,200,120,2,0.2); } }
+  else if(w.st==='look'){ want=toP; k=2.6; head=-0.12; if(w.t>1.5) { if(d<8){ w.st='turn'; w.runs=0; } else if(d<wildSee(26)){ w.st='run'; w.f2=toP+Math.PI; } else if(w.t>5) w.st='calm'; if(w.st!=='look') w.t=0; } }
+  else if(w.st==='turn'){ want=toP; k=5; head=0.18+0.05*Math.sin(G.clock*20); if(w.t>0.75){ w.st='rush'; w.t=0; w.f2=toP; w.hit=false; dustAt(w.pos.x,w.pos.z,5,1); } }
+  else if(w.st==='rush'){ v=8.6*tired; head=0.22; k=1.1; want=w.t<0.7?toP:w.f; if(!w.hit&&d<(P.mounted?1.5:1.15)&&!P.air){ w.hit=true; hurtPlayer(P.mounted?9:16,8,w.pos.x,w.pos.z,{src:w}); if(!P.mounted){ P.pos.x+=Math.sin(w.f)*0.7+Math.cos(w.f)*0.5; P.pos.z+=Math.cos(w.f)*0.7-Math.sin(w.f)*0.5; } b.toss=0.35; } if(w.t>2.3){ w.runs++; w.st=w.runs<2&&d<26?'turn':'run'; w.t=0; w.f2=toP+Math.PI; } }
+  else { v=7.6*tired; want=w.f2+0.35*Math.sin(w.t*1.4); k=3; if(Math.hypot(w.pos.x-w.grp.home.x,w.pos.z-w.grp.home.z)>95) w.f2=Math.atan2(w.grp.home.x-w.pos.x,w.grp.home.z-w.pos.z); if(w.t>7&&d>55||w.t>16){ w.st='calm'; w.wt=0; } }
+  w.f=turnTo(w.f,want,k*dt); w.v=lerp(w.v,v,1-Math.exp(-dt*(v>2?3.2:5))); w.pos.x+=Math.sin(w.f)*w.v*dt; w.pos.z+=Math.cos(w.f)*w.v*dt; clampWorld(w.pos); pushOut(w.pos,0.45); if(Math.abs(w.pos.z-riverZ(w.pos.x))<13) w.f2=w.wa=w.pos.z>riverZ(w.pos.x)?0:Math.PI, w.f=turnTo(w.f,w.wa,6*dt);
+  quadStep(b,w.v,dt); if(b.toss>0){ b.toss-=dt; head=-0.5*Math.sin((0.35-b.toss)/0.35*Math.PI); } b.hr=lerp(b.hr||0,head,1-Math.exp(-dt*(b.toss>0?30:6))); b.hd.rotation.x=b.hr; b.hd.rotation.y=w.st==='calm'&&!w.go?0.25*Math.sin(G.clock*0.9):0; if(!w.go&&w.st==='calm') b.body.rotation.x=0.05; w.g.position.set(w.pos.x,groundH(w.pos.x,w.pos.z),w.pos.z); w.g.rotation.y=w.f; }
+function birdTick(w,dt,d,toP){ const b=w.b, big=w.kind==='bustard'; w.t+=dt; const gy=groundH(w.pos.x,w.pos.z);
+  if(w.st==='calm'){ w.wt-=dt; if(w.wt<=0){ w.wt=rand(1.5,5); w.go=Math.random()<0.6; const h=w.i&&GAME_B.find(q=>q.grp===w.grp&&!q.dead&&q.i<w.i); w.wa=h&&Math.hypot(h.pos.x-w.pos.x,h.pos.z-w.pos.z)>(big?7:1.4)?Math.atan2(h.pos.x-w.pos.x,h.pos.z-w.pos.z):Math.hypot(w.pos.x-w.grp.home.x,w.pos.z-w.grp.home.z)>w.grp.r+12?Math.atan2(w.grp.home.x-w.pos.x,w.grp.home.z-w.pos.z):w.f+rand(-1.2,1.2); }
+    let v=w.go?(big?0.55:0.35):0, want=w.wa, up=0; if(big&&d<wildSee(44)){ v=1.5; want=toP+Math.PI; up=1; } if(!big&&d<wildSee(15)){ v=0; up=-1; }   /* the partridge presses itself to the ground, the bustard walks off with a high head */
+    if(d<wildSee(big?25:6.2)||big&&w.scare){ for(const o of GAME_B) if(o.grp===w.grp&&!o.dead&&o.st==='calm'){ if(big){ o.st='run'; o.t=-rand(0,0.4); o.f2=toP+Math.PI+rand(-0.25,0.25); } else { o.st='wait'; o.t=-rand(0,0.35); o.f2=toP+Math.PI+rand(-1.1,1.1); } } }
+    w.f=turnTo(w.f,want,2*dt); w.v=lerp(w.v,v,1-Math.exp(-dt*5)); birdWalk(w,dt,up); }
+  else if(w.st==='wait'){ birdWalk(w,dt,-1); if(w.t>0) wildFly(w,w.f2); }
+  else if(w.st==='run'){ w.f=turnTo(w.f,w.f2,6*dt); w.v=lerp(w.v,w.t>0?4.6:1,1-Math.exp(-dt*3)); birdWalk(w,dt,0.4); if(w.t>1.5) wildFly(w,w.f); }
+  else { const top=big?9:2.3, hz=big?3.4:11, L=w.len, sp=(big?13:12.5)*Math.min(1,0.45+w.t*(big?0.25:1.6)), dn=aS(L-(big?4:1.6),L,w.t), up=aS(0,big?5:0.9,w.t); w.h=top*up*(1-dn); if(w.t<0.1||Math.random()<dt*0.7) w.fb=w.fa+rand(-0.3,0.3); if(!clampOk(w.pos)) w.fa=w.fb=Math.atan2(w.grp.home.x-w.pos.x,w.grp.home.z-w.pos.z); const of=w.f; w.f=turnTo(w.f,w.fb===undefined?w.fa:w.fb,0.9*dt); const v=sp*(1-0.6*dn); w.pos.x+=Math.sin(w.f)*v*dt; w.pos.z+=Math.cos(w.f)*v*dt; b.ph+=dt*hz*TAU*(1-0.35*dn);
+    const glide=big?0:aS(1.6,2.0,w.t)*(0.5+0.5*Math.sign(Math.sin(w.t*2.4))), f=Math.sin(b.ph)*(big?0.62:0.75)*(1-glide); birdFlap(b,f,glide?-0.12:0.10); b.air.position.y=0.30*(big?1.4:0.5)-(big?0.09:0.02)*f; b.air.rotation.x=-0.30*(up<1?1-up:0)-0.55*dn*(1-aS(L-0.4,L,w.t)); b.air.rotation.z=lerp(b.air.rotation.z,clamp((w.f-of)/Math.max(dt,1e-3)*-0.5,-0.5,0.5),0.1); w.y=lerp(w.y===undefined?gy:w.y,gy,1-Math.exp(-dt*3)); w.g.position.set(w.pos.x,Math.max(gy,w.y)+w.h,w.pos.z); w.g.rotation.set(0,w.f,0);
+    if(w.t>=L){ if(Math.abs(w.pos.z-riverZ(w.pos.x))<16){ w.len+=1.5; return; } w.st='calm'; w.h=0; w.v=1; w.wt=0; w.y=undefined; b.gr.visible=true; b.air.visible=false; } return; }
+  w.g.position.set(w.pos.x,gy,w.pos.z); w.g.rotation.set(0,w.f,0); }
+const clampOk=p=>p.x>WB.x0+15&&p.x<WB.x1-15&&p.z<WB.z1-15&&p.z>WB.z0+15;
+/* steps, a nod of the head with every step, and pecking when it stands */
+function birdWalk(w,dt,up){ const b=w.b, big=w.kind==='bustard', leg=big?0.40:0.10; w.pos.x+=Math.sin(w.f)*w.v*dt; w.pos.z+=Math.cos(w.f)*w.v*dt; pushOut(w.pos,0.25); const A=Math.min(0.75,0.25+w.v*(big?0.16:0.5)); b.ph+=dt*w.v/(2*leg*Math.sin(A))*Math.PI*0.5; const k=Math.min(1,w.v/0.15); b.legs.forEach((l,i)=>{ l.rotation.x=Math.sin(b.ph+i*Math.PI)*A*k; }); const peck=w.v<0.12&&up===0?Math.max(0,Math.sin(G.clock*0.8+w.i*2))*(0.8+0.2*Math.sin(G.clock*9+w.i)):0; b.pk=lerp(b.pk||0,peck,1-Math.exp(-dt*7)); b.tr.rotation.x=b.pk*(big?0.75:0.6)-(up>0?0.10*up:0)+0.035*Math.sin(b.ph*2)*k; b.dn=lerp(b.dn||0,up<0?1:0,1-Math.exp(-dt*6)); b.gr.position.y=(big?0.012:0.004)*Math.abs(Math.cos(b.ph))*k-b.dn*(big?0.2:0.075); const piv=big?0.42:0.11; b.tr.position.set(0,piv-piv*Math.cos(b.tr.rotation.x),-piv*Math.sin(b.tr.rotation.x)); }
+function wildDead(w,dt){ w.dt+=dt; const b=w.b, gy=groundH(w.pos.x,w.pos.z); if(w.fall){ w.vy-=9.8*dt; const y=w.g.position.y+w.vy*dt; w.pos.x+=Math.sin(w.f)*5*dt; w.pos.z+=Math.cos(w.f)*5*dt; birdFlap(b,0.5*Math.sin(w.dt*9)*Math.exp(-w.dt*2),0.55); if(y<=gy+0.05){ w.fall=false; w.dt=0; b.air.rotation.set(0,0,2.5); b.air.position.y=w.kind==='bustard'?0.13:0.07; birdFlap(b,0,0.35); dustAt(w.pos.x,w.pos.z,3,1); } w.g.position.set(w.pos.x,Math.max(gy,y),w.pos.z); if(w.fall) b.air.rotation.z+=dt*3; return; }
+  if(w.kind==='boar'){ const k=aS(0,0.55,w.dt); w.v*=Math.exp(-dt*3); w.pos.x+=Math.sin(w.f)*w.v*dt; w.pos.z+=Math.cos(w.f)*w.v*dt; b.body.rotation.z=1.42*k; b.body.position.set(-0.50*k,0.20*k-0.0,0); b.body.rotation.x=0.18*Math.sin(k*Math.PI); b.L.forEach((l,i)=>{ const j=Math.exp(-w.dt*1.6)*Math.sin(w.dt*17+i*2)*0.3; l.u.rotation.x=lerp(l.u.rotation.x,(l.f?-0.35:0.30)+j,0.12); l.l.rotation.x=lerp(l.l.rotation.x,l.f?0.5:-0.35,0.12); }); b.hd.rotation.x=lerp(b.hd.rotation.x,0.12,0.1); }
+  else if(b.gr.visible){ const k=aS(0,0.4,w.dt); b.gr.rotation.z=1.45*k; b.gr.position.y=(w.kind==='bustard'?0.13:0.06)*k; b.gr.position.x=(w.kind==='bustard'?0.45:0.13)*k; b.legs.forEach((l,i)=>{ l.rotation.x=0.5+0.3*i+0.4*Math.sin(w.dt*18)*Math.exp(-w.dt*3); }); }
+  w.g.position.set(w.pos.x,gy,w.pos.z); }
+{ const _us=updateSaigas; updateSaigas=function(dt){ _us(dt); wildTick(dt); }; }
+let wildT=0; function wildTick(dt){ if(!GAME_B.length) return; const on=huntOn(); for(const w of GAME_B){ if(!on){ w.g.visible=false; continue; }
+    const cd=Math.hypot(w.pos.x-camera.position.x,w.pos.z-camera.position.z), d=dP(w.pos); if(w.took){ w.g.visible=false; w.back+=dt; continue; } w.g.visible=cd<(w.kind==='partridge'?75:210); if(cd>230) continue; if(w.dead){ wildDead(w,dt); if(w.dt>150&&cd>60){ w.took=true; w.back=0; } continue; } const toP=Math.atan2(P.pos.x-w.pos.x,P.pos.z-w.pos.z), dd=G.cine||SCN.on||P.dead?999:d; w.kind==='boar'?boarTick(w,dt,dd,toP):birdTick(w,dt,dd,toP); }
+  /* others come to the empty place, but not soon and not before one's eyes */
+  wildT-=dt; if(on&&wildT<=0){ wildT=5; for(const g of new Set(GAME_B.map(w=>w.grp))){ const L=GAME_B.filter(w=>w.grp===g); if(L.every(w=>w.took||w.dead&&w.dt>240)&&L.every(w=>w.back>360||w.dt>600)&&Math.hypot(g.home.x-P.pos.x,g.home.z-P.pos.z)>90) wildPlace(g); } } }
+
+/* ---------- what the hunt gives ---------- */
+Object.assign(ITEMS,{
+  fowl:{n:'Польова птиця',x:'Дрохва або куріпка, ще тепла. Жінка біля казана знає, що з нею робити. Геродот пише, що царі посилали ловити й птаство: скіфські дари персам почалися саме з птаха (IV.131).',k:'food',ico:ICO('<path d="M4 13c2-5 7-6 10-4l3-4 3 1-2 2c1 6-3 10-8 10-3 0-5-2-6-5zM10 18l-1 3M13 18l1 3M8 12c2 2 5 2 7 0"/>')},
+  pork:{n:'Кабанятина',x:'Шматок із лопатки. Свиней скіфи не тримають і богам не жертвують (Геродот, IV.63), тож у казан він не піде. Зате пси за таке віддадуть душу.',k:'food',ico:ICO('<path d="M5 14c-2-5 4-10 9-9s7 6 3 10-10 4-12-1z"/><circle cx="12" cy="11" r="2.4"/>')},
+  tusk:{n:'Ікло вепра',x:'Довге, жовте, сточене об друге. З таких ікол різали підвіски до кінської вузди: сила звіра йде за вершником.',k:'craft',ico:ICO('<path d="M6 20c-2-8 2-15 12-17-6 4-8 9-6 16M6 20h6"/>')}});
+WANTS.unshift([/Жінка біля казана/,'fowl','«Оце діло!» Пір\'я летить за вітром, а тобі дають торішнього м\'яса й сиру.',()=>{ bagAdd('meat',1,true); bagAdd('cheese',1,true); addWill(1,'приніс птицю до казана'); }],[/Коваль/,'tusk','Коваль приміряє ікло до вудила: «З таким кінь не злякається й слона».',()=>{ BAG.horse=(BAG.horse|0)+3; bagSave(); addWill(2,'узяв вепра'); }]);
+function wildTake(w){ petStart(w.pos,'loot',0.2,()=>{ if(w.took) return; w.took=true; w.back=0; if(w.kind==='boar'){ bagAdd('tusk',1,true); bagAdd('pork',3,true); toast('У торбі: ікло вепра й три шматки кабанятини'); if(!DEEDS.boar){ DEEDS.boar=1; addWill(4,'узяв вепра на стрілу'); } } else bagAdd('fowl',w.kind==='bustard'?2:1); },null,2.6); }
+{ const _i=FEAT.inter; FEAT.inter=function(list){ _i(list); if(P.mounted||P.dead||SCN.on||G.talk||PET.t>0||!huntOn()) return; for(const w of GAME_B) if(w.dead&&!w.took&&!w.fall&&w.dt>0.7&&dP(w.pos)<2.4) list.push({x:w.pos.x,z:w.pos.z,r:2.4,label:w.kind==='boar'?'Вепр: зняти ікла й узяти м\'яса':w.kind==='bustard'?'Забрати дрохву':'Забрати куріпку',go:()=>wildTake(w)}); }; }
 requestAnimationFrame(frame);
 
 }
@@ -13152,7 +13240,7 @@ window.VOLYA_BOOT=function boot(){
   let lang='uk'; try{ const q=new URLSearchParams(location.search).get('lang'); if(q&&/^[a-z]{2,3}$/.test(q)){ lang=q; localStorage.setItem('volya_lang',q); } else lang=localStorage.getItem('volya_lang')||'uk'; }catch(err){}
   const getDlg=l=>fetch('dialogue/'+l+'.json').then(r=>r.ok?r.json():Promise.reject(new Error('dialogue/'+l+'.json: '+r.status)));
   const dlg=getDlg(lang).catch(err=>{ if(lang==='uk') throw err; console.warn(err); return getDlg('uk'); }).then(d=>{ window.VOLYA_DLG=d; if(d.lang) document.documentElement.lang=d.lang; });
-  const keys=['char','hero','people','horse','fauna','dog','sheep','rock','cow','grassS','grassT','path','archeryTarget','stoneHammer','hazel','gooseberry','moves'];
+  const keys=['char','hero','people','horse','fauna','wild','dog','sheep','rock','cow','grassS','grassT','path','archeryTarget','stoneHammer','hazel','gooseberry','moves'];
   const prog=new Array(keys.length).fill(0);
   const done=()=>{ if(++n<keys.length||started) return; started=true; dlg.then(()=>start(out.char&&out.horse?out:null),failed); };
   keys.forEach((k,i)=>{ L.load('models/'+k+'.glb',
