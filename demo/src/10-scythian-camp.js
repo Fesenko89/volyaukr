@@ -16,7 +16,7 @@ function mkEnt(kind,x,z,facing,o){
   } else {
     e.h=makeHumanoid(Object.assign({who:o.who,kid:kind==='kid'},o.look||PERS_LOOK)); scene.add(e.h.root); e.root=e.h.root;
     if(o.scale) e.h.root.scale.setScalar(o.scale);
-    if(kind==='spear'){ e.h.handR.add(weaponSpear(2.2,'#b9bec2',o.champ?'#e0b04a':'#c8ccd0')); const sh=shield('#b08a4a',true); if(e.h.armMount){ sh.position.set(0.06,0.27,0.18); e.h.armMount.add(sh); } else e.h.armL.add(sh); }
+    if(kind==='spear'){ e.h.handR.add(weaponSpear(2.2,'#b9bec2',o.champ?'#e0b04a':'#c8ccd0')); const sh=shield('#b08a4a',true); sh.userData.of=e.h; if(e.h.armMount){ sh.position.set(0.06,0.27,0.18); e.h.armMount.add(sh); } else e.h.armL.add(sh); }
     if(kind==='archer'||kind==='hunter') e.h.handL.add(weaponBow(kind==='hunter'?'#6b4024':'#5a3a1e'));
     if(kind==='elder'){ const st=new T3.Mesh(new T3.CylinderGeometry(0.04,0.04,2.0,5),mat('#5a3e26')); st.position.set(0,0.2,0.15); st.userData.shaft='y'; e.h.handR.add(st); }
   }
@@ -110,14 +110,27 @@ const prop={
     g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); g.position.set(x,groundH(x,z),z); g.rotation.y=rand(0,TAU); scene.add(g); }
 };
 const dogs=[];
+/* the herdsmen's dogs: models/dog.glb, made by tools/look/dog.py; the coat's pattern is in the points, the colour is the dog's own */
+const DOGLOD=[], DOG_FACE={m:null};
+function dogCoat(color){ const c=new T3.Color(color), y=(c.r+c.g+c.b)/3; c.lerp(new T3.Color(y*0.98,y*1.02,y*0.85),0.28).multiplyScalar(1.7); c.r=c.r*0.95+0.022; c.g+=0.019; c.b+=0.016; const m=new T3.MeshStandardMaterial({vertexColors:true,side:T3.DoubleSide,color:c}); return furry(m,4200,0); }
+/* hair on the dogs near the eye: thin skins of the same coat one above another, each keeping only the hairs that reach that high; the hair lies back and hangs */
+const DOG_SHELLS=LITE?0:7;
+function dogHair(color,k){ const m=dogCoat(color), t=(k+1)/DOG_SHELLS, prev=m.onBeforeCompile; m.side=T3.FrontSide; m.onBeforeCompile=function(sh,r){ prev.call(this,sh,r); sh.uniforms.uShell={value:t};
+    sh.vertexShader='uniform float uShell; varying float vLen;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vLen=color.a; { vec3 lay=vec3(0.0,0.55,-0.75); lay-=normal*min(0.0,dot(lay,normal)); transformed+=normal*0.00012+(normal*uShell+lay*uShell*uShell*0.9)*0.00125*color.a; }');
+    sh.fragmentShader='uniform float uShell; varying float vLen;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n { vec3 g=vFP*7000.0, c=floor(g); float h=fract(sin(dot(c,vec3(127.1,311.7,74.7)))*43758.5453); vec3 w=abs(vFN); vec3 f=fract(g)-0.5; float d=length(f-vFN*dot(f,vFN)/max(dot(vFN,vFN),0.01)); if(vLen<0.17||0.35+0.75*h<uShell||d>0.72-0.42*uShell) discard; diffuseColor.rgb*=0.62+0.62*uShell+0.22*(h-0.5); }'); };
+  m.customProgramCacheKey=()=>'doghair'; return m; }
 function makeDogSK(color,follow,off){
-  const g=new T3.Group(), mats=[]; const model=T3.SkeletonUtils.clone(ANIM.dog.scene); model.scale.setScalar(0.24); g.add(model);
-  const c=new T3.Color(color); recolor(model,mats,{Main:c,Main_Light:c.clone().lerp(new T3.Color('#b8a98a'),0.3)}); for(const m of mats) if(/^Main/.test(m.name||'')) furry(m,95,0);
+  const g=new T3.Group(), model=T3.SkeletonUtils.clone(ANIM.dog.scene); model.scale.setScalar(0.30); g.add(model);
+  if(!DOG_FACE.m) DOG_FACE.m=new T3.MeshStandardMaterial({vertexColors:true,roughness:0.28}); const coat=dogCoat(color), hi=[], lo=[], rest=[];
+  model.traverse(o=>{ if(!o.isSkinnedMesh) return; o.skeleton.pose(); for(let p=o;p&&p!==model;p=p.parent) if(/^dog(Hi|Lo)$/.test(p.name)) (p.name==='dogHi'?hi:lo).push(o); o.material=o.material.name==='Coat'?coat:DOG_FACE.m; o.castShadow=o.material===coat; o.receiveShadow=true; if(!o.geometry._big){ o.geometry.computeBoundingSphere(); o.geometry.boundingSphere.radius*=1.5; o.geometry._big=true; } });
+  model.traverse(o=>{ if(o.isBone&&/^Tail\d/.test(o.name)) rest.push([o,o.quaternion.clone()]); }); const hair=[]; for(const o of lo) if(o.material===coat) for(let k=0;k<DOG_SHELLS;k++){ const q=new T3.SkinnedMesh(o.geometry,dogHair(color,k)); q.bind(o.skeleton,o.bindMatrix); q.position.copy(o.position); q.quaternion.copy(o.quaternion); q.scale.copy(o.scale); q.receiveShadow=true; q.visible=false; o.parent.add(q); hair.push(q); }
+  for(const o of hi) o.visible=false; DOGLOD.push({g,hi,lo,hair,far:true,h:false});
   scene.add(g);
   const mixer=new T3.AnimationMixer(model), play=makePlayer(mixer,clipsOf(ANIM.dog)); play('Idle',0);
   const pos=new V(CAMP.x+rand(-6,6),0,CAMP.z+rand(-6,6));
-  return {skel:true,g,mixer,play,follow,off,pos,phase:0,facing:rand(0,TAU),wander:{x:pos.x,z:pos.z},t:0,legs:[],tail:new T3.Object3D()};
+  return {skel:true,g,mixer,play,follow,off,pos,phase:0,facing:rand(0,TAU),wander:{x:pos.x,z:pos.z},t:0,legs:[],tail:new T3.Object3D(),rest};
 }
+function dogLod(){ for(const d of DOGLOD){ const q=d.g.visible?d.g.position.distanceTo(camera.position):1e9, far=q>(d.far?11:13), near=q<(d.h?12:11); if(far!==d.far){ d.far=far; for(const o of d.hi) o.visible=!far; for(const o of d.lo) o.visible=far; } if(near!==d.h){ d.h=near; for(const o of d.hair) o.visible=near; } } }
 const cats=[];
 function makeCat(x,y,z,face,color){ const c=faunaCat(x,y,z,face,color); if(c){ if(!color) c.g.position.y+=0.12; cats.push(c); } return c; }
 function makeDog(color,follow,off){ if(ANIM.dog) return makeDogSK(color,follow,off); return makeDogProc(color,follow,off); }
@@ -132,7 +145,7 @@ function makeDogProc(color,follow,off){
   const pos=new V(CAMP.x+rand(-6,6),0,CAMP.z+rand(-6,6));
   return {g,legs,tail,follow,off,pos,phase:0,facing:0,wander:{x:pos.x,z:pos.z},t:0};
 }
-function updateDogs(dt){
+function updateDogs(dt){ dogLod();
   for(const c of cats) c.mixer.update(dt*c.ts);
   for(const d of dogs){
     let tx,tz;
@@ -717,7 +730,6 @@ function buildCamp(){
     const kc=inY(Y4,0,-0.8); npc('kid',kc,0,SCY[3],{scale:0.58,job:'circle',center:kc,rad:1.9,spd:2.2,ang:0}); npc('kid',kc,0,SCY[1],{scale:0.55,job:'circle',center:kc,rad:1.9,spd:2.2,ang:3.1,who:'Дівчинка',line:'Ми граємо в персів і скіфів! Я завжди скіф.',reply:'Правильно робиш.'});
     // outside
     const gr=C(9,-40); npc('npc',gr,Math.PI*0.9,{tunic:'#d8c7a3',pants:'#8a7a5a',skin:'#d9a27a',hat:'wrap',hatC:'#30508f',belt:'#30508f',beard:'#3a2414'},{who:'Грек Ніканор',line:'Вино з Ольвії, олія, мальовані чаші! Для героя ціна особлива.',reply:'Після походу, Ніканоре. Тепер не до вина.'});
-    for(let i=0;i<4;i++){ const ax=gr.x+1.6+(i%2)*0.7, az=gr.z-1.2+(i>>1)*0.8; const am=new T3.Mesh(new T3.LatheGeometry([[0,0],[0.08,0.02],[0.14,0.15],[0.3,0.5],[0.32,0.75],[0.22,1.0],[0.09,1.15],[0.08,1.35],[0.12,1.4],[0,1.4]].map(q=>new T3.Vector2(q[0],q[1])),18),mat('#b8643a')); am.scale.setScalar(0.66); am.position.set(ax,groundH(ax,az),az); am.castShadow=true; scene.add(am); }
     npc('npc',C(-12,-31),0.6,SCY[0],{job:'spar'}); npc('npc',C(-10.4,-29.4),3.75,SCY[2],{job:'spar'});
     npc('npc',C(-2,46),0,WL[2],{job:'walk',path:[C(-2,46),C(-1,30),C(-3,8),C(-1,30)],spd:1.4,jug:true,who:'Жінка з кізяками',line:'Кізяки сухі, вогонь буде гарячий.',reply:'Добре, що хоч гній у нас не забере перс.'});
     const pr=[]; for(let i=0;i<8;i++){ const a=i/8*TAU; pr.push(C(-25+Math.sin(a)*9.2,4+Math.cos(a)*9.2)); } npc('npc',pr[0],0,{tunic:'#4e5e34',pants:'#3a4650',skin:'#d9a27a',hat:'hood',hatC:'#5a3a22',belt:'#c9a227'},{job:'walk',path:pr,spd:1.6,who:'Об\'їждчик',line:'Цей сивий жеребець ще дикий. Через тиждень буде як вітер.',reply:'Через тиждень ми будемо далеко, брате.'});
