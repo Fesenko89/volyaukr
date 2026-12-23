@@ -59,10 +59,13 @@ function talkElder(){
     ['Спаргапіс',LINE('objectives.sparhapis.01'),4.5],
     ['Спаргапіс',LINE('objectives.sparhapis.02'),4.8],
     ['Спаргапіс',LINE('objectives.sparhapis.03'),4]
-  ],()=>askFather(()=>{ G.talk={e:elder}; lines([
+  ],()=>elderSends(f=>f()));
+}
+/* the end of the talk is the same in the wagon and at the council (67h): wrap may put something between the last word and the road */
+function elderSends(wrap){ askFather(()=>{ G.talk={e:elder}; lines([
     ['Спаргапіс',LINE('objectives.sparhapis.04'),4],
     ['Аргіс',LINE('objectives.arhis.01'),2.5]
-  ],()=>{ G.talk=null; G.phase='mount'; spawnSquad(); setObjective(isTouch?'Сідай на коня: кнопка коня':'Сідай на коня: клавіша R',HS.pos); toast(isTouch?'Кнопка коня: сісти в сідло або покликати коня':'R: сісти на коня або свистом покликати його'); toast('У таборі ще є кому допомогти: шукай знак «!»'); }); }));
+  ],()=>wrap(()=>{ G.talk=null; G.phase='mount'; spawnSquad(); setObjective(isTouch?'Сідай на коня: кнопка коня':'Сідай на коня: клавіша R',HS.pos); toast(isTouch?'Кнопка коня: сісти в сідло або покликати коня':'R: сісти на коня або свистом покликати його'); toast('У таборі ще є кому допомогти: шукай знак «!»'); })); });
 }
 function scoutReveal(){
   G.phase='reveal'; setObjective('Огляд',null);
@@ -126,7 +129,7 @@ function updatePhases(dt){
     if(G.phase==='ambush' && left.length<=1 && left.length>0){ left.forEach(e=>{ e.state='flee'; e.flee=true; }); }
     if(left.length===0 || (G.phase==='ambush'&&left.every(e=>e.state==='flee'))){
       G.phase='prisoner'; G.pursuit=false;
-      lines([['Аргіс',LINE('objectives.arhis.06'),3.4]]);
+      lines([['Аргіс',LINE('objectives.arhis.06'),3.4]].concat(G.squad.some(e=>e.who==='Борт'&&!e.dead)?[['Борт',LINE('ash.bort.03'),2.8],['Аргіс',LINE('ash.arhis.12'),1.4],['Борт',LINE('ash.bort.04'),2.8]]:[]));
       const px=RAVINE.x+6, pz=RAVINE.z+4;
       prisoner=mkEnt('prisoner',px,pz,rand(0,TAU),{look:Object.assign({},PERS_LOOK,{tunic:'#8a7a5a',hat:'wrap',hatC:'#e6dcc4',beard:null})});
       setObjective('У балці лишився поранений перс',{x:px,z:pz});
