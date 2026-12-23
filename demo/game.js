@@ -3998,8 +3998,8 @@ const TOD_KEYS=[
  {t:0.00,top:'#070d22',mid:'#16223f',hor:'#26304a',sun:'#9fb4e8',si:0.55,hi:0.8,hs:'#5f73a8',hg:'#2c2c36',el:0.75,az:5.68,ex:1.27,fn:40,ff:230,sh:[0.82,0.92,1.25],hh:[0.95,0.98,1.08],sat:0.78,night:1},
  {t:0.14,top:'#3a68b0',mid:'#a9bbd2',hor:'#eccfa8',sun:'#ffdcae',si:2.0,hi:1.75,hs:'#c8c8d8',hg:'#75694f',el:0.34,az:4.5,ex:1.1,fn:90,ff:400,sh:[0.92,0.97,1.08],hh:[1.03,1.0,0.95],sat:1.04,night:0,mist:1},
  {t:0.36,top:'#3f72c0',mid:'#a8c6e0',hor:'#dcd6bc',sun:'#fff2dc',si:2.35,hi:1.85,hs:'#b8cdea',hg:'#86704e',el:0.95,az:3.3,ex:1.04,fn:120,ff:460,sh:[0.95,0.98,1.05],hh:[1.03,1.01,0.96],sat:1.08,night:0},
- {t:0.60,top:'#3a4f86',mid:'#c98a8a',hor:'#d9a07a',sun:'#ffdcb4',si:2.1,hi:1.7,hs:'#b4cbe8',hg:'#806a4c',el:0.28,az:2.0,ex:1.08,fn:100,ff:420,sh:[0.93,0.97,1.07],hh:[1.07,1.0,0.92],sat:1.06,night:0},
- {t:0.80,top:'#1c2550',mid:'#7a4a6a',hor:'#b8705a',sun:'#ff9a6a',si:1.2,hi:1.1,hs:'#7a7ca8',hg:'#55403a',el:0.05,az:1.5,ex:1.12,fn:70,ff:320,sh:[0.86,0.92,1.15],hh:[1.1,0.98,0.88],sat:0.98,night:0.25},
+ {t:0.60,top:'#47669c',mid:'#b9aba3',hor:'#e3bd90',sun:'#ffdcb4',si:2.1,hi:1.7,hs:'#b4cbe8',hg:'#806a4c',el:0.28,az:2.0,ex:1.08,fn:100,ff:420,sh:[0.94,0.98,1.05],hh:[1.05,1.0,0.93],sat:1.0,night:0},
+ {t:0.80,top:'#263759',mid:'#7b7680',hor:'#cf9466',sun:'#ff9a6a',si:1.2,hi:1.1,hs:'#7f8ba6',hg:'#544538',el:0.05,az:1.5,ex:1.12,fn:70,ff:320,sh:[0.92,0.96,1.07],hh:[1.06,1.0,0.91],sat:0.92,night:0.25},
  {t:1.00,top:'#070d22',mid:'#16223f',hor:'#26304a',sun:'#9fb4e8',si:0.55,hi:0.8,hs:'#5f73a8',hg:'#2c2c36',el:0.75,az:-0.6,ex:1.27,fn:40,ff:230,sh:[0.82,0.92,1.25],hh:[0.95,0.98,1.08],sat:0.78,night:1}];
 const TOD={cur:0.14,target:0.14,rate:0.05,lastSky:-1};
 const _c1=new T3.Color(), _c2=new T3.Color();
@@ -7190,7 +7190,7 @@ if(FIN){ FIN.uniforms.uLift={value:new T3.Vector3(0.01,0.012,0.02)}; FIN.uniform
     .replace('c=clamp((c-0.5)*1.03+0.5,0.,1.);','c=clamp((c-0.5)*uCon+0.5,0.,1.); { float m=4.0*l*(1.0-l); c*=mix(vec3(1.0),uMid,m); c=uLift+c*(1.0-uLift); }');
   FIN.material.needsUpdate=true; }
 const GRADE=[{t:0.0,lift:[0.006,0.01,0.026],mid:[0.9,0.96,1.1],con:1.06},{t:0.14,lift:[0.01,0.011,0.02],mid:[1.05,0.99,0.95],con:1.07},{t:0.36,lift:[0.004,0.005,0.008],mid:[1.03,1.01,0.97],con:1.1},
-  {t:0.6,lift:[0.01,0.007,0.015],mid:[1.08,0.99,0.88],con:1.11},{t:0.8,lift:[0.015,0.008,0.022],mid:[1.06,0.94,0.92],con:1.09},{t:1.0,lift:[0.006,0.01,0.026],mid:[0.9,0.96,1.1],con:1.06}];
+  {t:0.6,lift:[0.006,0.006,0.009],mid:[1.04,1.0,0.94],con:1.1},{t:0.8,lift:[0.007,0.008,0.013],mid:[1.03,0.99,0.95],con:1.09},{t:1.0,lift:[0.006,0.01,0.026],mid:[0.9,0.96,1.1],con:1.06}];
 function gradeTick(){ if(!FIN||!FIN.uniforms.uLift) return; let t=((TOD.cur%1)+1)%1, i=0; while(i<GRADE.length-2&&GRADE[i+1].t<t) i++; const A=GRADE[i], B=GRADE[i+1], k=clamp((t-A.t)/(B.t-A.t),0,1);
   const fight=(NET.on||D.on)?1:0, L=FIN.uniforms.uLift.value, M=FIN.uniforms.uMid.value;
   L.set(lerp(A.lift[0],B.lift[0],k),lerp(A.lift[1],B.lift[1],k),lerp(A.lift[2],B.lift[2],k)); M.set(lerp(A.mid[0],B.mid[0],k),lerp(A.mid[1],B.mid[1],k),lerp(A.mid[2],B.mid[2],k));
@@ -8964,7 +8964,7 @@ if(GROUND_MESH&&!isTouch) try{ (function(){
       vec3 q=vec3(position.x*ca-position.z*sa,position.y,position.x*sa+position.z*ca); q.xz*=wd*on;
       float sway=(0.35+uStorm)*sin(uWindT*2.1+wp.x*0.35+wp.y*0.22)+0.5*sin(uWindT*0.7+wp.x*0.05); q.xz+=vec2(0.86,0.5)*sway*0.11*position.y*position.y*on;
       vec3 transformed=vec3(wp.x+q.x,gd.r-0.015+q.y*hg,wp.y+q.z);
-      float gr=clamp(gd.b*0.7+aOff.z*0.3,0.0,1.0); vTurf=mix(vec3(0.27,0.215,0.105),vec3(0.145,0.160,0.062),gr)*(0.6+0.75*position.y)+vec3(0.045,0.032,0.008)*position.y*position.y;`)
+      float gr=clamp(gd.b*0.7+aOff.z*0.3,0.0,1.0); vTurf=mix(vec3(0.27,0.215,0.105),vec3(0.145,0.160,0.062),gr)*(0.42+0.5*position.y)+vec3(0.030,0.021,0.004)*position.y*position.y;`)
       .replace(' vCloudP=','\n vCloudP=');
     if(!/vCloudP=\(modelMatrix/.test(sh.vertexShader)) sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>','vCloudP=transformed.xz;\n#include <project_vertex>');
     sh.fragmentShader='varying vec3 vTurf;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=vTurf;').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);'); };
@@ -9786,7 +9786,7 @@ function buildBridge(){ if(BRG.built) return; BRG.built=true; const x=BRG.x, zc=
   const man=(k,dx,dz,look,who,o)=>{ const e=mkEnt('npc',x+dx,zc+dz,Math.PI,Object.assign({look,who},o||{})); BRG.men[k]=e; return e; };
   man('milt',-1.4,-16.8,{tunic:'#e8e0cc',pants:'#8a6a4a',skin:'#d9a27a',hat:'wrap',hatC:'#8a3a2a',belt:'#c9a227',beard:'#3a2414'},'Мілтіад'); man('hist',1.5,-16.6,{tunic:'#5a3a6a',pants:'#4a3d30',skin:'#d0a07c',hat:'wrap',hatC:'#e0c060',belt:'#e0b04a',beard:'#8a8478'},'Гістіей');
   for(const s of [-1,1]){ const e=man('g'+s,s*4.6,-15.6,{tunic:'#7a4a3a',pants:'#8a7a5a',skin:'#d9a27a',hat:'hood',hatC:'#9a8a5a',belt:'#6a4426',beard:'#3a2414'},null); e.h.handR.add(weaponSpear(2.2,'#b9bec2')); } }
-function startBridge(){ STP.stage='danube'; G.phase='danube'; fadeEl.style.opacity=1; buildBridge(); G.dayT=0.68; TOD.cur=0.68; TOD.target=0.68; const x=BRG.x, z=BRG.z-46; P.hp=100; P.fear=0; P.speed=0; P.dead=false; if(!P.mounted){ P.pos.set(x,0,z); HS.pos.set(x+2,0,z); mountHorse(); } P.pos.set(x,0,z); P.heading=0; CAM.yaw=0; G.checkpoint={x,z}; squadFollow(); G.squad.forEach((e,i)=>{ e.pos.set(x-6+i*4,0,z-6); e.facing=0; });
+function startBridge(){ STP.stage='danube'; G.phase='danube'; fadeEl.style.opacity=1; buildBridge(); G.dayT=0.68; TOD.cur=0.68; TOD.target=0.68; const x=BRG.x, z=BRG.z-46; P.hp=100; P.fear=0; P.speed=0; P.dead=false; if(!P.mounted){ P.pos.set(x,0,z); HS.pos.set(x+2,0,z); mountHorse(); } P.pos.set(x,groundH(x,z),z); HS.pos.copy(P.pos); P.heading=0; CAM.yaw=0; G.checkpoint={x,z}; squadFollow(); G.squad.forEach((e,i)=>{ e.pos.set(x-6+i*4,groundH(x-6+i*4,z-6),z-6); e.facing=0; });
   if(DEEDS.fire==='saved'){ const e=mkEnt('npc',x-3.4,BRG.z-20.5,0.4,{look:{tunic:'#d8c7a3',pants:'#7a6a4a',skin:'#d9a27a',hat:'wrap',hatC:'#8a9ab0',belt:'#30508f',beard:'#4a3020'},who:'Лісій'}); BRG.men.lis=e; }
   setTimeout(()=>{ fadeEl.style.opacity=0; },500); setObjective('Говори з іонійцями біля мосту',BRG.at); writeSave();
   const z0=BRG.z; playScene([{d:5.4,p:[[x-34,13,z0-16],[x-24,8,z0-22]],l:[[x,1,z0],[x,1,z0-6]],say:[['Літопис',LINE('steppe.litopys.02'),5.2]]},
@@ -9813,7 +9813,7 @@ function endSteppe(){ if(STP.stage==='end') return; STP.stage='end'; addWill(8,'
 /* the last scene: the king's host crosses back at night, and the Scythians watch it go */
 function finale(){ G.dayT=0.8; TOD.cur=0.8; TOD.target=0.8; const x=BRG.x, z=BRG.z, cut=STP.watch==='cut'; STP.cutT=0; BRG.span.forEach(s=>{ s.position.x=BRG.x; s.rotation.y=0; }); if(cut) BRG.span[2].position.x-=5; for(const k in BRG.men) if(k!=='milt'&&ents.includes(BRG.men[k])) removeEnt(BRG.men[k]);
   const host=[]; for(let i=0;i<9;i++){ const s=i%2?0.8:-0.8, z1=z-1-i*2.2, e=mkEnt('npc',x+s,z1,0,{look:Object.assign({},PERS_LOOK,{tunic:['#7a1f2a','#30508f','#5a4a2a'][i%3]}),job:'walk',path:[{x:x+s,z:z+40}],spd:1.5}); if(i%3===0) e.h.handL.add(torch()); host.push(e); }
-  if(P.mounted) dismountHorse(); P.pos.set(x-25,0,z-33); HS.pos.set(x-28,0,z-36); P.heading=1.05; G.squad.forEach((e,i)=>{ e.mode='hold'; e.ord='wait'; e.hold={x:x-29-i*3,z:z-30-i*1.5}; e.holdFace=1.05; e.pos.set(e.hold.x,0,e.hold.z); e.facing=1.05; });
+  if(P.mounted) dismountHorse(); P.pos.set(x-25,groundH(x-25,z-33),z-33); HS.pos.set(x-28,groundH(x-28,z-36),z-36); P.heading=1.05; G.squad.forEach((e,i)=>{ e.mode='hold'; e.ord='wait'; e.hold={x:x-29-i*3,z:z-30-i*1.5}; e.holdFace=1.05; e.pos.set(e.hold.x,0,e.hold.z); e.facing=1.05; });
   const T={believed:LINE('steppe.litopys.03'),watched:LINE('steppe.litopys.04'),cut:LINE('steppe.litopys.05')};
   const step=()=>{ for(const e of host){ e.pos.x=x+(e.pos.x>x?0.8:-0.8); e.pos.y=e.root.position.y=Math.max(groundH(e.pos.x,e.pos.z),Math.abs(e.pos.z-z)<13.5?WATER_Y+1.07:-9); e.root.position.x=e.pos.x; } };
   for(let i=obstacles.length-1;i>=0;i--) if(obstacles[i].brg) obstacles.splice(i,1);
@@ -12358,7 +12358,7 @@ function avZaryna(){ avStage('zaryna'); orTime(0.68); const z=XR.zar, a={x:ZAR.x
 function avTell(){ AV.st='tell'; AV.mk=null; setObjective('',null); const z=XR.zar, zf=0.4, me={x:z.pos.x+Math.sin(zf+2.5)*1.5,z:z.pos.z+Math.cos(zf+2.5)*1.5}; orStand(me.x,me.z,avFace(me,z.pos)); const t=AV.tq||(AV.tq=(()=>{ const q=NB.torc.clone(); q.position.set(0,-0.05,0.08); P.h.handR.add(q); return q; })()); t.visible=false; AV.give=0;
   const f=avFace(me,z.pos), R=(d,s,h)=>[me.x+Math.sin(f)*d+Math.cos(f)*s,h,me.z+Math.cos(f)*d-Math.sin(f)*s];
   playScene([
-    {d:6.4,p:[R(3.6,1.9,1.05),R(3.2,1.6,1.1)],l:[R(0.7,0,1.05),R(0.7,0,1.08)],say:[['',' ',1.6],['Зарина',LINE('return.zaryna.01'),2.8]]},
+    {d:6.4,p:[R(0.7,-2.9,1.2),R(0.75,-2.5,1.15)],l:[R(0.95,0,1.0),R(1.0,0,1.0)],say:[['',' ',1.6],['Зарина',LINE('return.zaryna.01'),2.8]]},
     {d:5.6,on:()=>{ t.visible=true; },each:(dt,k)=>{ AV.give=smooth(0.05,0.35,k); },p:[R(0.9,1.05,1.5),R(0.85,0.9,1.42)],l:[R(0.45,-0.1,1.16),R(0.48,-0.1,1.12)]}
   ],()=>{ AV.give=1; t.visible=true; const go=(k,L,w)=>()=>{ deed('truth',k); if(w) addWill(w[0],w[1]); speak(z,L,avTold); }; ask({e:Object.create(z,{facing:{value:avFace(z.pos,P.pos)},hy:{value:0.95}}),who:'Зарина',text:LINE('return.zaryna.01'),opts:[
     {t:LINE('return.arhis.01'),s:'Це правда, але не вся',go:go('road',[['Аргіс',LINE('return.arhis.01'),2],['Зарина',LINE('return.zaryna.02'),4]],[3,'не сховався від розмови'])},
