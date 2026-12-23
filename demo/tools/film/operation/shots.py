@@ -1,0 +1,161 @@
+# what every hand does, second by second. The doctor stands at +x, the nurse at -x, his head is at -y
+SHOTS={}; R90=math.pi/2
+def dirz(yaw): return (math.sin(yaw),-math.cos(yaw))
+def pinchat(med,side,T,f,n,gr='pinch'):
+    L=med.local(side,G[gr]); return dict(T=T,rot=frame(f,n,side),off=tuple((L['thumb']+L['index'])*.5),g=G[gr])
+def restat(med,side,T,f,n,gr='flat',mid=True):
+    L=med.local(side,G[gr] if isinstance(gr,str) else gr); return dict(T=T,rot=frame(f,n,side),off=tuple(L['middle' if mid else 'index']),g=G[gr] if isinstance(gr,str) else gr)
+def up(p,z): return V((p[0],p[1],p[2]+z))
+# ---------- supine: the shirt ----------
+def snip(t,T,y0,step):
+    """a cut: opens while it moves on, closes on the cloth"""
+    n=math.floor(t/T); p=t/T-n; ka=sm(0,.30,p)*(1-sm(.42,.86,p)); go=n+sm(.05,.42,p); cutp=n+sm(.45,.88,p); return ka,y0-step*go,y0-step*cutp
+def iv():
+    pl=plain('tube',(.75,.80,.80),.12); t=bez('iv',pl,.0021,9,14); h=V((-.375,-.02,.935)); setbez(t,[(-.62,.70,1.66),(-.62,.69,1.45),(-.60,.62,1.18),(-.66,.45,.95),(-.60,.28,.90),(-.50,.14,.93),(-.43,.08,.96),(-.39,.03,.955),tuple(h)]); return t
+FDIR=(0,0,1)
+def supine():
+    hairdo()
+    global SHIRT; SHIRT=Shirt(); iv(); stand(-.06,.80,1.36); dish(.04,.80,1.367)
+    for i,(x,a) in enumerate(((-.20,.1),(-.17,-.05),(-.145,.04))): rodmesh([(x,.74,1.372),(x+a*.12,.87,1.372)],.0028,'t',steel)
+def cutting(t,T,y0,step,ya,free=False):
+    ka,yt,yc=snip(t,T,y0,step); wf=lambda y,sd:(min(.085,.26*max(0,y-yc)**.82)+.045*math.exp(-((y-yc-.085)/.055)**2)*sm(0,.05,y-yc)); SHIRT.set(wf,.0095 if free else .0075); tip=V((.0,yt-.032,top(0,yt-.032)+.004)); a=V((.03,-.90,-.42)) if free else V((.02,-.80,-.60)); h=hold2(doc,'R',ka,G['shear'],G['shearO'],.062,.075,tip,a,(1,-.05,-.10)); h['pole']=(.55,.7,-.8)
+    el=SHIRT.edge(yc+.075,1,wf(yc+.075,1)); dl=pinchat(doc,'L',up(el,.018),(-.62,-.10,-.78),(-.55,.35,-.4)); dl['pole']=(.4,-.9,-.6); b=.006*math.sin(t*1.7)
+    doc.pose(dict(at=(.50,yc*.8+.36),yaw=-math.radians(58),lean=.50+.02*math.sin(t*1.3),twist=0,neck=(.62,.10+.05*math.sin(t*.8),0),R=h,L=dl,breath=b)); draw2(doc,'R',h,SC[0],SC[1],.075); show(*SC[0],SC[1])
+    er=SHIRT.edge(yc+.085,-1,wf(yc+.085,-1)); nl=pinchat(nur,'L',up(er,.016)+V((-.010,0,0)),(.62,-.05,-.78),(.5,.45,-.45)); nl['pole']=(-.5,.8,-.6)
+    yh=min(-.30,yc-.14); hx,hy=(-.19,-.47) if free else (-.055,max(yh,-.42)); nr_=restat(nur,'R',V((hx,hy,top(hx,hy)+.012)),(.80,.25,-.42),(.25,-.05,-1)); nr_['pole']=(-.6,-.9,-.5)
+    nur.pose(dict(at=(-.50,-.22+yc*.25),yaw=math.radians(84),lean=.42+.02*math.sin(t*1.1+1),neck=(.60,-.12+.07*math.sin(t*.7+2),0),L=nl,R=nr_,breath=-b))
+def cut_at(t):
+    cutting(t,.78,.10,.034,0); h=hand(1,t); k=t/5; shoot((lerp(-.34,-.20,k)+h[0],lerp(2.02,1.80,k)+h[1],lerp(2.20,2.12,k)+h[2]),(.0,-.12,1.17),50,(0,-.05,1.18),stop=4)
+SHOTS['cut']=dict(d=5.0,init=supine,at=cut_at)
+def near_at(t):
+    cutting(t,.60,-.12,.060,0,True); ka,yt,yc=snip(t,.60,-.12,.060); h=hand(2,t,.0012); shoot((-.13+h[0],yc-.40+h[1],1.53+h[2]),(.0,yc-.010,1.185),34,(0,yc-.03,1.19),stop=4)
+SHOTS['near']=dict(d=3.6,init=supine,at=near_at)
+def open_at(t):
+    o=sm(.15,2.1,t); W_=lambda y,sd:lerp(.055,.140,o)*(.90+.10*math.cos((y+.15)*5)); SHIRT.set(W_,.008); hide_all=[hide(x) for x in alltools()]
+    y1=-.20; y2=-.36; e1=SHIRT.edge(y1,1,W_(y1,1)); e2=SHIRT.edge(y2,1,W_(y2,1)); off=sm(2.5,3.2,t)
+    r=pinchat(doc,'R',up(e1,.012+.10*off)+V((.10*off,.05*off,0)),(-.60,-.25,-.76),(-.6,.3,-.5)); l=pinchat(doc,'L',up(e2,.012+.05*off)+V((.05*off,0,0)),(-.66,-.05,-.75),(-.55,.30,-.4)); r['pole']=(.6,.8,-.6); l['pole']=(.5,-.9,-.5)
+    doc.pose(dict(at=(.52,-.10),yaw=-math.radians(82),lean=.46-.16*off,neck=(.62-.12*off,.05+.35*sm(2.7,3.6,t)*(1-sm(4.3,4.9,t)),0),R=r,L=l))
+    e3=SHIRT.edge(-.22,-1,W_(-.22,-1)); nl=pinchat(nur,'L',up(e3,.014),(.6,-.05,-.8),(.5,.45,-.45)); nl['pole']=(-.5,.8,-.6); np_=key(t,[(0,(-.075,-.40,1.22)),(1.1,(-.075,-.40,1.22)),(2.0,(-.066,-.545,1.155)),(2.35,(-.050,-.548,1.112))]); L=nur.local('R',G['flat']); nr_=dict(T=np_,rot=frame((.86,-.05,-.50),(.35,.35,-.85),'R'),off=tuple(L['middle']),g=gmix('flat','holder',0),pole=(-.6,-.9,-.4))
+    nur.pose(dict(at=(-.50,-.36),yaw=math.radians(88),lean=.42,neck=(.58,-.20,0),L=nl,R=nr_)); h=hand(3,t); k=t/5; shoot((lerp(.10,.02,k)+h[0],lerp(.62,.46,k)+h[1],lerp(1.92,1.84,k)+h[2]),(0,-.27,1.16),42,(0,-.25,1.2),stop=4)
+SHOTS['open']=dict(d=5.0,init=supine,at=open_at)
+# ---------- prone ----------
+def headturn(o,k=1):
+    P=[v.co.copy() for v in o.data.vertices]; c=V((0,0,1.045)); Pn=[]
+    for p in P: a=-math.radians(80)*k*sm(-.535,-.665,p.y); q=p-c; Pn.append(V((c.x+q.x*math.cos(a)+q.z*math.sin(a)*1,p.y,c.z-q.x*math.sin(a)+q.z*math.cos(a)))+V((0,0,-.012*sm(-.55,-.68,p.y))))
+    setco(o,Pn); return Pn
+def prone(blood_=True):
+    global WD,TB,FACE,FDIR; a_=math.radians(80); FDIR=(math.sin(a_),0,-math.cos(a_)); FACE=headturn(BODY); [headturn(x) for x in HAIR]; TB=bvh(BODY); hide(INK[0]) if False else None
+    im=bpy.data.images.load(FILM+'/op/deer.png'); [setattr(n,'image',im) for mt in INK[0].data.materials for n in mt.node_tree.nodes if n.type=='TEX_IMAGE' and n.image]
+    hairdo(); WD=Wound(); [bloodon(o) for o in (BODY,INK[0],WD.o[0])]; [openskin(o) for o in (BODY,INK[0])]; iv2=bez('iv',plain('tube',(.75,.80,.80),.12),.0021,8,14); setbez(iv2,[(-.62,.70,1.66),(-.62,.68,1.40),(-.60,.55,1.05),(-.62,.30,.92),(-.60,.0,.89),(-.56,-.30,.90),(-.50,-.50,.93),(-.42,-.60,.945)])
+STROKES=[(t,(a[0],a[1]-.095),(b[0],b[1]-.095),c) for t,a,b,c in [(0.35,(.045,-.235),(-.13,-.10),0),(1.15,(.055,-.15),(-.10,.02),0),(1.95,(.16,-.24),(.13,-.06),0),(2.75,(.06,-.21),(-.05,-.33),0),(3.45,(.11,-.205),(.135,-.30),0)]]
+def bloodbase(k=1):
+    BL.a[:]=0; BL.pool(.085,-.19-.095,.115*k,.085*k,1.); BL.pool(.02,-.10-.095,.10*k,.10*k,.85); BL.pool(.14,-.27-.095,.06,.10,.9); BL.pool(-.08,-.16-.095,.09*k,.05*k,.6)
+def strokes(t,upto=99):
+    p=None
+    for i,(t0,a,b,_) in enumerate(STROKES):
+        if t<=t0: break
+        u=min(1,(t-t0)/.55); an=math.atan2(b[1]-a[1],b[0]-a[0]); n=max(1,int(9*u))
+        for j in range(n+1): v=u*j/n; BL.wipe(lerp(a[0],b[0],sm(0,1,v)),lerp(a[1],b[1],sm(0,1,v)),an,.034,.052,.10-.015*i)
+def cleaned(k=1): bloodbase(); strokes(99); BL.a*=.5; BL.pool(WC.x,WC.y,.024*k,.012*k,.9); BL.pool(WC.x+.02,WC.y+.035,.007*k,.03*k,.85)
+def wipe_init():
+    global GZ; prone(); WD.set(.0046); GZ=Gauze('a')
+def wipe_at(t):
+    bloodbase(); strokes(t); BL.push(); WD.set(.0046); GZ.soak(min(1,.15+t*.22)); 
+    ks=[(0,(.03,-.335,.075))]
+    for t0,a,b,_ in STROKES: ks+= [(t0,(a[0],a[1],.007)),(t0+.55,(b[0],b[1],.007)),(t0+.68,((a[0]+b[0])/2,(a[1]+b[1])/2,.050))]
+    ks+= [(4.5,(-.15,-.13,.10)),(6.2,(-.19,-.11,.11))]; q=key(t,ks); z=top(q[0],q[1]); T=V((q[0],q[1],z+q[2])); nz=topn(q[0],q[1]); L=nur.local('R',G['hook']); n_=(V((.25,.1,0))-nz).normalized(); R=frame((.62,.30,-.60),(.10,.10,-1),'R'); r=dict(T=T+V((0,0,.010)),rot=R,off=tuple((L['index']+L['middle']+L['ring'])/3),g=G['hook'],pole=(-.7,-.8,-.5)); lp=(-.13,-.43); l=restat(nur,'L',V((lp[0],lp[1],top(*lp)+.010)),(.75,-.45,-.45),(.10,.1,-1)); l['pole']=(-.6,.7,-.5)
+    tr=sm(4.35,4.9,t); nur.pose(dict(at=(-.43,-.29),yaw=math.radians(86),lean=.50-.05*tr,neck=(.62-.10*tr,-.05+.06*math.sin(t*1.2),0),R=r,L=l)); Rm=nur.W['Fist.R'].to_quaternion(); fp=(loc(nur.W['index_04_leaf_r'])+loc(nur.W['middle_04_leaf_r'])+loc(nur.W['ring_04_leaf_r']))/3; tl=nz*.8+V((0,0,.4)); place(GZ.o,fp-tl.normalized()*.004+V((.004,.002,-.006)),V((1,.2,0))-tl*V((1,.2,0)).dot(tl.normalized())*.6,V((0,1,0)))
+    g_=G['pinch']; Tf=V((.235,-.17,1.32))+V((0,0,.004*math.sin(t*1.5))); a=V((-.62,-.18,-.76)); hr=pen(doc,'R',g_,Tf,a,(0,1,.2)); hr['pole']=(.6,.8,-.6); lq=(.165,-.42); dl=restat(doc,'L',V((lq[0],lq[1],top(*lq)+.010)),(-.80,.10,-.45),(-.1,.05,-1)); dl['pole']=(.5,-.9,-.5)
+    doc.pose(dict(at=(.52,-.20),yaw=-math.radians(86),lean=.40+.08*tr,neck=(.60,-.05,0),R=hr,L=dl)); drawpen(doc,'R',hr,Tf,a,.035); show(*FC); h=hand(4,t,.0016); k=t/6.2; shoot((lerp(-.10,-.02,k)+h[0],lerp(.40,.27,k)+h[1],lerp(1.90,1.82,k)+h[2]),(.02,-.255,1.17),lerp(37,34,k),(.05,-.27,1.18),stop=4)
+SHOTS['wipe']=dict(d=6.2,init=wipe_init,at=wipe_at)
+def pull_init():
+    global GZ,SHD; prone(); GZ=Gauze('b',.030,3); SHD=shard()
+def pull_at(t):
+    gp=key(t,[(0,.0044),(1.0,.0046),(1.6,.0062),(2.2,.0066),(3.0,.0046)]); WD.set(gp); cleaned(1+.35*sm(2.4,3.6,t)); BL.push(); w0=V((WC.x,WC.y,WD.zc)); 
+    ax=key(t,[(0,(-.55,-.15,-.80)),(1.2,(-.40,-.10,-.90)),(2.4,(-.34,-.08,-.93)),(4.6,(-.72,-.05,-.55))]); wob=sm(1.5,1.7,t)*(1-sm(2.3,2.5,t)); T=w0+V(key(t,[(0,(.030,.012,.050)),(.85,(.003,.001,.007)),(1.35,(0,0,-.0065)),(1.75,(0,0,-.0065)),(2.35,(.001,.001,-.001)),(3.15,(.028,.022,.070)),(4.6,(.050,.030,.092))]))+V((.0012*math.sin(t*23),.0009*math.sin(t*31),0))*wob
+    gap=key(t,[(0,.055),(1.2,.050),(1.65,.024),(4.6,.024)]); hr=pen(doc,'R',G['pinch'],T,ax,(0,1,.2)); hr['pole']=(.6,.8,-.6); ex,ey=WC.x+.034,WC.y-.036; dl=restat(doc,'L',V((ex,ey,top(ex,ey)+.0095)),(-.80,.42,-.42),(-.10,.10,-1),gmix('flat','hook',.3),False); dl['pole']=(.5,-.9,-.5)
+    doc.pose(dict(at=(.50,-.19),yaw=-math.radians(88),lean=.50,neck=(.65,-.05,0),R=hr,L=dl)); tip=drawpen(doc,'R',hr,T,ax,gap); show(*FC)
+    hide(SHD,t<1.3); y=(FC[0].matrix_world.to_3x3()@V((0,0,1))); place(SHD,T+V(ax).normalized()*.0035,V(ax)*.8+y*.5,y.cross(V(ax)))
+    q=key(t,[(0,(-.075,-.115,.030)),(2.7,(-.070,-.115,.030)),(3.25,(.004,.002,.006)),(3.6,(.002,.002,.003)),(3.9,(.004,.004,.006)),(4.2,(0,0,.003)),(4.6,(0,0,.003))]); 
+    if t<2.7: q=(-.085,-.120,.045)
+    elif t<3.25: u=sm(2.7,3.25,t); q=(lerp(-.085,.004,u),lerp(-.120,.002,u),lerp(.045,.006,u)+.02*math.sin(u*math.pi))
+    P=w0+V(q); L=nur.local('R',G['hook']); r=dict(T=P+V((0,0,.012)),rot=frame((.60,.50,-.60),(.10,.10,-1),'R'),off=tuple((L['index']+L['middle'])/2),g=G['hook'],pole=(-.7,-.8,-.5)); lp=(-.115,-.12); l=restat(nur,'L',V((lp[0],lp[1],top(*lp)+.010)),(.75,-.35,-.45),(.10,.1,-1)); l['pole']=(-.6,.7,-.5); nur.pose(dict(at=(-.49,-.29),yaw=math.radians(86),lean=.50,neck=(.62,-.05,0),R=r,L=l)); fp=(loc(nur.W['index_04_leaf_r'])+loc(nur.W['middle_04_leaf_r']))/2; place(GZ.o,fp+V((.002,.002,-.007)),(1,.3,0),(0,1,0)); GZ.soak(.35+.5*sm(3.2,4.3,t))
+    h=hand(5,t,.0009); f=T if t>2.2 else w0; shoot((lerp(-.055,-.035,t/4.6)+h[0],WC.y+.225+h[1],1.485+h[2]),(WC.x+.006,WC.y-.004,WD.zc+key(t,[(0,.004),(2.2,.006),(3.4,.040),(4.6,.048)])),31,tuple(f),stop=5.6)
+SHOTS['pull']=dict(d=4.6,init=pull_init,at=pull_at)
+def drop_init():
+    global SHD; prone(); WD.set(.0045); cleaned(); BL.push(); SHD=shard(); stand(-.02,.40,1.335); dish(.03,.40,1.342); [rodmesh([(x,.33,1.349),(x+a,.47,1.349)],.0028,'t',steel) for x,a in((-.19,.01),(-.165,-.006),(-.14,.004))]
+    g['light']('AREA',(.5,.0,1.9),5,.25,(1,.95,.86),(.03,.40,1.35))
+def drop_at(t):
+    c=V((.035,.40,1.342+.0045)); T=c+V(key(t,[(0,(.01,-.005,.085)),(.45,(0,0,.060)),(1.0,(.012,-.01,.075)),(1.6,(.06,-.05,.14))])); ax=(-.55,.25,-.80); hr=pen(doc,'R',G['pinch'],T,ax,(.1,1,.2)); hr['pole']=(.7,.5,-.6); doc.pose(dict(at=(.50,.22),yaw=-math.radians(96),lean=.42,neck=(.62,.1,0),R=hr)); gap=.022+.045*sm(.45,.53,t); drawpen(doc,'R',hr,T,ax,gap); show(*FC); t0=.50; q=t-t0; y=(FC[0].matrix_world.to_3x3()@V((0,0,1)))
+    if q<0: place(SHD,T+V(ax).normalized()*.0035,V(ax)*.8+y*.5,y.cross(V(ax)))
+    else:
+        z0=.060-.003; tf=math.sqrt(2*z0/9.8); 
+        def fall(q):
+            if q<tf: return z0-4.9*q*q,0,q*4
+            q-=tf; v=.42; x=0
+            for i in range(4):
+                d=2*v/9.8
+                if q<d: return v*q-4.9*q*q,x+.05*q*(.6**i),1.4+q*26*(.6**i)+i
+                q-=d; x+=.05*d*(.6**i); v*=.42
+            return 0,x,4.4
+        z,x,a=fall(q); a=a if z>0 else math.pi*1.5; place(SHD,c+V((x-.004,x*.6,z+.0005)),(math.cos(a),.35,math.sin(a)*(1 if z>.0005 else .05)),(-.3,1,.1))
+    nur.pose(dict(at=(-.52,-.20),yaw=math.radians(86),lean=.45,neck=(.6,0,0))); h=hand(6,t,.0008); shoot((-.17+h[0],.62+h[1],1.485+h[2]),(.030,.40,1.360),26,tuple(c),stop=4)
+SHOTS['drop']=dict(d=1.7,init=drop_init,at=drop_at)
+# sewing: each stitch has its place on the cut
+ST_U=[-.80,-.52,-.24,.06,.36,.66]; CY=3.9
+def stitch_mesh():
+    n=N('silk'); n.b.inputs['Base Color'].default_value=(.012,.014,.03,1); g['setp'](n.b,Roughness=.4); return n.m
+def sew_init():
+    global SILK,TH,ST_O,GZ; prone(); SILK=stitch_mesh(); TH=bez('thread',SILK,.00030,12,10); GZ=Gauze('c',.026,6); ST_O=[]
+    for i,u in enumerate(ST_U): o=bez('st%d'%i,SILK,.00036,7,8); k=bez('kn%d'%i,SILK,.00034,14,8); ST_O.append((o,k))
+def stitchset(i,on):
+    o,k=ST_O[i]; hide(o,not on); hide(k,not on)
+    if not on: return
+    u=ST_U[i]; a,b=WD.at(u,.0062),WD.at(u,-.0062); setbez(o,lambda t:a.lerp(b,t)+V((0,0,.0008*math.sin(t*math.pi)-.0022*(1 if t in(0,1) else 0)))); c=a.lerp(b,.16)+V((0,0,.0006)); r=random.Random(i); e1=V((.004,.008,.006)); e2=V((-.005,.007,.005)); setbez(k,lambda t: c+e1*(1-t/.3) if t<.3 else c+e2*((t-.7)/.3) if t>.7 else c+V((.0011*math.cos((t-.3)*31),.0011*math.sin((t-.3)*31),.0003+.0006*math.sin((t-.3)*20))))
+def sew_state(t,first=3):
+    c=int(t//CY); p=t-c*CY; i=min(len(ST_U)-1,first+c); return c,p,i
+def sew_core(t,first=3,stop=99):
+    t=min(t,stop); c,p,i=sew_state(t,first); u=ST_U[i]; cl0=ST_U[i-1]+.10; cl1=u+.10; WD.set(.0040,lerp(cl0,cl1,sm(2.45,3.05,p))); [stitchset(j,j<i or j==i and p>3.15) for j in range(len(ST_U))]
+    C=(WD.at(u,.0)+WD.at(u,-.0))*.5+V((0,0,.0012)); ux,vx,zz=WD.ux,WD.vx,V((0,0,1)); beta=key(p,[(0,196),(.55,196),(1.55,8),(1.95,8),(2.35,-55),(3.0,-75),(CY,-164)]); off=V(key(p,[(0,(-.045,.030,.050)),(.55,(0,0,.0008)),(1.95,(0,0,0)),(2.35,(-.010,-.004,.016)),(3.0,(-.055,.040,.082)),(3.3,(-.058,.040,.082)),(CY,(-.045,.030,.050))])); b=math.radians(beta); X=vx*math.cos(b)+zz*math.sin(b); Y=vx*math.sin(b)-zz*math.cos(b); O=C+off; place(ND,O,X,Y); hide(ND,False); np_=lambda s:O+(X*math.cos(math.radians(s))+Y*math.sin(math.radians(s)))*.0105
+    sh=key(p,[(0,42),(1.55,42),(1.95,176),(3.3,176),(CY,42)]); rel=sm(1.50,1.62,p)*(1-sm(1.85,1.97,p)); T=np_(sh)+V((-.012,-.004,.016))*math.sin(max(0,min(1,(p-1.55)/.4))*math.pi); rol=key(p,[(0,35),(.55,40),(1.55,-48),(1.95,20),(3.0,45),(CY,35)]); a=(ux*.80+V((.05,.10,-.55))).normalized(); n0=Q(a,math.radians(rol))@V((.2,.75,-.6)); a_=a; tip=T+a*.004
+    h=hold2(nur,'R',rel,G['holder'],G['shearO'],.018,.112,tip,a_,n0); h['pole']=(-.7,-.8,-.45)
+    ta=np_(0)
+    ent,exi=WD.at(u,.0068),WD.at(u,-.0068); far=C+V((.075,.040,.035))
+    if p<1.6: setbez(TH,lambda q: ta.lerp(far,q)+V((0,0,-.030*math.sin(q*math.pi)))+V((0,.012*math.sin(q*6.3),0)))
+    elif p<3.15:
+        k=sm(1.6,2.9,p); tail=ent+V((.020,.012,.012))*(1-.5*k); mid=exi.lerp(ta,.5)+V((0,0,-.022*(1-k))); 
+        def path(q):
+            if q<.25: return tail.lerp(ent,q/.25)
+            if q<.42: e=(q-.25)/.17; return ent.lerp(exi,e)+V((0,0,-.0045*math.sin(e*math.pi)))
+            e=(q-.42)/.58; return exi.lerp(mid,min(1,e*2)) if e<.5 else mid.lerp(ta,e*2-1)
+        setbez(TH,path)
+    else: setbez(TH,lambda q: ta+V((.004*math.sin(q*5),.016*q,-.040*q)))
+    return c,p,i,C,h,tip,a_
+def lips_hand(t,C,p):
+    g_=G['pinch']; T=C+WD.vx*(-.0125)+WD.ux*(.004)+V((0,0,.004)); a=V((.52,-.42,-.74)); return g_,T,a
+def sew_pose(t,stop=99,first=3):
+    c,p,i,C,h,tip,a=sew_core(t,first,stop); g_=G['pinch']; T=C-WD.vx*.0105+WD.ux*.007+V((0,0,.0025)); af=V((.42,-.74,-.52)); T=T+V((0,0,.012))*sm(2.3,2.6,p)*(1-sm(3.4,3.8,p)); hl=pen(nur,'L',g_,T,af,(.5,.6,.2)); hl['pole']=(-.6,.8,-.5)
+    pc=dict(at=(-.47,-.39),yaw=math.radians(80),lean=.54+.012*math.sin(t*1.4),neck=(.66,-.06,0),R=h,L=hl); return pc,h,hl,T,af,p,C
+def sew_draw(h,hl,T,af,p):
+    draw2(nur,'R',h,NH,None,.112); show(*NH); drawpen(nur,'L',hl,T,af,.026); show(*FC)
+def docdab(p,C,t):
+    d=sm(2.75,3.1,p)*(1-sm(3.45,3.8,p)); P=C+V((.105,-.075,.040)).lerp(V((.012,-.010,.006)),d); L=doc.local('L',G['hook']); r=dict(T=P+V((0,0,.012)),rot=frame((-.76,.42,-.58),(-.10,-.05,-1),'L'),off=tuple((L['index']+L['middle'])/2),g=G['hook'],pole=(.5,-.9,-.6)); q=(.24,.16); rr=restat(doc,'R',V((q[0],q[1],1.225)),(-.80,-.25,-.35),(-.1,.05,-1)); rr['pole']=(.6,.8,-.5); return r,rr
+def docsew(t,p,C,at,yaw,lean,neck):
+    l,r=docdab(p,C,t); doc.pose(dict(at=at,yaw=yaw,lean=lean,neck=neck,R=r,L=l)); fp=(loc(doc.W['index_04_leaf_l'])+loc(doc.W['middle_04_leaf_l']))/2; place(GZ.o,fp+V((-.002,0,-.007)),(1,-.3,0),(0,1,0)); GZ.soak(.55)
+def sew_at(t):
+    cleaned(.7); BL.push(); pc,h,hl,T,af,p,C=sew_pose(t); nur.pose(pc); sew_draw(h,hl,T,af,p); docsew(t,p,C,(.60,-.09),-math.radians(90),.36,(.62,-.05,0))
+    ho=hand(7,t,.0008); k=t/8; shoot((lerp(.215,.200,k)+ho[0],WC.y+lerp(.115,.085,k)+ho[1],lerp(1.455,1.430,k)+ho[2]),(WC.x-.006,WC.y+.002,WD.zc+.010),lerp(31,28,k),tuple(C),stop=6.5)
+SHOTS['sew']=dict(d=8.0,init=sew_init,at=sew_at)
+def face_init():
+    global MOU,EXTRA; sew_init(); mv=[v.co.copy() for v in g['OB']['m4'][0].data.vertices if v.co.y>-.606]; mc=sum(mv,V())/len(mv); fd=V(FDIR); c=mc+V((0,.010,0)); MOU=[]
+    for q in FACE:
+        d=q-c; w=math.exp(-(d-fd*d.dot(fd)-V((0,d.y,0))).length_squared/(.026**2))*sm(-.004,.003,d.y)*(1-sm(.030,.055,d.y)); MOU.append(w if (q-V((0,q.y,1.045))).dot(fd)>.02 else 0)
+    print('mouth',[round(x,3) for x in c],sum(1 for w in MOU if w>.2)); g['light']('AREA',(.75,-1.05,1.45),3.2,.35,(1,.80,.62),tuple(c)); global MC; MC=c
+def mouth(k):
+    fd=V(FDIR); setco(BODY,[p+(V((0,.0065,0))-fd*.0022)*w*k if w>.01 else p for p,w in zip(FACE,MOU)])
+def say_(t): return max(0,sum(a*math.exp(-((t-c)/w)**2) for c,w,a in((.95,.10,1),(1.25,.10,.75),(1.62,.09,.95),(1.95,.12,.5))))
+def face_at(t):
+    mouth(say_(t)+.10+.05*math.sin(t*2.2));     cleaned(.7); BL.push(); st=1.5; hold=2.35; pc,h,hl,T,af,p,C=sew_pose(min(t,hold)); li=sm(2.9,3.9,t); pc['lean']=.54+.30*li; pc['at']=(-.47+.05*li,-.39-.10*li); pc['neck']=(.66-.24*li,-.06-.55*sm(2.5,3.2,t),.10*li); nur.pose(pc); sew_draw(h,hl,T,af,p); docsew(t,0,C,(.60,-.03),-math.radians(90),.40,(.60,.10*li,0)); ho=hand(8,t,.0014); k=t/6; shoot((lerp(.62,.56,k)+ho[0],lerp(-.90,-.875,k)-.10*li+ho[1],lerp(1.09,1.08,k)+ho[2]),(-.13*li,-.600+.10*li,1.045+.265*li),lerp(38,36,k)+7*li,tuple(MC.lerp(V((-.12,-.45,1.33)),sm(3.1,4.0,t))),stop=4)
+SHOTS['face']=dict(d=6.0,init=face_init,at=face_at)
+def mouthset():
+    return None
