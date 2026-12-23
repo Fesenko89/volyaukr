@@ -207,27 +207,15 @@ const RACE_START=RC(0,-78);
 const RACE_POSTS=[[40,350],[80,298],[80,515],[110,515],[110,282],[140,282],[140,515],[170,515],[170,282],[200,282],[200,515],[150,541],[-60,541],[-200,538],[-200,282],[-170,282],[-170,515],[-140,515],[-140,282],[-110,282],[-110,515],[-80,515],[-80,282],[-30,278],[15,290]].map(q=>({x:q[0],z:q[1]}));
 function raceTarget(i){ return i<RACE_POSTS.length?RACE_POSTS[i]:RACE_START; }
 const HURDLES=[];
-(function buildRaceCourse(){ const wood=mat('#5a3e26'), bark=mat('#6e4e30'), red=new T3.MeshStandardMaterial({color:'#c23a2a',roughness:0.9,side:T3.DoubleSide});
+(function buildRaceCourse(){ const wood=mat('#5a3e26'), bark=mat('#6e4e30');
   const pts=[RACE_START].concat(RACE_POSTS).concat([RACE_START]);
-  // gates: a pair of posts with ribbons at every turn
-  for(let i=1;i<pts.length-1;i++){ const p=pts[i], q0=pts[i-1], q1=pts[i+1]; const dx=q1.x-q0.x, dz=q1.z-q0.z, l=Math.hypot(dx,dz)||1, nx=-dz/l, nz=dx/l;
-    for(const sg of [-1,1]){ const x=p.x+nx*3.6*sg, z=p.z+nz*3.6*sg, y=groundH(x,z); const po=new T3.Mesh(new T3.CylinderGeometry(0.09,0.12,3.4,5),wood); po.position.set(x,y+1.7,z); po.castShadow=true; scene.add(po);
-      const rb=new T3.Mesh(new T3.PlaneGeometry(0.9,0.32),red); rb.position.set(x+0.45,y+3.1,z); scene.add(rb); obstacles.push({x,z,r:0.3}); } }
-  for(const sg of [-1,1]){ const x=RACE_START.x+sg*6, z=RACE_START.z, y=groundH(x,z); const po=new T3.Mesh(new T3.CylinderGeometry(0.09,0.12,3.4,5),wood); po.position.set(x,y+1.7,z); scene.add(po); const rb=new T3.Mesh(new T3.PlaneGeometry(0.9,0.32),red); rb.position.set(x+0.45,y+3.1,z); scene.add(rb); }
+  // no posts or flags: the course is shown only in a race, by the ring on the ground and the mark of the goal
   // log hurdles across the track on some legs
   [[2,0.5],[6,0.5],[10,0.5],[16,0.5],[20,0.5]].forEach(q=>{ const A=pts[q[0]], B=pts[q[0]+1], t=q[1]; const cx=lerp(A.x,B.x,t), cz=lerp(A.z,B.z,t), dx=B.x-A.x, dz=B.z-A.z, l=Math.hypot(dx,dz)||1, ux=-dz/l, uz=dx/l, y=groundH(cx,cz);
     const g=new T3.Group(); const log=new T3.Mesh(new T3.CylinderGeometry(0.22,0.24,7,8).rotateZ(Math.PI/2),bark); log.position.y=0.8; g.add(log);
     for(const sg of [-1,1]){ const xs=new T3.Group(); for(const r of [0.5,-0.5]){ const lg=new T3.Mesh(new T3.CylinderGeometry(0.07,0.08,1.6,5),wood); lg.rotation.z=r; xs.add(lg); } xs.position.set(sg*3.3,0.6,0); g.add(xs); }
     g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); g.position.set(cx,y,cz); g.rotation.y=Math.atan2(ux,uz)+Math.PI/2; scene.add(g);
     HURDLES.push({x:cx,z:cz,ux,uz,nx:dx/l,nz:dz/l,half:3.6}); });
-  // slalom poles on the long leg through the dip
-  for(let i=1;i<9;i++){ const A=pts[13], B=pts[14], t=0.3+i*0.04, dx=B.x-A.x, dz=B.z-A.z, l=Math.hypot(dx,dz), nx=-dz/l, nz=dx/l, x=lerp(A.x,B.x,t)+nx*1.8*(i%2?1:-1), z=lerp(A.z,B.z,t)+nz*1.8*(i%2?1:-1);
-    const po=new T3.Mesh(new T3.CylinderGeometry(0.06,0.08,2.2,5),i%2?red:wood); po.position.set(x,groundH(x,z)+1.1,z); po.castShadow=true; scene.add(po); obstacles.push({x,z,r:0.25}); }
-  { const st=[]; for(let i=0;i<pts.length-1;i++){ const A=pts[i], B=pts[i+1], dx=B.x-A.x, dz=B.z-A.z, l=Math.hypot(dx,dz), nx=-dz/l, nz=dx/l; const n=Math.floor(l/18);
-      for(let k=1;k<n;k++){ const t=k/n; for(const sg of [-1,1]){ const x=lerp(A.x,B.x,t)+nx*5.5*sg, z=lerp(A.z,B.z,t)+nz*5.5*sg; st.push([x,groundH(x,z),z]); } } }
-    const sg=new T3.CylinderGeometry(0.05,0.06,1.4,4).translate(0,0.7,0), rg=new T3.PlaneGeometry(0.5,0.18).translate(0.25,1.3,0);
-    const im=new T3.InstancedMesh(sg,wood,st.length), ir=new T3.InstancedMesh(rg,red,st.length), m4=new T3.Matrix4();
-    st.forEach((q,i)=>{ m4.makeTranslation(q[0],q[1],q[2]); im.setMatrixAt(i,m4); ir.setMatrixAt(i,m4); }); chunkStatic(im); chunkStatic(ir); }
 })();
 // crossing a log without jumping trips the horse
 function hurdleCross(ox,oz,nx2,nz2,air){ for(const h of HURDLES){ const s0=(ox-h.x)*h.nx+(oz-h.z)*h.nz, s1=(nx2-h.x)*h.nx+(nz2-h.z)*h.nz; if(s0*s1>0) continue;
@@ -244,7 +232,7 @@ function raceSetup(){
   G.race={state:'wait',prev:[ui.objMain.textContent,objTarget],pi:0,t:0};
   G.racers.forEach((e,k)=>{ e.mode='race'; e.ri=0; e.raceSpd=k?12.2:11.7; e.home=e.home||{x:e.post.x,z:e.post.z}; e.pos.set(RACE_START.x+(k?3.5:-3.5),0,RACE_START.z-1.5); e.speed=0;
     e.holdFace=Math.atan2(RACE_POSTS[0].x-e.pos.x,RACE_POSTS[0].z-e.pos.z); e.facing=e.holdFace; });
-  setObjective('Скачки: сідай на коня і стань між двома віхами на півдні',RACE_START);
+  setObjective('Скачки: сідай на коня і стань у коло на півдні табору',RACE_START);
   if(!P.mounted){ if(horseDist()>45){ const a=P.heading+Math.PI; HS.pos.set(P.pos.x+Math.sin(a)*12,0,P.pos.z+Math.cos(a)*12); clampWorld(HS.pos); } HS.called=true; tone('sine',1400,2100,0.18,0.12); tone('sine',2100,1500,0.22,0.1,0.2); }
   raceRing.visible=true; raceRing.scale.setScalar(6); raceRing.position.set(RACE_START.x,groundH(RACE_START.x,RACE_START.z)+0.06,RACE_START.z);
 }
@@ -261,7 +249,7 @@ function updateRace(dt){
   const R0=G.race; if(R0.state==='none') return;
   if(R0.state==='run'&&dP(raceTarget(R0.pi))>320){ toast('Скачки скасовано: ти зійшов з траси'); raceEnd(null); return; }
   if(R0.state==='wait'&&!P.mounted){ if(horseDist()<3.6) mountHorse(); else if(!HS.called) HS.called=true; }
-  if(R0.state==='wait'){ if(P.mounted&&dP(RACE_START)<7){ R0.state='count'; R0.t=3.2; banner('Скачки',RACE_POSTS.length+' воріт через увесь степ. Колоди: Пробіл, щоб стрибнути',3); } return; }
+  if(R0.state==='wait'){ if(P.mounted&&dP(RACE_START)<7){ R0.state='count'; R0.t=3.2; banner('Скачки',RACE_POSTS.length+' поворотів через увесь степ. Їдь від кола до кола. Колоди: Пробіл, щоб стрибнути',3); } return; }
   if(R0.state==='count'){ const before=Math.ceil(R0.t); R0.t-=dt; P.speed=Math.min(P.speed,1); const after=Math.ceil(R0.t);
     if(after!==before&&after>0){ floatText(P.pos.x,P.pos.y+3.6,P.pos.z,String(after),'heavy'); tone('sine',660,660,0.12,0.12); }
     if(R0.t<=0){ R0.state='run'; R0.t=0; floatText(P.pos.x,P.pos.y+3.6,P.pos.z,'Гайда!','heavy'); sfx.horn(); }
@@ -269,7 +257,7 @@ function updateRace(dt){
   if(R0.state==='run'){ R0.t+=dt;
     const tgt=raceTarget(R0.pi); if(dP(tgt)<8.5){ R0.pi++; tone('sine',880,1320,0.12,0.12); }
     const nt=raceTarget(R0.pi); raceRing.position.set(nt.x,groundH(nt.x,nt.z)+0.06,nt.z);
-    setObjective(R0.pi<RACE_POSTS.length?'Скачки: ворота '+(R0.pi+1)+' з '+RACE_POSTS.length:'Скачки: до фінішу!',nt);
+    setObjective(R0.pi<RACE_POSTS.length?'Скачки: поворот '+(R0.pi+1)+' з '+RACE_POSTS.length:'Скачки: до фінішу!',nt);
     let other=false; for(const e of G.racers){ if(e.ri>RACE_POSTS.length&&!e.fin){ e.fin=R0.t; } if(e.fin) other=true; }
     if(R0.pi>RACE_POSTS.length){ G.racers.forEach(e=>e.fin=0); raceEnd(!other); return; }
     if(other&&!R0.warned){ R0.warned=true; bark('Колаксай',LINE('long-road.kolaksai.10'),2.6); }

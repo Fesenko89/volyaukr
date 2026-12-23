@@ -300,7 +300,7 @@ function dietRefs(){ const keep=new Set(), seen=new Set();
     if(Array.isArray(v)){ for(const x of v) visit(x,d+1); return; } if(v instanceof Map||v instanceof Set){ for(const x of v.values()) visit(x,d+1); return; } for(const k in v){ try{ visit(v[k],d+1); }catch(err){} } };
   const roots={G:()=>G,J:()=>J,NIGHT:()=>NIGHT,CT:()=>CT,PROPS:()=>PROPS,fires:()=>fires,pWagons:()=>pWagons,PLAQUES:()=>PLAQUES,campNPC:()=>campNPC,D:()=>D,DUELS:()=>DUELS,COWS:()=>COWS,
     ARENA_TORCHES:()=>ARENA_TORCHES,ARENA_RIBBONS:()=>ARENA_RIBBONS,ARENA_INCENSE:()=>ARENA_INCENSE,HS:()=>HS,RACK:()=>RACK,flock:()=>flock,dogs:()=>dogs,OXEN:()=>OXEN,SENTRY:()=>SENTRY,BARROWS:()=>BARROWS,
-    grazers:()=>grazers,NARROWS:()=>NARROWS,stuckArrows:()=>stuckArrows,MIST:()=>MIST,CLOUDS:()=>CLOUDS,FACE:()=>FACE,LMGR:()=>LMGR,FIRE_LIGHTS:()=>FIRE_LIGHTS,VET:()=>VET,FALC:()=>FALC,NET:()=>NET,TRIZNA:()=>TRIZNA,WILD:()=>WILD,HAWK:()=>HAWK,BRG:()=>BRG,STP:()=>STP,WKEEP:()=>WKEEP};
+    grazers:()=>grazers,NARROWS:()=>NARROWS,stuckArrows:()=>stuckArrows,MIST:()=>MIST,CLOUDS:()=>CLOUDS,FACE:()=>FACE,LMGR:()=>LMGR,FIRE_LIGHTS:()=>FIRE_LIGHTS,VET:()=>VET,FALC:()=>FALC,NET:()=>NET,TRIZNA:()=>TRIZNA,WILD:()=>WILD,HAWK:()=>HAWK,BRG:()=>BRG,STP:()=>STP,WKEEP:()=>WKEEP,STWING:()=>ST.wing.map(o=>o.q).concat(ST.wing.flatMap(o=>o.q.children))};
   for(const k in roots){ try{ visit(roots[k](),0); }catch(err){} }
   return keep; }
 // runs as a job a few milliseconds per frame: merging all ~300 prop groups at once froze the game for most of a second
