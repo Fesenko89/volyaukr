@@ -12,6 +12,9 @@ const SELO={x:LND.x+75,z:190,R:37,wall:33.5,gates:[-1.45,0.25],field:{x0:LND.x,x
   /* houses: place in the frame of the village, length, depth */ huts:[[-19,1,8.6,5.6,0],[-9,20.5,7.2,5.0,1],[10,20.5,6.6,4.8,1],[-9,-20.5,8.0,5.2,1],[11,-20.5,6.4,4.8,1],[1.4,-22.6,5.6,4.4,1]]}; ARENA_EXCL.push(SELO);
 const LROAD=[{x:-8,z:-196},{x:-16,z:-120},{x:-6,z:-40},{x:-15,z:50},{x:-9,z:130},{x:-11,z:198},{x:20,z:198.5},{x:42,z:194}], LDOWN=[{x:-11,z:198},{x:-38,z:214},{x:-60,z:221},{x:-80,z:223}], WROAD=[{x:44,z:414},{x:104,z:396},{x:160,z:398},{x:236,z:392}];
 const WPOST={x:163,z:401};
+/* THE THIRD PLACE: a glade in the Black forest, a day's ride north of the village. A round of 60 m with its own ground (67d), far off along x */
+const FC={x:LND.x+2400,z:160,R:59}, inFor=x=>x>LND.x+1500;
+function forH(x,z){ const q=Math.hypot(x,z-9); return 12+(Math.sin(x*0.07)*Math.cos(z*0.06)*0.9+Math.sin(x*0.21+z*0.17)*0.16)*smooth(13,30,q)+2.2*smooth(38,90,q); }
 const inWheat=(x,z,m)=>x>SELO.field.x0-m&&x<SELO.field.x1+m&&z>SELO.field.z0-m&&z<SELO.field.z1+m;
 /* how far a point is from the axis of the water: under 9 it is the bed, about 9 to 12 the edge, more is the bank */
 function riverVd(x,z){ return inLand(x)?Math.max(0,9.5+x-LND.x-shoreX(z)):Math.abs(z-riverZ(x)); }
@@ -23,7 +26,7 @@ function landH(x,z){ const s=x-shoreX(z), n=Math.sin(x*0.031+1)*Math.cos(z*0.027
   const L=1-smooth(12,40,Math.abs(z-LND.z)), w=Math.sin(z*0.051)*3+Math.sin(z*0.13+1)*1.6, a=lerp(13+w,7,L), b=lerp(31+w,60,L), k=smooth(a,b,s), foot=WATER_Y+Math.min(s*0.085,1.25);
   return lerp(foot,8.6+n*smooth(b,b+22,s),k)+16*smooth(150,460,x)*(0.55+0.45*Math.sin(z*0.007+x*0.005)); }
 /* where feet, hooves and carts have worn the yard bare: 0 grass .. 1 earth. Grass stays along the fence and in islands between the paths */
-function seloBare(x,z){ const dx=x-SELO.x, dz=z-SELO.z, d=Math.hypot(dx,dz); if(d>46) return inLand(x)?1-smooth(3.4,5.6,Math.hypot(x-LND.x-110,z+60)):0; /* the camping place on the way */ const g=SELO.gates[0], ux=Math.sin(g), uz=Math.cos(g), a=dx*ux+dz*uz, b=-dx*uz+dz*ux; let k=0; for(const h of SELO.huts){ const w=(h[4]?h[2]:h[3])/2, t=(h[4]?h[3]:h[2])/2, e=Math.max(Math.abs(a-h[0])-w,Math.abs(b-(-h[1]))-t,0), f=Math.max(Math.abs(a-h[0])-w,Math.abs(b-h[1])-t,0); k=Math.max(k,1-smooth(0.5,2.6,Math.min(e,f))); }
+function seloBare(x,z){ if(inFor(x)) return 1; const dx=x-SELO.x, dz=z-SELO.z, d=Math.hypot(dx,dz); if(d>46) return inLand(x)?1-smooth(3.4,5.6,Math.hypot(x-LND.x-110,z+60)):0; /* the camping place on the way */ const g=SELO.gates[0], ux=Math.sin(g), uz=Math.cos(g), a=dx*ux+dz*uz, b=-dx*uz+dz*ux; let k=0; for(const h of SELO.huts){ const w=(h[4]?h[2]:h[3])/2, t=(h[4]?h[3]:h[2])/2, e=Math.max(Math.abs(a-h[0])-w,Math.abs(b-(-h[1]))-t,0), f=Math.max(Math.abs(a-h[0])-w,Math.abs(b-h[1])-t,0); k=Math.max(k,1-smooth(0.5,2.6,Math.min(e,f))); }
   for(const q of SELO.pits) k=Math.max(k,1-smooth(q[2],q[2]+1,Math.min(Math.hypot(a-q[0],b-q[1]),Math.hypot(a-q[0],b+q[1]))));
   k=Math.max(k,1-smooth(1.6,3.4,Math.abs(b-1.5*Math.sin(a*0.12)))*1, 1-smooth(1.3,3,Math.abs(a-1-1.5*Math.sin(b*0.15)))); const n=0.5+0.28*Math.sin(x*0.61+Math.cos(z*0.47)*2)+0.22*Math.sin(z*0.83-x*0.52); k=Math.max(k,smooth(0.42,0.75,n)*(1-smooth(20,30,d)),(1-smooth(4,11,d))*0.9); if(d>30) k=Math.max(k*(1-smooth(29,33,d)),seloShut(x,z)*0.35*(1-smooth(35,46,d))); return clamp(k,0,1); }
 const inArena=(x,z)=>ARENA_EXCL.some(a=>a!==SELO&&Math.hypot(x-a.x,z-a.z)<a.R)||inLand(x)&&seloBare(x,z)>0.55||inLand(x)&&inWheat(x,z,0.3);
@@ -36,14 +39,14 @@ const TRAIL=[{x:CAMP.x,z:CAMP.z-28},{x:-4,z:350},{x:-14,z:290},{x:FORD.x,z:FORD.
 const KURGANS=[[LOOK.x,LOOK.z,16,8],[62,42,10,3.5],[-72,72,12,4],[100,-118,14,5],[-130,-90,12,4],[SHRINE.x,SHRINE.z,24,6.5,7.5],[78,250,11,4],[-118,300,14,5],[70,410,10,3],[-150,160,12,4],[120,140,10,3.5],[-60,520,12,4]];
 const SCORCH=[[-125,-15],[118,18],[-40,-150],[148,-92],[60,120],[-150,40],[130,300],[-160,230],[160,470],[-170,420]];
 const WB={x0:-215,x1:215,z0:-210,z1:548};
-function clampWorld(p){ if(inLand(p.x)){ p.z=clamp(p.z,-214,542); p.x=clamp(p.x,LND.x+shoreX(p.z)-16,LND.x+214); return; } p.x=clamp(p.x,WB.x0,WB.x1); p.z=clamp(p.z,WB.z0,WB.z1); }
+function clampWorld(p){ if(inFor(p.x)){ const dx=p.x-FC.x, dz=p.z-FC.z, d=Math.hypot(dx,dz); if(d>FC.R){ p.x=FC.x+dx/d*FC.R; p.z=FC.z+dz/d*FC.R; } return; } if(inLand(p.x)){ p.z=clamp(p.z,-214,542); p.x=clamp(p.x,LND.x+shoreX(p.z)-16,LND.x+214); return; } p.x=clamp(p.x,WB.x0,WB.x1); p.z=clamp(p.z,WB.z0,WB.z1); }
 const roadD=(L,x,z,d)=>{ for(let i=0;i<L.length-1;i++){ const a=L[i], b=L[i+1]; if(Math.abs(z-(a.z+b.z)/2)>Math.abs(a.z-b.z)/2+10) continue; d=Math.min(d,segDist(x,z,a,b)); } return d; };
 function trailDist(x,z){ if(inLand(x)) return roadD(LROAD,x-LND.x,z,roadD(LDOWN,x-LND.x,z,1e9)); let d=x>30&&z>370?roadD(WROAD,x,z,1e9):1e9; for(let i=0;i<TRAIL.length-1;i++){ const a=TRAIL[i], b=TRAIL[i+1]; if(Math.abs(z-(a.z+b.z)/2)>Math.abs(a.z-b.z)/2+10) continue; d=Math.min(d,segDist(x,z,a,b)); } return d; }
 function segDist(x,z,a,b){const vx=b.x-a.x,vz=b.z-a.z,wx=x-a.x,wz=z-a.z;const t=clamp((wx*vx+wz*vz)/(vx*vx+vz*vz),0,1);return Math.hypot(wx-vx*t,wz-vz*t);}
 function groundH(x,z){ let h=groundH0(x,z);
   for(const a of ARENA_EXCL){ const d=Math.hypot(x-a.x,z-a.z); if(d<a.R+16){ if(a.h0===undefined) a.h0=groundH0(a.x,a.z); h=lerp(a.h0,h,smooth(a.R+1.8,a.R+16,d)); if(a===SELO&&d>28&&d<44) h+=seloBank(x,z,d); } }
   return h; }
-function groundH0(x,z){ if(inLand(x)) return landH(x-LND.x,z);
+function groundH0(x,z){ if(inFor(x)) return forH(x-FC.x,z-FC.z); if(inLand(x)) return landH(x-LND.x,z);
   let h=Math.sin(x*0.045)*Math.cos(z*0.04)*2.2+Math.sin(x*0.13+z*0.09)*0.7+Math.cos(z*0.17-x*0.07)*0.45;
   h+=Math.sin(x*0.011+1.3)*Math.cos(z*0.009)*3.2;
   const flat=Math.min(smooth(66,112,Math.hypot(x-CAMP.x,z-CAMP.z)),smooth(12,34,Math.hypot(x-PCAMP.x,z-PCAMP.z)));
