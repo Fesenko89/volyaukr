@@ -30,7 +30,7 @@ const SAVE_MIGRATIONS={
 };
 /* what Argis answered and did (see 49-choices.js); only known words get through from a save */
 const DEEDS={};
-const DEED_WORDS={father:['guard','hunters','free'],ref:['fed','watch','sent'],arshama:['killed','spared'],prisoner:['killed','freed','message'],asked:['name','guards','king'],home:['brothers','fear','peace'],fire:['saved','left'],bridge:['freedom','threat','witness','knots','peace'],watch:['believed','watched','cut']};
+const DEED_WORDS={father:['guard','hunters','free'],ref:['fed','watch','sent'],arshama:['killed','spared'],prisoner:['killed','freed','message'],asked:['name','guards','king'],home:['brothers','fear','peace'],fire:['saved','left'],bridge:['freedom','threat','witness','knots','peace'],watch:['believed','watched','cut'],selo:['helped']};
 function cleanDeeds(d){ const r={}; if(!d||typeof d!=='object') return r; for(const k in DEED_WORDS) if(DEED_WORDS[k].includes(d[k])) r[k]=d[k];
   const o=d.o; if(o&&typeof o==='object'){ const q=r.o={}, who=a=>Array.isArray(a)?a.filter(w=>['Табіт','Борт','Аршак','Токсаріс'].includes(w)):[]; for(const k of ['herd','ref']) if(o[k]==='saved'||o[k]==='lost') q[k]=o[k]; if(o.well) q.well=true; if(o.quiet) q.quiet=true; if([0,1,2].includes(o.plan)) q.plan=o.plan; if(o.wagons!=null) q.wagons=Math.max(0,Math.min(4,o.wagons|0)); if(Array.isArray(o.res)&&o.res.length===4) q.res=o.res.map(v=>clamp(+v||0,0,100)); q.night=Math.max(0,Math.min(8,o.night|0)); q.taken=who(o.taken); q.freed=who(o.freed); } return r; }
 /* tamed horses {own:{white:'name'},cur:'white'} and the best hunt with the eagle (53-horse-and-eagle.js) */
@@ -100,7 +100,7 @@ function waterTick(dt){ if(RIVER){ RIVER.tex.offset.x-=dt*0.045; RIVER.tex.offse
   const walkers=[{o:P,pos:P.mounted?HS.pos:P.pos,sp:P.speed,big:P.mounted}]; if(!P.mounted) walkers.push({o:HS,pos:HS.pos,sp:HS.speed||0,big:true}); for(const e of (G.squad||[])) if(e&&e.pos) walkers.push({o:e,pos:e.pos,sp:e.speed||(e.H&&e.H.speed)||3,big:true});
   for(const w of walkers){ const dep=waterDepth(w.pos.x,w.pos.z); if(dep<=0.02) continue; if(Math.hypot(w.pos.x-camera.position.x,w.pos.z-camera.position.z)>70) continue; let a=(_wadeAcc.get(w.o)||0)+dt*(0.8+Math.min(w.sp,12)*0.35); if(a>1){ a=0; ripple(w.pos.x+rand(-0.3,0.3),w.pos.z+rand(-0.3,0.3),w.big?1.2:0.6,w.big?4.2:2.4,w.big?1.6:1.2,Math.min(0.6,0.25+dep*0.4)); if(w.sp>6&&Math.random()<0.6) splash(w.pos,w.big?5:2); } _wadeAcc.set(w.o,a); }
   // still water rings where a fish rose
-  if(Math.random()<dt*0.5){ const x=camera.position.x+rand(-35,35), z=riverZ(x)+rand(-7,7); if(waterDepth(x,z)>0.3) ripple(x,z,0.2,1.6,1.8,0.35); } }
+  if(Math.random()<dt*0.5){ const x=camera.position.x+rand(-35,35), z=inLand(x)?camera.position.z+rand(-35,35):riverZ(x)+rand(-7,7); if(waterDepth(x,z)>0.3) ripple(x,z,0.2,1.6,1.8,0.35); } }
 
 // ---------- feet on the ground: knees bend so both feet meet a slope; the body sinks to the lower foot ----------
 const _ipIK=FEAT.idlePose;

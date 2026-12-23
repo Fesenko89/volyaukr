@@ -5,7 +5,7 @@
 const STEP={on:false,ready:false,uReal:{value:0},uMask:{value:null},uSod:{value:null},uRel:{value:null},meshes:[],mats:new Set()};
 { const px=new T3.DataTexture(new Uint8Array([128,128,128,255]),1,1,T3.RGBAFormat); px.needsUpdate=true; STEP.uMask.value=STEP.uSod.value=STEP.uRel.value=px; }
 const STEP_NX=GROUND_MESH?GROUND_MESH.geometry.parameters.widthSegments+1:2, STEP_NZ=GROUND_MESH?GROUND_MESH.geometry.parameters.heightSegments+1:2;
-const STEP_UV=p=>`((${p}+240.0)/2.0+0.5)/vec2(${STEP_NX}.0,${STEP_NZ}.0)`;
+const STEP_UV=LAND_UV(STEP_NX,STEP_NZ);
 
 // ---------- the ground of the lighter levels: the same photograph, small and already tinted. It takes the place of the painted tile, so a pixel costs what it did ----------
 const SOD_LITE={tex:null};
@@ -36,9 +36,9 @@ function steppeBuild(){
   STEP.uSod.value=load('textures/sod.webp',true); STEP.uRel.value=load('textures/sod-relief.webp');
   // height, feather grass, bare earth, moisture for every second metre
   const pos=GROUND_MESH.geometry.attributes.position, H=new Uint16Array(STEP_NX*STEP_NZ*4), hf=T3.DataUtils.toHalfFloat;
-  for(let i=0;i<STEP_NX*STEP_NZ;i++){ const x=pos.getX(i), z=pos.getZ(i), dc=Math.hypot(x-CAMP.x,z-CAMP.z), dp=Math.hypot(x-PCAMP.x,z-PCAMP.z), vd=Math.abs(z-riverZ(x)), td=trailDist(x,z), sc=scorchAt(x,z), n=0.5+0.5*Math.sin(x*0.19+Math.sin(z*0.13)*2.1)*Math.cos(z*0.17-x*0.05);
-    let k=1; k*=smooth(66,84,dc)*smooth(18,26,Math.hypot(x-CAMP.x-80,z-CAMP.z+12))*smooth(18,27,dp)*smooth(1.6,3.6,td)*smooth(11.5,17,vd)*(1-smooth(0.15,0.4,sc))*smooth(7.5,11,Math.hypot(x-SHRINE.x,z-SHRINE.z)); if(inArena(x,z)) k=0;
-    let b=1-smooth(1.1,3.1,td); b=Math.max(b,(1-smooth(20,66,dc))*(0.20+0.46*n),(1-smooth(8,14,dc))*0.75,(1-smooth(12,24,dp))*(0.4+0.4*n),1-smooth(5,10.5,vd)); if(inArena(x,z)) b=Math.max(b,0.8);
+  for(let i=0;i<STEP_NX*STEP_NZ;i++){ const x=pos.getX(i), z=pos.getZ(i), dc=Math.hypot(x-CAMP.x,z-CAMP.z), dp=Math.hypot(x-PCAMP.x,z-PCAMP.z), vd=riverVd(x,z), td=trailDist(x,z), sc=scorchAt(x,z), n=0.5+0.5*Math.sin(x*0.19+Math.sin(z*0.13)*2.1)*Math.cos(z*0.17-x*0.05);
+    let k=1; k*=smooth(66,84,dc)*smooth(18,26,Math.hypot(x-CAMP.x-80,z-CAMP.z+12))*smooth(18,27,dp)*smooth(1.6,3.6,td)*smooth(11.5,17,vd)*(1-smooth(0.15,0.4,sc))*smooth(7.5,11,Math.hypot(x-SHRINE.x,z-SHRINE.z)); if(inArena(x,z)) k=0; else if(inLand(x)){ k*=1-seloBare(x,z); if(Math.hypot(x-SELO.x,z-SELO.z)<34) k*=0.35; }
+    let b=1-smooth(1.1,3.1,td); b=Math.max(b,(1-smooth(20,66,dc))*(0.20+0.46*n),(1-smooth(8,14,dc))*0.75,(1-smooth(12,24,dp))*(0.4+0.4*n),1-smooth(5,10.5,vd)); if(inLand(x)) b=Math.max(b,seloBare(x,z)*0.85); if(inArena(x,z)) b=Math.max(b,0.8);
     H[i*4]=hf(pos.getY(i)); H[i*4+1]=hf(k); H[i*4+2]=hf(b); H[i*4+3]=hf(clamp(1-smooth(12,46,vd)*0.72-sc+0.3*(1-smooth(50,80,dc)),0,1)); }
   const tx=new T3.DataTexture(H,STEP_NX,STEP_NZ,T3.RGBAFormat,T3.HalfFloatType); tx.magFilter=tx.minFilter=T3.LinearFilter; tx.needsUpdate=true; STEP.uMask.value=tx;
 
@@ -55,7 +55,7 @@ function steppeBuild(){
   const COL=`vec3 stipa(vec3 k,float rn,float wet){ vec3 leaf=mix(mix(vec3(0.095,0.085,0.035),vec3(0.31,0.26,0.125),k.x),mix(vec3(0.055,0.070,0.024),vec3(0.185,0.21,0.080),k.x),clamp(wet+k.z*0.5-0.2,0.0,1.0)); vec3 pl=mix(vec3(0.16,0.125,0.05),vec3(0.70,0.60,0.41),smoothstep(0.25,0.75,k.x)); return mix(leaf,pl,k.y)*(0.80+0.36*rn)*vec3(0.47,0.40,0.29); }`;
   const U=STEP.U={uTurf:STEP.uMask,uCam:{value:new T3.Vector2()},uCamF:{value:new T3.Vector2()},uEye:{value:new V()},uWindT:WIND_T,uStorm:STORM_U,uP:{value:new T3.Vector4(0,0,0,1)},uSunV:{value:new V(0,1,0)},uGlowC:{value:new T3.Color()}};
   const place=(L,cam,hs)=>`vec2 wp=${cam}+mod(aOff.xy*${L.toFixed(1)}-${cam},${L.toFixed(1)})-${(L/2).toFixed(1)}; float ds=length(wp-${cam}), de=length(wp-uEye.xz); vec4 gd=textureLod(uTurf,${STEP_UV('wp')},0.0);
-      vec2 inw=step(abs(wp-vec2(0.0,160.0)),vec2(238.0,398.0)); gd.g*=inw.x*inw.y; float an=aOff.w*43.0, ca=cos(an), sa=sin(an), edge=1.0-smoothstep(${(L*0.36).toFixed(1)},${(L*0.495).toFixed(1)},ds);
+      vec2 inw=step(abs(wp-vec2(wp.x>4000.0?${LND.x.toFixed(1)}:0.0,160.0)),vec2(238.0,398.0)); gd.g*=inw.x*inw.y; float an=aOff.w*43.0, ca=cos(an), sa=sin(an), edge=1.0-smoothstep(${(L*0.36).toFixed(1)},${(L*0.495).toFixed(1)},ds);
       vec4 bq=texture2D(uBurn,${BURN_UV('wp')}); gd.g*=1.0-smoothstep(0.2,0.8,bq.r); float patchy=smoothstep(0.30,0.62,texture2D(uCloudTex,wp*0.021+0.13).r*0.7+texture2D(uCloudTex,wp*0.077).r*0.3); wetV=clamp(gd.a*0.9+(texture2D(uCloudTex,wp*0.013).r-0.5)*0.9,0.0,1.0);
       float roll=sin(dot(wp,vec2(0.86,0.5))*0.075-uWindT*(1.25+uStorm*1.4)+sin(wp.x*0.013+wp.y*0.021)*1.9), gust=0.5+0.5*sin(uWindT*(0.42+uStorm*0.9)+wp.x*0.022-wp.y*0.017), flut=sin(uWindT*(3.1+aOff.z*1.3)+aOff.z*40.0); ${hs}`;
   const WIND=`float bend=(0.13+0.40*gust+0.30*max(roll,0.0)+0.05*flut)*(1.0+uStorm*1.2);`;
