@@ -42,7 +42,7 @@ function orOnly(){ G.night=false; G.alarm=false; G.pursuit=false; G.truce=false;
 /* the three others stay with the clan: the squad is put aside and comes back for the next chapter */
 function orSquad(out){ if(out){ OR.fell=G.squad.filter(e=>e.dead).map(e=>e.who); for(const e of G.squad.slice()) removeEnt(e); G.squad.length=0; return; } if(!G.squad.length) spawnSquad(); for(const e of G.squad.slice()) if((OR.fell||[]).includes(e.who)){ removeEnt(e); G.squad.splice(G.squad.indexOf(e),1); } }
 function orPeople(){ XR.pair=XR.heard=true; for(const n in XR.f){ XF(n).inVil=true; if(n!=='Борт') xHide(n); } }
-function startOrder(){ if(OR.on||NET.on) return; OR.on=true; OR.st='father'; fade(()=>{ orOnly(); orSquad(true); if(DEEDS.grain){ orVillage(); orEve(); return; } FEAT.homeOn=true; orTime(0.2); OR.keep={p:elder.pos.clone(),f:elder.facing,b:elder.baseFacing,j:elder.job}; const E={x:WPOST.x-14,z:WPOST.z-5}, X=(a,h,b)=>[E.x+a,h,E.z+b]; orPeople();
+function startOrder(){ if(OR.on||NET.on) return; OR.on=true; OR.st='father'; fade(()=>{ orOnly(); orSquad(true); if(FEAT.orderResume&&FEAT.orderResume()) return; if(DEEDS.grain){ orVillage(); orEve(); return; } FEAT.homeOn=true; orTime(0.2); OR.keep={p:elder.pos.clone(),f:elder.facing,b:elder.baseFacing,j:elder.job}; const E={x:WPOST.x-14,z:WPOST.z-5}, X=(a,h,b)=>[E.x+a,h,E.z+b]; orPeople();
     elder.asleep=false; elder.pos.set(E.x,groundH(E.x,E.z),E.z); elder.facing=elder.baseFacing=elder.jobFace=0.2; elder.job='halt'; orStand(E.x+0.7,E.z+1.9,0.2+Math.PI); HS.pos.set(E.x+3.4,0,E.z+5); HS.heading=1.6; HS.speed=0; const b={x:E.x-3.4,z:E.z+5.6}; xPut('Борт',b,Math.atan2(E.x-b.x,E.z-b.z),'halt'); XR.H2.root.visible=true; XR.H2.root.position.set(b.x-1.5,groundH(b.x-1.5,b.z+0.8),b.z+0.8); XR.H2.root.rotation.set(0,1.6,0); G.checkpoint={x:E.x+2,z:E.z+3};
     playScene([
       {d:13,p:[X(1.95,1.74,2.75),X(1.75,1.72,2.6)],l:[X(0,1.46,0),X(0,1.48,0)],say:[['Спаргапіс',LINE('order.sparhapis.01'),3.2],['Аргіс',LINE('order.arhis.01'),1.6],['Спаргапіс',LINE('order.sparhapis.02'),4],['Аргіс',LINE('order.arhis.02'),1.6]]},
@@ -103,7 +103,7 @@ function orTwo(burnt){ BOR.busy=true; fade(()=>{ BOR.busy=false; orTime(0.735); 
     playScene([
       {d:12,p:[X(-3.2,1.55,-0.4),X(-2.7,1.52,-0.3)],l:[X(0,1.42,-0.1),X(0,1.42,-0.12)],say:[['Борт',LINE('order.bort.07'),2.8],['Аргіс',LINE('order.arhis.08'),1.7],['Борт',LINE('order.bort.08'),7.6]]},
       {d:7.4,p:[X(-1.95,1.6,0.1),X(-1.75,1.58,0.02)],l:[X(0.1,1.5,-0.75),X(0.1,1.5,-0.75)],say:[['Аргіс',LINE('order.arhis.09'),1.6],['Борт',LINE('order.bort.09'),4.6]]}
-    ],()=>{ OR.done=true; startSteppe(); }); }); }
+    ],()=>{ if(FEAT.trial) FEAT.trial(); else { OR.done=true; startSteppe(); } }); }); }
 function orClear(){ orElderBack(); orSquad(false); OR.on=false; OR.st=''; FEAT.homeOn=false; OR.l1.visible=OR.l2.visible=OR.torch.visible=OR.sm.visible=false; miniOff(); orShut(false); for(const n in XR.f) xHide(n); BOR.back=null; borShow(false); if(OR.was) orFolkBack(); }
 
 /* ---------- joints ---------- */

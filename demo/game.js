@@ -208,6 +208,8 @@ const shoreX=z=>-82+14*Math.sin(z*0.011+0.6)+5*Math.sin(z*0.037), farShoreX=z=>-
 const SELO={x:LND.x+75,z:190,R:37,wall:33.5,gates:[-1.45,0.25],field:{x0:LND.x,x1:LND.x+30,z0:165,z1:192},
   /* pits, the oven, the threshing floor: place and radius */ pits:[[-5,-6.5,1.3],[-1.6,-8.6,1.3],[2.2,-6.4,1.3],[5,-9,1.3],[-7.6,-10,1.3],[-9.3,-10.6,1.2],[3,10,1.7],[13.4,-8.6,3.8]],
   /* houses: place in the frame of the village, length, depth */ huts:[[-19,1,8.6,5.6,0],[-9,20.5,7.2,5.0,1],[10,20.5,6.6,4.8,1],[-9,-20.5,8.0,5.2,1],[11,-20.5,6.4,4.8,1],[1.4,-22.6,5.6,4.4,1]]}; ARENA_EXCL.push(SELO);
+/* a clear spot in the ravine: no tall grass, the ground stays as it is (act III, 67g) */
+const RAVSPOT={x:-94,z:-59,R:3.8,soft:true}; ARENA_EXCL.push(RAVSPOT);
 const LROAD=[{x:-8,z:-196},{x:-16,z:-120},{x:-6,z:-40},{x:-15,z:50},{x:-9,z:130},{x:-11,z:198},{x:20,z:198.5},{x:42,z:194}], LDOWN=[{x:-11,z:198},{x:-38,z:214},{x:-60,z:221},{x:-80,z:223}], WROAD=[{x:44,z:414},{x:104,z:396},{x:160,z:398},{x:236,z:392}];
 const WPOST={x:163,z:401};
 /* THE THIRD PLACE: a glade in the Black forest, a day's ride north of the village. A round of 60 m with its own ground (67d), far off along x */
@@ -242,7 +244,7 @@ const roadD=(L,x,z,d)=>{ for(let i=0;i<L.length-1;i++){ const a=L[i], b=L[i+1]; 
 function trailDist(x,z){ if(inLand(x)) return roadD(LROAD,x-LND.x,z,roadD(LDOWN,x-LND.x,z,1e9)); let d=x>30&&z>370?roadD(WROAD,x,z,1e9):1e9; for(let i=0;i<TRAIL.length-1;i++){ const a=TRAIL[i], b=TRAIL[i+1]; if(Math.abs(z-(a.z+b.z)/2)>Math.abs(a.z-b.z)/2+10) continue; d=Math.min(d,segDist(x,z,a,b)); } return d; }
 function segDist(x,z,a,b){const vx=b.x-a.x,vz=b.z-a.z,wx=x-a.x,wz=z-a.z;const t=clamp((wx*vx+wz*vz)/(vx*vx+vz*vz),0,1);return Math.hypot(wx-vx*t,wz-vz*t);}
 function groundH(x,z){ let h=groundH0(x,z);
-  for(const a of ARENA_EXCL){ const d=Math.hypot(x-a.x,z-a.z); if(d<a.R+16){ if(a.h0===undefined) a.h0=groundH0(a.x,a.z); h=lerp(a.h0,h,smooth(a.R+1.8,a.R+16,d)); if(a===SELO&&d>28&&d<44) h+=seloBank(x,z,d); } }
+  for(const a of ARENA_EXCL){ if(a.soft) continue; const d=Math.hypot(x-a.x,z-a.z); if(d<a.R+16){ if(a.h0===undefined) a.h0=groundH0(a.x,a.z); h=lerp(a.h0,h,smooth(a.R+1.8,a.R+16,d)); if(a===SELO&&d>28&&d<44) h+=seloBank(x,z,d); } }
   return h; }
 function groundH0(x,z){ if(inFor(x)) return forH(x-FC.x,z-FC.z); if(inLand(x)) return landH(x-LND.x,z);
   let h=Math.sin(x*0.045)*Math.cos(z*0.04)*2.2+Math.sin(x*0.13+z*0.09)*0.7+Math.cos(z*0.17-x*0.07)*0.45;
@@ -601,7 +603,7 @@ function grassFree(x,z){ return !(inArena(x,z)||Math.hypot(x-SELO.x,z-SELO.z)<33
 // FoliMesh shrubs (one LOD each, see tools/glb-lab.html): hazel thickets on the damp terraces along the river and on the rims of the ravine,
 // gooseberry bushes on the river banks and down the ravine slopes; both sway with the feather-grass wind
 { const HZ=modelParts(MODELS&&MODELS.hazel), GB=modelParts(MODELS&&MODELS.gooseberry);
-  const bad=x=>(x.x<WB.x0+6||x.x>WB.x1-6||x.z<WB.z0+6||x.z>WB.z1-6||Math.abs(x.z-riverZ(x.x))<x.riv||inArena(x.x,x.z)||trailDist(x.x,x.z)<6||Math.hypot(x.x-CAMP.x,x.z-CAMP.z)<95||Math.hypot(x.x-PCAMP.x,x.z-PCAMP.z)<28
+  const bad=x=>(x.x<WB.x0+6||x.x>WB.x1-6||x.z<WB.z0+6||x.z>WB.z1-6||Math.abs(x.z-riverZ(x.x))<x.riv||inArena(x.x,x.z)||Math.hypot(x.x+30,x.z+150)<25||Math.hypot(x.x-RAVSPOT.x,x.z-RAVSPOT.z)<7||trailDist(x.x,x.z)<6||Math.hypot(x.x-CAMP.x,x.z-CAMP.z)<95||Math.hypot(x.x-PCAMP.x,x.z-PCAMP.z)<28
     ||Math.hypot(x.x-FORD.x,x.z-FORD.z)<18||Math.hypot(x.x-SHRINE.x,x.z-SHRINE.z)<14||scorchAt(x.x,x.z)>0.3);
   // late-summer leaves: each bush a little drier and warmer than the next
   const tint=()=>new T3.Color().setRGB(rand(0.86,1),rand(0.84,0.96),rand(0.66,0.82));
@@ -6554,7 +6556,7 @@ const SAVE_MIGRATIONS={
 };
 /* what Argis answered and did (see 49-choices.js); only known words get through from a save */
 const DEEDS={};
-const DEED_WORDS={father:['guard','hunters','free'],ref:['fed','watch','sent'],arshama:['killed','spared'],prisoner:['killed','freed','message'],asked:['name','guards','king'],home:['brothers','fear','peace'],fire:['saved','left'],bridge:['freedom','threat','witness','knots','peace'],watch:['believed','watched','cut'],selo:['helped'],word:['zarina'],cargo:['dry','damp','wet'],trade:['quarter','half'],ingot:['asked','missed'],camp:['lied','told','silent'],neuri:['watched','seen'],third:['given'],eve:['sat','slept'],grain:['hid','burnt','split'],hid:['few','most','all']};
+const DEED_WORDS={father:['guard','hunters','free'],ref:['fed','watch','sent'],arshama:['killed','spared'],prisoner:['killed','freed','message'],asked:['name','guards','king'],home:['brothers','fear','peace'],fire:['saved','left'],bridge:['freedom','threat','witness','knots','peace'],watch:['believed','watched','cut'],selo:['helped'],word:['zarina'],cargo:['dry','damp','wet'],trade:['quarter','half'],ingot:['asked','missed'],camp:['lied','told','silent'],neuri:['watched','seen'],third:['given'],eve:['sat','slept'],grain:['hid','burnt','split'],hid:['few','most','all'],guide:['killed','taken','left'],pass:['fought','obeyed'],where:['said','silent']};
 function cleanDeeds(d){ const r={}; if(!d||typeof d!=='object') return r; for(const k in DEED_WORDS) if(DEED_WORDS[k].includes(d[k])) r[k]=d[k];
   const o=d.o; if(o&&typeof o==='object'){ const q=r.o={}, who=a=>Array.isArray(a)?a.filter(w=>['Табіт','Борт','Аршак','Токсаріс'].includes(w)):[]; for(const k of ['herd','ref']) if(o[k]==='saved'||o[k]==='lost') q[k]=o[k]; if(o.well) q.well=true; if(o.quiet) q.quiet=true; if([0,1,2].includes(o.plan)) q.plan=o.plan; if(o.wagons!=null) q.wagons=Math.max(0,Math.min(4,o.wagons|0)); if(Array.isArray(o.res)&&o.res.length===4) q.res=o.res.map(v=>clamp(+v||0,0,100)); q.night=Math.max(0,Math.min(8,o.night|0)); q.taken=who(o.taken); q.freed=who(o.freed); } return r; }
 /* tamed horses {own:{white:'name'},cur:'white'} and the best hunt with the eagle (53-horse-and-eagle.js) */
@@ -9452,10 +9454,10 @@ function ask(q){ if(ASK.open||NET.on) return false; ASK.open=q; ASK.cool=perform
   sayQ=[]; sayTimer=0; ui.say.classList.remove('on'); ui.prompt.hidden=true; ui.reticle.hidden=true; sumEl.hidden=true; bannerTimer=0; ui.banner.classList.remove('on');
   askEl.querySelector('h3').textContent=nameOf(q.who); askEl.querySelector('.q').textContent=q.text; const box=askEl.querySelector('.o'); box.innerHTML='';
   q.opts.forEach((o,i)=>{ const b=document.createElement('button'); b.type='button'; const k=document.createElement('kbd'), s=document.createElement('span'), m=document.createElement('small'); k.textContent=i+1; s.textContent=o.t; m.textContent=o.s||''; if(o.s) s.appendChild(m); b.append(k,s); b.addEventListener('click',()=>pickAsk(i)); box.appendChild(b); });
-  askEl.hidden=false; document.body.classList.add('asking'); return true; }
+  askEl.hidden=false; document.body.classList.add('asking'); chLight(askEl,0); return true; }
 /* while an answer is chosen the speaker stands in the upper half of the screen, above the box */
 { const _uc=updateCamera; updateCamera=function(real){ _uc(real); const q=ASK.open; if(!q) return; const S=q.e.pos, sc=(q.e.h&&q.e.h.root.scale.y)||1, low=q.e.kind==='prisoner'||q.e.kind==='elder'||q.e.cstate==='yield'; let ux=S.x-P.pos.x, uz=S.z-P.pos.z; const l=Math.hypot(ux,uz)||1; ux/=l; uz/=l; if(q.e.cstate!=='yield'&&Math.sin(q.e.facing)*-ux+Math.cos(q.e.facing)*-uz<0.2){ ux=-Math.sin(q.e.facing); uz=-Math.cos(q.e.facing); }
-  const h=q.e.hy||(low?1.15:1.55)*sc, d=q.e.far||2.7, sx=uz*0.75, sz=-ux*0.75, y=Math.max(S.y||0,floorAt(S.x,S.z)); camera.position.set(S.x-ux*d+sx,Math.max(y+h+(q.e.hy?0.25:q.e.far?1.5:0.35),floorAt(S.x-ux*d+sx,S.z-uz*d+sz)+0.9),S.z-uz*d+sz); camLook.set(S.x,y+h-(low?1.15:0.7),S.z); camera.lookAt(camLook); P.h.root.visible=l>d+1.2; duelHud.hidden=duelBottom.hidden=duelSign.hidden=true; CAM.soft=1.2; }; }
+  const h=q.e.hy||(low?1.15:1.55)*sc, d=q.e.far||2.7, sx=uz*0.75, sz=-ux*0.75, y=Math.max(S.y||0,floorAt(S.x,S.z)); camera.position.set(S.x-ux*d+sx,Math.max(y+h+(q.e.hy?0.25:q.e.far?1.5:0.35),floorAt(S.x-ux*d+sx,S.z-uz*d+sz)+0.9),S.z-uz*d+sz); { /* the speaker stands left of the middle, the answers are on the right; on a tall screen they are below him */ const wide=innerWidth>innerHeight*1.15, k=wide?d*0.34:0; camLook.set(S.x-uz*k,y+h-(wide?(low?0.4:0.3):(low?1.15:0.7)),S.z+ux*k); } camera.lookAt(camLook); P.h.root.visible=l>d+1.2; duelHud.hidden=duelBottom.hidden=duelSign.hidden=true; CAM.soft=1.2; }; }
 function pickAsk(i){ const q=ASK.open; if(!q||!q.opts[i]||performance.now()<ASK.cool) return; ASK.open=null; askEl.hidden=true; document.body.classList.remove('asking'); P.h.root.visible=true; G.state='play'; q.e.talking=false; G.talk=null; canvas.focus(); lockMouse(); tone('sine',300,340,0.06,0.03); q.opts[i].go(); }
 function deed(k,v,note){ DEEDS[k]=v; if(note) toast(note); writeSave(); }
 /* a talk that keeps the camera on the speaker while the lines run */
@@ -9682,7 +9684,9 @@ function fireHurts(dt){ BF.hurt-=dt; if(P.dead||!BF.live.length) return; if(P.mo
 
 /* ---------- small helpers ---------- */
 const sqHas=w=>G.squad.some(e=>e.who===w&&mateOk(e));
-const sayAll=(arr,done)=>{ const L=arr.filter(l=>l&&(!SQUAD_DEF.some(q=>q[0]===l[0])||sqHas(l[0]))); if(L.length) lines(L,done); else if(done) done(); };
+/* when Bort is gone, Arshak says his words */
+const inFor3=l=>l&&l[0]==='Борт'&&!sqHas('Борт')&&sqHas('Аршак')?['Аршак'].concat(l.slice(1)):l;
+const sayAll=(arr,done)=>{ const L=arr.map(inFor3).filter(l=>l&&(!SQUAD_DEF.some(q=>q[0]===l[0])||sqHas(l[0]))); if(L.length) lines(L,done); else if(done) done(); };
 const fade=(go)=>{ fadeEl.style.opacity=1; setTimeout(()=>{ try{ go(); }catch(err){ console.error(err); } fadeEl.style.opacity=0; },1300); };
 const objOnly=()=>{ opts.length=0; renderOpts(); };
 
@@ -9734,7 +9738,7 @@ function startWagons(){ if(STP.stage==='wagons') return; STP.stage='wagons'; G.p
   for(let i=0;i<4;i++) STP.wag.push(mkWagon(i)); setObjective('Прикрий вози, поки вони переходять брід',{x:FORD.x,z:FORD.z}); addOpt('wag','Уціліло возів: 4 / 4'); G.checkpoint={x:FORD.x+4,z:FORD.z-20}; P.arrows=MAXA; banner('Брід','Останні вози роду ще на цьому березі',3.6);
   const e=STP.man; const L=saved?[['Лісій',LINE('steppe.lisii.01'),4.6]]:[]; if(e) { e.state='run'; e.kind='herder'; e.runTo=CAMP; }
   P.pos.set(FORD.x+5,0,FORD.z-24); P.heading=Math.PI; CAM.yaw=Math.PI;
-  playScene([{d:4.6,p:[[FORD.x+17,3.4,FORD.z+3],[FORD.x+13,2.2,FORD.z-3]],l:[[FORD.x-2,1.4,FORD.z-14],[FORD.x-1,1.6,FORD.z-12]],say:L.concat([['Жінка на возі',LINE('steppe.zhinka-na-vozi.01'),3.6],['Борт',LINE('steppe.bort.02'),3]]).filter(l=>l[0]!=='Борт'||sqHas('Борт'))}],null); }
+  playScene([{d:4.6,p:[[FORD.x+17,3.4,FORD.z+3],[FORD.x+13,2.2,FORD.z-3]],l:[[FORD.x-2,1.4,FORD.z-14],[FORD.x-1,1.6,FORD.z-12]],say:L.concat([['Жінка на возі',LINE('steppe.zhinka-na-vozi.01'),3.6],['Борт',LINE('steppe.bort.02'),3]]).map(inFor3).filter(l=>l[0]!=='Борт'||sqHas('Борт'))}],null); }
 function wave(n,side){ const live=STP.wag.filter(w=>!w.dead&&!w.home); if(!live.length) return; for(let i=0;i<n;i++){ const s=side||(i%2?1:-1), x=FORD.x+s*rand(66,80), z=FORD.z-34-rand(0,22); const e=mkEnt('rider',x,z,-s*1.5,{hostile:true,hp:40,free:true,coat:'#2a2018',cloth:'#b8443a'}); e.state='hunt'; e.wagRider=true; e.huntList=live.slice().sort((a,b)=>Math.hypot(a.pos.x-x,a.pos.z-z)-Math.hypot(b.pos.x-x,b.pos.z-z)); if(i%2) e.huntList.reverse(); STP.van.push(e); } }
 function loseWagon(w){ w.dead=true; w.state='caught'; addFire(w.pos.x,w.pos.z,1.1,{}); w.fire=fires[fires.length-1]; for(const o of w.ox){ o.yoked=false; o.home={x:w.pos.x+rand(-6,6),z:w.pos.z-8}; } if(!w.man.dead){ w.man.state='run'; w.man.runTo=CAMP; } toast('Перси підпалили воза!',true); wagOpt(); }
 function wagOpt(){ optText('wag','Уціліло возів: '+STP.wag.filter(w=>!w.dead).length+' / 4'); }
@@ -10735,7 +10739,7 @@ const SEATS=(()=>{ const N=64, felt=(base,a,b)=>canvasTex(256,256,(c,w,h)=>{ c.f
   return {N,c:mk(cg,felt('#8a3a2a','#d8b06a','#e8d8b4'),N,'#cfc4b4'),m:mk(mg,hideTex(),N,'#7a5c42'),n:0,t:0}; })();
 const SEAT_COL=['#ffffff','#b8c4d8','#d8c098','#a8b890','#e0a890'];
 { const M=new T3.Matrix4(), Q=new T3.Quaternion(), U=new V(0,1,0), Pp=new V(), Sc=new V(); let si=0;
-  const seatStep=()=>{ for(let k=0;k<10;k++){ const L=campNPC, e=L[si++%Math.max(1,L.length)]; if(!e||!e.h||!e.pos) continue; const nm=e.h.clip&&e.h.clip.camp?e.h.clip.name:'', sit=/^C_Sit/.test(nm)&&!e.asleep; if(!sit){ if(e._lift){ e.jy=0; e._lift=0; } continue; }
+  const seatStep=()=>{ for(let k=0;k<10;k++){ const L=campNPC, e=L[si++%Math.max(1,L.length)]; if(!e||!e.h||!e.pos) continue; const nm=e.h.clip&&e.h.clip.camp?e.h.clip.name:'', sit=/^C_Sit/.test(nm)&&!e.asleep&&!e.noSeat; if(!sit){ if(e._lift){ e.jy=0; e._lift=0; } continue; }
       if(e.seatI===undefined){ if(SEATS.n>=SEATS.N) continue; e.seatI=SEATS.n++; const c=new T3.Color(SEAT_COL[e.seatI%5]); SEATS.c.setColorAt(e.seatI,c); SEATS.c.instanceColor.needsUpdate=true; }
       const s=e.scale||1; e._lift=0.085*s; e.jy=e._lift; const id=e.pos.x.toFixed(1)+e.pos.z.toFixed(1); if(e.seatAt===id) continue; e.seatAt=id; Q.setFromAxisAngle(U,e.facing+(e.seatI%3-1)*0.12); const y=floorAt(e.pos.x,e.pos.z), bx=Math.sin(e.facing)*0.04, bz=Math.cos(e.facing)*0.04; M.compose(Pp.set(e.pos.x+bx,y+0.012,e.pos.z+bz),Q,Sc.set(s,s,s)); SEATS.c.setMatrixAt(e.seatI,M); M.compose(Pp.set(e.pos.x+bx*3,y+0.004,e.pos.z+bz*3),Q,Sc.set(s,1,s)); SEATS.m.setMatrixAt(e.seatI,M); SEATS.c.instanceMatrix.needsUpdate=SEATS.m.instanceMatrix.needsUpdate=true; } };
   const _p=FEAT.post; FEAT.post=function(real){ _p(real); seatStep(); }; }
@@ -11658,7 +11662,7 @@ function orOnly(){ G.night=false; G.alarm=false; G.pursuit=false; G.truce=false;
 /* the three others stay with the clan: the squad is put aside and comes back for the next chapter */
 function orSquad(out){ if(out){ OR.fell=G.squad.filter(e=>e.dead).map(e=>e.who); for(const e of G.squad.slice()) removeEnt(e); G.squad.length=0; return; } if(!G.squad.length) spawnSquad(); for(const e of G.squad.slice()) if((OR.fell||[]).includes(e.who)){ removeEnt(e); G.squad.splice(G.squad.indexOf(e),1); } }
 function orPeople(){ XR.pair=XR.heard=true; for(const n in XR.f){ XF(n).inVil=true; if(n!=='Борт') xHide(n); } }
-function startOrder(){ if(OR.on||NET.on) return; OR.on=true; OR.st='father'; fade(()=>{ orOnly(); orSquad(true); if(DEEDS.grain){ orVillage(); orEve(); return; } FEAT.homeOn=true; orTime(0.2); OR.keep={p:elder.pos.clone(),f:elder.facing,b:elder.baseFacing,j:elder.job}; const E={x:WPOST.x-14,z:WPOST.z-5}, X=(a,h,b)=>[E.x+a,h,E.z+b]; orPeople();
+function startOrder(){ if(OR.on||NET.on) return; OR.on=true; OR.st='father'; fade(()=>{ orOnly(); orSquad(true); if(FEAT.orderResume&&FEAT.orderResume()) return; if(DEEDS.grain){ orVillage(); orEve(); return; } FEAT.homeOn=true; orTime(0.2); OR.keep={p:elder.pos.clone(),f:elder.facing,b:elder.baseFacing,j:elder.job}; const E={x:WPOST.x-14,z:WPOST.z-5}, X=(a,h,b)=>[E.x+a,h,E.z+b]; orPeople();
     elder.asleep=false; elder.pos.set(E.x,groundH(E.x,E.z),E.z); elder.facing=elder.baseFacing=elder.jobFace=0.2; elder.job='halt'; orStand(E.x+0.7,E.z+1.9,0.2+Math.PI); HS.pos.set(E.x+3.4,0,E.z+5); HS.heading=1.6; HS.speed=0; const b={x:E.x-3.4,z:E.z+5.6}; xPut('Борт',b,Math.atan2(E.x-b.x,E.z-b.z),'halt'); XR.H2.root.visible=true; XR.H2.root.position.set(b.x-1.5,groundH(b.x-1.5,b.z+0.8),b.z+0.8); XR.H2.root.rotation.set(0,1.6,0); G.checkpoint={x:E.x+2,z:E.z+3};
     playScene([
       {d:13,p:[X(1.95,1.74,2.75),X(1.75,1.72,2.6)],l:[X(0,1.46,0),X(0,1.48,0)],say:[['Спаргапіс',LINE('order.sparhapis.01'),3.2],['Аргіс',LINE('order.arhis.01'),1.6],['Спаргапіс',LINE('order.sparhapis.02'),4],['Аргіс',LINE('order.arhis.02'),1.6]]},
@@ -11719,7 +11723,7 @@ function orTwo(burnt){ BOR.busy=true; fade(()=>{ BOR.busy=false; orTime(0.735); 
     playScene([
       {d:12,p:[X(-3.2,1.55,-0.4),X(-2.7,1.52,-0.3)],l:[X(0,1.42,-0.1),X(0,1.42,-0.12)],say:[['Борт',LINE('order.bort.07'),2.8],['Аргіс',LINE('order.arhis.08'),1.7],['Борт',LINE('order.bort.08'),7.6]]},
       {d:7.4,p:[X(-1.95,1.6,0.1),X(-1.75,1.58,0.02)],l:[X(0.1,1.5,-0.75),X(0.1,1.5,-0.75)],say:[['Аргіс',LINE('order.arhis.09'),1.6],['Борт',LINE('order.bort.09'),4.6]]}
-    ],()=>{ OR.done=true; startSteppe(); }); }); }
+    ],()=>{ if(FEAT.trial) FEAT.trial(); else { OR.done=true; startSteppe(); } }); }); }
 function orClear(){ orElderBack(); orSquad(false); OR.on=false; OR.st=''; FEAT.homeOn=false; OR.l1.visible=OR.l2.visible=OR.torch.visible=OR.sm.visible=false; miniOff(); orShut(false); for(const n in XR.f) xHide(n); BOR.back=null; borShow(false); if(OR.was) orFolkBack(); }
 
 /* ---------- joints ---------- */
@@ -11738,6 +11742,160 @@ function orClear(){ orElderBack(); orSquad(false); OR.on=false; OR.st=''; FEAT.h
 { const _lg=FEAT.legacy; FEAT.legacy=function(L){ _lg(L); if(DEEDS.grain) L.push(DEEDS.grain==='hid'?(DEEDS.hid==='all'?'Зерно орачів лежить у землі, і його ніхто не знайшов.':DEEDS.hid==='most'?'Більшу частину зерна орачів сховано.':'Сховати встигли небагато.'):DEEDS.grain==='burnt'?'Аргіс спалив поле, яке сам колись жав.':'Поле згоріло на очах у персів, половина зерна лежить у землі.'); }; }
 if(/[?&]chapter=order/.test(location.search)){ const box=document.querySelector('#title .actions'), sb=document.querySelector('#startBtn'), b=document.createElement('button'); b.className='btn ghost'; b.type='button'; b.textContent='Перевірка: Наказ'; box.appendChild(b); b.addEventListener('click',()=>{ sb.click(); setTimeout(()=>{ try{ applySave(Object.assign({will:55,won:{},deeds:{}},LOADED||{},{ch:'order'})); }catch(err){ console.error(err); } },60); }); }
 FEAT.order=OR;
+/* =====================================================================================================
+   ACT III, THE STARLESS NIGHT (script 3.4-3.7): the trial, the great camp wheel to wheel, the guide by the fire, the passage, the father.
+   Bort dies in every branch: the choice is only whether Argis is with him. The controls stay with the player to the end of the fight.
+   DEEDS.guide: killed | taken | left; DEEDS.pass: fought | obeyed; DEEDS.where: what the father was told.
+   ===================================================================================================== */
+const NC={x:-30,z:-150,R:21}, NP={x:NC.x,z:NC.z+NC.R}, NGUIDE={x:NC.x+3,z:NC.z-5}, NSTART={x:NC.x+1,z:NC.z+45}, NB={guards:[],obs:[],foes:[],wave:0,t:0,on:false,alarm:false};
+const nAt=(a,r)=>({x:NC.x+Math.sin(a)*r,z:NC.z+Math.cos(a)*r}), N2=-1.02;
+/* ---------- the camp: a ring of carts, a second broken ring inside, tents. Three instanced meshes, seen only this night ---------- */
+(function greatCamp(){ const q=cartGeo(), M=wagonMats(), L=[]; const n=30; for(let i=0;i<n;i++){ const a=i/n*TAU; if(i===0) continue; const p=nAt(a,NC.R); L.push({x:p.x,z:p.z,r:a+XHP+0.04*Math.sin(i*5.1),gap:Math.abs(angDiff(a,N2))<0.09}); }
+  for(const [a,r] of [[0.75,13],[1.25,13.4],[1.8,13],[2.5,13.2],[3.1,13],[3.7,13.4],[4.35,13.2],[-0.62,13.2],[4.0,7.2]]){ const p=nAt(a,r); L.push({x:p.x,z:p.z,r:a+XHP+0.3*Math.sin(a*7)}); }
+  const O=new T3.Object3D(), C=['#c9b48a','#b8a27c','#d8ccb0','#a89272','#c2a684'], c=new T3.Color(), g=new T3.Group(), fm=M.felt.clone(); const mk=(geo,m,col)=>{ const im=new T3.InstancedMesh(geo,m,L.length); L.forEach((w,i)=>{ O.position.set(w.x,groundH(w.x,w.z),w.z); O.rotation.set(0,w.r,0); O.scale.setScalar(1); O.updateMatrix(); im.setMatrixAt(i,O.matrix); if(col) im.setColorAt(i,c.set(C[i%5])); }); im.castShadow=im.receiveShadow=true; im.frustumCulled=false; g.add(im); return im; };
+  NB.im=[mk(q[0],M.wood),mk(q[1],fm,true)]; NB.L=L; g.visible=false; scene.add(g); NB.g=g; for(const w of L) for(const s of [-1.1,1.1]){ const o={x:w.x+Math.sin(w.r)*s,z:w.z+Math.cos(w.r)*s,r:0,w}; NB.obs.push(o); obstacles.push(o); }
+  const k=new Kit(); k.rod(new V(0,0,0),new V(0,0.75,0),0.05,WOOD[1],6); for(let i=0;i<4;i++) k.add(new T3.TorusGeometry(0.075,0.018,5,12).rotateY(i*1.2),'#b09468',0,0.5+i*0.03,0); const st=new T3.Mesh(k.geo(),M.wood); st.position.set(NGUIDE.x+0.55,groundH(NGUIDE.x+0.55,NGUIDE.z-0.3),NGUIDE.z-0.3); g.add(st);
+  NB.sword=weaponSword('#c8ccd0','#c9a227'); NB.sword.visible=false; XF('Борт').h.handR.add(NB.sword);
+  const tq=new T3.Mesh(new T3.TorusGeometry(0.1,0.014,8,26,TAU*0.88).rotateX(XHP),new T3.MeshStandardMaterial({color:'#d8a83a',metalness:0.7,roughness:0.32})); tq.visible=false; tq.layers.set(0); P.h.handR.add(tq); tq.position.set(0,-0.05,0.08); NB.torc=tq; })();
+/* one cart is not hooked to the next when Toksaris stayed a friend */
+function nShow(on){ NB.g.visible=on; const open=DEEDS.ingot!=='missed', O=new T3.Object3D(); NB.open=open; NB.L.forEach((w,i)=>{ if(!w.gap) return; const s=open?0.001:1, p=nAt(N2,NC.R); O.position.set(w.x,groundH(p.x,p.z),w.z); O.rotation.set(0,w.r,0); O.scale.setScalar(s); O.updateMatrix(); for(const im of NB.im){ im.setMatrixAt(i,O.matrix); im.instanceMatrix.needsUpdate=true; } }); for(const o of NB.obs) o.r=on&&!(o.w.gap&&open)?1.15:0; }
+NB.fires=[];
+function nFire(x,z,k){ const F=addFire(x,z,k,{small:true}), L=mkPointLight(0xff8a3a,0,15,1.6); L.position.set(F.x,F.y+1.05,F.z); L.visible=false; LMGR.virt.push(L); const fl={L,f:F}; FIRE_LIGHTS.push(fl); NB.fires.push({F,fl}); }
+function nFiresOut(){ for(const {F,fl} of NB.fires){ scene.remove(F.g); if(F.spot) scene.remove(F.spot); for(const [A,o] of [[fires,F],[LMGR.virt,fl.L],[FIRE_LIGHTS,fl]]){ const k=A.indexOf(o); if(k>=0) A.splice(k,1); } } NB.fires.length=0; }
+
+/* ---------- 3.4 the trial ---------- */
+function nFather(t,then){ const E={x:WPOST.x-14,z:WPOST.z-5}; orTime(t); FEAT.homeOn=true; if(!OR.keep) OR.keep={p:elder.pos.clone(),f:elder.facing,b:elder.baseFacing,j:elder.job}; elder.asleep=false; elder.pos.set(E.x,groundH(E.x,E.z),E.z); elder.facing=elder.baseFacing=elder.jobFace=0.2; elder.job='halt'; for(let i=0;i<8;i++) updateEnt(elder,0.1); orStand(E.x+0.7,E.z+1.9,0.2+Math.PI); HS.pos.set(E.x+3.4,0,E.z+5); HS.heading=1.6; HS.speed=0; G.checkpoint={x:E.x+2,z:E.z+3}; then(E,(a,h,b)=>[E.x+a,h,E.z+b]); }
+function nLeaveVillage(){ BOR.back=null; borShow(false); if(OR.was) orFolkBack(); for(const n in XR.f) if(n!=='Борт') xHide(n); }
+function startTrial(){ OR.st='trial'; BOR.busy=true; fade(()=>{ BOR.busy=false; nLeaveVillage(); nFather(0.6,(E,X)=>{ const b={x:E.x-3.4,z:E.z+5.6}; xPut('Борт',b,Math.atan2(E.x-b.x,E.z-b.z)); XR.H2.root.visible=true; XR.H2.root.position.set(b.x-1.5,groundH(b.x-1.5,b.z+0.8),b.z+0.8); XR.H2.root.rotation.set(0,1.6,0); const A=[X(1.95,1.74,2.75),X(1.75,1.72,2.6)], la=[X(0,1.46,0),X(0,1.48,0)], B=[X(-0.75,1.72,0.4),X(-0.6,1.7,0.5)], lb=[X(0.7,1.5,1.95),X(0.7,1.5,1.95)], g=DEEDS.grain, S='Спаргапіс', R='Аргіс';
+    const shots=g==='burnt'?[{d:3.4,p:A,l:la,say:[[S,LINE('starless.sparhapis.05'),2.8]]},{d:4,p:B,l:lb,say:[[R,LINE('starless.arhis.03'),3]]},{d:9,p:A,l:la,say:[[' ',' ',2.6],[S,LINE('starless.sparhapis.06'),5]]}]
+      :[{d:6,p:A,l:la,say:g==='split'?[[S,LINE('starless.sparhapis.07'),2.6],[R,LINE('starless.arhis.05'),3]]:[[S,LINE('starless.sparhapis.01'),2],[R,LINE('starless.arhis.01'),2.8]]},{d:7.6,p:B,l:lb,say:[[S,LINE('starless.sparhapis.02'),5],[R,LINE('starless.arhis.02'),1.8]]},{d:12,p:A,l:la,say:[[S,LINE('starless.sparhapis.03'),6],[S,LINE('starless.sparhapis.04'),5]]}];
+    playScene(shots.map(q=>Object.assign(q,{say:q.say.filter(l=>l[0]!==' ')})).concat([{d:3,p:B,l:lb,say:[[R,LINE('starless.arhis.04'),2.4]]}]),startStarless); }); }); }
+
+/* ---------- 3.5 the starless night ---------- */
+function nGuards(){ for(const e of NB.guards) if(ents.includes(e)) removeEnt(e); NB.guards.length=0; const Q=(a,b)=>({x:NC.x+a,z:NC.z+b}), W=[[Q(-7,16.8),Q(7,16.8)],[Q(9,9),Q(9.5,-8),Q(3,-10.5)],[Q(-6.6,8),Q(-6.4,-8)],[Q(1,3),Q(7,2),Q(7,-3)]];
+  W.forEach((wps,k)=>{ const e=mkEnt('sentry',wps[0].x,wps[0].z,0,{hostile:true,hp:20,look:Object.assign({},PERS_LOOK,{tunic:['#30508f','#4d6a3a','#7a5a2a','#6a3a4a'][k],hat:k%2?'wrap':'tiara',hatC:'#d6c39a'})}); e.state='patrol'; e.wps=wps; e.wi=1; const t=torch(); e.h.handL.add(t); e.torch=t; NB.guards.push(e); }); NIGHT.sentries=NB.guards; }
+function nPlace(first){ G.sus=0; G.alarm=false; NIGHT.alarmed=false; NB.alarm=false; nGuards(); orStand(NSTART.x,NSTART.z,Math.PI); const b={x:NSTART.x-2.6,z:NSTART.z+2.4}; xPut('Борт',b,Math.PI); HS.pos.set(b.x-2.6,0,b.z+0.6); HS.heading=Math.PI; HS.speed=0; HS.called=false; XR.H2.root.visible=true; XR.H2.root.position.set(b.x-4.6,groundH(b.x-4.6,b.z),b.z); XR.H2.root.rotation.set(0,Math.PI,0); G.checkpoint={x:NSTART.x,z:NSTART.z}; P.arrows=MAXA; if(NB.baga) NB.baga=1; }
+function startStarless(){ OR.st='night0'; BOR.busy=true; fade(()=>{ BOR.busy=false; orElderBack(); if(!NB.saved) NB.saved={al:NIGHT.alarmed,s:NIGHT.sentries,d:NIGHT.done,siv:[FR.siv.pos.clone(),FR.siv.job,FR.siv.baseFacing,FR.siv.asleep]}; NIGHT.done=true; NTALK.baga=true; NB.on=true; FEAT.homeOn=true; for(const d of NIGHT.dogs) d.g.visible=false; nShow(true); nFiresOut(); nFire(NGUIDE.x-1.7,NGUIDE.z+1.5,0.36); if(!NB.dog){ NB.dog=makeDog('#3a3028',null,0); dogs.push(NB.dog); } NB.dog.g.visible=true; NB.dog.stay={x:NC.x-3,z:NC.z-9}; NB.dog.pos.set(NC.x-3,0,NC.z-9); NB.dog.lie=true; G.night=true; orTime(0.93); nPlace(true); if(kindBaga()) NB.baga=1;
+    const S=FR.siv; orMove(S,NGUIDE,Math.atan2(-1.7,1.5),'halt'); OR.st='night'; susEl.hidden=false; banner('Ніч без зірок','Великий табір, колесо до колеса',4.5); setObjective('Дійди до провідника біля вогню',NGUIDE); lines([['Борт',LINE('starless.bort.01'),6],...(NB.open?[['Борт',LINE('starless.bort.02'),4.6]]:[])]); writeSave(); }); }
+function nAgain(){ if(NB.busy) return; NB.busy=true; bark('Вартовий',LINE('starless.vartovyi.01'),2.4); fade(()=>{ NB.busy=false; nPlace(false); toast('Тебе помітили. Ніч довга, спробуй ще раз',true); }); }
+function nightTick(dt){ G.sus=Math.max(0,G.sus-dt*0.12); const bar=susEl.lastChild.firstChild; bar.style.width=(G.sus*100).toFixed(0)+'%'; bar.style.background=G.sus>0.6?'#d8452c':'#e0b04a'; const D=NB.dog, d=Math.hypot(D.pos.x-P.pos.x,D.pos.z-P.pos.z); if(d<(P.sneak?2.6:6)){ G.sus=Math.min(1,G.sus+dt*0.5); D.lie=false; } else D.lie=true; if(G.sus>=0.98||G.alarm) nAgain();
+  if(NB.baga===1&&dP(NC)<17&&!sayDone){ NB.baga=2; const e=NB.guards[3]; if(e&&!e.dead){ e.wps=[{x:NC.x+12,z:NC.z+4},{x:NC.x+15.5,z:NC.z+3}]; e.wi=0; e.state='patrol'; } lines([['Тихий голос',LINE('starless.bahadata.01'),4.6]]); } }
+function nGuide(){ OR.st='guide'; susEl.hidden=true; if(P.sneak) setSneak(false); const S=FR.siv, x=NGUIDE.x-0.2, z=NGUIDE.z+2.3; S.facing=S.baseFacing=S.jobFace=Math.atan2(x-S.pos.x,z-S.pos.z); P.pos.set(x,groundH(x,z),z); P.heading=S.facing+Math.PI; P.speed=0; const N='Сивокосий', X=(a,h,b)=>[S.pos.x+a,h,S.pos.z+b];
+  NB.guards.forEach((e,i)=>{ if(e.dead) return; const p=nAt(0.9+i*0.75,16.5); e.pos.set(p.x,0,p.z); e.wps=[p]; e.wi=0; });
+  playScene([{d:9.4,p:[X(2.9,1.55,0.9),X(2.6,1.52,0.95)],l:[X(-0.3,1.2,1.1),X(-0.3,1.22,1.1)],say:[[N,LINE('starless.syvokosyi.01'),4.2],['Аргіс',LINE('starless.arhis.06'),4]]},{d:8.6,p:[X(-0.75,1.6,1.75),X(-0.62,1.58,1.55)],l:[X(0,1.44,0),X(0,1.45,0)],say:[[N,LINE('starless.syvokosyi.02'),7.6]]}],()=>{
+    const go=(k,then)=>()=>{ deed('guide',k); then(); };
+    ask({e:S,who:N,text:'Він сидить біля вогню, прив\'язаний за ногу, і не відводить очей.',opts:[
+      {t:LINE('starless.arhis.07'),s:'Швидко й напевно. Неври цього не забудуть',go:go('killed',()=>speak(S,[['Аргіс',LINE('starless.arhis.07'),1.8]],()=>{ noise(0.16,300,900,1,0.2); clipOn(S.h,'Death',{hold:true,dur:cd('Death'),fade:0.1}); setTimeout(nAlarm,1500); }))},
+      {t:LINE('starless.arhis.08'),s:'Він знає перський табір. Але коней двоє, а вас буде троє',go:go('taken',()=>{ addWill(4,'не лишив старого'); nAlarm(); })},
+      {t:LINE('starless.arhis.09'),s:'Чи дотримає він слова, залежить від того, що ти сказав йому в лісі',go:go('left',()=>speak(S,[[N,DEEDS.camp==='told'?LINE('starless.syvokosyi.03'):DEEDS.camp==='lied'?LINE('starless.syvokosyi.04'):LINE('starless.syvokosyi.05'),4.8]],nAlarm))}]}); }); }
+/* the dog barks: one way out */
+function nAlarm(){ if(OR.st==='out') return; OR.st='out'; NB.t=0; NB.alarm=true; NIGHT.alarmed=true; G.alarm=true; NB.dog.lie=false; NB.dog.stay={x:NC.x-1,z:NC.z+6}; for(let i=0;i<5;i++) setTimeout(()=>noise(0.12,500,1400,2,0.24),i*330); sfx.horn(); bark('Вартовий',LINE('starless.vartovyi.01'),2.6); nWave([['sentry',2.4,9],['sentry',-2.2,10]]); const b={x:NP.x-1.5,z:NP.z+2.6}; xPut('Борт',b,Math.PI); HS.pos.set(NP.x+3.2,0,NP.z+6.5); HS.speed=0; HS.heading=0; XR.H2.root.position.set(NP.x-4,groundH(NP.x-4,NP.z+6.5),NP.z+6.5); XR.H2.root.rotation.y=0; if(NB.fires.length<2) nFire(NP.x+2.7,NP.z+2.6,0.3); G.checkpoint={x:NP.x,z:NP.z+4}; setObjective('До проходу між возами!',NP); }
+function nWave(L){ for(const [k,a,r] of L){ const p=nAt(a,r), e=mkEnt(k,p.x,p.z,0,{hostile:true,hp:k==='spear'?45:26,look:Object.assign({},PERS_LOOK,{tunic:['#30508f','#7a5a2a','#4d6a3a'][NB.foes.length%3]})}); if(k==='sentry'){ e.state='hunt'; e.wps=[{x:p.x,z:p.z}]; e.wi=0; const s=weaponSword('#b9bec2','#8a6a2a'); e.h.handR.add(s); } NB.foes.push(e); } }
+
+/* ---------- 3.6 the passage ---------- */
+function nPassage(){ OR.st='pass'; for(const e of NB.foes.concat(NB.guards)) if(!e.dead&&ents.includes(e)){ const a=2.2+Math.random()*2; const p=nAt(a,10); e.pos.set(p.x,0,p.z); e.sleepT=1; } G.alarm=false; NIGHT.alarmed=false; const B=XF('Борт'), hurt=DEEDS.guide!=='taken', ps={x:NP.x+0.4,z:NP.z+3.6}; orStand(ps.x,ps.z,-XHP); B.facing=B.baseFacing=B.jobFace=XHP; B.pos.set(NP.x-1.5,groundH(NP.x-1.5,NP.z+3.6),NP.z+3.6); if(!hurt) orMove(FR.siv,{x:NP.x-3.1,z:NP.z+5.4},0); const X=(a,h,b)=>[NP.x-0.5+a,h,NP.z+3.6+b];
+  playScene([{d:hurt?5.4:4.4,p:[X(0.2,1.7,3.6),X(0.1,1.66,3.2)],l:[X(0,1.35,0),X(0,1.38,0)],say:hurt?[['Борт',LINE('starless.bort.04'),2.8],['Аргіс',LINE('starless.arhis.11'),1.8]]:[['Борт',LINE('starless.bort.03'),1.6],['Аргіс',LINE('starless.arhis.10'),1.8]]},{d:4.6,p:[X(1.2,1.66,0.8),X(1.0,1.64,0.7)],l:[X(-1,1.5,0),X(-1,1.5,0)],say:[['Борт',LINE('starless.bort.05'),4.2]]}],()=>ask({e:B,who:'Борт',text:'За возами вже кричать. Прохід вузький: одна людина може його тримати.',opts:[
+    {t:LINE('starless.arhis.12'),s:'Битися поруч',go:()=>{ deed('pass','fought'); lines([['Борт',LINE('starless.bort.06'),3]]); nHold(); }},
+    {t:LINE('starless.arhis.13'),s:'Послухатися й їхати',go:()=>{ deed('pass','obeyed'); lines([['Борт',LINE('starless.bort.07'),2.8]]); nRide(); }}]})); }
+const NWAVES=[[['sentry',0.5,12],['sentry',-0.4,13],['sentry',0.1,9]],[['spear',0.12,11],['spear',-0.14,11.5],['sentry',0.6,14]],[['spear',0,10],['spear',0.2,12],['spear',-0.2,12],['sentry',0.5,15],['sentry',-0.5,15]]];
+function nClearFoes(){ for(const e of NB.foes.concat(NB.guards)) if(ents.includes(e)) removeEnt(e); NB.foes.length=NB.guards.length=0; }
+function nHold(){ nClearFoes(); OR.st='hold'; G.alarm=true; NIGHT.alarmed=true; NB.wave=0; NB.t=0; NB.wt=1.2; const B=XF('Борт'); NB.sword.visible=true; B.pos.set(NP.x-1.4,0,NP.z+1.2); B.baseFacing=B.facing=Math.PI; NB.bcd=1; P.hp=100; if(DEEDS.guide==='taken') FR.siv.asleep=true; setObjective('Тримай прохід',NP); }
+const nLive=()=>NB.foes.filter(e=>!e.dead&&ents.includes(e));
+function nHoldTick(dt){ NB.t+=dt; const L=nLive(), B=XF('Борт'); if(!L.length){ NB.wt-=dt; if(NB.wt<=0){ if(NB.wave>=NWAVES.length){ nFall(); return; } nWave(NWAVES[NB.wave++]); NB.wt=2.2; if(NB.wave===2) bark('Борт',LINE('starless.bort.08'),2.4); } }
+  if(NB.t>95){ nFall(); return; }
+  for(const e of L) if(e.kind==='spear'){ const i=L.indexOf(e), tx=NP.x+(i%3-1)*1.15, tz=NP.z+1.6; e.post.x=tx; e.post.z=tz-1.2; e.baseFacing=0; }
+  let b=null,bd=3.1; for(const e of L){ const d=Math.hypot(e.pos.x-B.pos.x,e.pos.z-B.pos.z); if(d<bd){ bd=d; b=e; } } NB.bcd-=dt; if(b){ B.baseFacing=Math.atan2(b.pos.x-B.pos.x,b.pos.z-B.pos.z); B.facing=turnTo(B.facing,B.baseFacing,6*dt); if(NB.bcd<=0){ NB.bcd=rand(1.1,1.9); clipOn(B.h,Math.random()<0.5?'Dagger_Attack':'Dagger_Attack2',{dur:cd('Dagger_Attack'),fade:0.08}); noise(0.1,900,2400,1.4,0.14); damageEnt(b,b.kind==='spear'?16:13,B.pos.x,B.pos.z,'bort'); } } else B.baseFacing=Math.PI; }
+/* he takes the blow meant for Argis; nothing on the screen stops the player */
+function nFall(){ if(OR.st!=='hold') return; OR.st='fallen'; NB.t=0; const B=XF('Борт'); G.alarm=false; NIGHT.alarmed=false; clipOn(B.h,'Death',{hold:true,dur:cd('Death'),fade:0.12}); NB.sword.visible=false; noise(0.25,160,500,1,0.3); G.slow=1.2; for(const e of nLive()){ e.post.x=e.pos.x; e.post.z=NP.z-7; } nWave([['spear',0.3,14],['spear',-0.3,14],['spear',0,15],['spear',0.15,17],['spear',-0.15,17]]); for(const e of nLive()){ e.post.x=NP.x+rand(-2,2); e.post.z=NP.z-4.5; e.baseFacing=0; } setObjective('Забери його звідси',{x:B.pos.x,z:B.pos.z}); lines([['Борт',LINE('starless.bort.09'),2.6],['Аргіс',LINE('starless.arhis.14'),2.4]]); }
+function nCarry(){ BOR.busy=true; OR.st='ravine'; fade(()=>{ BOR.busy=false; nEndNight(); nRavine(); }); }
+/* the others ride away: the noise of the fight, then nothing */
+function nRide(){ nClearFoes(); OR.st='ride'; NB.t=0; NB.cl=0; G.alarm=false; NIGHT.alarmed=false; const B=XF('Борт'); NB.sword.visible=true; B.pos.set(NP.x-0.2,0,NP.z+0.6); B.facing=B.baseFacing=Math.PI; if(DEEDS.guide==='taken') FR.siv.asleep=true; HS.pos.set(P.pos.x+1,0,P.pos.z); HS.speed=0; mountHorse(); P.heading=0; CAM.yaw=0; CAM.init=false; G.checkpoint={x:NP.x+6,z:NP.z+60}; setObjective('На північ. Не озирайся',{x:-10,z:70}); }
+function nRideTick(dt){ NB.t+=dt; const d=dP(NP); NB.cl-=dt; const B=XF('Борт'); if(NB.cl<=0&&NB.t<17&&d<150){ NB.cl=rand(0.25,0.9); const v=clamp(1.15-d/130,0.05,1); noise(0.07,2200,5200,3,0.13*v); if(Math.random()<0.3) noise(0.3,300,700,1,0.1*v); if(d<40){ clipOn(B.h,'Dagger_Attack',{dur:cd('Dagger_Attack'),fade:0.08}); } } if(d>45&&!B.asleep){ xHide('Борт'); NB.gone=true; }
+  if(NB.gone&&d<44&&!NB.cav){ NB.cav=true; for(let i=0;i<8;i++){ const e=mkEnt('rider',NP.x-14+i*4,NP.z+3+(i%2)*3,0,{hostile:true,hp:40,free:true,coat:['#2a2018','#4a3626','#1f1812'][i%3],cloth:'#b8443a'}); e.state='chase'; NB.foes.push(e); } }
+  if(P.pos.z>58){ OR.st='dawn'; BOR.busy=true; fade(()=>{ BOR.busy=false; nEndNight(); nSaddle(); }); } }
+function nEndNight(){ nClearFoes(); nShow(false); nFiresOut(); NB.dog.g.visible=false; NB.dog.stay={x:-200,z:-200}; NB.sword.visible=false; G.night=false; G.alarm=false; susEl.hidden=true; hush(); miniOff(); NB.on=false; const K=NB.saved; if(K){ NIGHT.alarmed=K.al; NIGHT.sentries=K.s; NIGHT.done=K.d; const S=FR.siv; clipOff(S.h); S.pos.copy(K.siv[0]); S.job=K.siv[1]; S.baseFacing=K.siv[2]; S.asleep=K.siv[3]; NB.saved=null; } clipOff(XF('Борт').h); if(P.sneak) setSneak(false); P.hp=100; }
+const NR=RAVSPOT;
+function nRavine(){ FEAT.homeOn=true; orTime(0.085); orStand(NR.x+0.95,NR.z+0.15,-XHP-0.25); const B=xPut('Борт',NR,0.35,'sit'); B.noSeat=true; HS.pos.set(NR.x+5,0,NR.z-3.4); HS.speed=0; HS.heading=2; XR.H2.root.visible=false; NB.rav=true; setObjective('',null); const X=(a,h,b)=>[NR.x+a,h,NR.z+b]; G.checkpoint={x:NR.x+2,z:NR.z};
+  playScene([
+    {d:9.6,p:[X(-0.6,1.25,3.0),X(-0.45,1.2,2.6)],l:[X(0.4,0.78,0),X(0.4,0.8,0)],say:[['Борт',LINE('starless.bort.10'),7.4],['Аргіс',LINE('starless.arhis.15'),1.6]]},
+    {d:6.6,p:[X(-0.1,1.05,1.65),X(-0.06,1.02,1.5)],l:[X(0.08,0.82,0),X(0.08,0.83,0)],say:[['Борт',LINE('starless.bort.11'),4.4],['Аргіс',LINE('starless.arhis.16'),1.6]]},
+    {d:9,p:[X(-0.35,1.15,2.3),X(-0.25,1.1,2.05)],l:[X(0.35,0.72,0),X(0.35,0.74,0)],each:(dt,k)=>{ const w=smooth(0.04,0.2,k)*(1-smooth(0.5,0.68,k)), m=B.pos.clone().add(new V(0.26,0.8,0.16)); if(w>0.01) osHand(P.h,'R',m,{w}); NB.torc.visible=k>0.22; },say:[['Борт',LINE('starless.bort.12'),6.4]]},
+    {d:8.5,p:[X(-0.25,1.1,2.05),X(1.6,3.6,6.2)],l:[X(0.35,0.72,0),X(-9,3.4,-14)],each:(dt,k)=>{ NB.quiet=smooth(0,0.2,k); }}
+  ],()=>{ NB.rav=false; B.noSeat=false; NB.quiet=0; NB.torc.visible=false; bagAdd('torc'); nHome(); }); }
+function nSaddle(){ orTime(0.1); xHide('Борт'); const x=-12, z=74; orStand(x,z,0); HS.pos.set(x+1,0,z); mountHorse(); P.heading=0; CAM.yaw=0; const H=XR.H2.root; H.visible=true; const X=(a,h,b)=>[x+a,h,z+b]; let u=0; playScene([
+    {d:7,p:[X(3.4,1.5,-9),X(3.0,1.6,-8.2)],l:[X(-1.5,1.2,-15),X(-1.2,1.3,-12)],each:(dt,k)=>{ u=k; H.position.set(x-1.6,groundH(x-1.6,z-24+k*12),z-24+k*12); H.rotation.set(0,0.1,0); NB.h2=1.7; }},
+    {d:6.4,p:[X(-2.4,2.5,3.4),X(-2.1,2.4,3.0)],l:[X(0,2.25,0),X(0,2.3,0)],each:()=>{ H.position.set(x-1.6,groundH(x-1.6,z-9),z-9); NB.h2=0; },say:[['Аргіс',LINE('starless.arhis.17'),4.4]]}
+  ],()=>{ NB.h2=0; OR.st='empty'; NB.t=0; NB.cav=false; NB.gone=true; G.checkpoint={x,z:z+4}; setObjective('Додому',{x:FORD.x,z:FORD.z}); }); }
+function nEmptyTick(dt){ NB.t+=dt; const H=XR.H2.root, hx=P.pos.x-Math.sin(P.heading)*6-H.position.x, hz=P.pos.z-Math.cos(P.heading)*6-H.position.z, l=Math.hypot(hx,hz), s=l>2?Math.min(l*0.9,11):0; if(s){ H.rotation.y=turnTo(H.rotation.y,Math.atan2(hx,hz),2.6*dt); H.position.x+=Math.sin(H.rotation.y)*s*dt; H.position.z+=Math.cos(H.rotation.y)*s*dt; H.position.y=groundH(H.position.x,H.position.z); } NB.h2=s;
+  if(P.pos.z<22&&!NB.cav){ NB.cav=true; for(let i=0;i<10;i++){ const e=mkEnt('rider',P.pos.x-22+i*5,P.pos.z-62-(i%3)*5,0,{hostile:true,hp:40,free:true,coat:['#2a2018','#4a3626','#1f1812'][i%3],cloth:'#b8443a'}); e.state='chase'; NB.foes.push(e); } } if(P.pos.z>128) nHome(); }
+
+/* ---------- 3.7 the father ---------- */
+function nHome(){ OR.st='father2'; BOR.busy=true; fade(()=>{ BOR.busy=false; nClearFoes(); xHide('Борт'); nFather(0.3,(E,X)=>{ const H=XR.H2.root; H.visible=true; H.position.set(E.x+5.6,groundH(E.x+5.6,E.z+4.4),E.z+4.4); H.rotation.set(0,1.8,0); NB.h2=0; const A=[X(1.95,1.74,2.75),X(1.75,1.72,2.6)], la=[X(0,1.46,0),X(0,1.48,0)];
+    playScene([{d:4.2,p:[X(9,2.1,9),X(8.4,2,8.4)],l:[X(2.5,1.2,2.6),X(2.5,1.2,2.6)]},{d:3,p:A,l:la,say:[['Спаргапіс',LINE('starless.sparhapis.08'),2]]}],()=>{ const end=k=>()=>{ deed('where',k); const last=()=>speak(elder,[['Спаргапіс',LINE('starless.sparhapis.09'),5]],()=>{ toast('Сказати Зарині. Вози на півночі: це чекатиме до кінця війни'); OR.done=true; startSteppe(); }); if(k==='said'){ addWill(5,'сказав правду батькові'); speak(elder,[['Аргіс',DEEDS.pass==='fought'?LINE('starless.arhis.19'):LINE('starless.arhis.18'),3.4]],last); } else last(); };
+      P.hp=100; ask({e:Object.create(elder,{kind:{value:'npc'}}),who:'Спаргапіс',text:'Батько дивиться на порожнє сідло.',opts:[{t:DEEDS.pass==='fought'?LINE('starless.arhis.19'):LINE('starless.arhis.18'),s:'Відповісти',go:end('said')},{t:'Мовчати',s:'Він і так зрозуміє',go:end('silent')}]}); }); }); }); }
+
+/* ---------- joints ---------- */
+ITEMS.torc={n:'Гривна Борта',x:'Кручене золото, стерте з одного боку. Він просив не казати, що вибрав.',k:'craft',ico:ICO('<path d="M8 5a8 8 0 1 0 8 0"/><circle cx="8" cy="5" r="1.4"/><circle cx="16" cy="5" r="1.4"/>')};
+FEAT.trial=startTrial;
+FEAT.orderResume=()=>{ if(!DEEDS.pass&&!DEEDS.guide) return false; orPeople(); if(DEEDS.pass){ xHide('Борт'); nHome(); } else { startStarless(); } return true; };
+{ const _h=hurtPlayer; hurtPlayer=function(d,f,x,z,o){ if(OR.on&&OR.st==='hold'&&P.hp-d<18){ if(P.iframes>0) return false; P.hp=18; P.iframes=0.5; if(NB.t>18) nFall(); return true; } if(OR.on&&(OR.st==='fallen'||OR.st==='pass'||OR.st==='guide')) return false; return _h(d,f,x,z,o); }; }
+{ const _r=respawn; respawn=function(){ _r(); if(!OR.on) return; if(OR.st==='night') nPlace(false); else if(OR.st==='out'){ P.pos.set(NC.x+1,0,NC.z+2); } else if(OR.st==='ride'||OR.st==='empty'){ nClearFoes(); NB.cav=false; if(!P.mounted){ HS.pos.set(P.pos.x+1,0,P.pos.z); mountHorse(); } P.heading=0; CAM.yaw=0; } }; }
+{ const _m=rememberNow; rememberNow=function(){ if(!OR.on) _m(); }; }
+{ const _s=skyTick; skyTick=function(dt){ _s(dt); if(!NB.on) return; SKY27.P.visible=SKY27.mw.visible=false; MOON.visible=false; for(const f of SKY27.FS) f.m.visible=false; }; }
+{ const _i=FEAT.inter; FEAT.inter=function(list){ _i(list); if(!OR.on||SCN.on||G.talk||BOR.busy||P.dead||NB.busy) return; if(OR.st==='night'){ if(!P.mounted){ for(const e of NB.guards){ if(e.dead) continue; const d=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z); if(d<2.6&&Math.abs(angDiff(e.facing,Math.atan2(P.pos.x-e.pos.x,P.pos.z-e.pos.z)))>1.9) list.push({x:e.pos.x,z:e.pos.z,r:2.6,label:'Тихо зняти вартового',go:()=>silentKill(e)}); } if(dP(NGUIDE)<3) list.push({x:NGUIDE.x,z:NGUIDE.z,r:3,label:'Підійти до провідника',go:nGuide}); } }
+    else if(OR.st==='fallen'){ const B=XF('Борт'); if(dP(B.pos)<3.4) list.push({x:B.pos.x,z:B.pos.z,r:3.4,label:'Підняти Борта на коня',hold:1.4,go:nCarry}); } }; }
+{ const _s=FEAT.sideMarks; FEAT.sideMarks=function(list){ _s(list); if(OR.on&&OR.st==='night'&&NB.open&&dP(NC)>NC.R-2&&!SCN.on){ const p=nAt(N2,NC.R); list.push({x:p.x,z:p.z,label:'Незчеплені вози',h:2.6}); } }; }
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(!OR.on){ if(STP.on&&DEEDS.pass&&G.squad.length>3){ const i=G.squad.findIndex(e=>e.who==='Борт'); if(i>=0){ removeEnt(G.squad[i]); G.squad.splice(i,1); } } return; } const dt=Math.min(real,0.05), H=XR.H2; if(H.root.visible&&OR.st!=='road') animHorse(H,dt,NB.h2||0,!NB.h2&&OR.st!=='empty');
+    if(NB.on) for(const e of NB.guards) if(e.torch) e.torch.userData.gl.material.opacity=0.75+0.25*Math.sin(G.clock*13+e.phase);
+    if(NB.rav){ const B=XF('Борт'); B.root.rotation.x=-0.42; B.root.position.y=B.pos.y+0.06; if(NB.quiet){ B.h.headD&&(B.h.headD.rotation.z=0.5*NB.quiet); } if(!P.h.clip||!P.h.clip.hm) P.h.clip={name:'C_SitWarm',t:0,ts:1,dur:1e9,hold:true,fade:0.1,at:0.2,hm:true}; P.h.root.updateMatrixWorld(true); osHand(P.h,'L',B.pos.clone().add(new V(0.24,0.5,0.16)),{}); if(!NB.torc.visible) osHand(P.h,'R',B.pos.clone().add(new V(0.34,0.3,0.36)),{}); }
+    if(G.state!=='play'||SCN.on||P.dead||G.talk||BOR.busy||NB.busy) return; if(OR.st==='night') nightTick(dt); else if(OR.st==='out'){ if(P.mounted) return; NB.t+=dt; if(DEEDS.guide==='taken'){ const S=FR.siv; S.job='walk'; S.path=[{x:P.pos.x-Math.sin(P.heading)*1.8,z:P.pos.z-Math.cos(P.heading)*1.8}]; S.wp=0; S.wait=0; S.spd=4.6; S.led=null; } if(dP(NP)<3.4||P.pos.z>NP.z+1) nPassage(); }
+    else if(OR.st==='hold') nHoldTick(dt); else if(OR.st==='fallen'){ NB.t+=dt; if(NB.t>40) nCarry(); } else if(OR.st==='ride') nRideTick(dt); else if(OR.st==='empty') nEmptyTick(dt); }; }
+/* from now on there are three of them */
+{ const _q=spawnSquad; spawnSquad=function(){ _q(); if(!DEEDS.pass||!['burn','flee','wagons','danube','order','kurgan','gifts'].includes(G.phase)&&!STP.on&&!OR.on) return; const i=G.squad.findIndex(e=>e.who==='Борт'); if(i>=0){ removeEnt(G.squad[i]); G.squad.splice(i,1); } }; }
+{ const _v=xToVillage; xToVillage=function(all){ _v(all); if(DEEDS.pass&&!OR.on) xHide('Борт'); }; }
+{ const _c=orClear; orClear=function(){ if(NB.on) nEndNight(); _c(); XR.H2.root.visible=false; }; }
+{ const _lg=FEAT.legacy; FEAT.legacy=function(L){ _lg(L); if(DEEDS.guide) L.push(DEEDS.guide==='killed'?'Провідника вбито. Неври цього не забули.':DEEDS.guide==='taken'?'Сивокосого вивезли з перського табору.':DEEDS.camp==='lied'?'Сивокосий повів персів болотом, та не дуже далеко.':'Сивокосий повів персів болотом, як і обіцяв.'); if(DEEDS.pass) L.push(DEEDS.pass==='fought'?'Борт помер у балці на світанку. Аргіс був поруч.':'Борт лишився тримати прохід. Аргіс чув, як стало тихо.'); }; }
+FEAT.starless=NB;
+/* =====================================================================================================
+   HOW A CHOICE LOOKS. No boxes: lines of speech beside the speaker. The line under the hand is lit by a stroke of gold paint and
+   marked with a bronze arrowhead, and only it says what it means. Mouse, 1-3, arrows or W/S with Enter or E, or a tap.
+   The same look serves the answers (49), the prisoner (index.html) and the plan of the raid (45).
+   ===================================================================================================== */
+{ const u=s=>"url(\"data:image/svg+xml,"+encodeURIComponent(s)+"\")";
+  const tip=u('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 24"><path fill="#f2c65c" d="M39 12C31 9.500 24 5 15 2.500c2 3 2.600 5 2.700 7H9V7.500L1 12l8 4.500V14.500h8.700c-.1 2-.7 4-2.700 7C24 19 31 14.500 39 12z"/><path fill="#8a5a1c" d="M37 12H12l3-.8z"/></svg>');
+  const orn=u('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 22" fill="none" stroke="#d6a848" stroke-width="1.700" stroke-linecap="round"><path d="M2 11h10M66 11h232" stroke-width="1" opacity=".55"/><path d="M14 11c6-10 17-9 17-2 0 5-7 5-7 1M31 9c2 9 13 9 15 0M46 9c0-7 11-8 17 2M53 10c0 4-7 4-7-1M27 17c6 4 17 4 23 0"/><circle cx="38.500" cy="5" r="1.600" fill="#d6a848" stroke="none"/></svg>');
+  const brush=u('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 80" preserveAspectRatio="none"><path d="M4 40C10 14 60 8 150 10s250-6 446 2c-30 4-60 6-90 8 40 2 60 4 86 8-60 4-70 6-110 9 40 2 60 6 80 9-60 4-90 6-140 9 20 2 40 5 50 9C340 72 160 76 90 72 30 70-2 62 4 40z"/></svg>');
+  const st=document.createElement('style'), B=':is(#askBox,#choice,#planBox) .choice-box';
+  st.textContent=`#askBox#askBox,#choice#choice,#planBox#planBox{justify-content:flex-end;align-items:center;padding:24px max(5vw,env(safe-area-inset-right,0px)) 24px 24px;background:linear-gradient(270deg,rgba(12,8,12,.93),rgba(12,8,12,.88) 26%,rgba(12,8,12,.72) 42%,rgba(12,8,12,.42) 54%,rgba(12,8,12,.16) 64%,rgba(12,8,12,.04) 72%,rgba(12,8,12,0) 80%)}
+#askBox[hidden],#choice[hidden],#planBox[hidden]{display:none!important}
+${B}{width:min(540px,46vw);gap:0}
+${B} h3{font-size:32px;line-height:1.1;color:var(--gold);text-shadow:0 2px 8px rgba(0,0,0,.8)}
+${B} h3::after{content:"";display:block;height:22px;margin:7px 0 9px -2px;background:${orn} left center/300px 22px no-repeat}
+${B} p{color:var(--ink);font-size:21px;line-height:1.4;font-style:italic;margin:0 0 20px;text-shadow:0 1px 4px #000}
+${B} .o{gap:0!important}
+${B} button{position:relative;display:block;width:100%;background:none;border:0;border-radius:0;box-shadow:none;outline:0;padding:11px 34px 11px 46px;font:500 21px/1.35 var(--body);color:rgba(242,232,213,.8);text-shadow:0 1px 4px #000;cursor:pointer;transition:color .16s,padding .16s;animation:chIn .34s both}
+${B} button:nth-of-type(2){animation-delay:.07s}${B} button:nth-of-type(3){animation-delay:.14s}${B} button:nth-of-type(4){animation-delay:.21s}
+${B} button::before{content:"";position:absolute;inset:0 -4vw 0 -6px;z-index:-1;background:linear-gradient(90deg,rgba(150,44,24,.92),rgba(132,40,22,.72) 45%,rgba(96,30,18,.3) 80%,rgba(80,24,16,0));-webkit-mask:${brush} center/100% 100% no-repeat;mask:${brush} center/100% 100% no-repeat;transform:scaleX(0);transform-origin:left;opacity:0;transition:transform .24s cubic-bezier(.2,.8,.3,1),opacity .16s}
+${B} button::after{content:"";position:absolute;left:4px;top:16px;width:32px;height:19px;background:${tip} center/contain no-repeat;opacity:0;transform:translateX(-12px);transition:transform .22s,opacity .16s;filter:drop-shadow(0 1px 2px #000)}
+${B}{position:relative;z-index:0}${B} button.lit,${B} button.lit:hover{color:#fff6e2;padding-left:50px}
+${B} button.lit::before{transform:none;opacity:1}${B} button.lit::after{transform:none;opacity:1}
+${B} button kbd{position:absolute;left:14px;top:13px;border:0;background:none;box-shadow:none;padding:0;min-width:0;font:500 15px/1.6 var(--body);color:rgba(242,198,92,.6);transition:opacity .12s}${B} button.lit kbd{opacity:0}
+${B} button small{display:block;max-height:0;margin:0;overflow:hidden;opacity:0;font-size:16px;line-height:1.35;color:#f0d59c;transition:max-height .22s,opacity .22s,margin .22s}${B} button.lit small{max-height:64px;margin-top:3px;opacity:1}
+${B} button:disabled{opacity:.42}
+body.choosing #hud,body.choosing #touch,body.choosing .ind{opacity:0!important}@keyframes chIn{from{opacity:0;translate:26px 0}to{opacity:1;translate:0 0}}
+@media (max-aspect-ratio:115/100){#askBox#askBox,#choice#choice,#planBox#planBox{align-items:flex-end;justify-content:center;padding:16px 18px calc(26px + env(safe-area-inset-bottom,0px));background:linear-gradient(0deg,rgba(12,8,12,.93),rgba(12,8,12,.7) 42%,rgba(12,8,12,0) 72%)}${B}{width:min(560px,100%)}}
+@media (max-height:480px){${B} h3{font-size:20px}${B} h3::after{height:15px;margin:3px 0 4px;background-size:204px 15px}${B} p{font-size:15px;margin-bottom:8px}${B} button{font-size:15.500px;padding:6px 20px 6px 40px}${B} button::after{top:8px;width:26px;height:16px}${B} button kbd{top:6px}${B} button small{font-size:13px}}
+@media (hover:none){${B} button small{max-height:64px;opacity:.8;margin-top:2px}}
+@media (prefers-reduced-motion:reduce){${B} button,${B} button::before,${B} button::after,${B} button small{animation:none;transition:none}}`;
+  document.head.appendChild(st); }
+const CHO={box:null,i:0};
+function chButtons(el){ return [...el.querySelectorAll('.choice-box button')]; }
+function chLight(el,i){ const L=chButtons(el); if(!L.length) return; i=clamp(i,0,L.length-1); if(CHO.box===el&&CHO.i!==i&&L[i]&&!L[i].disabled) tone('triangle',520,560,0.035,0.012); CHO.box=el; CHO.i=i; L.forEach((b,k)=>b.classList.toggle('lit',k===i)); }
+function chOpen(){ if(G.state!=='choice') return null; for(const id of ['askBox','choice','planBox']){ const e=document.getElementById(id); if(e&&!e.hidden) return e; } return null; }
+document.addEventListener('pointermove',e=>{ if(e.pointerType==='touch') return; const b=e.target.closest&&e.target.closest('.choice-box button'), el=chOpen(); if(b&&el&&el.contains(b)&&!b.disabled&&!b.classList.contains('lit')) chLight(el,chButtons(el).indexOf(b)); });
+window.addEventListener('keydown',e=>{ const el=chOpen(); if(!el) return; const d={ArrowDown:1,KeyS:1,ArrowUp:-1,KeyW:-1}[e.code], pick=e.code==='Enter'||e.code==='KeyE'; if(!d&&!pick) return; e.preventDefault(); e.stopPropagation(); const L=chButtons(el); if(d){ let i=CHO.box===el?CHO.i:0; for(let k=0;k<L.length;k++){ i=(i+d+L.length)%L.length; if(!L[i].disabled) break; } chLight(el,i); return; } if(!e.repeat&&L[CHO.i]&&!L[CHO.i].disabled) L[CHO.i].click(); },true);
+/* the two older choices open by themselves: their first line is lit when they appear */
+{ let was=null; const _p=FEAT.post; FEAT.post=function(real){ _p(real); const el=chOpen(); if(el!==was){ was=el; document.body.classList.toggle('choosing',!!el); if(el&&(CHO.box!==el||!chButtons(el).some(b=>b.classList.contains('lit')))) chLight(el,0); } }; }
 requestAnimationFrame(frame);
 
 }
