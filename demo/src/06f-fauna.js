@@ -1,0 +1,20 @@
+/* ================= Cats, the golden eagle, the hare and the fox: models/fauna.glb, made by tools/look/fauna.py =================
+   The models carry their own colours; the shader adds the hairs over them. */
+/* fine hair over any painted animal; f = how fine, bk = how much darker the back is than the belly */
+function furry(m,f,bk){ const U={uFur:FUR}, prev=m.onBeforeCompile; m.roughness=0.95; m.metalness=0; m.onBeforeCompile=function(sh,r){ if(prev) prev.call(this,sh,r); Object.assign(sh.uniforms,U);
+    sh.vertexShader='varying vec3 vFP,vFN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFP=position; vFN=normal;');
+    sh.fragmentShader='varying vec3 vFP,vFN; uniform sampler2D uFur;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      { vec3 n=abs(vFN), q=vFP*${f.toFixed(1)}*0.06; float a=texture2D(uFur,q.zy*vec2(1.0,2.0)).r, b=texture2D(uFur,q.xz*vec2(2.0,1.0)).r, c=texture2D(uFur,q.xy*vec2(2.0,1.0)).r; float h=(a*n.x+b*n.y+c*n.z)/(n.x+n.y+n.z); float big=texture2D(uFur,q.zx*0.11+0.3).b-0.5; diffuseColor.rgb*=(0.62+0.72*h)*(1.0+big*0.7); ${bk?`diffuseColor.rgb*=1.0-${bk.toFixed(2)}*smoothstep(-0.1,0.9,${f>90?'vFN.z':'vFN.y'});`:''} }`); };
+  m.customProgramCacheKey=()=>'furry|'+f+'|'+bk; return m; }
+const FAUNA_M={}, faunaGeo=n=>{ const F=ANIM.fauna&&ANIM.fauna.scene, o=F&&F.getObjectByName(n); return o?o.geometry:null; };
+function faunaMat(k,tint){ const id=k+(tint||''); if(!FAUNA_M[id]){ const m=new T3.MeshStandardMaterial({vertexColors:true,side:k==='bird'?T3.DoubleSide:T3.FrontSide}); if(tint) m.color.setRGB(...tint); FAUNA_M[id]=furry(m,k==='bird'?30:55,0); } return FAUNA_M[id]; }
+function faunaMesh(n,to,k,tint){ const g=faunaGeo(n); if(!g) return null; const m=new T3.Mesh(g,faunaMat(k||'fur',tint)); m.castShadow=true; m.receiveShadow=true; if(to) to.add(m); return m; }
+const CAT_TINT={'#d8b48a':[1.75,1.02,0.55],'#5a5048':[0.42,0.40,0.42]};
+function faunaCat(x,y,z,face,color){ const g=new T3.Group(), sit=!!color; if(!faunaMesh(sit?'cat_sit':'cat_lie',g,'fur',CAT_TINT[color])) return null; g.position.set(x,y,z); g.rotation.y=face; g.scale.setScalar(1.12); scene.add(g); let t=rand(0,9); const m=g.children[0];
+  return {g,ts:1,sit,mixer:{update(dt){ t+=dt; const b=Math.sin(t*(sit?1.9:1.5)); m.scale.set(1+0.012*b,1+0.007*b,1); }}}; }
+
+/* ---------- the berkut in flight: body, arm and hand of each wing; the hand lags behind the arm and folds on the way up ---------- */
+function makeEagle(){ const g=new T3.Group(), W=[]; faunaMesh('eagle_body',g,'bird'); for(const s of [-1,1]){ const sh=new T3.Group(), a=new T3.Group(), el=new T3.Group(), b=new T3.Group(); sh.position.set(s*0.085,0.045,0.06); a.scale.x=b.scale.x=s; faunaMesh('eagle_wing_in',a,'bird'); faunaMesh('eagle_wing_out',b,'bird'); el.position.x=s*0.57; el.add(b); sh.add(a,el); g.add(sh); W.push({sh,el,s}); }
+  let f0=0, lag=0, up=0; return {g,W,flap(f,dih){ const v=f-f0; f0=f; lag+=(f-lag)*0.35; up+=((v>0.004?1:0)-up)*0.25; g.children[0].position.y=-0.045*f; for(const w of W){ w.sh.rotation.z=w.s*(f*0.72+dih); w.el.rotation.z=w.s*((lag-0.25*up)*0.62+dih*0.75); w.el.rotation.y=w.s*0.42*up; w.sh.rotation.x=-0.10*up; } }}; }
+/* on the falconer's fist: a red leather hood with a plume */
+function perchedEagle(){ const g=new T3.Group(); faunaMesh('eagle_perched',g,'bird'); const hood=new T3.Group(), red=mat('#7e2a1e'), cap=new T3.Mesh(new T3.SphereGeometry(0.056,14,9,0,TAU,0,Math.PI*0.6),red); cap.scale.set(1,1.02,1.22); cap.rotation.x=-0.18; hood.add(cap); const rim=new T3.Mesh(new T3.TorusGeometry(0.053,0.004,5,18).rotateX(Math.PI/2),mat('#c9a24a')); rim.position.y=-0.012; rim.scale.set(1,1,1.2); rim.rotation.x=-0.18; hood.add(rim); for(let i=0;i<3;i++){ const p=new T3.Mesh(new T3.ConeGeometry(0.008,0.075,5),mat('#d9cdb4')); p.position.set((i-1)*0.007,0.085,-0.01-Math.abs(i-1)*0.004); p.rotation.set(-0.35,0,(1-i)*0.35); hood.add(p); } hood.position.set(0,0.497,0.062); g.add(hood); g.scale.setScalar(0.84); return {g,hood}; }
