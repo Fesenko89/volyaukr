@@ -125,7 +125,7 @@ function startWagons(){ if(STP.stage==='wagons') return; STP.stage='wagons'; G.p
   for(let i=0;i<4;i++) STP.wag.push(mkWagon(i)); setObjective('Прикрий вози, поки вони переходять брід',{x:FORD.x,z:FORD.z}); addOpt('wag','Уціліло возів: 4 / 4'); G.checkpoint={x:FORD.x+4,z:FORD.z-20}; P.arrows=MAXA; banner('Брід','Останні вози роду ще на цьому березі',3.6);
   const e=STP.man; const L=saved?[['Лісій',LINE('steppe.lisii.01'),4.6]]:[]; if(e) { e.state='run'; e.kind='herder'; e.runTo=CAMP; }
   P.pos.set(FORD.x+5,0,FORD.z-24); P.heading=Math.PI; CAM.yaw=Math.PI;
-  playScene([{d:4.6,p:[[FORD.x+17,3.4,FORD.z+3],[FORD.x+13,2.2,FORD.z-3]],l:[[FORD.x-2,1.4,FORD.z-14],[FORD.x-1,1.6,FORD.z-12]],say:L.concat([['Жінка на возі',LINE('steppe.zhinka-na-vozi.01'),3.6],['Борт',LINE('steppe.bort.02'),3]]).map(inFor3).filter(l=>l[0]!=='Борт'||sqHas('Борт'))}],null); }
+  playScene(remShots([{d:4.6,p:[[FORD.x+17,3.4,FORD.z+3],[FORD.x+13,2.2,FORD.z-3]],l:[[FORD.x-2,1.4,FORD.z-14],[FORD.x-1,1.6,FORD.z-12]],say:L.concat([['Жінка на возі',LINE('steppe.zhinka-na-vozi.01'),3.6],['Борт',LINE('steppe.bort.02'),3]]).map(inFor3).filter(l=>l[0]!=='Борт'||sqHas('Борт'))}]),null); }
 function wave(n,side){ const live=STP.wag.filter(w=>!w.dead&&!w.home); if(!live.length) return; for(let i=0;i<n;i++){ const s=side||(i%2?1:-1), x=FORD.x+s*rand(66,80), z=FORD.z-34-rand(0,22); const e=mkEnt('rider',x,z,-s*1.5,{hostile:true,hp:40,free:true,coat:'#2a2018',cloth:'#b8443a'}); e.state='hunt'; e.wagRider=true; e.huntList=live.slice().sort((a,b)=>Math.hypot(a.pos.x-x,a.pos.z-z)-Math.hypot(b.pos.x-x,b.pos.z-z)); if(i%2) e.huntList.reverse(); STP.van.push(e); } }
 function loseWagon(w){ w.dead=true; w.state='caught'; addFire(w.pos.x,w.pos.z,1.1,{}); w.fire=fires[fires.length-1]; for(const o of w.ox){ o.yoked=false; o.home={x:w.pos.x+rand(-6,6),z:w.pos.z-8}; } if(!w.man.dead){ w.man.state='run'; w.man.runTo=CAMP; } toast('Перси підпалили воза!',true); wagOpt(); }
 function wagOpt(){ optText('wag','Уціліло возів: '+STP.wag.filter(w=>!w.dead).length+' / 4'); }
@@ -144,7 +144,7 @@ function wagonsTick(dt){ STP.t+=dt; const W=STP.wag; if(STP.wave<3&&STP.t>[4,20,
 function wagonsEnd(){ STP.stage='after'; const n=STP.wag.filter(w=>w.home).length; (DEEDS.o||(DEEDS.o={})).wagons=n; setOpt('wag',n?'done':'fail'); addWill(3+n*3,'прикрив переправу'); hitRes('morale',4+n*3); for(const e of STP.van) if(!e.dead) e.state='flee'; setObjective('Переправу закінчено',null); writeSave();
   sayAll([['Жінка на возі',n===4?LINE('steppe.zhinka-na-vozi.03'):n?LINE('steppe.zhinka-na-vozi.04'):LINE('steppe.zhinka-na-vozi.05'),4],['Аргіс',LINE('steppe.arhis.02'),3.6]],()=>{ setTimeout(()=>toGifts(),900); }); }
 function clearFord(){ for(const w of STP.wag){ scene.remove(w.g); if(w.fire){ scene.remove(w.fire.g); const i=fires.indexOf(w.fire); if(i>=0) fires.splice(i,1); } for(const o of w.ox){ scene.remove(o.g); const i=OXEN.indexOf(o); if(i>=0) OXEN.splice(i,1); } if(ents.includes(w.man)) removeEnt(w.man); } STP.wag=[]; for(const e of STP.van) if(ents.includes(e)) removeEnt(e); STP.van=[]; if(STP.man&&ents.includes(STP.man)) removeEnt(STP.man); STP.man=null; }
-function toGifts(){ if(STP.stage!=='after') return; STP.stage='gifts'; fade(()=>{ clearFord(); objOnly(); const go=()=>{ codexOpen('gifts'); codexOpen('danube'); startBridge(); }; if(GIFTS.done) go(); else try{ giftsScene(go); }catch(err){ console.error(err); GIFTS.done=true; G.cine=null; go(); } }); }
+function toGifts(){ if(STP.stage!=='after') return; STP.stage='gifts'; fade(()=>{ clearFord(); objOnly(); const go=()=>{ codexOpen('gifts'); codexOpen('danube'); startBridge(); }; const nx=()=>{ if(GIFTS.done) go(); else try{ giftsScene(go); }catch(err){ console.error(err); GIFTS.done=true; G.cine=null; go(); } }; if(NET.on) nx(); else startField(nx); }); }
 
 /* ---------- 4. the bridge over the Danube ---------- */
 const BRG={x:150,built:false,span:[],men:{}};
@@ -191,10 +191,10 @@ function finale(){ G.dayT=0.8; TOD.cur=0.8; TOD.target=0.8; const x=BRG.x, z=BRG
   const T={believed:LINE('steppe.litopys.03'),watched:LINE('steppe.litopys.04'),cut:LINE('steppe.litopys.05')};
   const step=()=>{ for(const e of host){ e.pos.x=x+(e.pos.x>x?0.8:-0.8); e.pos.y=e.root.position.y=Math.max(groundH(e.pos.x,e.pos.z),Math.abs(e.pos.z-z)<13.5?WATER_Y+1.07:-9); e.root.position.x=e.pos.x; } };
   for(let i=obstacles.length-1;i>=0;i--) if(obstacles[i].brg) obstacles.splice(i,1);
-  playScene([{d:7.5,each:step,p:[[x+17,3.6,z-15],[x+13,2.4,z-6]],l:[[x,1.2,z-6],[x,1.4,z+1]],say:[['Літопис',T[STP.watch]||T.believed,7]]},
+  playScene([{d:7.5,each:step,p:[[x+17,3.6,z-15],[x+13,2.4,z-6]],l:[[x,1.2,z-6],[x,1.4,z+1]],say:[['Літопис',T[STP.watch]||T.believed,7]]}],()=>remBridge(()=>playScene([
     {d:5.4,each:step,p:[[x-22.2,1.85,z-31.6],[x-22.7,1.8,z-31.9]],l:[[x-25,1.55,z-33],[x-25,1.55,z-33]],say:[['Аргіс',LINE('steppe.arhis.12'),5.4]]},
     {d:5,each:step,p:[[x-30,4,z-37],[x-34,9,z-42]],l:[[x-10,1.6,z-16],[x-4,1.2,z-8]]}],
-    ()=>{ for(const e of host) if(ents.includes(e)) removeEnt(e); STP.done=true; STP.on=false; G.phase='end'; showWin(); }); }
+    ()=>{ for(const e of host) if(ents.includes(e)) removeEnt(e); STP.done=true; STP.on=false; G.phase='end'; showWin(); }))); }
 
 /* ---------- joints with the rest of the game ---------- */
 { const _bw=FEAT.beforeWin; FEAT.beforeWin=function(){ if(G.freeRoam||NET.on||STP.done) return _bw(); if(STP.on) return true; startSteppe(); return true; }; }
