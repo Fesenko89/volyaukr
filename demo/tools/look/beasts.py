@@ -64,17 +64,22 @@ def ox(P, N):
     x, y, z = P.T; side = ss(1, 4, np.abs(x)); d = np.zeros(len(P)); body = ss(11, 17, z)
     d += 1.6*G(P, -15, 25, 9)*side+1.7*G(P, 27, 28, 9)*side+1.1*G(P, 2, 24, 14)*side      # shoulder, thigh, barrel
     d -= .9*G(P, -6.5, 27, 3.6)*side+1.0*G(P, 14.5, 25, 4)*side                            # behind the shoulder, the flank
-    d += .35*np.sin(y*1.05+z*.25)*G(P, 4, 26, 9)*side                                      # ribs
-    d += .9*G(P, -41, 41, 3.6)*side+.55*ss(-47, -52, y)                                      # cheek and a broad muzzle
-    leg = (1-ss(12, 17, z)); d += leg*(.35+.9*np.exp(-((z-13)/2.2)**2)+.5*np.exp(-((z-4.6)/1.4)**2))
+    d += 1.2*G(P, 20.5, 45.5, 2.8)*side+.7*G(P, -17, 44, 4)*side                              # hip bones, the top of the shoulder blade
+    d += .5*np.sin(y*1.05+z*.25)*G(P, 4, 26, 9)*side                                      # ribs
+    d += .6*G(P, -41, 41, 3.6)*side+.3*ss(-47, -52, y)                                      # cheek and a broad muzzle
+    leg = (1-ss(12, 17, z)); d += leg*(.0+.8*np.exp(-((z-13)/2.2)**2)+.5*np.exp(-((z-4.6)/1.4)**2))
     Q = P+N*d[:, None]; x, y, z = Q.T
     mid = 1-ss(1.2, 4.5, np.abs(x))
     z += 2.4*np.exp(-((y+14)/7)**2)*ss(36, 43, z)                                            # withers
     z += 1.0*np.exp(-((y-24)/6)**2)*ss(38, 45, z)-.9*np.exp(-((y-4)/9)**2)*ss(38, 45, z)     # rump and a slightly hollow back
     z -= mid*3.6*np.exp(-((y+27)/8)**2)*(1-ss(26, 34, z))*ss(13, 17, z)                      # dewlap and brisket
     z -= mid*1.0*np.exp(-((y-4)/14)**2)*(1-ss(19, 24, z))*body
-    x *= np.where(y < -36, 1+.16*np.exp(-((y+44)/6)**2), 1)
+    x *= np.where(y < -36, 1+.05*np.exp(-((y+44)/6)**2), 1)
     ear = ss(7.2, 9, np.abs(x))*ss(-34, -38, y)*ss(40, 43, z); z -= ear*1.4
+    # a working ox of the steppe: long legs, the belly drawn up, a narrower trunk (withers 1.35 m, belly 0.6 m above the ground)
+    head = ss(-31, -38, y); up = np.interp(z, [-3, 0, 3, 15, 20, 30, 40, 52], [-3, 0, 3.6, 20.4, 25.2, 32.6, 41, 52]); z = z+(up-z)*(1-head)
+    tuck = np.exp(-((y-13)/8)**2)*(1-ss(25, 33, z))*ss(19, 24, z); z += 1.8*tuck
+    x *= 1-.13*(1-head); lg = 1-ss(17, 22, z); s_ = np.sign(x); ax_ = np.where(y < 0, 7.0, 6.0); x += lg*(s_*ax_-x)*.16; ay = np.where(y < 0, -20.5, 25.5+np.clip(z-3, 0, 16)*.24); y += lg*ss(4, 7, z)*(ay-y)*.12
     return np.stack([x, y, z], 1)
 def ram(P, N, wool):
     x, y, z = P.T; d = np.zeros(len(P)); side = ss(.6, 3, np.abs(x)); low = 1-ss(14, 24, z)
