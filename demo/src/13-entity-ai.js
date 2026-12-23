@@ -146,7 +146,7 @@ function updateEnt(e,dt){
         if(e.wait>0){ e.wait-=dt; } else { const tg=e.path[e.wp||0], fx=tg.x-e.pos.x, fz=tg.z-e.pos.z, fl=Math.hypot(fx,fz);
           if(fl<0.6){ e.wp=((e.wp||0)+1)%e.path.length; if(!e.led) e.wait=rand(1,3); } else { mvx=fx/fl; mvz=fz/fl; sp=e.spd; e.facing=turnTo(e.facing,Math.atan2(fx,fz),4*dt); } }
         if(e.jug&&!e.potHip){ p.aLx=-2.9; p.aLz=-0.3; }
-        if(e.led){ p.aLx=-0.9; p.aLz=0.5; const L=e.led; const bx=e.pos.x-Math.sin(e.facing)*2.4+Math.cos(e.facing)*0.6, bz=e.pos.z-Math.cos(e.facing)*2.4-Math.sin(e.facing)*0.6;
+        if(e.led){ if(!e.h.ikB){ p.aLx=-0.9; p.aLz=0.5; } const L=e.led; const bx=e.pos.x-Math.sin(e.facing)*2.4+Math.cos(e.facing)*0.6, bz=e.pos.z-Math.cos(e.facing)*2.4-Math.sin(e.facing)*0.6;
           const lx=bx-L.root.position.x, lz=bz-L.root.position.z, ll=Math.hypot(lx,lz); let hs=0; if(ll>0.15){ hs=Math.min(ll*3,e.spd*1.4); L.root.position.x+=lx/ll*hs*dt; L.root.position.z+=lz/ll*hs*dt; L.root.rotation.y=turnTo(L.root.rotation.y,Math.atan2(lx,lz),3*dt); }
           L.root.position.y=groundH(L.root.position.x,L.root.position.z); animHorse(L,dt,hs*0.9,false); } }
       else if(job==='circle'){ e.ang+=dt*e.spd/e.rad; e.pos.x=e.center.x+Math.sin(e.ang)*e.rad; e.pos.z=e.center.z+Math.cos(e.ang)*e.rad;

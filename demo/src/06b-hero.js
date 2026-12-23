@@ -35,10 +35,12 @@ function rigBody(model,K,o){ const me=!o;
     handL,handR,headH,hipsH,footL,footR,armMount:handL,ikB:{L:tri('L'),R:tri('R')},mats,flashC:new T3.Color(),skel:true,anim:'Idle',ts:1,_face:true,_gold:true,_gear:true};
   let gv=0, gx=0, gz=0, first=true; const headB=B('Head');
   // an ordinary person's speed is read from how far the body has moved, so the feet do not slide
-  const goV=dt=>{ if(me) return P.speed||0; const p=root.position, d=Math.hypot(p.x-gx,p.z-gz); gx=p.x; gz=p.z; if(first||d>2){ first=false; return gv; } if(dt>0.001) gv=lerp(gv,Math.min(9,d/dt/(root.scale.x||1)),Math.min(1,dt*8)); return gv; };
+  const goV=dt=>{ if(me) return P.speed||0; const p=root.position, d=Math.hypot(p.x-gx,p.z-gz); gx=p.x; gz=p.z; if(first||d>2){ first=false; return gv; } if(dt>0.001){ const q=Math.min(9,d/dt/(root.scale.x||1)); gv=lerp(gv,q,q<0.05||gv<0.3?Math.min(1,dt*8):Math.min(0.12,dt*3.5)); } return gv; };
+  // a gait is kept until the speed is clearly another one: a body that moves right at the border would start its step anew every frame and never finish it
+  let gi=-1, gAge=0; const gaitOf=(v,dt)=>{ gAge+=dt; const n=HERO_GAIT.findIndex(q=>v<q[2]); if(gi<0||Math.abs(n-gi)>1) { gi=n; gAge=0; } else if(n!==gi&&gAge>0.5){ const edge=HERO_GAIT[Math.min(n,gi)][2]; if(n>gi?v>edge*1.12:v<edge*0.88){ gi=n; gAge=0; } } return HERO_GAIT[gi]; };
   // the clip the game asks for -> the one this body plays and where in it
   const pick=dt=>{ const n=h.anim, C=h.clip, v0=goV(dt), dir=me?P.sDir:h.sDir;
-    if(n==='Walk'||n==='Run'){ const v=v0; if(v<0.3) return {n:me?n:'Idle',ts:h.ts*(h.walkDir||1)}; const g=HERO_GAIT.find(q=>v<q[2]); return {n:g[0],ts:clamp(v/g[1]*HERO_K/K,0.55,1.5)*(h.walkDir||1)}; }
+    if(n==='Walk'||n==='Run'){ const v=v0; if(v<0.3) return {n:me?n:'Idle',ts:h.ts*(h.walkDir||1)}; const g=gaitOf(v,dt); return {n:g[0],ts:clamp(v/g[1]*HERO_K/K,0.55,1.5)*(h.walkDir||1)}; }
     const od=SK.charClips[n]?SK.charClips[n].duration:1;
     if(C&&(me?C.hs:/^Dagger/.test(n)&&dir)&&C.name===n&&clips['S_'+dir]){ const hf=HITF[n]||0.45, f=clamp((h.clipTime!=null?h.clipTime:me?0:C.t*C.ts)/od,0,1); return {n:'S_'+dir,f:f<hf?f/hf*HERO_HIT:HERO_HIT+(f-hf)/(1-hf)*(1-HERO_HIT)}; }
     if(!clips[n]) return {n:'Idle',ts:1}; const nd=clips[n].duration;

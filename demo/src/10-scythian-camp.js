@@ -149,13 +149,14 @@ function updateDogs(dt){ dogLod();
   for(const c of cats) c.mixer.update(dt*c.ts);
   for(const d of dogs){
     let tx,tz;
-    if(d.chase>0){ d.chase-=dt; tx=P.pos.x+Math.cos(P.heading)*2.5; tz=P.pos.z-Math.sin(P.heading)*2.5; }
+    if(d.act){ tx=d.pos.x; tz=d.pos.z; }   /* he is being stroked or fed: he stays where he is */
+    else if(d.chase>0){ d.chase-=dt; tx=P.pos.x+Math.cos(P.heading)*2.5; tz=P.pos.z-Math.sin(P.heading)*2.5; }
     else if(d.follow){ const f=d.follow; tx=f.pos.x-Math.sin(f.facing)*d.off; tz=f.pos.z-Math.cos(f.facing)*d.off; }
     else if(d.stay){ tx=d.stay.x; tz=d.stay.z; }
     else { d.t-=dt; if(d.t<=0){ d.t=rand(2,5); d.wander={x:CAMP.x+rand(-10,10),z:CAMP.z+rand(-10,10)}; } tx=d.wander.x; tz=d.wander.z; }
     const dx=tx-d.pos.x, dz=tz-d.pos.z, l=Math.hypot(dx,dz); let sp=0;
     if(l>0.4){ sp=Math.min(l*2,d.chase>0?11:d.follow?4.5:2.2); d.pos.x+=dx/l*sp*dt; d.pos.z+=dz/l*sp*dt; d.facing=turnTo(d.facing,Math.atan2(dx,dz),6*dt); }
-    if(d.skel){ d.play(d.barkT>0?'Attack':sp<0.25?(d.lie?'Idle_2_HeadLow':(d.idleAnim||'Idle')):sp<2.4?'Walk':'Gallop'); if(d.barkT>0) d.barkT-=dt; d.mixer.update(dt*(sp<0.25?1:sp<2.4?clamp(sp/1.4,0.6,1.8):clamp(sp/4,0.7,1.5))); d.g.position.set(d.pos.x,groundH(d.pos.x,d.pos.z),d.pos.z); d.g.rotation.y=d.facing; continue; }
+    if(d.skel){ d.play(d.act?d.act:d.barkT>0?'Attack':sp<0.25?(d.lie?'Idle_2_HeadLow':(d.idleAnim||'Idle')):sp<2.4?'Walk':'Gallop'); if(d.barkT>0) d.barkT-=dt; d.mixer.update(dt*(sp<0.25?1:sp<2.4?clamp(sp/1.4,0.6,1.8):clamp(sp/4,0.7,1.5))); d.g.position.set(d.pos.x,groundH(d.pos.x,d.pos.z),d.pos.z); d.g.rotation.y=d.facing; continue; }
     d.phase+=dt*sp*4; const a=Math.min(1,sp/3)*0.8;
     d.legs[0].rotation.x=Math.sin(d.phase)*a; d.legs[1].rotation.x=Math.sin(d.phase+Math.PI)*a; d.legs[2].rotation.x=Math.sin(d.phase+Math.PI)*a; d.legs[3].rotation.x=Math.sin(d.phase)*a;
     d.tail.rotation.z=Math.sin(G.clock*12)*0.5;
