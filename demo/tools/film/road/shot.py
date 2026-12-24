@@ -232,7 +232,9 @@ try: im.media_type='MULTI_LAYER_IMAGE'
 except Exception as e: print(e)
 im.file_format='OPEN_EXR_MULTILAYER'; im.color_depth='16'; im.exr_codec='DWAA' if 'DWAA' in im.bl_rna.properties['exr_codec'].enum_items.keys() else 'ZIP'; sc.frame_start=-5; sc.frame_end=2000
 n=int(round(K['d']*24)); L=range(n) if FRS=='all' else range(0,n,2) if FRS=='even' else [int(x) for x in FRS.split(',')]; os.makedirs(os.path.dirname(OUT) or '.',exist_ok=True); print('built',round(time.time()-T0,1),flush=True)
+DONE_=0   # Blender keeps memory from every frame and slows down: after a batch the queue starts it anew
 for f in L:
     fn=f'{OUT}{f:04d}.exr'
     if os.path.exists(fn) and FRS in('all','even'): continue
-    t1=time.time(); place(f); sc.frame_set(f); sc.render.filepath=fn; bpy.ops.render.render(write_still=True); print('done',CUT,f,round(time.time()-t1,1),flush=True)
+    t1=time.time(); place(f); sc.frame_set(f); sc.render.filepath=fn; bpy.ops.render.render(write_still=True); print('done',CUT,f,round(time.time()-t1,1),flush=True); DONE_+=1
+    if DONE_>=int(os.environ.get('BATCH','9999')): sys.exit(0)
