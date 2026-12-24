@@ -36,3 +36,12 @@ by the shader in `weave`, the number of the pattern travels in the alpha of the 
 it: a cloth simulation in Blender. `fit.py` carries the folds back to the pose of the model, lays the braid and the torc on the new cloth and
 writes `wear.glb`; copy it to `demo/models/wear.glb`. The game (`src/06b2-faces.js`) puts these shapes in place of the old ones on the same
 bones and materials.
+
+## Faces and folded clothes for everybody
+
+`python heads.py m` and `python heads.py f` build `head_m.glb` and `head_f.glb`: an anatomical man and woman (MakeHuman base mesh, CC0) with sixteen
+shapes each (old, thin, heavy, square, steppe, hook-nosed...) and hair in cards. The game (`src/06c2-heads.js`) mixes a face of its own for every person,
+blinks, and moves the lips of whoever is speaking. Real heads are worn only near the camera.
+
+`dress.sh` runs `dress.py` (the cloth simulation of each cut of the caftan) and `dress_fit.py` writes `dress.glb`: the caftans with folds and everything worn
+over them. These too are used only near the camera; farther off people keep the light clothes of `people.glb`.

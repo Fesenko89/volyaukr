@@ -37,6 +37,7 @@ setTimeout(function warmShaders(){ try{ const tmp=[WX.rain,WX.bolt,WX.cap].filte
     const arc=new T3.Mesh(ARC_GEO,new T3.MeshBasicMaterial({color:'#fff2d8',transparent:true,opacity:0.5,side:T3.DoubleSide,blending:T3.AdditiveBlending,depthWrite:false,fog:false})); arc.position.copy(camera.position); scene.add(arc);
     // compile every material in the world, not just what the title camera sees: culled chunks, far groves and hidden props
     // would otherwise compile the first time they come into view, mid-game. Lights stay as they are: the light count is part of each program.
+    headsWarm();
     const hid=[]; scene.traverse(o=>{ if(!o.visible&&!o.isLight){ o.visible=true; hid.push(o); } });
     const t0=performance.now(), p=renderer.compileAsync?renderer.compileAsync(scene,camera):(renderer.compile(scene,camera),Promise.resolve());
     hid.forEach(o=>o.visible=false); scene.remove(arc); tmp.forEach((o,i)=>o.visible=was[i]);
