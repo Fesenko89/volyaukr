@@ -97,6 +97,6 @@ function bowUp(){
     const pr=projectiles[projectiles.length-1]; pr.vx=dir.x*spd; pr.vz=dir.z*spd; if(lv2) pr.g.children[1].material=arrowMats.bronze;
     if(mini) G.arch.arrows--; else P.arrows--; P.shootPose=0.35; P.lastAim=CAM.yaw; sfx.bow(k); return; }
   spawnArrow('player',P.pos.x+dx*1.2,P.pos.y+(P.mounted?2.5:1.5),P.pos.z+dz*1.2,dx,dz,lerp(30,48,k)*(lv2?1.2:1),dmg,{heavy:k>0.95||back,pierce:lv2?1:0,fromX:P.pos.x,fromZ:P.pos.z,moving:P.mounted?P.speed>6:P.speed>4,life:lv2?2.2:1.8,mini});
-  if(lv2) projectiles[projectiles.length-1].g.children[1].material=arrowMats.bronze;
+  if(lv2) projectiles[projectiles.length-1].g.children[1].material=arrowMats.bronze; if(!mini&&FEAT.lowAim) FEAT.lowAim(projectiles[projectiles.length-1]);
   if(mini) G.arch.arrows--; else P.arrows--; P.shootPose=0.25; P.lastAim=a; sfx.bow(k);
 }

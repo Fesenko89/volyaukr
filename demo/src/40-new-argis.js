@@ -26,5 +26,7 @@ if(P.h.hero){
     for(let i=0;i<5;i++){ const x=-0.075+i*0.018, a=add(new T3.CylinderGeometry(0.004,0.004,0.16,4),mat('#c9a878'),x,0.2,-0.008+0.008*(i%2)); a.rotation.z=(i-2)*-0.03; const f=add(new T3.BoxGeometry(0.004,0.07,0.022),mat(i%2?'#e8dcc0':'#8e2f22'),x+(i-2)*0.003,0.25,a.position.z); f.rotation.z=a.rotation.z; }
     // the upper limb of the bow: a double curve ending in a hook
     const C=new T3.CatmullRomCurve3([[0.05,0.08],[0.09,0.2],[0.075,0.31],[0.02,0.38],[0.0,0.45],[0.035,0.49]].map(q=>new V(q[0],q[1],0))); P.stowBow=add(new T3.TubeGeometry(C,14,0.011,5),mat('#8a5a2e'));
-    g.position.set(0.17,-0.1,-0.2); g.rotation.set(0.22,2.35,0.3,'YXZ'); }
+    g.position.set(0.155,-0.1,-0.172); g.rotation.set(0.22,2.35,0.3,'YXZ');
+    // two straps carry it from the belt, so in a crouch and at a run one sees what it hangs on
+    g.updateMatrix(); const inv=g.matrix.clone().invert(); for(const [bx,by,bz,cx] of [[0.075,0.035,-0.125,-0.085],[0.185,0.035,-0.045,0.085]]){ const b=new V(bx,by,bz).applyMatrix4(inv), c=new V(cx,0.1,0.005), m=b.clone().lerp(c,0.5); m.y-=0.012; add(new T3.TubeGeometry(new T3.CatmullRomCurve3([b,m,c]),8,0.0075,5),strap); } }
 }

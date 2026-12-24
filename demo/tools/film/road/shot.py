@@ -42,7 +42,18 @@ def look(t):
 def pose(t):
     i=K['time'](t)*24 if 'time' in K else t*24; return i
 def pivot(i):
-    F=c.F[max(0,min(int(i),len(c.F)-1))]; k=cs[0]; return V(gm(F['M'][k]).translation) if k in F['L'] else V()
+    """the place of the car, between two frames as well: the lens and the men must not follow it by steps"""
+    n=len(c.F)-1; i=max(0,min(i,n)); a=int(i); b=min(a+1,n); k=cs[0]; q=[V(gm(c.F[j]['M'][k]).translation) for j in(a,b) if k in c.F[j]['L']]; return q[0].lerp(q[1],i-a) if len(q)==2 else q[0] if q else V()
+_st={}
+def seat(k,t):
+    """the man in the bed turns over his hips; what he sits on stays where it is"""
+    who=m[k]['who']; p=next(q for q in men if m[q]['who']==who and 'person' in m[q]['name'] and m[q]['skin'])
+    if who not in _st: R=np.fromfile(f'{c.D}/{p}.rest',f4).reshape(-1,3)[c.OB[p][1]]; _st[who]=np.where((R[:,1]>.90)&(R[:,1]<1.0)&(np.abs(R[:,0])<.2))[0]
+    h=V(vertsat(p,pose(t))[_st[who]].mean(0).tolist()); a,b=K['sway'](who,t); return M.Translation(h)@M.Rotation(a,4,'X')@M.Rotation(b,4,'Y')@M.Translation(-h)
+_sw={}
+def seated(k,P,t):
+    if k not in _sw: R=np.fromfile(f'{c.D}/{k}.rest',f4).reshape(-1,3)[c.OB[k][1]]; q=np.clip((R[:,1]-.93)/.17,0,1); _sw[k]=(q*q*(3-2*q))[:,None]
+    A=np.array(seat(k,t)); return (P*(1-_sw[k])+(P@A[:3,:3].T+A[:3,3])*_sw[k]).astype(f4)
 def interp(k,i):
     n=len(c.F)-1; i=max(0,min(i,n)); a=int(i); b=min(a+1,n); A=gm(c.F[a]['M'][k]) if k in c.F[a].get('M',{}) else None; B_=gm(c.F[b]['M'][k]) if k in c.F[b].get('M',{}) else None
     X=(A or B_) if A is None or B_ is None else A.lerp(B_,i-a)
@@ -110,15 +121,15 @@ def place(f):
         if not vis: continue
         o.rotation_mode='QUATERNION'; o.animation_data_clear(); car=k in cs or ride
         if skin:
-            P=vertsat(k,i); P=HEM[k](P) if k in HEM else spoken(k,P,t); o.data.vertices.foreach_set('co',P.astype(f4).ravel()); o.data.update(); X0=(extra(t) if car else M())@bow(k,t)
+            P=vertsat(k,i); P=HEM[k](P) if k in HEM else spoken(k,P,t); P=seated(k,P,t) if 'sway' in K and k in men else P; o.data.vertices.foreach_set('co',P.astype(f4).ravel()); o.data.update(); X0=(extra(t) if car else M())@bow(k,t)
             for j in(-1,0,1):
                 if j==0: mm=X0
                 else:
-                    Pj=vertsat(k,pose((f+j)/24)); Pj=P if Pj is None else Pj; mm=M.Translation(V((Pj.mean(0)-P.mean(0)).tolist()))@X0
+                    Pj=vertsat(k,pose((f+j)/24)); Pj=P if Pj is None else seated(k,Pj,(f+j)/24) if 'sway' in K and k in men else Pj; mm=M.Translation(V((Pj.mean(0)-P.mean(0)).tolist()))@X0
                 o.matrix_world=mm; o.keyframe_insert('location',frame=f+j); o.keyframe_insert('rotation_quaternion',frame=f+j)
         else:
             for j in(-1,0,1):
-                tj=(f+j)/24; mm=onhead(HEADK[k],pose(tj)) if k in HEADK else interp(k,pose(tj)); mm=interp(k,i) if mm is None else mm; mm=bow(k,tj)@mm if k in men else mm; o.matrix_world=(extra(tj)@mm) if car else mm; o.keyframe_insert('location',frame=f+j); o.keyframe_insert('rotation_quaternion',frame=f+j)
+                tj=(f+j)/24; mm=onhead(HEADK[k],pose(tj)) if k in HEADK else interp(k,pose(tj)); mm=interp(k,i) if mm is None else mm; mm=(seat(k,tj) if 'sway' in K else bow(k,tj))@mm if k in men else mm; o.matrix_world=(extra(tj)@mm) if car else mm; o.keyframe_insert('location',frame=f+j); o.keyframe_insert('rotation_quaternion',frame=f+j)
     co.animation_data_clear()
     for j in(-1,0,1): p,q,fov,fd=look((f+j)/24); co.location=p; co.rotation_quaternion=q; co.keyframe_insert('location',frame=f+j); co.keyframe_insert('rotation_quaternion',frame=f+j)
     p,q,fov,fd=look(t); cam.lens=18/math.tan(math.radians(fov)/2); cam.dof.focus_distance=fd; cam.dof.aperture_fstop=K.get('stop',5.6); blasts(t)
@@ -126,7 +137,7 @@ def place(f):
         P=vertsat(k,i); H,o_,_r=headM(k,P); A=M(H.tolist()).to_4x4(); A.translation=V(o_.tolist()); h.matrix_world=A@M(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
     for k,L_ in LD: lidset(L_,onhead(k,i),K['lids'](t),vertsat(k,i),np.fromfile(f'{c.D}/{k}.rest',f4).reshape(-1,3)[c.OB[k][1]])
     for k,who,h,Y in ST:
-        H,o_,_r=headM(k,vertsat(k,i)); op=max([0]+[talk(t,L) for q,L in K.get('say',[]) if q==who])+.0006; h.data.vertices.foreach_set('co',(Y+face(Y,op)).astype(f4).ravel()); h.data.update(); A=M(H.tolist()).to_4x4(); A.translation=V(o_.tolist()); h.matrix_world=A
+        H,o_,_r=headM(k,vertsat(k,i)); op=max([0]+[talk(t,L) for q,L in K.get('say',[]) if q==who])+.0006; h.data.vertices.foreach_set('co',(Y+face(Y,op)).astype(f4).ravel()); h.data.update(); A=M(H.tolist()).to_4x4(); A.translation=V(o_.tolist()); h.matrix_world=extra(t)@seat(k,t)@A if 'sway' in K else A
     if 'each' in K: K['each'](t,f)
 HR=[]; ST=[]; HEM={}; HEADK={}; LD=[]
 def onhead(k,i):

@@ -2468,9 +2468,11 @@ function spawnArrow(owner,x,y,z,dx,dz,speed,dmg,opts){
   g.position.set(x,y,z); g.lookAt(x+dx,y,z+dz); scene.add(g);
   projectiles.push(Object.assign({g,owner,vx:dx*speed,vz:dz*speed,dmg,life:1.8,ox:x,oz:z},opts||{}));
 }
-function updateProjectiles(dt){
+/* an arrow goes two metres in a slow frame and would jump over a bird or a man: the way is cut into steps shorter than the smallest mark */
+function updateProjectiles(dt){ if(!projectiles.length) return; let v=0; for(const p of projectiles) v=Math.max(v,Math.hypot(p.vx,p.vz)); const n=clamp(Math.ceil(v*dt/0.45),1,8); for(let k=0;k<n&&projectiles.length;k++) stepProjectiles(dt/n,k===n-1); }
+function stepProjectiles(dt,last){
   for(let i=projectiles.length-1;i>=0;i--){
-    const p=projectiles[i]; p.life-=dt; p.g.position.x+=p.vx*dt; p.g.position.z+=p.vz*dt; FEAT.arrowTrail(p);
+    const p=projectiles[i]; p.life-=dt; p.g.position.x+=p.vx*dt; p.g.position.z+=p.vz*dt; if(last) FEAT.arrowTrail(p);
     if(p.v3){ p.vy-=p.grav*dt; if(p.wind){ p.vx+=p.wind.x*dt; p.vz+=p.wind.z*dt; } p.g.position.y+=p.vy*dt; const gp=p.g.position; p.g.lookAt(gp.x+p.vx,gp.y+p.vy,gp.z+p.vz);
       if(!p.mini){ if(saigaHit(gp.x,gp.y,gp.z)){ scene.remove(p.g); projectiles.splice(i,1); continue; }
         let hitE=null; for(const e of ents){ if(!e.hostile||e.dead||(p.hitSet&&p.hitSet.has(e))) continue; const rr=e.kind==='rider'?1.3:0.75;
@@ -2481,7 +2483,7 @@ function updateProjectiles(dt){
       continue; }
     const x=p.g.position.x, z=p.g.position.z; let hit=false;
     if(p.owner!=='enemy'){
-      if(p.owner==='player') sparks.emit(x,p.g.position.y,z,0,0,0,0.25,1,0.8,0.4,0);
+      if(last&&p.owner==='player') sparks.emit(x,p.g.position.y,z,0,0,0,0.25,1,0.8,0.4,0);
       if(p.owner==='player'&&p.mini&&miniHitTest(p,x,z)){ scene.remove(p.g); projectiles.splice(i,1); continue; }
       if(p.owner==='player'&&G.target&&Math.hypot(G.target.x-x,G.target.z-z)<0.95){ const tdist=Math.hypot(G.target.x-x,G.target.z-z);
         const l=Math.hypot(p.vx,p.vz)||1; p.g.position.set(G.target.x-p.vx/l*0.62,groundH(G.target.x,G.target.z)+1.3+rand(-0.35,0.35),G.target.z-p.vz/l*0.62);
@@ -2892,7 +2894,7 @@ function bowUp(){
     const pr=projectiles[projectiles.length-1]; pr.vx=dir.x*spd; pr.vz=dir.z*spd; if(lv2) pr.g.children[1].material=arrowMats.bronze;
     if(mini) G.arch.arrows--; else P.arrows--; P.shootPose=0.35; P.lastAim=CAM.yaw; sfx.bow(k); return; }
   spawnArrow('player',P.pos.x+dx*1.2,P.pos.y+(P.mounted?2.5:1.5),P.pos.z+dz*1.2,dx,dz,lerp(30,48,k)*(lv2?1.2:1),dmg,{heavy:k>0.95||back,pierce:lv2?1:0,fromX:P.pos.x,fromZ:P.pos.z,moving:P.mounted?P.speed>6:P.speed>4,life:lv2?2.2:1.8,mini});
-  if(lv2) projectiles[projectiles.length-1].g.children[1].material=arrowMats.bronze;
+  if(lv2) projectiles[projectiles.length-1].g.children[1].material=arrowMats.bronze; if(!mini&&FEAT.lowAim) FEAT.lowAim(projectiles[projectiles.length-1]);
   if(mini) G.arch.arrows--; else P.arrows--; P.shootPose=0.25; P.lastAim=a; sfx.bow(k);
 }
 /* ===== Hidden archers' contest at the camp target (never announced; starts when Argis hits the target on foot) ===== */
@@ -8886,7 +8888,9 @@ if(P.h.hero){
     for(let i=0;i<5;i++){ const x=-0.075+i*0.018, a=add(new T3.CylinderGeometry(0.004,0.004,0.16,4),mat('#c9a878'),x,0.2,-0.008+0.008*(i%2)); a.rotation.z=(i-2)*-0.03; const f=add(new T3.BoxGeometry(0.004,0.07,0.022),mat(i%2?'#e8dcc0':'#8e2f22'),x+(i-2)*0.003,0.25,a.position.z); f.rotation.z=a.rotation.z; }
     // the upper limb of the bow: a double curve ending in a hook
     const C=new T3.CatmullRomCurve3([[0.05,0.08],[0.09,0.2],[0.075,0.31],[0.02,0.38],[0.0,0.45],[0.035,0.49]].map(q=>new V(q[0],q[1],0))); P.stowBow=add(new T3.TubeGeometry(C,14,0.011,5),mat('#8a5a2e'));
-    g.position.set(0.17,-0.1,-0.2); g.rotation.set(0.22,2.35,0.3,'YXZ'); }
+    g.position.set(0.155,-0.1,-0.172); g.rotation.set(0.22,2.35,0.3,'YXZ');
+    // two straps carry it from the belt, so in a crouch and at a run one sees what it hangs on
+    g.updateMatrix(); const inv=g.matrix.clone().invert(); for(const [bx,by,bz,cx] of [[0.075,0.035,-0.125,-0.085],[0.185,0.035,-0.045,0.085]]){ const b=new V(bx,by,bz).applyMatrix4(inv), c=new V(cx,0.1,0.005), m=b.clone().lerp(c,0.5); m.y-=0.012; add(new T3.TubeGeometry(new T3.CatmullRomCurve3([b,m,c]),8,0.0075,5),strap); } }
 }
 /* ================= Feeding the horse =================
    On foot by the horse's head (E, or H anywhere near him) Argis puts down a bowl of millet; the horse eats for a few seconds,
@@ -13188,6 +13192,9 @@ function wildHit(x,y,z){ if(!huntOn()) return false; for(const w of GAME_B){ if(
     if(!boar){ wildDie(w); return true; } w.hp-=36; sfx.hit(); if(w.hp<=0){ wildDie(w); return true; } const d=dP(w.pos); w.st=d<34?'turn':'run'; w.t=0; w.runs=0; w.f2=Math.atan2(w.pos.x-P.pos.x,w.pos.z-P.pos.z); noise(0.4,240,130,2,0.3); if(!DEEDS.boarT){ DEEDS.boarT=1; toast('Поранений вепр розвертається на тебе: відскоч убік'); } return true; } return false; }
 { const _sh=saigaHit; saigaHit=function(x,y,z){ return wildHit(x,y,z)||_sh(x,y,z); }; }
 
+/* shot from the shoulder the arrow flies level, over the back of a boar and high over a bird: if a beast is on the line, he aims at it */
+FEAT.lowAim=function(p){ if(!huntOn()) return; const o=p.g.position, l=Math.hypot(p.vx,p.vz)||1, dx=p.vx/l, dz=p.vz/l; let b=null, bs=1; for(const w of GAME_B){ if(w.dead||!w.g.visible) continue; const x=w.pos.x-o.x, z=w.pos.z-o.z, f=x*dx+z*dz, s=Math.abs(x*dz-z*dx); if(f<1||f>55) continue; const q=s/(0.7+f*0.05); if(q<bs){ bs=q; b={w,f}; } }
+  if(!b) return; const boar=b.w.kind==='boar', y=b.w.g.position.y+(b.w.b.air&&b.w.b.air.visible?0.1:boar?0.6:b.w.kind==='bustard'?0.6:0.15); p.v3=true; p.grav=0; p.vy=(y-o.y)/b.f*l; };
 function boarTick(w,dt,d,toP){ const b=w.b, tired=w.hp<70?0.86:1; let v=0, head=0, want=w.f, k=1.6; w.t+=dt;
   if(w.st==='calm'){ w.wt-=dt; if(w.wt<=0){ w.wt=rand(3,8); w.go=Math.random()<0.45; w.wa=Math.hypot(w.pos.x-w.grp.home.x,w.pos.z-w.grp.home.z)>w.grp.r?Math.atan2(w.grp.home.x-w.pos.x,w.grp.home.z-w.pos.z):w.f+rand(-1.3,1.3); } if(w.go){ v=0.75; want=w.wa; head=0.16; } else head=0.62+0.10*Math.sin(G.clock*4.5)+0.06*Math.sin(G.clock*11);   /* he digs roots with his snout */
     if(d<wildSee(17)){ w.st='look'; w.t=0; noise(0.2,200,120,2,0.2); } }

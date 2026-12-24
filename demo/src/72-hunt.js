@@ -44,6 +44,9 @@ function wildHit(x,y,z){ if(!huntOn()) return false; for(const w of GAME_B){ if(
     if(!boar){ wildDie(w); return true; } w.hp-=36; sfx.hit(); if(w.hp<=0){ wildDie(w); return true; } const d=dP(w.pos); w.st=d<34?'turn':'run'; w.t=0; w.runs=0; w.f2=Math.atan2(w.pos.x-P.pos.x,w.pos.z-P.pos.z); noise(0.4,240,130,2,0.3); if(!DEEDS.boarT){ DEEDS.boarT=1; toast('Поранений вепр розвертається на тебе: відскоч убік'); } return true; } return false; }
 { const _sh=saigaHit; saigaHit=function(x,y,z){ return wildHit(x,y,z)||_sh(x,y,z); }; }
 
+/* shot from the shoulder the arrow flies level, over the back of a boar and high over a bird: if a beast is on the line, he aims at it */
+FEAT.lowAim=function(p){ if(!huntOn()) return; const o=p.g.position, l=Math.hypot(p.vx,p.vz)||1, dx=p.vx/l, dz=p.vz/l; let b=null, bs=1; for(const w of GAME_B){ if(w.dead||!w.g.visible) continue; const x=w.pos.x-o.x, z=w.pos.z-o.z, f=x*dx+z*dz, s=Math.abs(x*dz-z*dx); if(f<1||f>55) continue; const q=s/(0.7+f*0.05); if(q<bs){ bs=q; b={w,f}; } }
+  if(!b) return; const boar=b.w.kind==='boar', y=b.w.g.position.y+(b.w.b.air&&b.w.b.air.visible?0.1:boar?0.6:b.w.kind==='bustard'?0.6:0.15); p.v3=true; p.grav=0; p.vy=(y-o.y)/b.f*l; };
 function boarTick(w,dt,d,toP){ const b=w.b, tired=w.hp<70?0.86:1; let v=0, head=0, want=w.f, k=1.6; w.t+=dt;
   if(w.st==='calm'){ w.wt-=dt; if(w.wt<=0){ w.wt=rand(3,8); w.go=Math.random()<0.45; w.wa=Math.hypot(w.pos.x-w.grp.home.x,w.pos.z-w.grp.home.z)>w.grp.r?Math.atan2(w.grp.home.x-w.pos.x,w.grp.home.z-w.pos.z):w.f+rand(-1.3,1.3); } if(w.go){ v=0.75; want=w.wa; head=0.16; } else head=0.62+0.10*Math.sin(G.clock*4.5)+0.06*Math.sin(G.clock*11);   /* he digs roots with his snout */
     if(d<wildSee(17)){ w.st='look'; w.t=0; noise(0.2,200,120,2,0.2); } }

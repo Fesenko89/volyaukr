@@ -1,19 +1,21 @@
 # the cuts. Blender coordinates: x, -z, up. The road runs along z; the bank and the belt are at +x
 def carp(t): return pivot(pose(t))
 def G(x,z,h=0): return (x,-z,float(w.h(np.array(float(x)),np.array(float(z))))+h)
+def sway(who,t,q=None):
+    """he sits upright, rides the road a little; q: seconds since the brake. Thrown forward, then a hand's breadth back"""
+    i={'Олесь':0,'Старший':1,'Боєць':2}[who.split('#')[0]]; sd=(-1,1,1)[i]; a=.012*nz(t,31+i,.9)+.006*nz(t,41+i,1.8); b=sd*(.27,.24,.30)[i]+.012*nz(t,51+i,.8)
+    if q is not None:
+        q-=.05*i; k=ss(0,.30,q)*(1-.62*ss(.55,1.5,q)); a+=(.24,.20,.27)[i]*k; b-=sd*.13*ss(.02,.34,q)*(1-.35*ss(1.2,2.2,q))
+    return a,b
 # 1. the pickup comes out of the grey morning, right past the lens
-CUTS['pass']=dict(g=0,d=3.0,zr=(-44,58),ride=True,hand=.006,stop=7,time=lambda t:t+.55,grass=75000,cam=lambda t:((3.9,-(-3.2),.78),tuple(V((lerp(1.2,1.0,t/3),carp(t).y-1.2*(1-t/3)*0,1.05)) ),lerp(34,46,ss(1.0,2.6,t)),tuple(carp(t)+V((0,-2.2,.9)))))
+CUTS['pass']=dict(kitted=True,sway=sway,g=0,d=3.0,zr=(-44,58),ride=True,hand=.006,stop=7,time=lambda t:t+.55,grass=75000,cam=lambda t:((3.9,-(-3.2),.78),tuple(V((lerp(1.2,1.0,t/3),carp(t).y-1.2*(1-t/3)*0,1.05)) ),lerp(34,46,ss(1.0,2.6,t)),tuple(carp(t)+V((0,-2.2,.9)))))
 # 2. in the bed, among them
-CUTS['bed']=dict(kitted=True,g=0,d=1.8,zr=(-44,70),ride=True,hand=.016,stop=4,time=lambda t:t+3.0,cam=lambda t:(tuple(carp(t)+V((-.75,2.75,1.80))),tuple(carp(t)+V((.05,.6,1.55))),58,tuple(carp(t)+V((-.3,1.5,1.6)))))
+CUTS['bed']=dict(sway=sway,kitted=True,g=0,d=1.8,zr=(-44,70),ride=True,hand=.009,stop=4,time=lambda t:t+3.0,cam=lambda t:(tuple(carp(t)+V((-.75,2.75,1.80))),tuple(carp(t)+V((.05,.6,1.55))),58,tuple(carp(t)+V((-.3,1.5,1.6)))))
 def brk(t): # he sees it and stands on the brake
     a=4.75+t; q=max(0,t-.62); return min(a,4.75+.62+ (1-math.exp(-q/.62))*.72)
 def dive(t): q=t-.70; return 0 if q<0 else -math.radians(3.0)*(math.exp(-q/1.0)*min(1,q/.14))*(1 if q<1.25 else max(0,1-(q-1.25)*2.5))+(math.radians(1.1)*math.exp(-(q-1.3)/.25)*math.sin((q-1.3)*13) if q>1.3 else 0)
-def duck(who,t):
-    """in the bed: the head goes down before the thought does"""
-    i={'Олесь':0,'Старший':1,'Боєць':2}[who.split('#')[0]]; q=t-.62-.05*i; k=ss(0,.16,q)*(1-.45*ss(.7,1.6,q)); c=carp(t); sd=(-1,1,1)[i]; z=(1.6,1.2,1.75)[i]
-    return (tuple(c+V((sd*.4,z,1.25))),(1,0,0),.30*k,(-sd*.10*k,0,-.16*k))
 # 3. the shell
-CUTS['hit']=dict(g=0,d=3.8,zr=(-10,82),ride=True,hand=.020,stop=8,time=brk,pitch=dive,bow=duck,grass=75000,blasts=[B(-2.2,52,1.0,.35,'a',.4)],cam=lambda t:(tuple(carp(t)+V((1.45,lerp(6.6,5.6,ss(.7,1.8,t)),2.05))),tuple(carp(t)+V((-.9,-10,lerp(1.6,3.3,ss(.35,1.1,t))))),60,tuple(carp(t)+V((0,-2,1.6)))))
+CUTS['hit']=dict(kitted=True,g=0,d=3.8,zr=(-10,82),ride=True,hand=.012,stop=8,time=brk,pitch=dive,sway=lambda who,t:sway(who,t,t-.62),grass=75000,blasts=[B(-2.2,52,1.0,.35,'a',.4)],cam=lambda t:(tuple(carp(t)+V((1.45,lerp(6.6,5.6,ss(.7,1.8,t)),2.05))),tuple(carp(t)+V((-.9,-10,lerp(1.6,3.3,ss(.35,1.1,t))))),60,tuple(carp(t)+V((0,-2,1.6)))))
 # 4. he goes over the bank; the second one lands behind the car
 def ol(g=1):
     k=next(q for q in m if 'Олесь' in m[q]['who'] and 'person' in m[q]['name']); return k
