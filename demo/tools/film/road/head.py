@@ -42,7 +42,7 @@ class Head:
                 s.LS[q][1][n]=d[i]*SC
         i,v=mh.target(E+'eyebrows-left-up'); a=np.linalg.norm(v,axis=1)**2; Y=s.to(X[i]); k=(Y[:,0]>.010)&(Y[:,2]>.075); s.brow=np.polyfit(Y[k][:,0],Y[k][:,1],2,w=np.sqrt(a[k])+1e-6); print('brow',np.polyval(s.brow,[.015,.03,.045,.055]).round(4),flush=True); b=s.ob.modifiers.new('s','SUBSURF'); b.levels=0; b.render_levels=3; s.body=body
         mth=(np.abs(s.X[:,0])<.03)&(s.X[:,1]>1.60)&(s.X[:,1]<1.645); vis=np.ones(len(s.X)); no=np.empty(len(s.X)*3,f4); me.vertices.foreach_get('normal',no) if hasattr(me.vertices[0],'normal') else None; no=no.reshape(-1,3); no=np.stack([no[:,0],no[:,2],-no[:,1]],1)
-        for i in np.where((np.abs(s.X[:,0])<.045)&(s.X[:,1]>1.585)&(s.X[:,1]<1.668))[0]:
+        for i in np.where((np.abs(s.X[:,0])<.045)&(s.X[:,1]>1.585)&(s.X[:,1]<1.668)&(s.X[:,2]>.035))[0]:
             h=0
             for d in((0,0,1),(0,.3,1),(0,-.35,1),(.45,0,1),(-.45,0,1)): h+=s.bv.ray_cast(V((s.X[i]+no[i]*.0004).tolist()),V(d).normalized())[0] is None
             vis[i]=h/5

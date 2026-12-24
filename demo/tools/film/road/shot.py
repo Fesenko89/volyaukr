@@ -12,6 +12,29 @@ exec(open(RD+'/cuts.py').read()); K=CUTS[CUT]
 w=World(RD+'/g%d'%K['g'],WW,SPP,K.get('zr',(-45,75))); w.crater=K.get('crater',[]); w.road(.032*FINE); w.water(); w.ground(.075*FINE,*K.get('xr',(-15,26))); w.sky(K.get('sky',2.2),K.get('light',1.0)); w.grass(int(K.get('grass',26000))); w.stones(K.get('stones',8000)); w.trees()
 c=Cast(w); c.gaze=K.get('gaze',(0,0)); m=w.J['meta']; on=set().union(*[set(f['L']) for f in c.F]); cs=[k for k in m if m[k]['who']=='car']; c.car(cs); burnt=['m9','m10','m11','m12','m13','m14','m15','m16','m17']; c.car(burnt,True); men=[k for k in m if '#' in m[k]['who'] and not any(q in m[k]['who'] for q in K.get('hide',[]))]; c.man(men)
 for k in('m7','m8'): o,R,T=c.load(k); n=c.N(k); x=n.col().outputs['Color']; n.k(n.mixc(x,(.04,.035,.03),n.ramp(n.noise(5,6),[(.45,0),(.8,.7)])),n.b.inputs['Base Color']); n.b.inputs['Roughness'].default_value=.85; n.k(n.bump(n.noise(40,6),.5,.01),n.b.inputs['Normal']); o.data.materials.append(n.m); o.data.set_sharp_from_angle(angle=.6)
+import lbuild
+CB,CW=lbuild.build(w.g['N'],w.g['setp'],w.col.objects.link); BB,BW=lbuild.build(w.g['N'],w.g['setp'],w.col.objects.link,burnt=True,tag='b')
+def hid(o,v): o.hide_render=v; [hid(q,v) for q in o.children]
+for t_,p_ in BW: t_.hide_render=True; t_.parent=BB; t_.location=p_
+_L=lambda k: (lambda P:(len(P),np.ptp(P[:,2])))(np.fromfile(f'{c.D}/{k}.pos',f4).reshape(-1,3)); BK=max(burnt,key=lambda k:_L(k)[1] if _L(k)[1]<5.35 else 0); print('wreck by',BK,flush=True); WK=[k for k in cs if _L(k)[0]==18787]; OFFC=[k for k in cs if k!='m22']+burnt
+CI=C4.inverted()
+def drop(t,p):
+    """the spring lets each wheel down to its own patch of the road"""
+    g=0
+    for q in(-.05,-.025,0,.025,.05):
+        a=extra(t+q)@interp(cs[0],pose(t+q))@CI@p; g+=a.z-lbuild.L.RW-float(w.sh(np.array([a.x]),np.array([-a.y]))[0])
+    return -max(-.05,min(.12,g/5))
+def cars(f):
+    """the L200 in the place of the car of the game: body, wheels that turn as those did"""
+    t=f/24; L=set(c.F[max(0,min(int(pose(t)),len(c.F)-1))]['L']); v=cs[0] in L; hid(CB,not v); [hid(q,not v) for q,_ in CW]
+    if v:
+        CB.rotation_mode='QUATERNION'; CB.animation_data_clear()
+        for j in(-1,0,1):
+            tj=(f+j)/24; i=pose(tj); A=extra(tj)@interp(cs[0],i)@CI; CB.matrix_world=A; CB.keyframe_insert('location',frame=f+j); CB.keyframe_insert('rotation_quaternion',frame=f+j)
+            for n_,(o,p) in enumerate(CW):
+                k=WK[n_]; r=interp(cs[0],i).inverted()@interp(k,i); o.rotation_mode='QUATERNION'; j==-1 and o.animation_data_clear(); o.matrix_world=M.Translation((0,0,drop(tj,p)))@extra(tj)@interp(cs[0],i)@CI@M.Translation(p)@C4@r.to_quaternion().to_matrix().to_4x4()@CI; o.keyframe_insert('location',frame=f+j); o.keyframe_insert('rotation_quaternion',frame=f+j)
+    b=BK in L; hid(BB,not b)
+    if b: BB.matrix_world=interp(BK,pose(t))@CI@M.Translation((0,0,-.12)); [setattr(q,'hide_render',True) for q,_ in BW]
 sc=w.sc; cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); w.col.objects.link(co); sc.camera=co; cam.clip_end=1500; cam.clip_start=.03; cam.sensor_fit='HORIZONTAL'; cam.dof.use_dof=True; co.rotation_mode='QUATERNION'
 # ---- fire, dust and earth of the blasts ----
 SIMN=120
@@ -117,7 +140,7 @@ def bow(k,t):
 def place(f):
     t=f/24; i=pose(t); L=set(c.F[max(0,min(int(i),len(c.F)-1))]['L'])
     for k,(o,first,skin) in c.OB.items():
-        vis=k in L and k not in K.get('off',[]); o.hide_render=not vis
+        vis=k in L and k not in OFFC and k not in K.get('off',[]); o.hide_render=not vis
         if not vis: continue
         o.rotation_mode='QUATERNION'; o.animation_data_clear(); car=k in cs or ride
         if skin:
@@ -147,6 +170,7 @@ def place(f):
             h.hide_render=False; h.data.vertices.foreach_set('co',(Y+h_.shift(Y)).astype(f4).ravel()); h.data.update(); h.parent=o; h.matrix_parent_inverse=M(); h.matrix_basis=M()
     for q,hh,h,Y in ST:
         if q not in L: h.hide_render=True
+    cars(f)
     if 'each' in K: K['each'](t,f)
 HR=[]; ST=[]; HEM={}; HEADK={}; LD=[]
 def onhead(k,i):
