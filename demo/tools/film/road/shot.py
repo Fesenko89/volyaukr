@@ -136,15 +136,35 @@ def place(f):
     for k,h in HR:
         P=vertsat(k,i); H,o_,_r=headM(k,P); A=M(H.tolist()).to_4x4(); A.translation=V(o_.tolist()); h.matrix_world=A@M(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
     for k,L_ in LD: lidset(L_,onhead(k,i),K['lids'](t),vertsat(k,i),np.fromfile(f'{c.D}/{k}.rest',f4).reshape(-1,3)[c.OB[k][1]])
-    for k,who,h,Y in ST:
-        H,o_,_r=headM(k,vertsat(k,i)); op=max([0]+[talk(t,L) for q,L in K.get('say',[]) if q==who])+.0006; h.data.vertices.foreach_set('co',(Y+face(Y,op)).astype(f4).ravel()); h.data.update(); A=M(H.tolist()).to_4x4(); A.translation=V(o_.tolist()); h.matrix_world=extra(t)@seat(k,t)@A if 'sway' in K else A
+    for h_ in NH:
+        k=h_.k; vis=k in L; h_.show(vis)
+        if not vis: continue
+        o=h_.H.ob; o.rotation_mode='QUATERNION'; o.animation_data_clear(); car=k in cs or ride
+        for j in(-1,1,0):
+            tj=(f+j)/24; P=vertsat(k,pose(tj)); P=vertsat(k,i) if P is None else P; P=seated(k,P,tj) if 'sway' in K else P; o.matrix_world=h_.set(P,(extra(tj) if car else M())@bow(k,tj),tj); o.keyframe_insert('location',frame=f+j); o.keyframe_insert('rotation_quaternion',frame=f+j)
+        for q,hh,h,Y in ST:
+            if q!=k: continue
+            h.hide_render=False; h.data.vertices.foreach_set('co',(Y+h_.shift(Y)).astype(f4).ravel()); h.data.update(); h.parent=o; h.matrix_parent_inverse=M(); h.matrix_basis=M()
+    for q,hh,h,Y in ST:
+        if q not in L: h.hide_render=True
     if 'each' in K: K['each'](t,f)
 HR=[]; ST=[]; HEM={}; HEADK={}; LD=[]
 def onhead(k,i):
     P=vertsat(k,i)
     if P is None: return None
     H,o_,_r=headM(k,P); A=M(H.tolist()).to_4x4(); A.translation=V(o_.tolist()); return A@M(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
-if K.get('faces'):
+exec(open(RD+'/newhead.py').read())
+if 1:
+    from kit import norod,strap,hem
+    for k in [q for q in men if 'person' in m[q]['name'] and m[q]['skin']]:
+        who=m[k]['who']; near=any(f in who for f in K.get('faces',[])); h_=On(k,near); NH.append(h_); ST.append((k,h_)+strap(c,k,.0022,h_.H.bv))
+        for q in men:
+            a=m[q]
+            if a['who']!=who: continue
+            if 'collar' in a['name']: HEM[q]=hem(c,q)
+            if a['m'].get('rough')==.9 and not a['skin'] and np.fromfile(f'{c.D}/{q}.pos',f4).reshape(-1,3)[:,1].max()>1.8: norod(c,q); HEADK[q]=k
+            if a['m'].get('rough')==.58: K.setdefault('off',[]).append(q)
+if 0 and K.get('faces'):
     from hair import hairs; from kit import norod,strap,hem,lids,lidset
     for who in K['faces']:
         k=okey(who); HR.append((k,hairs(c,k,who))); ST.append((k,who)+strap(c,k,.0022 if who=='Олесь' else .0045))
@@ -154,7 +174,7 @@ if K.get('faces'):
             if who in a['who'] and 'collar' in a['name']: HEM[q]=hem(c,q)
             if who in a['who'] and a['m'].get('rough')==.9 and not a['skin'] and np.fromfile(f'{c.D}/{q}.pos',f4).reshape(-1,3)[:,1].max()>1.8: norod(c,q); HEADK[q]=k
             if who in a['who'] and a['m'].get('rough')==.58 and np.fromfile(f'{c.D}/{q}.pos',f4).reshape(-1,3)[:,2].min()>0: K.setdefault('off',[]).append(q)
-if K.get('kitted'):
+if 0:
     from kit import norod,strap,hem,neckskin
     for k in [q for q in men if 'person' in m[q]['name']]:
         who=m[k]['who']; neckskin(c,k); ST.append((k,who)+strap(c,k,.0035))

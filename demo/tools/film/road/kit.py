@@ -10,9 +10,9 @@ def norod(c,q):
     """the two straight rods of the game model go"""
     o=c.OB[q][0]; me=o.data; T=tris(me); X=np.empty(len(me.vertices)*3,f4); me.vertices.foreach_get('co',X); X=X.reshape(-1,3); e=np.concatenate([T[:,:2],T[:,1:]]); N,l=cc(coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(len(X),)*2),False); hi=np.array([X[l==j][:,1].min() for j in range(N)]); bad=[j for j in range(N) if hi[j]<1.60]
     import bmesh; b=bmesh.new(); b.from_mesh(me); b.verts.ensure_lookup_table(); bmesh.ops.delete(b,geom=[b.verts[i] for i in np.where(np.isin(l,bad))[0]],context='VERTS'); b.to_mesh(me); b.free(); print('rods gone',len(bad),flush=True)
-def strap(c,k,deep=.0022):
+def strap(c,k,deep=.0022,geo=None):
     """webbing laid round the jaw. Points in the resting pose: x, y up, z forward"""
-    o,first,_=c.OB[k]; R=np.fromfile(f'{c.D}/{k}.rest',f4).reshape(-1,3)[first]; T=tris(o.data); mi=np.empty(len(T),np.int32); o.data.polygons.foreach_get('material_index',mi); T=T[mi<2]; z=R[T].mean(1); S=T[(z[:,1]>1.55)&(np.abs(z[:,0])<.12)]; bv=BVHTree.FromPolygons([V(v) for v in R.tolist()],[tuple(x) for x in S.tolist()])
+    o,first,_=c.OB[k]; R=np.fromfile(f'{c.D}/{k}.rest',f4).reshape(-1,3)[first]; T=tris(o.data); G_=geo; mi=np.empty(len(T),np.int32); o.data.polygons.foreach_get('material_index',mi); T=T[mi<2]; z=R[T].mean(1); S=T[(z[:,1]>1.55)&(np.abs(z[:,0])<.12)]; bv=G_ if G_ is not None else BVHTree.FromPolygons([V(v) for v in R.tolist()],[tuple(x) for x in S.tolist()])
     VV=[];FF=[]
     def ribbon(Q,wd,w,th):
         Q=np.array(Q); d=np.gradient(Q,axis=0); d/=np.linalg.norm(d,axis=1)[:,None]; wd=np.array(wd)-d*(np.array(wd)*d).sum(1)[:,None]; wd/=np.linalg.norm(wd,axis=1)[:,None]; nn=np.cross(d,wd); ce=np.array([0,1.66,.0]); nn*=np.sign(((Q-ce)*nn).sum(1))[:,None]; b=len(VV); n=len(Q)

@@ -1,0 +1,152 @@
+# the new faces. Everything in the resting pose of the game head: metres; x, y up, z forward; Blender gets x,-z,y
+import bpy,math,os,sys,numpy as np
+from mathutils import Vector as V, Matrix as M
+from mathutils.bvhtree import BVHTree
+import mh; f4=np.float32
+SC=.105; EYE=np.array([0,1.698,.0650]); E=mh.E
+AGE='macrodetails/caucasian-male-%s'
+WHO={
+ 'Олесь':dict(mix={AGE%'young':.95,AGE%'old':.05,'macrodetails/universal-male-young-averagemuscle-averageweight':1,'head/head-fat-decr':.45,'head/head-oval':.30,'chin/chin-jaw-drop-decr':.10,'chin/chin-width-decr':.10,'chin/chin-prominent-incr':.25,'cheek/*-cheek-bones-incr':.30,'cheek/*-cheek-inner-decr':.25,'nose/nose-hump-incr':.12,'nose/nose-scale-horiz-decr':.15,'nose/nose-point-width-decr':.2,'mouth/mouth-scale-horiz-incr':.10,'mouth/mouth-upperlip-volume-decr':.15,'eyes/*-eye-height2-incr':.50,'eyes/*-eye-bag-incr':.15,'forehead/forehead-temple-decr':.1,'eyebrows/eyebrows-trans-down':.10},skin=(.53,.315,.215),iris=((.16,.205,.215),(.34,.40,.38)),age=.12,mel=1.0,red=.22),
+ 'Старший':dict(mix={AGE%'young':.52,AGE%'old':.48,'macrodetails/universal-male-young-averagemuscle-averageweight':1,'head/head-square':.35,'chin/chin-width-incr':.20,'chin/chin-prominent-incr':.2,'nose/nose-hump-incr':.35,'nose/nose-scale-vert-incr':.15,'nose/nose-width2-incr':.2,'nose/nose-point-down':.2,'cheek/*-cheek-bones-incr':.25,'eyes/*-eye-bag-incr':.45,'eyes/*-eye-height2-incr':.55,'eyebrows/eyebrows-trans-down':.20,'mouth/mouth-laugh-lines-in':.35,'mouth/mouth-scale-horiz-incr':.12},skin=(.47,.262,.172),iris=((.115,.070,.035),(.26,.17,.085)),age=.75,mel=.72,red=.32)}
+WHO['Боєць']=dict(WHO['Олесь'],mix={**WHO['Олесь']['mix'],'head/head-round':.45,'head/head-oval':0,'nose/nose-hump-incr':0,'nose/nose-scale-vert-decr':.3,'cheek/*-cheek-bones-incr':.05,'chin/chin-width-incr':.3,'chin/chin-width-decr':0},skin=(.55,.33,.23),iris=((.115,.070,.035),(.26,.17,.085)),age=.15,mel=.80)
+WHO['інший']=dict(WHO['Старший'],mix={**WHO['Старший']['mix'],AGE%'young':.75,AGE%'old':.25,'head/head-square':0,'head/head-rectangular':.4,'nose/nose-hump-incr':.1},age=.45,mel=.95)
+def spread(mix):
+    o={}
+    for n,w in mix.items():
+        for q in ((n.replace('*','l'),n.replace('*','r')) if '*' in n else (n,)):
+            if os.path.exists(f'{mh.MH}/targets/{q}.target'): o[q]=w
+            else: print('no shape',q,flush=True)
+    return o
+EXP={'open':{E+'mouth-open':1},'shutL':{E+'eye-left-closure':1},'shutR':{E+'eye-right-closure':1},'smile':{E+'mouth-corner-puller':1},'part':{E+'mouth-part-later':1},'round':{E+'mouth-pursing':1},'frown':{E+'eyebrows-left-down':1,E+'eyebrows-right-down':1},'worry':{E+'eyebrows-left-inner-up':1,E+'eyebrows-right-inner-up':1},'slit':{E+'eye-left-slit':1,E+'eye-right-slit':1},'up':{E+'eyebrows-left-up':1,E+'eyebrows-right-up':1},'press':{E+'mouth-compression':1},'pain':{E+'mouth-retraction':1}}
+class Head:
+    def __init__(s,who,link,low=5.75,wide=1.9):
+        s.who=who; s.W=WHO.get(who,WHO['інший']); P,U,F,FT,G=mh.base(); X=mh.shape(spread(s.W['mix'])); jl=np.unique(np.concatenate([F[i] for i in np.where(G=='joint-l-eye')[0]])); jr=np.unique(np.concatenate([F[i] for i in np.where(G=='joint-r-eye')[0]])); s.o=(X[jl].mean(0)+X[jr].mean(0))/2; s.to=lambda x:(x-s.o)*SC+EYE
+        s.eL,s.eR=s.to(X[jl].mean(0)),s.to(X[jr].mean(0)); keep=[i for i in np.where((G=='body')|(G=='helper-lower-teeth')|(G=='helper-upper-teeth')|(G=='helper-tongue'))[0] if min(X[F[i]][:,1])>low and max(abs(X[F[i]][:,0]))<wide]
+        idx=np.unique(np.concatenate([F[i] for i in keep])); mp=-np.ones(len(X),int); mp[idx]=np.arange(len(idx)); s.idx=idx; s.X=s.to(X[idx]); s.F=[tuple(int(mp[a]) for a in dict.fromkeys(F[i])) for i in keep]; gi=np.array([{'body':0,'helper-lower-teeth':2,'helper-upper-teeth':2,'helper-tongue':3}[G[i]] for i in keep]); s.D={}
+        for n,mix in EXP.items():
+            d=np.zeros_like(X)
+            for q,w in mix.items(): i,v=mh.target(q); d[i]+=v*w
+            s.D[n]=(d[idx]*SC).astype(f4)
+        lip=np.zeros(len(X))
+        for q in('mouth/mouth-lowerlip-volume-incr','mouth/mouth-upperlip-volume-incr'): i,v=mh.target(q); a=np.linalg.norm(v,axis=1); lip[i]=np.maximum(lip[i],np.clip(a/np.percentile(a,80),0,1))
+        me=bpy.data.meshes.new('face_'+who); me.from_pydata(s.bl(s.X).tolist(),[],s.F); me.shade_smooth(); s.me=me; at=lambda n,v: me.attributes.new(n,'FLOAT','POINT').data.foreach_set('value',v.astype(f4)); at('lip',lip[idx]); me.attributes.new('rest','FLOAT_VECTOR','POINT').data.foreach_set('vector',s.X.astype(f4).ravel()); inn=np.zeros(len(idx)); 
+        # the inside of the mouth: what no ray from outside meets
+        body=[f for f,g in zip(s.F,gi) if g==0]; s.bv=BVHTree.FromPolygons([V(v) for v in s.X.tolist()],body)
+        me.polygons.foreach_set('material_index',gi.astype(np.int32)); s.ob=bpy.data.objects.new('face_'+who,me); link(s.ob); s.lip=lip[idx]; s.LS={}
+        for q,e in(('low','helper-l-eyelashes-1'),('up','helper-l-eyelashes-2')): i=np.unique(np.concatenate([F[a] for a in np.where(G==e)[0]])); Y=s.to(X[i]); r_=np.linalg.norm(Y-s.eL,axis=1); j=r_<np.percentile(r_,38); i=i[j]; s.LS[q]=(Y[j],{n:0 for n in EXP})
+        for q,e in(('low','helper-l-eyelashes-1'),('up','helper-l-eyelashes-2')):
+            i=np.unique(np.concatenate([F[a] for a in np.where(G==e)[0]])); Y=s.to(X[i]); r_=np.linalg.norm(Y-s.eL,axis=1); i=i[r_<np.percentile(r_,38)]
+            for n,mix in EXP.items():
+                d=np.zeros_like(X)
+                for a,w in mix.items(): u,v=mh.target(a); d[u]+=v*w
+                s.LS[q][1][n]=d[i]*SC
+        i,v=mh.target(E+'eyebrows-left-up'); a=np.linalg.norm(v,axis=1)**2; Y=s.to(X[i]); k=(Y[:,0]>.010)&(Y[:,2]>.075); s.brow=np.polyfit(Y[k][:,0],Y[k][:,1],2,w=np.sqrt(a[k])+1e-6); print('brow',np.polyval(s.brow,[.015,.03,.045,.055]).round(4),flush=True); b=s.ob.modifiers.new('s','SUBSURF'); b.levels=0; b.render_levels=3; s.body=body
+        mth=(np.abs(s.X[:,0])<.03)&(s.X[:,1]>1.60)&(s.X[:,1]<1.645); vis=np.ones(len(s.X)); no=np.empty(len(s.X)*3,f4); me.vertices.foreach_get('normal',no) if hasattr(me.vertices[0],'normal') else None; no=no.reshape(-1,3); no=np.stack([no[:,0],no[:,2],-no[:,1]],1)
+        for i in np.where((np.abs(s.X[:,0])<.045)&(s.X[:,1]>1.585)&(s.X[:,1]<1.668))[0]:
+            h=0
+            for d in((0,0,1),(0,.3,1),(0,-.35,1),(.45,0,1),(-.45,0,1)): h+=s.bv.ray_cast(V((s.X[i]+no[i]*.0004).tolist()),V(d).normalized())[0] is None
+            vis[i]=h/5
+        at('inside',1-np.clip(vis*3,0,1)); s.eyes=[]
+    def bl(s,X): return np.stack([X[:,0],-X[:,2],X[:,1]],1).astype(f4)
+    def pose(s,**k):
+        Y=s.X.copy()
+        for n,w in k.items(): Y=Y+s.D[n]*w
+        return Y
+def skin(N,H,setp):
+    """living skin: red where the blood is near, darker lids, blue where he shaves, pores and lines"""
+    W=H.W; n=N('face'+H.who); b=n.b; mt=lambda op,a,c=0.,d=None: _m(n,op,a,c,d); g=n.add('ShaderNodeAttribute'); g.attribute_name='rest'; P=g.outputs['Vector']; x=n.add('ShaderNodeSeparateXYZ'); n.k(P,x.inputs[0]); X,Y,Z=x.outputs; ax=mt('ABSOLUTE',X)
+    def nz(sc,de=4,ro=.55):
+        t=n.add('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=sc; t.inputs['Detail'].default_value=de; t.inputs['Roughness'].default_value=ro; n.k(P,t.inputs['Vector']); return t.outputs[0]
+    def spot(cx,cy,rx,ry,soft=1.):
+        a=mt('DIVIDE',mt('SUBTRACT',ax,cx),rx); c=mt('DIVIDE',mt('SUBTRACT',Y,cy),ry); return mt('EXPONENT',mt('MULTIPLY',mt('ADD',mt('MULTIPLY',a,a),mt('MULTIPLY',c,c)),-soft))
+    front=n.ramp(Z,[(.02,0),(.055,1)]); m1=nz(38,6,.6); m2=nz(260,4,.6); c=n.mixc(W['skin'],tuple(q*f for q,f in zip(W['skin'],(1.10,1.16,1.18))),n.ramp(m1,[(.35,0),(.68,1)])); red=(W['skin'][0]*.92,W['skin'][1]*.60,W['skin'][2]*.56)
+    r=mt('ADD',mt('MULTIPLY',spot(.040,1.655,.020,.016),.50),mt('MULTIPLY',spot(0,1.660,.013,.013),.70)); r=mt('ADD',r,mt('MULTIPLY',spot(.034,1.697,.019,.012),.45)); r=mt('ADD',r,mt('MULTIPLY',spot(0,1.590,.018,.012),.28)); r=mt('ADD',r,mt('MULTIPLY',spot(.085,1.69,.012,.03),.5)); r=mt('MULTIPLY',r,mt('ADD',.55,mt('MULTIPLY',m1,.9))); c=n.mixc(c,red,mt('MINIMUM',r,.85))
+    c=n.mixc(c,(W['skin'][0]*.55,W['skin'][1]*.45,W['skin'][2]*.52),mt('MULTIPLY',spot(.029,1.6825,.016,.006),.40)); c=n.mixc(c,(.30,.13,.085),mt('MULTIPLY',n.ramp(m2,[(.56,0),(.70,1)]),.42))
+    # the shadow of the razor
+    ln=mt('ADD',1.6215,mt('MULTIPLY',mt('SUBTRACT',ax,.026),.95)); sh=n.ramp(mt('MULTIPLY',mt('SUBTRACT',ln,Y),100),[(0,0),(.9,1)]); mu=mt('MULTIPLY',spot(0,1.6455,.027,.006),1.); sh=mt('MINIMUM',mt('ADD',sh,mu),1.); sh=mt('MULTIPLY',mt('MULTIPLY',sh,front),n.ramp(Y,[(1.535,0),(1.565,1)])); st=n.ramp(nz(1500,1),[(.45,0),(.62,1)]); c=n.mixc(c,(.205,.150,.125),mt('MULTIPLY',sh,mt('ADD',.22,mt('MULTIPLY',st,.22))))
+    lp=n.add('ShaderNodeAttribute'); lp.attribute_name='lip'; lm=mt('MULTIPLY',n.ramp(lp.outputs['Fac'],[(.25,0),(.85,1)]),.52); c=n.mixc(c,(.40,.155,.125) if W['age']<.5 else (.33,.135,.11),lm)
+    dirt=mt('MULTIPLY',n.ramp(nz(24,7,.65),[(.50,0),(.72,1)]),.34); c=n.mixc(c,(.085,.062,.045),dirt); n.n_dirt=dirt
+    ao=n.add('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value=.006; ao.samples=4; c=n.mixc(n.mixc((.17,.055,.035),c,n.ramp(ao.outputs['AO'],[(.15,.35),(.65,1)])),c,.35); ins=n.add('ShaderNodeAttribute'); ins.attribute_name='inside'; c=n.mixc(c,(.16,.035,.028),ins.outputs['Fac']); n.k(c,b.inputs['Base Color'])
+    ro=n.ramp(m1,[(.3,.42),(.7,.54)]); oil=mt('ADD',spot(0,1.675,.012,.030),spot(0,1.745,.040,.018)); ro=mt('SUBTRACT',ro,mt('MULTIPLY',oil,.10)); ro=mt('SUBTRACT',ro,mt('MULTIPLY',lm,.10)); ro=mt('ADD',ro,mt('MULTIPLY',dirt,.5)); n.k(ro,b.inputs['Roughness']); setp(b,Subsurface_Weight=.22,Subsurface_Scale=.0050,Subsurface_Radius=(1,.30,.14),Specular_IOR_Level=.46,Coat_Weight=.07,Coat_Roughness=.30)
+    # pores; fine net of the skin; lines of the forehead and at the corners of the eyes
+    v=n.add('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value=1350; v.feature='SMOOTH_F1'; n.k(P,v.inputs['Vector']); po=n.ramp(v.outputs[0],[(.05,0),(.42,1)]); wh=mt('ADD',.35,mt('MULTIPLY',mt('ADD',spot(.022,1.662,.024,.020),spot(0,1.665,.012,.02)),.8)); nr=n.bump(mt('MULTIPLY',po,wh),.55,.00030); nr=n.bump(nz(1100,3),.45,.00035,nr); nr=n.bump(nz(150,6,.65),.50,.0013,nr)
+    w=mt('SINE',mt('ADD',mt('MULTIPLY',Y,760),mt('ADD',mt('MULTIPLY',nz(16,3),9),mt('MULTIPLY',mt('COSINE',mt('MULTIPLY',X,60)),1.5)))); w=mt('POWER',mt('ADD',mt('MULTIPLY',w,.5),.5),3.); lnf=mt('MULTIPLY',mt('MULTIPLY',mt('SUBTRACT',1,w),spot(0,1.752,.046,.017,1.2)),W['age']); nr=n.bump(lnf,.75,.0011,nr)
+    n.k(nr,b.inputs['Normal']); return n
+def _m(n,op,a,c=0.,d=None):
+    q=n.add('ShaderNodeMath',operation=op)
+    for i,v in enumerate((a,c,d)):
+        if v is None: continue
+        if hasattr(v,'links') or hasattr(v,'node'): n.k(v,q.inputs[i])
+        else: q.inputs[i].default_value=float(v)
+    return q.outputs[0]
+def eyes(N,H,setp,link):
+    """the ball with a bulging cornea; iris with its fibres and the dark ring; the wet line"""
+    n=N('eye'+H.who); b=n.b; g=n.add('ShaderNodeAttribute'); g.attribute_name='rest'; P=g.outputs['Vector']; x=n.add('ShaderNodeSeparateXYZ'); n.k(P,x.inputs[0]); X,Y,Z=x.outputs; mt=lambda *a:_m(n,*a); r=mt('SQRT',mt('ADD',mt('MULTIPLY',X,X),mt('MULTIPLY',Y,Y))); R=mt('MULTIPLY',r,50.); an=mt('ARCTAN2',Y,X); cb=n.add('ShaderNodeCombineXYZ'); n.k(mt('MULTIPLY',mt('COSINE',an),9),cb.inputs[0]); n.k(mt('MULTIPLY',mt('SINE',an),9),cb.inputs[1]); n.k(mt('MULTIPLY',R,5.6),cb.inputs[2]); t=n.add('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=1.6; t.inputs['Detail'].default_value=5; n.k(cb.outputs[0],t.inputs['Vector']); d,l=H.W['iris']
+    ir=n.mixc(d,l,n.ramp(t.outputs[0],[(.36,0),(.64,1)])); ir=n.mixc(tuple(q*.9+.03 for q in (d[0]*1.5,d[1]*1.15,d[2]*.7)),ir,n.ramp(R,[(0.1100,0),(0.1800,1)])); ir=n.mixc(ir,(.018,.020,.022),n.ramp(R,[(0.2450,0),(0.2950,.88)])); ir=n.mixc((.002,.002,.002),ir,n.ramp(R,[(0.0975,0),(0.1100,1)])); ve=n.add('ShaderNodeTexNoise'); ve.inputs['Scale'].default_value=330; ve.inputs['Detail'].default_value=6; ve.inputs['Distortion'].default_value=2.2; n.k(P,ve.inputs['Vector']); vs=n.ramp(ve.outputs[0],[(.475,0),(.50,1),(.525,0)]); wh=n.mixc((.56,.50,.455),(.50,.17,.13),mt('MULTIPLY',vs,n.ramp(R,[(0.3250,.05),(0.6000,.55)]))); wh=n.mixc(wh,(.42,.21,.17),n.ramp(R,[(0.4000,0),(0.7000,.55)])); n.k(n.mixc(ir,wh,n.ramp(R,[(0.2825,0),(0.3125,1)])),b.inputs['Base Color']); setp(b,Roughness=.32,Coat_Weight=1,Coat_Roughness=.015,Coat_IOR=1.376,Subsurface_Weight=.12,Subsurface_Scale=.002)
+    for e in(H.eL,H.eR):
+        nu,nv=48,40; rr=.0157; VV=[];
+        for j in range(nv+1):
+            a=math.pi*(j/nv)**1.35
+            for i in range(nu): f=2*math.pi*i/nu; q=rr+.0011*max(0,1-(a/.46)**2)**1.2; VV.append((q*math.sin(a)*math.cos(f),q*math.sin(a)*math.sin(f),q*math.cos(a)))
+        FF=[(j*nu+i,j*nu+(i+1)%nu,(j+1)*nu+(i+1)%nu,(j+1)*nu+i)[::-1] for j in range(nv) for i in range(nu)]; me=bpy.data.meshes.new('eye'); me.from_pydata(VV,[],FF); me.shade_smooth(); me.materials.append(n.m); me.attributes.new('rest','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.array(VV,f4).ravel()); o=bpy.data.objects.new('eye',me); link(o); o.parent=H.ob; H.eyes.append((o,e)); 
+C4=M(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
+def gaze(H,yaw=0.,pitch=0.):
+    # the ball of the model sits nearer the nose than the middle of the lids: moved out, and the axis a few degrees outward as in life
+    for o,e in H.eyes: sg=1 if e[0]>0 else -1; o.matrix_parent_inverse=M(); o.matrix_basis=C4@M.Translation(V((e[0]+sg*.0014,e[1],e[2])))@M.Rotation(yaw+sg*float(os.environ.get('OUT_','.045')),4,'Y')@M.Rotation(.075-pitch,4,'X')
+def teeth(N,setp):
+    a=N('teeth'); setp(a.b,Roughness=.25,Coat_Weight=.6,Subsurface_Weight=.2,Subsurface_Scale=.002); a.b.inputs['Base Color'].default_value=(.52,.44,.34,1); t=N('tongue'); setp(t.b,Roughness=.35,Subsurface_Weight=.2,Subsurface_Scale=.004); t.b.inputs['Base Color'].default_value=(.32,.085,.07,1); return a.m,t.m
+
+class Hair:
+    """every hair on its own: brows, lashes, moustache, stubble or beard, the cropped head. Grown at rest, carried by the skin under the root"""
+    def __init__(h,H,link,helmet=True,k=1.):
+        h.H=H; r=h.r=np.random.RandomState(11); h.P=[];h.R=[];h.B=[]; X=H.X; W=H.W; old=W['age']>.5; from scipy.spatial import cKDTree; h.tree=cKDTree(X); bv=H.bv
+        T=[]; 
+        for f in H.body:
+            for a in range(1,len(f)-1): T.append((f[0],f[a],f[a+1]))
+        T=np.array(T); A=X[T]; ar=np.linalg.norm(np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0]),axis=1)/2; ce=A.mean(1); nrm=np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0]); nrm/=np.linalg.norm(nrm,axis=1)[:,None]+1e-12
+        def sample(n,box):
+            q=np.where(box(ce))[0]; p=ar[q]/ar[q].sum(); t=q[r.choice(len(q),n,p=p)]; u=r.rand(n,2); u=np.where((u.sum(1)>1)[:,None],1-u,u); b=np.stack([1-u.sum(1),u[:,0],u[:,1]],1); return (A[t]*b[:,:,None]).sum(1),nrm[t],(H.lip[T[t]]*b).sum(1)
+        def strand(p,nn,d,L,cu,lift,rad,n=6,off=.0004):
+            """a hair keeps to the skin but never goes under it"""
+            p=V(p.tolist()); nn=V(nn.tolist()); dd=V(d); dd=(dd-nn*dd.dot(nn)); dd=(dd.normalized()+nn*lift).normalized(); Q=[p-nn*.0004]
+            for i in range(n-1):
+                dd=(dd+V(cu)/n+V(r.normal(0,.05,3).tolist())).normalized(); q=Q[-1]+dd*L/(n-1); g=bv.find_nearest(q)
+                if g[0]: w=g[1]; w=w if w.dot(nn)>0 else -w; q=q+w*max(0,off*(i+1)/n-(q-g[0]).dot(w))
+                Q.append(q)
+            h.add(np.array([list(q) for q in Q],f4),rad*np.linspace(1,.25,n),0)
+        # brows
+        P,Nn,_=sample(int(16000*k),lambda c:(np.abs(c[:,0])>.006)&(np.abs(c[:,0])<.066)&(c[:,1]>1.700)&(c[:,1]<1.735)&(c[:,2]>.05)); x=np.abs(P[:,0]); u=(x-.0125)/.0445; cen=1.7112+.0050*np.sin(np.clip(u*1.15,0,1)*math.pi*.60)-.0036*np.clip(u-.76,0,1)/.24; th=(.0066 if not old else .0072)*(1-.40*np.clip(u,0,1)**2)*np.clip((u+.06)/.12,.35,1); g=np.exp(-((P[:,1]-cen)/th/.62)**2*1.); ok=(u>0)&(u<1)&(r.rand(len(P))<g*.85+.02)
+        for p,nn,uu,c0 in zip(P[ok],Nn[ok],u[ok],cen[ok]): sd=np.sign(p[0]); strand(p,nn,(sd*(.25+.85*uu),(.95-1.35*uu)-(p[1]-c0)*110*min(1,uu*3),0),(.0088-.0025*uu)*r.uniform(.6,1.1)*(1.25 if old else 1),(sd*.4,-.28,0),.20,.00006,6,.0005)
+        # lashes, on the edge of the lid
+        for q,n,L,upw in(('up',150,.0078,1),('low',85,.0045,-1)):
+            Y,D=H.LS[q]; o=np.argsort(Y[:,0]); x0,x1=Y[:,0].min()+.0015,Y[:,0].max()-.0006; py=np.polyfit(Y[:,0]-H.eL[0],Y[:,1],4); pz=np.polyfit(Y[:,0]-H.eL[0],Y[:,2],4)
+            for sg in(1,-1):
+                for i in range(int(n)):
+                    x=x0+(x1-x0)*(i+r.rand())/n; a=np.array([x,np.polyval(py,x-H.eL[0]),np.polyval(pz,x-H.eL[0])+.0002]); f=(x-H.eL[0])/.014; l=L*r.uniform(.65,1.1)*(.7+.3*min(1,max(0,f+.8))); t=np.linspace(0,1,6)[:,None]; out=np.array([.38*f+r.normal(0,.07),0,.85]); C=a+t*l*out+t**1.8*l*np.array([0,.62*upw,-.12])+(t*(1-t))*l*np.array([0,-.35*upw,0]); C[:,0]*=sg; w=np.linalg.norm(Y-a,axis=1); j=np.argsort(w)[:3]; wt=1/(w[j]+1e-4); wt/=wt.sum(); h.add(C.astype(f4),(.000055 if upw>0 else .000035)*np.linspace(1,.2,6),(q,sg,j,wt))
+        # moustache
+        mp,mn,ml=sample(int((15000 if not old else 15000)*k),lambda c:(np.abs(c[:,0])<.036)&(c[:,1]>1.622)&(c[:,1]<1.658)&(c[:,2]>.05)); x=np.abs(mp[:,0]); u=x/.031; top=1.6525-.0125*u**1.6; bot=1.6385-.0125*np.clip(u-.35,0,1)**1.2-.004*(u>1); g=np.clip((top-mp[:,1])/.0025,0,1)*np.clip((mp[:,1]-bot)/.0015,0,1)*np.clip((1.05-u)/.12,0,1)*np.where(x<.0022,.45,1); ok=(r.rand(len(mp))<g*(.62 if not old else .8))&(ml<.45)
+        for p,nn in zip(mp[ok],mn[ok]): sd=np.sign(p[0]); uu=abs(p[0])/.031; tf=np.random.RandomState(int(uu*11)+20*int(sd>0)+40*int(p[1]*400)); strand(p,nn,(sd*(.25+.75*uu)+tf.normal(0,.12),-1,.05),r.uniform(.0050,.0098)*(1.15 if old else .95),(sd*.15,-.30,-.25),.30+.16*r.rand(),.000058,6,.0008)
+        # jaw: three days without a razor, or a beard of a week cut close
+        bp,bn,bl=sample(int((20000 if not old else 34000)*k),lambda c:(c[:,1]>1.535)&(c[:,1]<1.70)&(c[:,2]>-.012)&(np.abs(c[:,0])<.095)); x=np.abs(bp[:,0]); line=1.634+1.05*np.clip(x-.040,0,1)+.0028*np.sin(x*300); g=np.clip((line-bp[:,1])/.007,0,1)*np.clip((bp[:,1]-1.545)/.012,0,1); near=np.clip((np.abs(x)-.0265)/.004,0,1); mth=(bp[:,1]>1.612)&(x<.032); g=np.where(mth,g*near*.8,g); g=np.where((bp[:,1]>1.600)&(bp[:,1]<=1.612)&(x>.008)&(x<.024),g*.45,g); ok=(r.rand(len(bp))<g)&(bl<.12)
+        for p,nn in zip(bp[ok],bn[ok]):
+            ax=abs(p[0]); L=r.uniform(.0009,.0019) if not old else r.uniform(.0045,.0085)*(1-.45*min(1,ax/.075)); strand(p,nn,(p[0]*3,-1,.18),L,(-p[0]*2,-.15,.1),.65 if not old else .42,.000036 if not old else .000055,3 if not old else 5,.0003)
+        # the head: cut short, a little longer on top
+        sp,sn,_=sample(int((34000 if helmet else 110000)*k),lambda c:(c[:,1]>1.655)&((c[:,1]<1.765) if helmet else (c[:,1]<9))); x=np.abs(sp[:,0]); z=sp[:,2]; line=np.where(z>.035,1.768-.004*np.clip((x-.03)/.02,0,1),np.where(z>.008,1.768-.052*np.clip((.035-z)/.020,0,1),np.where(z>-.030,1.716,np.clip(1.716-(-.030-z)*1.4,1.625,9)))); line=np.where((x>.066)&(z>.002)&(z<.020),1.672,line); ear=(x>.0765)&(z>-.042)&(z<.006)&(sp[:,1]<1.722); g=np.clip((sp[:,1]-line)/.006+.35,0,1); ok=(r.rand(len(sp))<g)&~ear
+        for p,nn in zip(sp[ok],sn[ok]):
+            top=max(0,min(1,(p[1]-1.758)/.02)); strand(p,nn,(p[0]*2*top,-.7*(1-top)+.2*top,(-1.+.5*(1-top)) if p[2]>-.05 or top>.3 else -.1),(.0040+.0028*r.rand())*(1-top)+(.012+.010*r.rand())*top,(0,-.5*top,0),.55*(1-top)+.45*top,.00006,4 if top<.4 else 6,.0006+.003*top*r.rand())
+        n=[len(p) for p in h.P]; hc=bpy.data.hair_curves.new('hair_'+H.who); hc.add_curves(n); h.X0=np.concatenate(h.P); ra=hc.attributes.new('radius','FLOAT','POINT'); ra.data.foreach_set('value',np.concatenate(h.R).astype(f4)); m=bpy.data.materials.new('hr'+H.who); m.use_nodes=True; t=m.node_tree; b=t.nodes.new('ShaderNodeBsdfHairPrincipled'); b.parametrization='MELANIN'; b.inputs['Melanin'].default_value=W['mel']; b.inputs['Melanin Redness'].default_value=W['red']; b.inputs['Roughness'].default_value=.34; b.inputs['Radial Roughness'].default_value=.45; b.inputs['Random Color'].default_value=.30 if not old else .75; t.links.new(b.outputs[0],next(q for q in t.nodes if q.type=='OUTPUT_MATERIAL').inputs[0]); hc.materials.append(m); h.ob=bpy.data.objects.new('hair_'+H.who,hc); link(h.ob); h.hc=hc; h.ob.parent=H.ob; h.ob.matrix_parent_inverse=M(); h.ob.matrix_basis=C4
+        root=np.array([p[0] for p in h.P]); d,j=h.tree.query(root,k=4); w=1/(d+1e-4); h.j=j; h.w=(w/w.sum(1)[:,None])[:,:,None]; h.n=np.array(n); h.set({}); print(H.who,'hairs',len(n),flush=True)
+    def add(h,Q,r,b): h.P.append(Q); h.R.append(r); h.B.append(b)
+    def set(h,k,extra=None):
+        """k: strengths of the expressions; extra: the shift of the points of the mesh besides them"""
+        d=np.zeros_like(h.H.X)
+        for n,w in k.items(): d=d+h.H.D[n]*w
+        if extra is not None: d=d+extra
+        dr=(d[h.j]*h.w).sum(1)
+        for i,b in enumerate(h.B):
+            if b==0: continue
+            q,sg,j,wt=b; e=np.zeros(3)
+            for n,w in k.items():
+                m=n if sg>0 else {'shutL':'shutR','shutR':'shutL'}.get(n,n); m={'shutR':'shutL','shutL':'shutR'}.get(n,n) if sg<0 else n; e=e+(h.H.LS[q][1][m][j]*wt[:,None]).sum(0)*w
+            e[0]*=sg; dr[i]=e
+        Y=h.X0+np.repeat(dr,h.n,0); h.hc.attributes['position'].data.foreach_set('vector',Y.astype(f4).ravel()); h.hc.update_tag()
