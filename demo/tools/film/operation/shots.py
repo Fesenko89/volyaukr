@@ -151,11 +151,12 @@ def face_init():
     for q in FACE:
         d=q-c; w=math.exp(-(d-fd*d.dot(fd)-V((0,d.y,0))).length_squared/(.026**2))*sm(-.004,.003,d.y)*(1-sm(.030,.055,d.y)); MOU.append(w if (q-V((0,q.y,1.045))).dot(fd)>.02 else 0)
     print('mouth',[round(x,3) for x in c],sum(1 for w in MOU if w>.2)); g['light']('AREA',(.75,-1.05,1.45),3.2,.35,(1,.80,.62),tuple(c)); global MC; MC=c
-def mouth(k):
+def mouth(k,t=0):
+    if VIS: lid=lerp(.74,.42,sm(.4,.9,t)*(1-sm(3.2,4.2,t)))+.10*math.sin(t*3.1)*math.sin(t*1.3); bl=max(0,1-abs(t-2.35)/.10); lid=min(1,max(lid,bl)); VIS.set(.05,-.12,open=.16*k,part=.10*k+.05,round=.25*k*max(0,math.sin(t*9)),pain=.18,frown=.25,worry=.25,shutL=lid,shutR=min(1,lid*1.04)); return
     fd=V(FDIR); setco(BODY,[p+(V((0,.0065,0))-fd*.0022)*w*k if w>.01 else p for p,w in zip(FACE,MOU)])
 def say_(t): return max(0,sum(a*math.exp(-((t-c)/w)**2) for c,w,a in((.95,.10,1),(1.25,.10,.75),(1.62,.09,.95),(1.95,.12,.5))))
 def face_at(t):
-    mouth(say_(t)+.10+.05*math.sin(t*2.2));     cleaned(.7); BL.push(); st=1.5; hold=2.35; pc,h,hl,T,af,p,C=sew_pose(min(t,hold)); li=sm(2.9,3.9,t); pc['lean']=.54+.30*li; pc['at']=(-.47+.05*li,-.39-.10*li); pc['neck']=(.66-.24*li,-.06-.55*sm(2.5,3.2,t),.10*li); nur.pose(pc); sew_draw(h,hl,T,af,p); docsew(t,0,C,(.60,-.03),-math.radians(90),.40,(.60,.10*li,0)); ho=hand(8,t,.0014); k=t/6; shoot((lerp(.62,.56,k)+ho[0],lerp(-.90,-.875,k)-.10*li+ho[1],lerp(1.09,1.08,k)+ho[2]),(-.13*li,-.600+.10*li,1.045+.265*li),lerp(38,36,k)+7*li,tuple(MC.lerp(V((-.12,-.45,1.33)),sm(3.1,4.0,t))),stop=4)
+    mouth(say_(t)+.10+.05*math.sin(t*2.2),t);     cleaned(.7); BL.push(); st=1.5; hold=2.35; pc,h,hl,T,af,p,C=sew_pose(min(t,hold)); li=sm(2.9,3.9,t); pc['lean']=.54+.30*li; pc['at']=(-.47+.05*li,-.39-.10*li); pc['neck']=(.66-.24*li,-.06-.55*sm(2.5,3.2,t),.10*li); nur.pose(pc); sew_draw(h,hl,T,af,p); docsew(t,0,C,(.60,-.03),-math.radians(90),.40,(.60,.10*li,0)); ho=hand(8,t,.0014); k=t/6; shoot((lerp(.62,.56,k)+ho[0],lerp(-.90,-.875,k)-.10*li+ho[1],lerp(1.09,1.08,k)+ho[2]),(-.13*li,-.600+.10*li,1.045+.265*li),lerp(38,36,k)+7*li,tuple(MC.lerp(V((-.12,-.45,1.33)),sm(3.1,4.0,t))),stop=4)
 SHOTS['face']=dict(d=6.0,init=face_init,at=face_at)
 def mouthset():
     return None

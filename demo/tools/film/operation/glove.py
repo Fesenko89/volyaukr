@@ -106,8 +106,8 @@ def attach(bpy,med,mat,seed=0,female=False):
             for v in np.unique(lv[lv>0]): g.add(np.where(lv==v)[0].tolist(),float(v),'REPLACE')
         m=o.modifiers.new('a','ARMATURE'); m.object=med.arm; o.parent=med.arm; so=o.modifiers.new('t','SOLIDIFY'); so.thickness=.0004; so.offset=-1; R.append(o)
     return R
-def material(g,name='nitrile',col=(.040,.080,.27),blood=0.):
-    N=g['N']; n=N(name); vc=n.add('ShaderNodeVertexColor',layer_name='gl'); s=n.add('ShaderNodeSeparateColor'); n.k(vc.outputs[0],s.inputs[0]); thin=n.mixc(col,(.10,.16,.38),n.ramp(s.outputs[0],[(.05,0),(1,.75)])); c=n.mixc(thin,[x*.62 for x in col],n.ramp(n.noise(26,4,.55),[(.38,.55),(.72,0)]))
+def material(g,name='nitrile',col=(.032,.066,.215),blood=0.):
+    N=g['N']; n=N(name); vc=n.add('ShaderNodeVertexColor',layer_name='gl'); s=n.add('ShaderNodeSeparateColor'); n.k(vc.outputs[0],s.inputs[0]); thin=n.mixc(col,(.085,.135,.32),n.ramp(s.outputs[0],[(.05,0),(1,.75)])); c=n.mixc(thin,[x*.62 for x in col],n.ramp(n.noise(26,4,.55),[(.38,.55),(.72,0)]))
     if blood>0:
         mu=n.add('ShaderNodeMath',operation='MULTIPLY_ADD'); n.k(n.noise(95,5,.6),mu.inputs[0]); mu.inputs[1].default_value=1.5; mu.inputs[2].default_value=-1.05+blood*.5; ad=n.add('ShaderNodeMath',operation='ADD'); n.k(mu.outputs[0],ad.inputs[0]); tm=n.add('ShaderNodeMath',operation='MULTIPLY'); tm.inputs[1].default_value=.62; n.k(s.outputs[1],tm.inputs[0]); n.k(tm.outputs[0],ad.inputs[1]); f=n.ramp(ad.outputs[0],[(.46,0),(.60,.62),(.95,.95)]); c=n.mixc(c,(.085,.004,.004),f)
     n.k(c,n.b.inputs['Base Color']); g['setp'](n.b,Subsurface_Weight=.10,Subsurface_Scale=.003,Specular_IOR_Level=.5,Coat_Weight=.0); n.k(n.ramp(n.noise(120,4,.6),[(.28,.34),(.75,.54)]),n.b.inputs['Roughness']); nr=n.bump(n.noise(330,3,.6),.35,.00035); nr=n.bump(n.noise(1500,2,.5),.22,.00008,nr); n.k(nr,n.b.inputs['Normal']); import gown; gown.refpos(n.m); return n.m

@@ -13,8 +13,26 @@ for k in F0['L']:
 BODY=g['OB']['m7'][0]; INK=[g['OB'][k][0] for k in('m8','m9','m10','m11')]; HAIR=[g['OB'][k][0] for k in('m4','m5','m6')]
 def bvh(o): return BVHTree.FromPolygons([v.co.copy() for v in o.data.vertices],[tuple(p.vertices) for p in o.data.polygons])
 TB=bvh(BODY)
+BODY0=np.array([v.co for v in BODY.data.vertices])
+# the muscles: heights over the lying man, for the skin, the ink and everything that touches them
+RW,RH=(-.32,.32),(-.62,.16)
+def relief():
+    from scipy.ndimage import gaussian_filter as gf
+    d=np.load(FILM+'/op/relief.npz')['front' if SUP else 'back'].astype(np.float32); d=np.clip(d,-.0075,.016)*(1.15 if SUP else 1.05); n=d.shape[0]; X,Y=np.meshgrid(np.linspace(*RW,n),np.linspace(*RH,n))
+    if not SUP: d*=1-np.exp(-(((X-.080)**2+(Y+.283)**2)/.052**2)**2)
+    d=gf(d,2); im=bpy.data.images.new('relief',n,n,float_buffer=True); im.colorspace_settings.name='Non-Color'; p=np.ones((n,n,4),np.float32); p[...,:3]=(.5+d/.04)[...,None]; im.pixels.foreach_set(p.ravel()); im.update(); t=bpy.data.textures.new('relief','IMAGE'); t.image=im; t.extension='EXTEND'; e=bpy.data.objects.new('reliefbox',None); col.objects.link(e); e.location=((RW[0]+RW[1])/2,(RH[0]+RH[1])/2,1); e.scale=((RW[1]-RW[0])/2,(RH[1]-RH[0])/2,1); bpy.context.view_layer.update()
+    for o in [BODY]+INK:
+        for q in o.modifiers:
+            if q.type=='SUBSURF': q.render_levels=3 if o is BODY else 4
+        m_=o.modifiers.new('relief','DISPLACE'); m_.texture=t; m_.texture_coords='OBJECT'; m_.texture_coords_object=e; m_.direction='Z'; m_.space='LOCAL'; m_.mid_level=.5; m_.strength=.04
+    return d
+RLF=relief()
+def rlf(x,y):
+    n=RLF.shape[0]; u=(x-RW[0])/(RW[1]-RW[0])*n-.5; v=(y-RH[0])/(RH[1]-RH[0])*n-.5
+    if not(0<=u<n-1 and 0<=v<n-1): return 0.
+    i,j=int(u),int(v); a,b=u-i,v-j; return float((RLF[j,i]*(1-a)+RLF[j,i+1]*a)*(1-b)+(RLF[j+1,i]*(1-a)+RLF[j+1,i+1]*a)*b)
 def top(x,y,z=2.0):
-    h=TB.ray_cast(V((x,y,z)),V((0,0,-1))); return h[0].z if h[0] else .93
+    h=TB.ray_cast(V((x,y,z)),V((0,0,-1))); return h[0].z+rlf(x,y) if h[0] else .93
 def topn(x,y):
     h=TB.ray_cast(V((x,y,2)),V((0,0,-1))); return h[1] if h[0] else V((0,0,1))
 def mesh(name,P,F,mat,smooth=True,uv=None):
@@ -30,7 +48,7 @@ def setbez(o,P):
     for i,p in enumerate(s.points): q=P(i/(n-1)) if callable(P) else P[i]; p.co=(*q,1)
 steel=m['steel']; plain=m['plain']
 def hide(o,h=True): o.hide_render=h
-doc=Medic('D',m['doc'],1.06); nur=Medic('N',m['nur'],.985,.94,'puff')
+doc=Medic('D',m['doc'],1.06,G=g); nur=Medic('N',m['nur'],.985,.94,'puff',G=g)
 for a,b in(('shear',.026),('holder',.022)): G[a]=doc.fit('R',G[a],'mid2',(0,0,b))
 G['pinch']=doc.fit('R',G['pinch'],'index',(0,0,.0085)); G['pinchL']=G['pinch']
 G['shearO']=copy.deepcopy(G['shear']); G['shearO']=doc.fit('R',G['shear'],'mid2',(.004,-.004,.056))
@@ -178,7 +196,7 @@ def stop_(x,y):
     from mathutils.interpolate import poly_3d_calc
     vs=[BODY.data.vertices[i] for i in BODY.data.polygons[h[2]].vertices]; w=poly_3d_calc([v.co for v in vs],h[0]); q=V()
     for v,k in zip(vs,w): q+=(h[0]-v.normal*((h[0]-v.co).dot(v.normal)))*k
-    n=sum((v.normal*k for v,k in zip(vs,w)),V()); return h[0].z+.75*(q-h[0]).dot(n)/max(.3,n.z)
+    n=sum((v.normal*k for v,k in zip(vs,w)),V()); return h[0].z+rlf(x,y)+.75*(q-h[0]).dot(n)/max(.3,n.z)
 WC=V((.080,-.283,0)); WA=math.radians(24)     # its middle on the back and its direction, across the antler
 class Wound:
     L,R=.030,.030
@@ -271,13 +289,15 @@ def hairdo():
     n=N('none'); t=n.add('ShaderNodeBsdfTransparent'); n.k(t.outputs[0],next(x for x in n.n if x.type=='OUTPUT_MATERIAL').inputs[0]); me.materials.append(n.m); mi=np.empty(len(T),np.int32); me.polygons.foreach_get('material_index',mi); mi[hide_]=len(me.materials)-1; me.polygons.foreach_set('material_index',mi); me.update()
     HAIR[0].hide_render=True; HAIR[1].hide_render=HAIR[2].hide_render=True
     hs=sk&(org[T].min(1)>=2098)&(org[T].max(1)<3011); print('head faces',hs.sum()); h=grow(R,T[hs],brow,'Олесь',bpy.context.scene.collection.objects.link,90000); mw=M(H.tolist()).to_4x4(); mw.translation=V(o_.tolist()); h.matrix_world=mw; return h
+sys.path.insert(0,FILM+'/rd'); exec(open(FILM+'/op/visage.py').read())
 def openskin(o):
     """the skin itself ends at the wound: inside the oval one looks down to the wet bottom"""
     for mt in o.data.materials:
         if mt is None or mt.get('hole'): continue
         mt['hole']=1; t=mt.node_tree; out=next(n for n in t.nodes if n.type=='OUTPUT_MATERIAL'); src=out.inputs[0].links[0].from_socket; geo=t.nodes.new('ShaderNodeNewGeometry'); mp=t.nodes.new('ShaderNodeMapping'); mp.vector_type='TEXTURE'; mp.inputs['Location'].default_value=(WC.x,WC.y,0); mp.inputs['Rotation'].default_value=(0,0,WA); mp.inputs['Scale'].default_value=(.0285,.0125,1000); ln=t.nodes.new('ShaderNodeVectorMath'); ln.operation='LENGTH'; ls=t.nodes.new('ShaderNodeMath'); ls.operation='LESS_THAN'; ls.inputs[1].default_value=1; tr=t.nodes.new('ShaderNodeBsdfTransparent'); mx=t.nodes.new('ShaderNodeMixShader'); L=t.links.new; L(geo.outputs['Position'],mp.inputs[0]); L(mp.outputs[0],ln.inputs[0]); L(ln.outputs['Value'],ls.inputs[0]); L(ls.outputs[0],mx.inputs[0]); L(src,mx.inputs[1]); L(tr.outputs[0],mx.inputs[2]); L(mx.outputs[0],out.inputs[0])
 exec(open(FILM+'/op/shots.py').read())
-if not os.environ.get('NOGOWN'):
+DR=not os.environ.get('NOGOWN') and not os.environ.get('BARE')
+if DR:
     import gown; KN=m['gown']('knit',(.23,.31,.29)); [gown.dress(bpy,x,SH,x.caftan.data.materials[0],KN) for x in(doc,nur)]
 S=SHOTS[SH]; sc.view_settings.exposure=dict(pull=.0,sew=-.15,open=.1,near=.05,wipe=.15,face=.05).get(SH,.35); S['init']()
 if os.environ.get('DBG'): exec(open(FILM+'/op/dbg.py').read()); sys.exit() if False else os._exit(0)
@@ -287,6 +307,6 @@ sc.render.use_motion_blur=False; sc.cycles.max_bounces=4; sc.cycles.adaptive_thr
 for f in L:
     fn=f'{OUT}{f:04d}.png'
     if os.path.exists(fn) and FRS in('all','even','odd'): continue
-    import time; _x=os.environ.get('X','') if f==L[0] else ''; exec(_x) if _x else None; t0_=time.time(); S['at'](f/24); [gown.put(x,f/24) for x in(doc,nur)]; t1_=time.time()
+    import time; _x=os.environ.get('X','') if f==L[0] else ''; exec(_x) if _x else None; t0_=time.time(); S['at'](f/24); doc.look(f/24); nur.look(f/24,pitch=-.30+.25*sm(2.9,3.6,f/24)*(SH=='face')); DR and [gown.put(x,f/24) for x in(doc,nur)]; t1_=time.time()
     if f==L[0]: print(SH,f,'miss',{k:round(v,3) for k,v in doc.miss.items()},{k:round(v,3) for k,v in nur.miss.items()} if hasattr(nur,'miss') else '',flush=True)
     sc.render.filepath=fn; bpy.ops.render.render(write_still=True); print('done',f,round(t1_-t0_,1),round(time.time()-t1_,1),flush=True)
