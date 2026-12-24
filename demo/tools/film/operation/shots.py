@@ -43,13 +43,25 @@ def headturn(o,k=1):
     P=[v.co.copy() for v in o.data.vertices]; c=V((0,0,1.045)); Pn=[]
     for p in P: a=-math.radians(80)*k*sm(-.535,-.665,p.y); q=p-c; Pn.append(V((c.x+q.x*math.cos(a)+q.z*math.sin(a)*1,p.y,c.z-q.x*math.sin(a)+q.z*math.cos(a)))+V((0,0,-.012*sm(-.55,-.68,p.y))))
     setco(o,Pn); return Pn
+def black():
+    """fresh black, no grey"""
+    for mt in INK[0].data.materials:
+        t=mt.node_tree
+        for b in [n for n in t.nodes if n.type=='BSDF_PRINCIPLED']:
+            [t.links.remove(l) for l in list(b.inputs['Base Color'].links)]; b.inputs['Base Color'].default_value=(.0065,.006,.006,1); im_=next(n for n in t.nodes if n.type=='TEX_IMAGE'); t.links.new(im_.outputs['Alpha'],b.inputs['Alpha']); b.inputs['Subsurface Weight'].default_value=0
+INKK=.70; INKC=(.355,.655)   # how large the stag is on the back, and which point of the drawing lies under the wound
+def smaller():
+    """the stag is drawn smaller; the cut still goes across the antler"""
+    me=INK[0].data; T=bvh(INK[0]); from mathutils import geometry; h=T.ray_cast(V((WC.x,WC.y,2)),V((0,0,-1))); ul=me.uv_layers[0].data; pl=me.polygons[h[2]]; a,b,c=[me.vertices[i].co for i in list(pl.vertices)[:3]]; q=geometry.barycentric_transform(h[0],a,b,c,*[V((*ul[i].uv,0)) for i in list(pl.loop_indices)[:3]]); print('wound uv',tuple(round(x,3) for x in q),flush=True)
+    for l in ul: l.uv=((l.uv[0]-q.x)/INKK+INKC[0],(l.uv[1]-q.y)/INKK+INKC[1])
 def prone(blood_=True):
     global WD,TB,FACE,FDIR; a_=math.radians(80); FDIR=(math.sin(a_),0,-math.cos(a_)); FACE=headturn(BODY); [headturn(x) for x in HAIR]; TB=bvh(BODY); hide(INK[0]) if False else None
-    im=bpy.data.images.load(FILM+'/op/deer.png'); [setattr(n,'image',im) for mt in INK[0].data.materials for n in mt.node_tree.nodes if n.type=='TEX_IMAGE' and n.image]
+    im=bpy.data.images.load(FILM+'/op/deer2.png'); [(setattr(n,'image',im),setattr(n,'extension','CLIP')) for mt in INK[0].data.materials for n in mt.node_tree.nodes if n.type=='TEX_IMAGE' and n.image]; black(); smaller()
     hairdo(); WD=Wound(); [bloodon(o) for o in (BODY,INK[0],WD.o[0])]; [openskin(o) for o in (BODY,INK[0])]; iv2=bez('iv',plain('tube',(.75,.80,.80),.12),.0021,8,14); setbez(iv2,[(-.62,.70,1.66),(-.62,.68,1.40),(-.60,.55,1.05),(-.62,.30,.92),(-.60,.0,.89),(-.56,-.30,.90),(-.50,-.50,.93),(-.42,-.60,.945)])
-STROKES=[(t,(a[0],a[1]-.095),(b[0],b[1]-.095),c) for t,a,b,c in [(0.35,(.045,-.235),(-.13,-.10),0),(1.15,(.055,-.15),(-.10,.02),0),(1.95,(.16,-.24),(.13,-.06),0),(2.75,(.06,-.21),(-.05,-.33),0),(3.45,(.11,-.205),(.135,-.30),0)]]
+STROKES=[(t,a,b,0) for t,a,b in [(0.35,(.05,-.33),(-.12,-.29)),(1.05,(.06,-.245),(-.13,-.225)),(1.75,(.09,-.19),(-.11,-.165)),(2.45,(.10,-.125),(-.08,-.11)),(3.15,(.125,-.255),(.13,-.11)),(3.80,(-.06,-.32),(-.115,-.16))]]
 def bloodbase(k=1):
-    BL.a[:]=0; BL.pool(.085,-.19-.095,.115*k,.085*k,1.); BL.pool(.02,-.10-.095,.10*k,.10*k,.85); BL.pool(.14,-.27-.095,.06,.10,.9); BL.pool(-.08,-.16-.095,.09*k,.05*k,.6)
+    """at first the back is under blood: the drawing only shows through at the edge"""
+    BL.a[:]=0; BL.pool(.045,-.225,.150*k,.125*k,1.,.5); BL.pool(-.045,-.25,.105*k,.085*k,.95,.5); BL.pool(.08,-.14,.095*k,.085*k,.95,.5); BL.pool(.14,-.30,.05,.10,.9); BL.pool(-.10,-.17,.05*k,.05*k,.7)
 def strokes(t,upto=99):
     p=None
     for i,(t0,a,b,_) in enumerate(STROKES):
@@ -104,14 +116,14 @@ SHOTS['drop']=dict(d=1.7,init=drop_init,at=drop_at)
 # sewing: each stitch has its place on the cut
 ST_U=[-.80,-.52,-.24,.06,.36,.66]; CY=3.9
 def stitch_mesh():
-    n=N('silk'); n.b.inputs['Base Color'].default_value=(.012,.014,.03,1); g['setp'](n.b,Roughness=.4); return n.m
+    n=N('silk'); n.b.inputs['Base Color'].default_value=(.007,.0065,.009,1); g['setp'](n.b,Roughness=1.,Specular_IOR_Level=.05,Sheen_Weight=0,Coat_Weight=0,Metallic=0); n.k(n.bump(n.noise(5200,2),.8,.00012),n.b.inputs['Normal']); return n.m   # braided silk: matt, a little fluffy
 def sew_init():
     global SILK,TH,ST_O,GZ; prone(); SILK=stitch_mesh(); TH=bez('thread',SILK,.00030,12,10); GZ=Gauze('c',.026,6); ST_O=[]
     for i,u in enumerate(ST_U): o=bez('st%d'%i,SILK,.00036,7,8); k=bez('kn%d'%i,SILK,.00034,14,8); ST_O.append((o,k))
 def stitchset(i,on):
     o,k=ST_O[i]; hide(o,not on); hide(k,not on)
     if not on: return
-    u=ST_U[i]; a,b=WD.at(u,.0062),WD.at(u,-.0062); setbez(o,lambda t:a.lerp(b,t)+V((0,0,.0008*math.sin(t*math.pi)-.0022*(1 if t in(0,1) else 0)))); c=a.lerp(b,.16)+V((0,0,.0006)); r=random.Random(i); e1=V((.004,.008,.006)); e2=V((-.005,.007,.005)); setbez(k,lambda t: c+e1*(1-t/.3) if t<.3 else c+e2*((t-.7)/.3) if t>.7 else c+V((.0011*math.cos((t-.3)*31),.0011*math.sin((t-.3)*31),.0003+.0006*math.sin((t-.3)*20))))
+    u=ST_U[i]; a,b=WD.at(u,.0062),WD.at(u,-.0062); setbez(o,lambda t:a.lerp(b,t)+V((0,0,.0008*math.sin(t*math.pi)-.0022*(1 if t in(0,1) else 0)))); c=a.lerp(b,.16)+V((0,0,.0006)); r=random.Random(i); e1=V((.003,.007,.0035)); e2=V((-.005,.005,.0030)); bow=lambda q:V((.0016*math.sin(q*3+i),-.0012*math.sin(q*3.1),.0016*math.sin(q*math.pi)-.0016*q*q)); setbez(k,lambda t: c+e1*(1-t/.3)+bow(1-t/.3) if t<.3 else c+e2*((t-.7)/.3)+bow((t-.7)/.3) if t>.7 else c+V((.0011*math.cos((t-.3)*31),.0011*math.sin((t-.3)*31),.0003+.0006*math.sin((t-.3)*20))))
 def sew_state(t,first=3):
     c=int(t//CY); p=t-c*CY; i=min(len(ST_U)-1,first+c); return c,p,i
 def sew_core(t,first=3,stop=99):

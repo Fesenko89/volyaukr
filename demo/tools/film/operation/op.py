@@ -207,7 +207,7 @@ class Wound:
             h=T.ray_cast(V((p.x,p.y,2)),V((0,0,-1))); 
             if h[0] is None: return (0,0)
             pl=me.polygons[h[2]]; a,b,c=[me.vertices[i].co for i in pl.vertices]; q=geometry.barycentric_transform(h[0],a,b,c,*[V((*uvl[i].uv,0)) for i in pl.loop_indices]); return (q.x,q.y)
-        n=N('edge'); t=n.add('ShaderNodeTexImage',image=bpy.data.images.load(FILM+'/op/deer.png')); t.extension='CLIP'; vc=n.add('ShaderNodeVertexColor',layer_name='w'); s1=n.add('ShaderNodeSeparateColor'); n.k(vc.outputs[0],s1.inputs[0]); base=n.mixc((.52,.31,.21),(.30,.060,.045),s1.outputs[0]); sk_,nr=g['skin'](n,base); ink=n.mixc(n.mixc(t.outputs['Color'],(.42,.30,.30),1,'MULTIPLY'),(.50,.27,.17),.05); al=n.add('ShaderNodeMath',operation='MULTIPLY'); n.k(t.outputs['Alpha'],al.inputs[0]); n.k(n.ramp(n.noise(420,4),[(.25,.82),(.6,1)]),al.inputs[1]); cc=n.mixc(sk_,ink,al.outputs[0]); cc=n.mixc(cc,(.20,.010,.008),s1.outputs[1]); n.k(cc,n.b.inputs['Base Color']); n.k(nr,n.b.inputs['Normal']); n.k(s1.outputs[2],n.b.inputs['Alpha']); s.mat=n.m; n.m['lip']=1
+        n=N('edge'); t=n.add('ShaderNodeTexImage',image=bpy.data.images.load(FILM+'/op/deer2.png')); t.extension='CLIP'; vc=n.add('ShaderNodeVertexColor',layer_name='w'); s1=n.add('ShaderNodeSeparateColor'); n.k(vc.outputs[0],s1.inputs[0]); base=n.mixc((.52,.31,.21),(.30,.060,.045),s1.outputs[0]); sk_,nr=g['skin'](n,base); ink=n.mixc((.0065,.006,.006),(.0065,.006,.006),.5); al=n.add('ShaderNodeMath',operation='MULTIPLY'); n.k(t.outputs['Alpha'],al.inputs[0]); al.inputs[1].default_value=1.; cc=n.mixc(sk_,ink,al.outputs[0]); cc=n.mixc(cc,(.20,.010,.008),s1.outputs[1]); n.k(cc,n.b.inputs['Base Color']); n.k(nr,n.b.inputs['Normal']); n.k(s1.outputs[2],n.b.inputs['Alpha']); s.mat=n.m; n.m['lip']=1
         for sd in(1,-1):
             P=[];uv=[]
             for j in range(nv+1):
@@ -296,10 +296,11 @@ def openskin(o):
         if mt is None or mt.get('hole'): continue
         mt['hole']=1; t=mt.node_tree; out=next(n for n in t.nodes if n.type=='OUTPUT_MATERIAL'); src=out.inputs[0].links[0].from_socket; geo=t.nodes.new('ShaderNodeNewGeometry'); mp=t.nodes.new('ShaderNodeMapping'); mp.vector_type='TEXTURE'; mp.inputs['Location'].default_value=(WC.x,WC.y,0); mp.inputs['Rotation'].default_value=(0,0,WA); mp.inputs['Scale'].default_value=(.0285,.0125,1000); ln=t.nodes.new('ShaderNodeVectorMath'); ln.operation='LENGTH'; ls=t.nodes.new('ShaderNodeMath'); ls.operation='LESS_THAN'; ls.inputs[1].default_value=1; tr=t.nodes.new('ShaderNodeBsdfTransparent'); mx=t.nodes.new('ShaderNodeMixShader'); L=t.links.new; L(geo.outputs['Position'],mp.inputs[0]); L(mp.outputs[0],ln.inputs[0]); L(ln.outputs['Value'],ls.inputs[0]); L(ls.outputs[0],mx.inputs[0]); L(src,mx.inputs[1]); L(tr.outputs[0],mx.inputs[2]); L(mx.outputs[0],out.inputs[0])
 exec(open(FILM+'/op/shots.py').read())
-DR=not os.environ.get('NOGOWN') and not os.environ.get('BARE')
+exec(open(FILM+'/op/soul.py').read())
+DR=not os.environ.get('NOGOWN') and not os.environ.get('BARE') and SH not in('soul','ink','vis')
 if DR:
     import gown; KN=m['gown']('knit',(.23,.31,.29)); SCR=m['gown']('scrub',(.030,.085,.115)); [gown.dress(bpy,x,SH,x.caftan.data.materials[0],KN,SCR) for x in(doc,nur)]
-S=SHOTS[SH]; sc.view_settings.exposure=dict(pull=.0,sew=-.15,open=.1,near=.05,wipe=.15,face=.05).get(SH,.35); S['init']()
+S=SHOTS[SH]; sc.view_settings.exposure=dict(pull=.0,sew=-.15,open=.1,near=.05,wipe=.15,face=.05,soul=.05,ink=-.05,vis=.25).get(SH,.35); S['init']()
 if os.environ.get('DBG'): exec(open(FILM+'/op/dbg.py').read()); sys.exit() if False else os._exit(0)
 n=int(round(S['d']*24)); L=range(n) if FRS=='all' else range(0,n,2) if FRS=='even' else range(1,n,2) if FRS=='odd' else [int(x) for x in FRS.split(',')]
 os.makedirs(os.path.dirname(OUT) or '.',exist_ok=True); sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=.0
@@ -307,6 +308,6 @@ sc.render.use_motion_blur=False; sc.cycles.max_bounces=4; sc.cycles.adaptive_thr
 for f in L:
     fn=f'{OUT}{f:04d}.png'
     if os.path.exists(fn) and FRS in('all','even','odd'): continue
-    import time; _x=os.environ.get('X','') if f==L[0] else ''; exec(_x) if _x else None; t0_=time.time(); S['at'](f/24); doc.look(f/24); nur.look(f/24,pitch=-.30+.25*sm(2.9,3.6,f/24)*(SH=='face')); DR and [gown.put(x,f/24) for x in(doc,nur)]; t1_=time.time()
+    import time; _x=os.environ.get('X','') if f==L[0] else ''; exec(_x) if _x else None; t0_=time.time(); S['at'](f/24); SH in('soul','ink') or doc.look(f/24); SH in('soul','ink') or nur.look(f/24,pitch=-.30+.25*sm(2.9,3.6,f/24)*(SH=='face')); DR and [gown.put(x,f/24) for x in(doc,nur)]; t1_=time.time()
     if f==L[0]: print(SH,f,'miss',{k:round(v,3) for k,v in doc.miss.items()},{k:round(v,3) for k,v in nur.miss.items()} if hasattr(nur,'miss') else '',flush=True)
     sc.render.filepath=fn; bpy.ops.render.render(write_still=True); print('done',f,round(t1_-t0_,1),round(time.time()-t1_,1),flush=True)
