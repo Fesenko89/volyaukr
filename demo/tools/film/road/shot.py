@@ -224,7 +224,7 @@ if 'act' in K:
     ACT=(Roll(lambda x,z:w.h(np.asarray(x),np.asarray(z)),c.F,0,K['act'],kd,lift=lambda i:lift(ol(),i)),K['act'])
 if 'init' in K: K['init']()
 sc.cycles.max_bounces=5; sc.cycles.diffuse_bounces=2; sc.cycles.volume_bounces=1; sc.cycles.transparent_max_bounces=10; sc.cycles.adaptive_threshold=.05; sc.cycles.sample_clamp_indirect=3; sc.cycles.sample_clamp_direct=0
-for a,v in(('volume_step_rate',2.5),('volume_max_steps',160),('volume_biased',True)):
+for a,v in(('volume_step_rate',float(os.environ.get('VSTEP','6'))),('volume_max_steps',int(os.environ.get('VMAX','48'))),('volume_biased',True)):
     try: setattr(sc.cycles,a,v)
     except Exception as e: print(a,e)
 vl=sc.view_layers[0]; vl.use_pass_z=True; sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=.42; im=sc.render.image_settings
