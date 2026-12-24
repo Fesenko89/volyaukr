@@ -51,8 +51,18 @@ def binding(med,P):
     L=P[med.rimi]; 
     for _ in range(5): L=L*.5+(np.roll(L,1,0)+np.roll(L,-1,0))*.25
     c=L.mean(0); t=np.roll(L,-1,0)-np.roll(L,1,0); t/=np.linalg.norm(t,axis=1,keepdims=True); o=L-c; up=np.cross(t,o); up=up.mean(0); up/=np.linalg.norm(up); up*=1 if up[2]>0 else -1; o-=np.outer(o@up,up); o/=np.linalg.norm(o,axis=1,keepdims=True); return np.concatenate([L+o*(math.cos(a)*.0034+.0005)+up*(math.sin(a)*.0085-.003) for a in np.arange(8)/8*math.tau])
-def dress(bpy,med,shot,mat,cream):
+def scrub(bpy,med,mt):
+    """the shirt of the ward under the gown: seen only in the opening of the neck"""
+    import bmesh; o=med.caftan
+    for q in list(o.modifiers):
+        if q.type not in('ARMATURE','SUBSURF'): o.modifiers.remove(q)
+    bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.z<.95 or abs(v.co.x)>.30],context='VERTS'); bm.normal_update()
+    for v in bm.verts: k=min(1,max(0,(abs(v.co.x)-.15)/.1)); v.co=v.co-v.normal*(.006+.018*k)
+    bm.to_mesh(o.data); bm.free(); o.data.materials.clear(); o.data.materials.append(mt)
+    for q in med.extra:
+        if q.name.split('.')[0].endswith(('neck','band')): q.data.materials.clear(); q.data.materials.append(mt)
+def dress(bpy,med,shot,mat,cream,inner):
     """in the picture: the gown of the simulation instead of the coat"""
-    med.caftan.hide_render=True; med.parts.remove(med.caftan) if med.caftan in med.parts else None; P,Q=pattern(bpy,med.wide); o=obj(bpy,'gown',P,Q,mat); refpos(mat); m=o.modifiers.new('s','SUBSURF'); m.levels=0; m.render_levels=2; t=o.modifiers.new('t','SOLIDIFY'); t.thickness=.0012; t.offset=1; knit(bpy,med,cream); refpos(cream); med.gown=o; med.rimi=rim(P,Q); n_=len(med.rimi); B=binding(med,P); med.bind=obj(bpy,'bind',B,np.array([(i*n_+k,i*n_+(k+1)%n_,((i+1)%8)*n_+(k+1)%n_,((i+1)%8)*n_+k) for i in range(8) for k in range(n_)]),mat); print('rim',n_,flush=True); [setattr(q,'hide_render',True) for q in med.extra if q.name.split('.')[0] in('neck','band')]; med.sim=np.load(f'{FILM}/op/sim/{shot}_{med.name}.npy',mmap_mode='r')
+    scrub(bpy,med,inner); P,Q=pattern(bpy,med.wide); o=obj(bpy,'gown',P,Q,mat); refpos(mat); m=o.modifiers.new('s','SUBSURF'); m.levels=0; m.render_levels=2; t=o.modifiers.new('t','SOLIDIFY'); t.thickness=.0012; t.offset=1; knit(bpy,med,cream); refpos(cream); med.gown=o; med.rimi=rim(P,Q); n_=len(med.rimi); B=binding(med,P); med.bind=obj(bpy,'bind',B,np.array([(i*n_+k,i*n_+(k+1)%n_,((i+1)%8)*n_+(k+1)%n_,((i+1)%8)*n_+k) for i in range(8) for k in range(n_)]),mat); print('rim',n_,flush=True); med.sim=np.load(f'{FILM}/op/sim/{shot}_{med.name}.npy',mmap_mode='r')
 def put(med,t):
     S=med.sim; x=max(0,min(len(S)-1.001,t*24)); i=int(x); k=x-i; P=np.asarray(S[i]*(1-k)+S[i+1]*k); med.gown.data.vertices.foreach_set('co',P.astype(np.float32).ravel()); med.gown.data.update(); med.bind.data.vertices.foreach_set('co',binding(med,P.astype(float)).astype(np.float32).ravel()); med.bind.data.update()

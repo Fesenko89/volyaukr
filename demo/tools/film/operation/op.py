@@ -171,7 +171,7 @@ class Shirt:
         for sd in(1,-1):
             rows=[]
             for j in range(s.NV+1):
-                y=lerp(s.y0,s.y1,j/s.NV); xs=np.linspace(0,.215 if j<s.NV*.78 else lerp(.215,.13,(j/s.NV-.78)/.22),64); z=np.array([max(top(sd*x,y),.92) for x in xs]); z=np.convolve(np.pad(z,3,'edge'),np.ones(7)/7,'valid'); 
+                y=lerp(s.y0,s.y1,j/s.NV); xs=np.linspace(0,.215 if j<s.NV*.78 else lerp(.215,.13,(j/s.NV-.78)/.22),64); z=np.array([max(top(sd*x,y),.92) for x in xs]); zz=np.pad(z,3,'edge'); z=np.maximum(np.convolve(np.pad(np.max([zz[k:k+64] for k in range(7)],0),3,'edge'),np.ones(7)/7,'valid'),z)+.0050; 
                 if j<s.NV*.72: xs=np.append(xs,[xs[-1]+.004,xs[-1]+.004]); z=np.append(z,[z[-1]-.05,.925])
                 L=np.concatenate([[0],np.cumsum(np.hypot(np.diff(xs),np.diff(z)))]); rows.append((xs,z,L))
             s.prof.append(rows); o=mesh('shirt%d'%sd,[(0,0,0)]*((s.NU+1)*(s.NV+1)),grid(s.NU,s.NV),n.m); so=o.modifiers.new('s','SUBSURF'); so.render_levels=1; so.levels=0; so=o.modifiers.new('t','SOLIDIFY'); so.thickness=.0014; so.offset=1; s.o.append(o)
@@ -298,7 +298,7 @@ def openskin(o):
 exec(open(FILM+'/op/shots.py').read())
 DR=not os.environ.get('NOGOWN') and not os.environ.get('BARE')
 if DR:
-    import gown; KN=m['gown']('knit',(.23,.31,.29)); [gown.dress(bpy,x,SH,x.caftan.data.materials[0],KN) for x in(doc,nur)]
+    import gown; KN=m['gown']('knit',(.23,.31,.29)); SCR=m['gown']('scrub',(.030,.085,.115)); [gown.dress(bpy,x,SH,x.caftan.data.materials[0],KN,SCR) for x in(doc,nur)]
 S=SHOTS[SH]; sc.view_settings.exposure=dict(pull=.0,sew=-.15,open=.1,near=.05,wipe=.15,face=.05).get(SH,.35); S['init']()
 if os.environ.get('DBG'): exec(open(FILM+'/op/dbg.py').read()); sys.exit() if False else os._exit(0)
 n=int(round(S['d']*24)); L=range(n) if FRS=='all' else range(0,n,2) if FRS=='even' else range(1,n,2) if FRS=='odd' else [int(x) for x in FRS.split(',')]
