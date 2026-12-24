@@ -62,7 +62,9 @@ function updateTOD(dt){
 const MUSIC={src:null,gain:null,loading:false,level:0};
 function musicInit(){ if(!AC||MUSIC.loading) return; MUSIC.loading=true;
   try{ fetch('music/theme.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(buf=>AC.decodeAudioData(buf,b=>{ MUSIC.gain=AC.createGain(); MUSIC.gain.gain.value=0; MUSIC.gain.connect(AC.destination); const src=AC.createBufferSource(); src.buffer=b; src.loop=true; src.connect(MUSIC.gain); src.start(); MUSIC.src=src; },()=>{})).catch(err=>console.warn('music',err)); }catch(err){} }
-function musicWanted(){
+/* the prologue has only the sounds of its scenes: the theme of the title goes quiet at once and stays away until the first ride */
+const filmQuiet=()=>!!(FEAT.oles&&(FEAT.oles.on||FEAT.oles.pend||FEAT.oles.quiet));
+function musicWanted(){ if(filmQuiet()&&G.state!=='title') return 0;
   if(G.state==='title') return 0.5; if(G.state==='win') return 0.6; if(G.state==='paused'||G.state==='choice') return MUSIC.level;
   if(G.state!=='play') return 0;
   if(G.cine) return 0.6;
@@ -70,6 +72,6 @@ function musicWanted(){
   if(dP(SHRINE)<18) return 0.45;
   if(G.bard&&dP(G.bard.pos)<11) return 0.4;
   return 0; }
-function updateMusic(dt){ if(!MUSIC.gain) return; const w=musicWanted(); MUSIC.level+=clamp(w-MUSIC.level,-dt*0.35,dt*0.25); MUSIC.gain.gain.value=muted?0:MUSIC.level*0.7*MUSVOL;
+function updateMusic(dt){ if(!MUSIC.gain) return; const w=musicWanted(); MUSIC.level+=clamp(w-MUSIC.level,-dt*(filmQuiet()?4:0.35),dt*0.25); MUSIC.gain.gain.value=muted?0:MUSIC.level*0.7*MUSVOL;
   if(wind&&wind.g) wind.g.gain.value=0.6*(1-MUSIC.level); }
 document.addEventListener('pointerdown',()=>{ ac(); if(AC&&AC.state==='suspended') AC.resume(); musicInit(); },{once:false});

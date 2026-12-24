@@ -54,14 +54,20 @@ ST.g=new T3.Group(); ST.g.visible=false; scene.add(ST.g); ST.wing=[];
 function stSigns(dt){ const b=SIGN[1], d=SIGN[2], t=G.clock; for(const o of ST.wing){ const a=t*0.9*(6/(o.r+3))+o.p, x=b.x+Math.sin(a)*o.r, z=b.z+Math.cos(a)*o.r*0.8; o.q.position.set(x,groundH(b.x,b.z)+o.h+0.5*Math.sin(t*1.3+o.p*3),z); o.q.rotation.set(0,a+XHP,-0.35); const f=Math.sin(t*13+o.p*5)*0.75; o.w[0].rotation.z=f; o.w[1].rotation.z=-f; }
   ST.dt=(ST.dt||0)-dt; if(ST.dt<=0){ ST.dt=0.16; hoofDust({x:d.x+rand(-3,3),y:groundH(d.x,d.z),z:d.z+rand(-3,3)},rand(0,TAU),12); } }
 function stBort(){ if(ST.bort) return ST.bort; const q=SQUAD_DEF.find(s=>s[0]==='Борт'), s=Math.sin(S11.h), c=Math.cos(S11.h), x=S11.x-s*26+c*3, z=S11.z-c*26-s*3; const e=mkEnt('scy',x,z,S11.h,{look:q[1],coat:q[2],mode:'hold',hold:{x,z},holdFace:S11.h,slot:{side:3.0,back:0.4},who:'Борт'}); return ST.bort=e; }
-function stStart(){ if(ST.on||NET.on) return; ST.on='ride'; ST.sgn={}; ST.n=0; BOR.busy=true; fade(()=>{ BOR.busy=false; FEAT.homeOn=true; xHide('Борт'); XR.H2.root.visible=false; BHO.r=0; const s=Math.sin(S11.h), c=Math.cos(S11.h); borPlace(S11.x,S11.z,S11.h); G.checkpoint={x:S11.x,z:S11.z}; G.dayT=0.13; TOD.cur=TOD.target=0.13; ST.g.visible=true;
-    saigas.forEach((q,i)=>{ q.flee=0; q.pos.x=SIGN[2].x+s*(37+i*1.4)+c*(i%3-1)*5; q.pos.z=SIGN[2].z+c*(37+i*1.4)-s*(i%3-1)*5; });
-    const B=stBort(), A=(a,h,b)=>[S11.x+s*b+c*a,h,S11.z+c*b-s*a];
+/* the hill made ready: he sits his horse above the camp, the herd grazes beyond the balka, Bort rides up behind */
+function stSet(){ ST.on='ride'; ST.sgn={}; ST.n=0; FEAT.homeOn=true; xHide('Борт'); XR.H2.root.visible=false; BHO.r=0; const s=Math.sin(S11.h), c=Math.cos(S11.h); borPlace(S11.x,S11.z,S11.h); G.checkpoint={x:S11.x,z:S11.z}; G.dayT=0.13; TOD.cur=TOD.target=0.13; ST.g.visible=true;
+    saigas.forEach((q,i)=>{ q.flee=0; q.pos.x=SIGN[2].x+s*(37+i*1.4)+c*(i%3-1)*5; q.pos.z=SIGN[2].z+c*(37+i*1.4)-s*(i%3-1)*5; }); stBort(); }
+function stRide(){ ST.on='read'; stBort().mode='follow'; setObjective('Прочитай степ: 0 з 3',null); banner('Акт I. Хліб','Степ',4.5); toast(isTouch?'Їдь до знаків і тисни кнопку дії':'W, A, S, D: їхати верхи. Миша: огляд. E: придивитися'); }
+function stStart(){ if(ST.on||NET.on) return; BOR.busy=true; ST.on='ride'; fade(()=>{ BOR.busy=false; stSet(); const s=Math.sin(S11.h), c=Math.cos(S11.h), B=stBort(), A=(a,h,b)=>[S11.x+s*b+c*a,h,S11.z+c*b-s*a];
     playScene([
       {d:6.4,p:[A(-7,2.1,-3),A(-5.6,2.3,-3.8)],l:[A(6,2.2,9),A(4,2.2,9)],say:[['Літопис',LINE('story.litopys.01'),5.8]]},
       {d:6.2,on:()=>{ B.hold={x:S11.x-s*0.6+c*2.6,z:S11.z-c*0.6-s*2.6}; },p:[A(-3.2,2.5,4.6),A(-2.7,2.45,4.2)],l:[A(1.0,2.15,-2),A(1.2,2.15,-0.6)],say:[['Борт',LINE('story.bort.01'),1.6],['Аргіс',LINE('story.arhis.01'),1.8],['Борт',LINE('story.bort.02'),2.8]]},
       {d:3.4,p:[A(2.2,2.6,2.6),A(1.9,2.55,2.4)],l:[A(0,2.3,0),A(0,2.3,0)],say:[['Аргіс',LINE('story.arhis.02'),2.4]]}
-    ],()=>{ ST.on='read'; B.mode='follow'; setObjective('Прочитай степ: 0 з 3',null); banner('Акт I. Хліб','Степ',4.5); toast(isTouch?'Їдь до знаків і тисни кнопку дії':'W, A, S, D: їхати верхи. Миша: огляд. E: придивитися'); }); }); }
+    ],stRide); }); }
+/* after the prologue there is no scene here: the camera has just come round behind him, and he rides. Bort catches up and they talk on the way */
+const stFirst=()=>!(window.NO_PROLOGUE&&!window.HILL||DEEDS.steppe||NET.on||G.phase!=='camp'||ST.on);
+FEAT.act1Set=()=>{ if(!stFirst()) return false; stSet(); return true; };
+FEAT.act1Go=()=>{ stRide(); const B=stBort(), s=Math.sin(S11.h), c=Math.cos(S11.h); B.pos.x=P.pos.x-s*15+c*3; B.pos.z=P.pos.z-c*15-s*3; SCORE.rest=14; lines([['Літопис',LINE('story.litopys.01'),5],['Борт',LINE('story.bort.01'),1.6],['Аргіс',LINE('story.arhis.01'),1.8],['Борт',LINE('story.bort.02'),2.8],['Аргіс',LINE('story.arhis.02'),2.4]]); };
 const S11L={grass:()=>LINE('story.arhis.03'),birds:()=>LINE('story.arhis.04'),dust:()=>LINE('story.arhis.05')};
 function stRead(q){ if(ST.sgn[q.k]) return; ST.sgn[q.k]=1; ST.n++; setObjective('Прочитай степ: '+ST.n+' з 3',null); lines([['Аргіс',S11L[q.k](),3.6]],()=>{ if(ST.n>=3&&ST.on==='read') stTalk(); }); }
 function stTalk(){ ST.on='talk'; P.speed=0; const B=ST.bort, h=P.heading, s=Math.sin(h), c=Math.cos(h), A=(a,y,b)=>[P.pos.x+s*b+c*a,y,P.pos.z+c*b-s*a]; B.pos.set(P.pos.x+c*2.3-s*0.3,0,P.pos.z-s*2.3-c*0.3); B.facing=h; B.mode='hold'; B.hold={x:B.pos.x,z:B.pos.z}; B.holdFace=h-0.35; B.speed=0; for(const q of saigas) q.flee=6;

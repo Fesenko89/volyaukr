@@ -30,7 +30,7 @@ function updateCamera(real){
   if(G.state==='play'&&P.mounted&&!G.talk&&performance.now()-CAM.lastInput>2500&&P.speed>4) { if(!P.archer) CAM.yaw=turnTo(CAM.yaw,P.heading,0.9*real); }
   let mode='follow';
   if(G.cine) mode='cine'; else if(G.talk&&(!G.talk.until||G.time<G.talk.until)) mode='talk'; else if(fpMode()) mode='fp'; else if(camEyes()) mode='eyes';
-  { const nr=mode==='fp'||mode==='eyes'?0.05:0.3; if(camera.near!==nr){ camera.near=nr; camera.updateProjectionMatrix(); } }
+  { const nr=mode==='fp'||mode==='eyes'?0.05:mode==='cine'&&G.cine.near||0.3; if(camera.near!==nr){ camera.near=nr; camera.updateProjectionMatrix(); } }
   if(mode==='fp'){ if(G.state==='play'){ const ky=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0); if(ky) CAM.fpPitch=clamp(CAM.fpPitch-ky*0.8*real,-0.35,0.75); }
     const eye=new V(P.pos.x,P.pos.y+(P.mounted?3.0:1.72),P.pos.z), fx=Math.sin(CAM.yaw)*Math.cos(CAM.fpPitch), fy=Math.sin(CAM.fpPitch), fz=Math.cos(CAM.yaw)*Math.cos(CAM.fpPitch);
     const k=CAM.mode!=='fp'?1-Math.exp(-8*real):1; CAM.mode='fp';
