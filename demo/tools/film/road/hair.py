@@ -33,8 +33,8 @@ def grow(R,S,brow,who,link,crop=0):
         P.append(np.array([list(q) for q in Q],f4)); RD_.append(rad*np.linspace(1,.25,n))
     for B_ in brow:
         sd=np.sign(B_[:,0].mean()); x0,x1=np.abs(B_[:,0]).min(),np.abs(B_[:,0]).max()
-        for i in range(950):
-            u=r.rand()**.9; x=x0+.003+(x1-x0-.005)*u; cen=1.7108+.0048*math.sin(min(1,u*1.25)*math.pi*.62)-.0045*max(0,u-.72)/.28; th=.0044*(1-.72*u**2)*(.75 if u<.06 else 1); y=cen+r.normal(0,.42)*th; strand(sd*x,y,(sd*(.35+.65*u),(.85-1.25*u)-(y-cen)*90,0),(.0085-.002*u)*r.uniform(.7,1.15),(sd*.35,-.25,0),.22,.00008,5,.0038)
+        for i in range(1500):
+            u=r.rand()**.9; x=x0+.003+(x1-x0-.005)*u; cen=1.7104+.0034*math.sin(min(1,u*1.25)*math.pi*.62)-.0045*max(0,u-.72)/.28; th=.0060*(1-.62*u**2)*(.75 if u<.06 else 1); y=cen+max(-.75,min(.8,r.normal(0,.42)))*th; strand(sd*x,y,(sd*(.35+.65*u),(.85-1.25*u)-(y-cen)*90,0),(.0085-.002*u)*r.uniform(.7,1.15),(sd*.35,-.25,0),.22,.00008,5,.0038)
     ms=dict(Олесь=(3000,.0135),Старший=(2700,.012))[who]
     for i in range(ms[0]):
         # tufts: hairs of one tuft lean together, so light falls between them
@@ -43,7 +43,7 @@ def grow(R,S,brow,who,link,crop=0):
     if who=='Старший':
         for i in range(12000):
             a=r.uniform(-1,1); x=a*.078; y=1.545+.078*r.rand()+.05*max(0,abs(a)-.55); 
-            if abs(x)<.024 and y>1.606: continue
+            if abs(x)<.029 and y>1.612-.9*max(0,.026-abs(x))*0+r.normal(0,.003)-.25*max(0,abs(x)-.020)*0 and abs(x)<.0265+r.normal(0,.0035): continue
             if y>1.625+.10*(abs(a)-.35): continue
             strand(x,y,(a*.35,-1,.35),r.uniform(.010,.021)*(1-.35*abs(a)),(-a*.3,-.2,.15),.30,.00009,6,.0010)
     else: # three days without a razor

@@ -34,12 +34,14 @@ def headM(k,P):
     """turn and place of the head: rest -> now"""
     if k not in _kb: ey_=None; R=np.fromfile(f'{c.D}/{k}.rest',f4).reshape(-1,3)[c.OB[k][1]]; R=np.stack([R[:,0],-R[:,2],R[:,1]],1); ii=np.where((R[:,2]>1.63)&(np.abs(R[:,0])<.12))[0]; _kb[k]=(R,ii)
     R,ii=_kb[k]; a=R[ii]; b=P[ii]; ca,cb=a.mean(0),b.mean(0); U,S_,Vt=np.linalg.svd((a-ca).T@(b-cb)); d=np.sign(np.linalg.det(Vt.T@U.T)); H=Vt.T@np.diag([1,1,d])@U.T; return H,cb-H@ca,R
-def mouths(k,P,op,smile=0,blink=0):
+def face(R,op,smile=0):
     """the jaw goes down by op metres; corners of the lips by smile"""
-    H,o_,R=headM(k,P); MZ=K.get('mz',1.6235); x,y,z=R.T; front=np.clip((-y-.035)/.03,0,1)*(z>1.50)*(z<1.75); jaw=front*np.exp(-(x/.045)**4)*(1-1/(1+np.exp(-(z-MZ)/.0012)))*np.exp(-np.clip(MZ-.055-z,0,1)/.02); up=front*np.exp(-(x/.022)**2)*np.exp(-((z-MZ-.005)/.007)**2)*(z>MZ); D=np.zeros_like(R); D[:,2]-=jaw*op; D[:,1]+=jaw*op*.30; D[:,2]+=up*op*.18; co=front*np.exp(-((np.abs(x)-.026)/.011)**2)*np.exp(-((z-MZ)/.012)**2); D[:,2]+=co*smile; D[:,0]+=co*smile*np.sign(x)*.8; 
+    MZ=K.get('mz',1.6235); x,y,z=R.T; front=np.clip((-y-.035)/.03,0,1)*(z>1.50)*(z<1.75); jaw=front*np.exp(-(x/.045)**4)*(1-1/(1+np.exp(-(z-MZ)/.0012)))*np.exp(-np.clip(MZ-.055-z,0,1)/.02); up=front*np.exp(-(x/.022)**2)*np.exp(-((z-MZ-.005)/.007)**2)*(z>MZ); D=np.zeros_like(R); D[:,2]-=jaw*op; D[:,1]+=jaw*op*.30; D[:,2]+=up*op*.18; co=front*np.exp(-((np.abs(x)-.026)/.011)**2)*np.exp(-((z-MZ)/.012)**2); D[:,2]+=co*smile; D[:,0]+=co*smile*np.sign(x)*.8; 
     # the lids: not a stare
     ex=np.abs(x)-.0322; ey=z-1.6978; e_=front*np.exp(-(ex/.017)**4); sq=K.get('squint',.0021); D[:,2]-=e_*np.exp(-((ey-.0085)/.0050)**2)*sq; D[:,2]+=e_*np.exp(-((ey+.0085)/.0045)**2)*sq*.55
-    return P+(D@H.T).astype(f4)
+    return D
+def mouths(k,P,op,smile=0,blink=0):
+    H,o_,R=headM(k,P); return P+(face(R,op,smile)@H.T).astype(f4)
 def talk(t,L): return sum(a*math.exp(-((t-c_)/w_)**2) for c_,w_,a in L)
 SPEAK={}
 def bh(x,z): return float(w.h(np.array(float(x)),np.array(float(z))))
@@ -67,5 +69,5 @@ def blood_each(t,f):
     for q,o in enumerate(DR): a=(t+q*.41)%1.0; o.hide_render=a<.45 and False; z=.5*9.8*max(0,a-.45)**2; o.location=(tip[0],tip[1],tip[2]-.004-z); s__=min(1,a/.45); o.scale=(s__*.9,s__*.9,s__*(1.15 if a<.45 else 1.5)); o.hide_render=z>1.3
 def hc(t): P=vertsat(ol(),pose(t)); return V(handside(P)[2].tolist())
 CUTS['blood']=dict(grass=70000,g=5,d=4.6,zr=(6,52),xr=(4,34),hand=.007,stop=2.8,crater=CR,hide=['Старший','Боєць'],init=blood_init,each=blood_each,cam=lambda t:(tuple(hc(t)+V((.42-.06*t/4.6,-.46+.04*t/4.6,.20))),tuple(hc(t)+V((0,0,-.02))),34,tuple(hc(t))))
-CUTS['fall']=dict(faces=['Олесь'],g=6,d=6.4,zr=(0,76),xr=(-6,40),grass=70000,hand=.010,stop=4,crater=CR,hide=['Старший','Боєць'],init=blood_init,smile=lambda t:.0030*ss(.5,1.1,t)*(1-ss(3.3,3.8,t)),squint=.0034,say=[('Олесь',[(1.0+.27*i,.09,.007) for i in range(9)])],cam=lambda t:(tuple(G(20.15-.15*t/6.4,29.25,.66-.20*ss(3.4,5,t))),tuple(G(18.72-.42*ss(3.6,4.7,t),27.5+.40*ss(3.6,4.7,t),.86-.62*ss(3.5,4.6,t))),42-6*ss(3.6,5.5,t),tuple(headpos(t))))
+CUTS['fall']=dict(sink=True,time=lambda t:t if t<4.6 else 4.6+.045*(1-math.cos((t-4.6)*2.4)),neck=lambda i:ss(90,108,i),lids=lambda t:.32*ss(3.6,4.3,t)+.68*ss(5.15,5.75,t)-.25*math.exp(-((t-4.95)/.14)**2)*0,faces=['Олесь'],g=6,d=6.4,zr=(0,76),xr=(-6,40),grass=70000,hand=.010,stop=4,crater=CR,hide=['Старший','Боєць'],init=blood_init,smile=lambda t:.0030*ss(.5,1.1,t)*(1-ss(3.3,3.8,t)),squint=.0034,say=[('Олесь',[(1.0+.27*i,.09,.007) for i in range(9)])],cam=lambda t:(tuple(G(20.15-.15*t/6.4,29.25,.66-.20*ss(3.4,5,t))),tuple(G(18.72-.42*ss(3.6,4.7,t),27.5+.40*ss(3.6,4.7,t),.86-.62*ss(3.5,4.6,t))),42-6*ss(3.6,5.5,t),tuple(headpos(t))))
 def headpos(t): H,o_,_r=headM(ol(),vertsat(ol(),pose(t))); return V((H@np.array([0,-.09,1.66])+o_).tolist())

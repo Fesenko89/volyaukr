@@ -10,7 +10,7 @@ class B:
 CUTS={}
 exec(open(RD+'/cuts.py').read()); K=CUTS[CUT]
 w=World(RD+'/g%d'%K['g'],WW,SPP,K.get('zr',(-45,75))); w.crater=K.get('crater',[]); w.road(.032*FINE); w.water(); w.ground(.075*FINE,*K.get('xr',(-15,26))); w.sky(K.get('sky',2.2),K.get('light',1.0)); w.grass(int(K.get('grass',26000))); w.stones(K.get('stones',8000)); w.trees()
-c=Cast(w); m=w.J['meta']; on=set().union(*[set(f['L']) for f in c.F]); cs=[k for k in m if m[k]['who']=='car']; c.car(cs); burnt=['m9','m10','m11','m12','m13','m14','m15','m16','m17']; c.car(burnt,True); men=[k for k in m if '#' in m[k]['who'] and not any(q in m[k]['who'] for q in K.get('hide',[]))]; c.man(men)
+c=Cast(w); c.gaze=K.get('gaze',(0,0)); m=w.J['meta']; on=set().union(*[set(f['L']) for f in c.F]); cs=[k for k in m if m[k]['who']=='car']; c.car(cs); burnt=['m9','m10','m11','m12','m13','m14','m15','m16','m17']; c.car(burnt,True); men=[k for k in m if '#' in m[k]['who'] and not any(q in m[k]['who'] for q in K.get('hide',[]))]; c.man(men)
 for k in('m7','m8'): o,R,T=c.load(k); n=c.N(k); x=n.col().outputs['Color']; n.k(n.mixc(x,(.04,.035,.03),n.ramp(n.noise(5,6),[(.45,0),(.8,.7)])),n.b.inputs['Base Color']); n.b.inputs['Roughness'].default_value=.85; n.k(n.bump(n.noise(40,6),.5,.01),n.b.inputs['Normal']); o.data.materials.append(n.m); o.data.set_sharp_from_angle(angle=.6)
 sc=w.sc; cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); w.col.objects.link(co); sc.camera=co; cam.clip_end=1500; cam.clip_start=.03; cam.sensor_fit='HORIZONTAL'; cam.dof.use_dof=True; co.rotation_mode='QUATERNION'
 # ---- fire, dust and earth of the blasts ----
@@ -64,15 +64,37 @@ if K.get('lift'):
         LIFT[m[k]['who']]=gsf(mxf(np.array(a),5),2.2); print('lift',m[k]['who'],np.round(LIFT[m[k]['who']][::8],2),flush=True)
 def lift(k,i):
     L=LIFT.get(m[k]['who']); return 0. if L is None else float(np.interp(i,np.arange(len(L)),L))
-def vertsat(k,i):
+def vertsat(k,i,raw=False):
     n=len(c.F)-1; i=max(0,min(i,n)); a=int(i); b=min(a+1,n); r=[]
     for q in(a,b):
         if k not in c.F[q]['L']: return None
         P=np.fromfile(f"{c.D}/{k}.{c.F[q]['f']}.pos",f4).reshape(-1,3)[c.OB[k][1]]; r.append(P)
-    P=r[0]*(1-(i-a))+r[1]*(i-a); return np.stack([P[:,0],-P[:,2],P[:,1]+lift(k,i)],1)
+    P=r[0]*(1-(i-a))+r[1]*(i-a); P=np.stack([P[:,0],-P[:,2],P[:,1]+lift(k,i)],1); return P if 'neck' not in K or raw else neck(k,i,P)
+_nr={}
+def neck(k,i,P):
+    """when he lies the head comes to rest on the ground: the neck gives way"""
+    g=K['neck'](i)
+    if g<=0 or (k!=ol() and 'collar' not in m[k]['name']): return P
+    if k not in _nr:
+        R=np.fromfile(f'{c.D}/{k}.rest',f4).reshape(-1,3)[c.OB[k][1]]; q=np.clip((R[:,1]-1.42)/.13,0,1); x=np.clip((np.abs(R[:,0])-.09)/.08,0,1); _nr[k]=(R,q*q*(3-2*q)*(1-x*x*(3-2*x)))
+    B0=P if k==ol() else vertsat(ol(),i,True)
+    if ol() not in _nr: neck(ol(),i,B0)
+    R=_nr[ol()][0]; p0=B0[(np.abs(R[:,0])<.06)&(R[:,1]>1.43)&(R[:,1]<1.49)].mean(0); ce=B0[(np.abs(R[:,0])<.12)&(R[:,1]>1.66)].mean(0); h=ce-p0; ax=np.cross(h,(0,0,-1.)); ax/=np.linalg.norm(ax)
+    rot=lambda v,an: v*np.cos(an)[:,None]+np.cross(ax,v)*np.sin(an)[:,None]+ax*(v@ax)[:,None]*(1-np.cos(an))[:,None]
+    aim=.128; an=0.
+    for q in np.linspace(0,1.0,41):
+        an=q; e=p0+rot(h[None],np.array([q]))[0]
+        if e[2]-bh(e[0],-e[1])<aim: break
+    w_=_nr[k][1]; return (p0+rot(P-p0,w_*an*g)).astype(f4)
 ride=K.get('ride',False)
+def sink(k,P):
+    """the hand he lies on goes into the grass whole, not with the finger tips left out"""
+    H,o_,R=headM(k,P); P=P.copy(); s_=-handside(P)[1]; x=R[:,0]*s_; i=np.where(x>.60)[0]; d=P[i,2]-w.h(P[i,0],-P[i,1]); q=float(np.median(d)); a=1-ss(-.005,.05,q)
+    if a>0: P[:,2]-=np.clip((x-.45)/.15,0,1).astype(f4)*a*max(0.,float(d.max())+.012)
+    return P
 def spoken(k,P,t):
     if 'person' not in m[k]['name']: return P
+    if K.get('sink'): P=sink(k,P)
     for who,L in K.get('say',[]):
         if who in m[k]['who']: return mouths(k,P,max(0,talk(t,L))+.0006,K.get('smile',lambda t:0)(t))
     return P
@@ -88,7 +110,7 @@ def place(f):
         if not vis: continue
         o.rotation_mode='QUATERNION'; o.animation_data_clear(); car=k in cs or ride
         if skin:
-            P=vertsat(k,i); P=spoken(k,P,t); o.data.vertices.foreach_set('co',P.astype(f4).ravel()); o.data.update(); X0=(extra(t) if car else M())@bow(k,t)
+            P=vertsat(k,i); P=HEM[k](P) if k in HEM else spoken(k,P,t); o.data.vertices.foreach_set('co',P.astype(f4).ravel()); o.data.update(); X0=(extra(t) if car else M())@bow(k,t)
             for j in(-1,0,1):
                 if j==0: mm=X0
                 else:
@@ -96,20 +118,30 @@ def place(f):
                 o.matrix_world=mm; o.keyframe_insert('location',frame=f+j); o.keyframe_insert('rotation_quaternion',frame=f+j)
         else:
             for j in(-1,0,1):
-                tj=(f+j)/24; mm=interp(k,pose(tj)); mm=interp(k,i) if mm is None else mm; mm=bow(k,tj)@mm if k in men else mm; o.matrix_world=(extra(tj)@mm) if car else mm; o.keyframe_insert('location',frame=f+j); o.keyframe_insert('rotation_quaternion',frame=f+j)
+                tj=(f+j)/24; mm=onhead(HEADK[k],pose(tj)) if k in HEADK else interp(k,pose(tj)); mm=interp(k,i) if mm is None else mm; mm=bow(k,tj)@mm if k in men else mm; o.matrix_world=(extra(tj)@mm) if car else mm; o.keyframe_insert('location',frame=f+j); o.keyframe_insert('rotation_quaternion',frame=f+j)
     co.animation_data_clear()
     for j in(-1,0,1): p,q,fov,fd=look((f+j)/24); co.location=p; co.rotation_quaternion=q; co.keyframe_insert('location',frame=f+j); co.keyframe_insert('rotation_quaternion',frame=f+j)
     p,q,fov,fd=look(t); cam.lens=18/math.tan(math.radians(fov)/2); cam.dof.focus_distance=fd; cam.dof.aperture_fstop=K.get('stop',5.6); blasts(t)
     for k,h in HR:
         P=vertsat(k,i); H,o_,_r=headM(k,P); A=M(H.tolist()).to_4x4(); A.translation=V(o_.tolist()); h.matrix_world=A@M(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
+    for k,L_ in LD: lidset(L_,onhead(k,i),K['lids'](t),vertsat(k,i),np.fromfile(f'{c.D}/{k}.rest',f4).reshape(-1,3)[c.OB[k][1]])
+    for k,who,h,Y in ST:
+        H,o_,_r=headM(k,vertsat(k,i)); op=max([0]+[talk(t,L) for q,L in K.get('say',[]) if q==who])+.0006; h.data.vertices.foreach_set('co',(Y+face(Y,op)).astype(f4).ravel()); h.data.update(); A=M(H.tolist()).to_4x4(); A.translation=V(o_.tolist()); h.matrix_world=A
     if 'each' in K: K['each'](t,f)
-HR=[]
+HR=[]; ST=[]; HEM={}; HEADK={}; LD=[]
+def onhead(k,i):
+    P=vertsat(k,i)
+    if P is None: return None
+    H,o_,_r=headM(k,P); A=M(H.tolist()).to_4x4(); A.translation=V(o_.tolist()); return A@M(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
 if K.get('faces'):
-    from hair import hairs
+    from hair import hairs; from kit import norod,strap,hem,lids,lidset
     for who in K['faces']:
-        k=okey(who); HR.append((k,hairs(c,k,who)))
+        k=okey(who); HR.append((k,hairs(c,k,who))); ST.append((k,who)+strap(c,k,.0022 if who=='Олесь' else .0045))
+        if K.get('lids'): LD.append((k,lids(c)))
         for q in men: # the old moustache of plates
             a=m[q]
+            if who in a['who'] and 'collar' in a['name']: HEM[q]=hem(c,q)
+            if who in a['who'] and a['m'].get('rough')==.9 and not a['skin'] and np.fromfile(f'{c.D}/{q}.pos',f4).reshape(-1,3)[:,1].max()>1.8: norod(c,q); HEADK[q]=k
             if who in a['who'] and a['m'].get('rough')==.58 and np.fromfile(f'{c.D}/{q}.pos',f4).reshape(-1,3)[:,2].min()>0: K.setdefault('off',[]).append(q)
 if 'init' in K: K['init']()
 sc.cycles.max_bounces=5; sc.cycles.diffuse_bounces=2; sc.cycles.volume_bounces=1; sc.cycles.transparent_max_bounces=10; sc.cycles.adaptive_threshold=.05; sc.cycles.sample_clamp_indirect=3; sc.cycles.sample_clamp_direct=0
