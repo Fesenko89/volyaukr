@@ -1,5 +1,5 @@
 # op.py SHOT OUT W SPP frames|all : the operation, every hand with its own work. Time in seconds, 24 frames a second
-import sys
+import sys,os
 SH,OUT,W,SPP,FRS=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4]),sys.argv[5]
 from base import *
 SUP=SH in('cut','near','open'); D0='f8' if SUP else 'f9'; g=start(D0,W,SPP); m=mats(g)
@@ -255,6 +255,7 @@ def shoot(p,l,fov,foc=None,roll=0,stop=2.8):
     P,L=V(p),V(l); cam.location=P; q=(L-P).to_track_quat('-Z','Y'); cam.rotation_euler=(q@Q((0,0,1),roll)).to_euler(); CD.sensor_fit='HORIZONTAL'; CD.sensor_width=36; CD.lens=18/math.tan(math.radians(fov)/2); CD.dof.focus_distance=(V(foc)-P).length if foc else (L-P).length; CD.dof.aperture_fstop=stop
 def hand(sway,t,a=.0022): return tuple(a*NZ.noise(V((t*.9+i*7,sway,i))) for i in range(3))
 def hairdo():
+    if os.environ.get('NOGOWN'): return
     """hair, brows, moustache and stubble, hair by hair; they grow in the resting pose of the road film and the head brings them here"""
     import numpy as np; sys.path.insert(0,FILM+'/rd'); from hair import grow; f4=np.float32; me=BODY.data
     rest=np.fromfile(FILM+'/rd/g4/m35.rest',f4).reshape(-1,3); first=np.asarray(g['OB']['m7'][1]); inv={int(q):i for i,q in enumerate(first)}; raw=np.fromfile(FILM+'/'+D0+'/m7.idx',np.uint8); nv=int(first.max())+1
@@ -276,6 +277,8 @@ def openskin(o):
         if mt is None or mt.get('hole'): continue
         mt['hole']=1; t=mt.node_tree; out=next(n for n in t.nodes if n.type=='OUTPUT_MATERIAL'); src=out.inputs[0].links[0].from_socket; geo=t.nodes.new('ShaderNodeNewGeometry'); mp=t.nodes.new('ShaderNodeMapping'); mp.vector_type='TEXTURE'; mp.inputs['Location'].default_value=(WC.x,WC.y,0); mp.inputs['Rotation'].default_value=(0,0,WA); mp.inputs['Scale'].default_value=(.0285,.0125,1000); ln=t.nodes.new('ShaderNodeVectorMath'); ln.operation='LENGTH'; ls=t.nodes.new('ShaderNodeMath'); ls.operation='LESS_THAN'; ls.inputs[1].default_value=1; tr=t.nodes.new('ShaderNodeBsdfTransparent'); mx=t.nodes.new('ShaderNodeMixShader'); L=t.links.new; L(geo.outputs['Position'],mp.inputs[0]); L(mp.outputs[0],ln.inputs[0]); L(ln.outputs['Value'],ls.inputs[0]); L(ls.outputs[0],mx.inputs[0]); L(src,mx.inputs[1]); L(tr.outputs[0],mx.inputs[2]); L(mx.outputs[0],out.inputs[0])
 exec(open(FILM+'/op/shots.py').read())
+if not os.environ.get('NOGOWN'):
+    import gown; KN=m['gown']('knit',(.23,.31,.29)); [gown.dress(bpy,x,SH,x.caftan.data.materials[0],KN) for x in(doc,nur)]
 S=SHOTS[SH]; sc.view_settings.exposure=dict(pull=.0,sew=-.15,open=.1,near=.05,wipe=.15,face=.05).get(SH,.35); S['init']()
 if os.environ.get('DBG'): exec(open(FILM+'/op/dbg.py').read()); sys.exit() if False else os._exit(0)
 n=int(round(S['d']*24)); L=range(n) if FRS=='all' else range(0,n,2) if FRS=='even' else range(1,n,2) if FRS=='odd' else [int(x) for x in FRS.split(',')]
@@ -284,6 +287,6 @@ sc.render.use_motion_blur=False; sc.cycles.max_bounces=4; sc.cycles.adaptive_thr
 for f in L:
     fn=f'{OUT}{f:04d}.png'
     if os.path.exists(fn) and FRS in('all','even','odd'): continue
-    import time; _x=os.environ.get('X','') if f==L[0] else ''; exec(_x) if _x else None; t0_=time.time(); S['at'](f/24); t1_=time.time()
+    import time; _x=os.environ.get('X','') if f==L[0] else ''; exec(_x) if _x else None; t0_=time.time(); S['at'](f/24); [gown.put(x,f/24) for x in(doc,nur)]; t1_=time.time()
     if f==L[0]: print(SH,f,'miss',{k:round(v,3) for k,v in doc.miss.items()},{k:round(v,3) for k,v in nur.miss.items()} if hasattr(nur,'miss') else '',flush=True)
     sc.render.filepath=fn; bpy.ops.render.render(write_still=True); print('done',f,round(t1_-t0_,1),round(time.time()-t1_,1),flush=True)

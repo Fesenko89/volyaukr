@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/902522923698/scratchpad/film; for s in ${@:-near open wipe pull drop sew face cut}; do while [ $(jobs -rp | wc -l) -ge 2 ]; do sleep 1; done; ( ../bl/v/bin/python op/sim.py $s > op/sim/$s.log 2>&1; grep "Error:\|^sim" op/sim/$s.log ) & done; wait; echo SIMS DONE

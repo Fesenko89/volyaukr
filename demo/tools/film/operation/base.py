@@ -19,6 +19,6 @@ def mats(g):
         n=N(name); n.b.inputs['Base Color'].default_value=(*col,1); setp(n.b,Roughness=.9,Subsurface_Weight=.1,Subsurface_Scale=.003); n.k(n.bump(n.noise(900,2),.25,.0004,n.bump(n.noise(45,4),.3,.003)),n.b.inputs['Normal']); return n.m
     def steel():
         n=N('tool'); n.b.inputs['Base Color'].default_value=(.62,.63,.64,1); setp(n.b,Metallic=1); n.k(n.ramp(n.noise(220,5),[(.3,.14),(.8,.30)]),n.b.inputs['Roughness']); n.k(n.bump(n.noise(700,2),.08,.0002),n.b.inputs['Normal']); return n.m
-    G1=glove('gloveA',(.035,.10,.34)); 
+    import glove as GL_; G1=GL_.material(g,blood=dict(cut=0,near=.0,open=0,wipe=.75,pull=.7,drop=.6,sew=.7,face=.7).get(sys.modules['__main__'].__dict__.get('SH'),0)); 
     return dict(doc=(gown('gownA',(.040,.150,.145)),G1,sk('skA',(.56,.33,.23)),gown('capA',(.045,.165,.160)),paper('maskA',(.50,.62,.66)),plain('bootA',(.03,.04,.04),.5)),
       nur=(gown('gownB',(.055,.175,.185)),G1,sk('skB',(.63,.40,.30)),paper('capB',(.30,.47,.55)),paper('maskB',(.52,.63,.66)),plain('bootB',(.35,.36,.35),.5)),steel=steel(),plain=plain,paper=paper,gown=gown)

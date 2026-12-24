@@ -32,7 +32,7 @@ def cars(f):
         for j in(-1,0,1):
             tj=(f+j)/24; i=pose(tj); A=extra(tj)@interp(cs[0],i)@CI; CB.matrix_world=A; CB.keyframe_insert('location',frame=f+j); CB.keyframe_insert('rotation_quaternion',frame=f+j)
             for n_,(o,p) in enumerate(CW):
-                k=WK[n_]; r=interp(cs[0],i).inverted()@interp(k,i); o.rotation_mode='QUATERNION'; j==-1 and o.animation_data_clear(); o.matrix_world=M.Translation((0,0,drop(tj,p)))@extra(tj)@interp(cs[0],i)@CI@M.Translation(p)@C4@r.to_quaternion().to_matrix().to_4x4()@CI; o.keyframe_insert('location',frame=f+j); o.keyframe_insert('rotation_quaternion',frame=f+j)
+                k=WK[n_]; r=interp(cs[0],i).inverted()@interp(k,i); o.rotation_mode='QUATERNION'; j==-1 and o.animation_data_clear(); o.matrix_world=M.Translation((0,0,drop(tj,p)))@extra(tj)@interp(cs[0],i)@CI@M.Translation(p)@C4@r.to_quaternion().to_matrix().to_4x4()@CI; o.keyframe_insert('location',frame=f+j); qk(o,f+j)
     b=BK in L; hid(BB,not b)
     if b: BB.matrix_world=interp(BK,pose(t))@CI@M.Translation((0,0,-.12)); [setattr(q,'hide_render',True) for q,_ in BW]
 sc=w.sc; cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); w.col.objects.link(co); sc.camera=co; cam.clip_end=1500; cam.clip_start=.03; cam.sensor_fit='HORIZONTAL'; cam.dof.use_dof=True; co.rotation_mode='QUATERNION'
@@ -49,8 +49,9 @@ for i,b in enumerate(K.get('blasts',[])):
 def blasts(t):
     for b,o,vd,n,l,C,cl,spin in BS:
         q=(t-b.t)*24; f=int(math.floor(q+1e-4)); vis=f>=0; o.hide_render=cl.hide_render=not vis; l.energy=0
+        if getattr(b,'dry',0): cl.hide_render=True
         if not vis: continue
-        g=f if f<SIMN else SIMN-1; vd.filepath=RD+f'/sim/{b.v}/b_{g:04d}.vdb'; late=max(0,f-SIMN)/24; p=next(x for x in n.n if x.type=='PRINCIPLED_VOLUME'); p.inputs['Density'].default_value=2.6/b.k*math.exp(-late*.25); n.n['FL'].outputs[0].default_value=110*math.exp(-f/3.2); l.energy=2.2e5*b.k**2*(1.0 if f==0 else .75 if f==1 else math.exp(-(f-1)/2.2)); dr=q/24; o.location=(b.x+.35*dr*dr/(1+dr),-b.z-.2*dr*dr/(1+dr),b.y); s_=b.k*(1+.10*late); o.scale=(s_,)*3
+        g=f if f<SIMN else SIMN-1; vd.filepath=RD+f'/sim/{b.v}/b_{g:04d}.vdb'; late=max(0,f-SIMN)/24; p=next(x for x in n.n if x.type=='PRINCIPLED_VOLUME'); p.inputs['Density'].default_value=2.6/b.k*math.exp(-late*.25); n.n['FL'].outputs[0].default_value=0 if getattr(b,'dry',0) else 110*math.exp(-f/3.2); l.energy=0 if getattr(b,'dry',0) else 2.2e5*b.k**2*(1.0 if f==0 else .75 if f==1 else math.exp(-(f-1)/2.2)); dr=q/24; o.location=(b.x+.35*dr*dr/(1+dr),-b.z-.2*dr*dr/(1+dr),b.y); s_=b.k*(1+.10*late); o.scale=(s_,)*3
         P=C[min(g,len(C)-1)]*b.k; a=b.rot; X=P[:,0]*math.cos(a)-P[:,1]*math.sin(a)+b.x; Y=P[:,0]*math.sin(a)+P[:,1]*math.cos(a)-b.z; gz=w.sh(X,-Y); Z=np.maximum(P[:,2]+b.y,gz); cl.data.vertices.foreach_set('co',np.stack([X,Y,Z],1).astype(f4).ravel()); cl.data.attributes['rot'].data.foreach_set('vector',(spin*min(g/24,1.6)).astype(f4).ravel()); cl.data.update()
 def shake(t,p):
     """the hand of the operator, and the blow of each blast when the wave reaches him"""
@@ -78,6 +79,7 @@ def seated(k,P,t):
     if k not in _sw: R=np.fromfile(f'{c.D}/{k}.rest',f4).reshape(-1,3)[c.OB[k][1]]; q=np.clip((R[:,1]-.93)/.17,0,1); _sw[k]=(q*q*(3-2*q))[:,None]
     A=np.array(seat(k,t)); return (P*(1-_sw[k])+(P@A[:3,:3].T+A[:3,3])*_sw[k]).astype(f4)
 def interp(k,i):
+    if k in men and acts(k,i) and k in ACT[0].att: return gm(ACT[0].mat(k,(i-ACT[1])/24).T.ravel().tolist())
     n=len(c.F)-1; i=max(0,min(i,n)); a=int(i); b=min(a+1,n); A=gm(c.F[a]['M'][k]) if k in c.F[a].get('M',{}) else None; B_=gm(c.F[b]['M'][k]) if k in c.F[b].get('M',{}) else None
     X=(A or B_) if A is None or B_ is None else A.lerp(B_,i-a)
     return M.Translation(V((0,0,lift(k,i))))@X if X is not None and k in men else X
@@ -98,7 +100,10 @@ if K.get('lift'):
         LIFT[m[k]['who']]=gsf(mxf(np.array(a),5),2.2); print('lift',m[k]['who'],np.round(LIFT[m[k]['who']][::8],2),flush=True)
 def lift(k,i):
     L=LIFT.get(m[k]['who']); return 0. if L is None else float(np.interp(i,np.arange(len(L)),L))
+ACT=None
+def acts(k,i): return ACT is not None and i>=ACT[1] and 'Олесь' in m[k]['who']
 def vertsat(k,i,raw=False):
+    if acts(k,i): P=ACT[0].verts(k,(i-ACT[1])/24); return np.stack([P[:,0],-P[:,2],P[:,1]],1)[c.OB[k][1]]
     n=len(c.F)-1; i=max(0,min(i,n)); a=int(i); b=min(a+1,n); r=[]
     for q in(a,b):
         if k not in c.F[q]['L']: return None
@@ -132,6 +137,12 @@ def spoken(k,P,t):
     for who,L in K.get('say',[]):
         if who in m[k]['who']: return mouths(k,P,max(0,talk(t,L))+.0006,K.get('smile',lambda t:0)(t))
     return P
+_q={}
+def qk(o,fr):
+    """a turn and its opposite number are the same turn: between two keys take the short way"""
+    q=o.rotation_quaternion.copy(); p=_q.get(o.name)
+    if p is not None and p.dot(q)<0: q.negate(); o.rotation_quaternion=q
+    _q[o.name]=q; o.keyframe_insert('rotation_quaternion',frame=fr)
 def bow(k,t):
     if 'bow' not in K: return M()
     who=m[k]['who']; r=K['bow'](who,t)
@@ -149,12 +160,12 @@ def place(f):
                 if j==0: mm=X0
                 else:
                     Pj=vertsat(k,pose((f+j)/24)); Pj=P if Pj is None else seated(k,Pj,(f+j)/24) if 'sway' in K and k in men else Pj; mm=M.Translation(V((Pj.mean(0)-P.mean(0)).tolist()))@X0
-                o.matrix_world=mm; o.keyframe_insert('location',frame=f+j); o.keyframe_insert('rotation_quaternion',frame=f+j)
+                o.matrix_world=mm; o.keyframe_insert('location',frame=f+j); qk(o,f+j)
         else:
             for j in(-1,0,1):
-                tj=(f+j)/24; mm=onhead(HEADK[k],pose(tj)) if k in HEADK else interp(k,pose(tj)); mm=interp(k,i) if mm is None else mm; mm=(seat(k,tj) if 'sway' in K else bow(k,tj))@mm if k in men else mm; o.matrix_world=(extra(tj)@mm) if car else mm; o.keyframe_insert('location',frame=f+j); o.keyframe_insert('rotation_quaternion',frame=f+j)
+                tj=(f+j)/24; mm=onhead(HEADK[k],pose(tj)) if k in HEADK else interp(k,pose(tj)); mm=interp(k,i) if mm is None else mm; mm=(seat(k,tj) if 'sway' in K else bow(k,tj))@mm if k in men else mm; o.matrix_world=(extra(tj)@mm) if car else mm; o.keyframe_insert('location',frame=f+j); qk(o,f+j)
     co.animation_data_clear()
-    for j in(-1,0,1): p,q,fov,fd=look((f+j)/24); co.location=p; co.rotation_quaternion=q; co.keyframe_insert('location',frame=f+j); co.keyframe_insert('rotation_quaternion',frame=f+j)
+    for j in(-1,0,1): p,q,fov,fd=look((f+j)/24); co.location=p; co.rotation_quaternion=q; co.keyframe_insert('location',frame=f+j); qk(co,f+j)
     p,q,fov,fd=look(t); cam.lens=18/math.tan(math.radians(fov)/2); cam.dof.focus_distance=fd; cam.dof.aperture_fstop=K.get('stop',5.6); blasts(t)
     for k,h in HR:
         P=vertsat(k,i); H,o_,_r=headM(k,P); A=M(H.tolist()).to_4x4(); A.translation=V(o_.tolist()); h.matrix_world=A@M(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
@@ -164,7 +175,7 @@ def place(f):
         if not vis: continue
         o=h_.H.ob; o.rotation_mode='QUATERNION'; o.animation_data_clear(); car=k in cs or ride
         for j in(-1,1,0):
-            tj=(f+j)/24; P=vertsat(k,pose(tj)); P=vertsat(k,i) if P is None else P; P=seated(k,P,tj) if 'sway' in K else P; o.matrix_world=h_.set(P,(extra(tj) if car else M())@bow(k,tj),tj); o.keyframe_insert('location',frame=f+j); o.keyframe_insert('rotation_quaternion',frame=f+j)
+            tj=(f+j)/24; P=vertsat(k,pose(tj)); P=vertsat(k,i) if P is None else P; P=seated(k,P,tj) if 'sway' in K else P; o.matrix_world=h_.set(P,(extra(tj) if car else M())@bow(k,tj),tj); o.keyframe_insert('location',frame=f+j); qk(o,f+j)
         for q,hh,h,Y in ST:
             if q!=k: continue
             h.hide_render=False; h.data.vertices.foreach_set('co',(Y+h_.shift(Y)).astype(f4).ravel()); h.data.update(); h.parent=o; h.matrix_parent_inverse=M(); h.matrix_basis=M()
@@ -207,6 +218,10 @@ if 0:
             if a['who']!=who: continue
             if 'collar' in a['name']: HEM[q]=hem(c,q)
             if a['m'].get('rough')==.9 and not a['skin'] and np.fromfile(f'{c.D}/{q}.pos',f4).reshape(-1,3)[:,1].max()>1.8: norod(c,q); HEADK[q]=k
+if 'act' in K:
+    from roll import Roll
+    kd={k:(13 if m[k]['m'].get('rough')==.35 else None) for k in men if 'Олесь' in m[k]['who'] and not m[k]['skin']}
+    ACT=(Roll(lambda x,z:w.h(np.asarray(x),np.asarray(z)),c.F,0,K['act'],kd,lift=lambda i:lift(ol(),i)),K['act'])
 if 'init' in K: K['init']()
 sc.cycles.max_bounces=5; sc.cycles.diffuse_bounces=2; sc.cycles.volume_bounces=1; sc.cycles.transparent_max_bounces=10; sc.cycles.adaptive_threshold=.05; sc.cycles.sample_clamp_indirect=3; sc.cycles.sample_clamp_direct=0
 for a,v in(('volume_step_rate',2.5),('volume_max_steps',160),('volume_biased',True)):

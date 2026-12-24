@@ -100,15 +100,10 @@ class Medic:
         for (ou,h_) in pr:
             for p in NECK: d=(p-cc_); d.z=0; d.normalize(); P.append(p+d*(ou+.004)+V((0,0,h_+.002)))
         me=bpy.data.meshes.new('band'); m_=len(pr); me.from_pydata(P,[],[(i*nr+k,i*nr+(k+1)%nr,((i+1)%m_)*nr+(k+1)%nr,((i+1)%m_)*nr+k) for i in range(m_) for k in range(nr)]); me.materials.append(gown); [setattr(p,'use_smooth',True) for p in me.polygons]; o=bpy.data.objects.new(s.name+'band',me); bpy.context.scene.collection.objects.link(o); g=o.vertex_groups.new(name='Chest'); g.add(range(len(P)),1,'REPLACE'); a=o.modifiers.new('a','ARMATURE'); a.object=s.arm; o.parent=s.arm; q=o.modifiers.new('s','SUBSURF'); q.render_levels=2; s.extra.append(o)
-        s.cuff={}
-        for sd in 'LR': # the glove is pulled over the sleeve, its rim is rolled
-            me=bpy.data.meshes.new('cuff'); sg=1 if sd=='L' else -1; w=s.rest['Fist.'+sd].to_translation(); n=40; prof=[(.018,.0220),(.004,.0275),(-.010,.0330),(-.026,.0425),(-.046,.0470),(-.062,.0480),(-.066,.0490),(-.069,.0484),(-.069,.0450)]; P=[]
-            for i,(x,rr) in enumerate(prof):
-                for k in range(n):
-                    a=k/n*math.tau; q=rr+.0011*math.sin(a*7+i*1.4)*(1 if 1<i<6 else .3); P.append((w.x+sg*x,w.y+math.cos(a)*q*1.06,w.z-.002+math.sin(a)*q*.92))
-            F=[(i*n+k,i*n+(k+1)%n,(i+1)*n+(k+1)%n,(i+1)*n+k) for i in range(len(prof)-1) for k in range(n)]; me.from_pydata(P,[],F); me.materials.append(glove); [setattr(p,'use_smooth',True) for p in me.polygons]; o=bpy.data.objects.new('cuff'+sd,me); bpy.context.scene.collection.objects.link(o); g=o.vertex_groups.new(name='LowerArm.'+sd); g2=o.vertex_groups.new(name='Fist.'+sd)
-            for i in range(len(prof)): t=min(1,max(0,(.012-prof[i][0])/.045)); g.add(range(i*n,(i+1)*n),t,'REPLACE'); g2.add(range(i*n,(i+1)*n),1-t,'REPLACE')
-            a=o.modifiers.new('a','ARMATURE'); a.object=s.arm; o.parent=s.arm; q=o.modifiers.new('s','SUBSURF'); q.render_levels=2; s.extra.append(o)
+        # the hands of the old mesh go away, thin gloves on real hands come
+        import bmesh as bm_, glove as GL_
+        b_=bm_.new(); b_.from_mesh(sk.data); bm_.ops.delete(b_,geom=[v for v in b_.verts if abs(v.co.x)>.672],context='VERTS'); b_.to_mesh(sk.data); b_.free()
+        s.extra+=GL_.attach(bpy,s,glove,3 if cap=='tied' else 11,cap!='tied')
         s.parts+=s.extra
     def show(s,on):
         for o in s.parts: o.hide_render=not on
