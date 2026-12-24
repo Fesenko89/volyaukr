@@ -203,8 +203,9 @@ function questSeer(){ const e=G.seer, q=G.q;
 /* --- horse race around the camp --- */
 const RC=(dx,dz)=>({x:CAMP.x+dx,z:CAMP.z+dz});
 const RACE_START=RC(0,-78);
+// the last loop turns short of the mourners by the grave at (-84, 483)
 // a long cross-country course over the whole northern bank: serpentine legs east and west of the camp (~3.3 km)
-const RACE_POSTS=[[40,350],[80,298],[80,515],[110,515],[110,282],[140,282],[140,515],[170,515],[170,282],[200,282],[200,515],[150,541],[-60,541],[-200,538],[-200,282],[-170,282],[-170,515],[-140,515],[-140,282],[-110,282],[-110,515],[-80,515],[-80,282],[-30,278],[15,290]].map(q=>({x:q[0],z:q[1]}));
+const RACE_POSTS=[[40,350],[80,298],[80,515],[110,515],[110,282],[140,282],[140,515],[170,515],[170,282],[200,282],[200,515],[150,541],[-60,541],[-200,538],[-200,282],[-170,282],[-170,515],[-140,515],[-140,282],[-110,282],[-110,440],[-78,440],[-78,282],[-30,278],[15,290]].map(q=>({x:q[0],z:q[1]}));
 function raceTarget(i){ return i<RACE_POSTS.length?RACE_POSTS[i]:RACE_START; }
 const HURDLES=[];
 (function buildRaceCourse(){ const wood=mat('#5a3e26'), bark=mat('#6e4e30');

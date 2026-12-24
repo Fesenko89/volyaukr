@@ -87,7 +87,7 @@ function updateEnt(e,dt){
         want=d>1.2?Math.atan2(tx-e.pos.x,tz-e.pos.z):(P.speed>1?P.heading:null);
       } else if(e.mode==='hold'){ const d=Math.hypot(e.hold.x-e.pos.x,e.hold.z-e.pos.z); if(d>2.5){ spd=Math.min(d*1.4,13); want=Math.atan2(e.hold.x-e.pos.x,e.hold.z-e.pos.z); } else if(e.holdFace!==undefined) want=e.holdFace; }
       else if(e.mode==='race'&&G.race&&G.race.state==='run'){ const tgt=raceTarget(e.ri); const d=Math.hypot(tgt.x-e.pos.x,tgt.z-e.pos.z);
-        if(d<7) e.ri++; spd=e.raceSpd*(e.ri>=RACE_POSTS.length?1.04:1)*(e.trip>0?0.35:1); want=Math.atan2(tgt.x-e.pos.x,tgt.z-e.pos.z);
+        if(d<7&&e.ri<=RACE_POSTS.length) e.ri++; spd=e.raceSpd*(e.ri>=RACE_POSTS.length?1.04:1)*(e.trip>0?0.35:1); want=Math.atan2(tgt.x-e.pos.x,tgt.z-e.pos.z);
         if(!(e.jy>0)){ const ax=e.pos.x+Math.sin(e.facing)*3.2, az=e.pos.z+Math.cos(e.facing)*3.2; if(hurdleCross(e.pos.x,e.pos.z,ax,az,false)){ if(Math.random()<0.8) e.jv=6.6; else e.willTrip=true; } }
         const hc=hurdleCross(e.lx||e.pos.x,e.lz||e.pos.z,e.pos.x,e.pos.z,e.jy>0.4); if(hc==='hit'){ e.trip=1.2; noise(0.15,200,500,1,0.12); } e.lx=e.pos.x; e.lz=e.pos.z; if(e.trip>0) e.trip-=dt; }
       else if(e.mode==='race'){ spd=0; want=e.holdFace; }
