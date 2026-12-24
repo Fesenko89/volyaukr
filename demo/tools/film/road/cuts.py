@@ -24,7 +24,7 @@ def thrown(who,t):
     q=t-1.60
     if 'Олесь' not in who or q<=0: return None
     P=vertsat(ol(),pose(t)); p=P[P[:,2]<np.percentile(P[:,2],4)].mean(0); return (tuple(p.tolist()),(0,1,0),1.25*(1-math.cos(min(1,q/.62)*math.pi/2)),(1.5*q,0,max(-.25,1.5*q-3.6*q*q)))
-CUTS['roll']=dict(bow=thrown,lift=True,g=1,d=2.2,zr=(-20,60),hand=.024,stop=5.6,grass=70000,crater=[(-2.2,52,1.5)],blasts=[B(-3.6,3.5,.95,.30,'b',1.1),B(3.6,12.4,.62,1.55,'a',.7)],cam=lambda t:(tuple(G(lerp(10.6,11.2,t/3.2),lerp(17.6,16.4,t/3.2),lerp(1.25,1.0,t/3.2))),tuple(ctr(t).lerp(V((2.2,-9,1.7)),lerp(.60,.10,ss(.5,2.2,t)))),54,tuple(ctr(t))))
+CUTS['roll']=dict(bow=thrown,time=lambda t:t+.24,lift=True,g=1,d=2.2,zr=(-20,60),hand=.024,stop=5.6,grass=70000,crater=[(-2.2,52,1.5)],blasts=[B(-3.6,3.5,.95,.30,'b',1.1),B(3.6,12.4,.62,1.55,'a',.7)],cam=lambda t:(tuple(G(lerp(10.6,11.2,t/3.2),lerp(17.6,16.4,t/3.2),lerp(1.25,1.0,t/3.2))),tuple(ctr(t).lerp(V((2.2,-9,1.7)),lerp(.60,.04,ss(.5,2.0,t)))+V((1.5*max(0,t-1.6)+1.0*ss(1.6,2.2,t),0,-.55*ss(1.65,2.2,t)))),54,tuple(ctr(t))))
 # 5. the run to the belt
 CUTS['run']=dict(lift=True,grass=80000,g=2,d=5.2,zr=(-6,78),xr=(-12,34),hand=.045,stop=5.6,crater=[(-3.4,23,1.5),(1,21,1.3)],blasts=[B(-3.4,23,1.0,-4,'b',1.1),B(2.2,23.5,.85,1.04,'a',2.2),B(4.5,37,.95,3.2,'b',3.9)],cam=lambda t:(tuple(ctr(t)+V((1.45+.25*nz(t,21,.6),lerp(3.1,2.5,t/5.2),.50+.10*nz(t,22,2.2)))),tuple(ctr(t)+V((-.5,-3.2,.28))),58,tuple(ctr(t))))
 # 6. in the belt
