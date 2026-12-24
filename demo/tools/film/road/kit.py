@@ -75,3 +75,7 @@ def lidset(L,A,k,P,R):
     for o,p in L:
         d=np.linalg.norm(R-np.array(p),axis=1); i=np.where((d<.0157)&(d>.0145)&(R[:,2]<.0815))[0]; e=np.array(A@V(R[i].mean(0).tolist())); sh=P[i].mean(0)-e; print('lid off',np.round(sh*1000,1),len(i),flush=True) if k>.9 else 0
         o.matrix_world=M.Translation(V(sh.tolist()))@A@M.Translation(p)@M.Rotation(math.radians(-42+66*k),4,'X'); o.hide_render=k<=.02
+
+def neckskin(c,k):
+    """head and neck are skin all over, without the grey seam of the vertex colours"""
+    o,first,_=c.OB[k]; R=np.fromfile(f'{c.D}/{k}.rest',f4).reshape(-1,3)[first]; y=np.clip((R[:,1]-1.505)/.02,0,1)*(np.abs(R[:,0])<.115); o.data.attributes.new('head','FLOAT','POINT').data.foreach_set('value',y.astype(f4))

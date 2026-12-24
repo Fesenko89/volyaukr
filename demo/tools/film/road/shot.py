@@ -143,6 +143,15 @@ if K.get('faces'):
             if who in a['who'] and 'collar' in a['name']: HEM[q]=hem(c,q)
             if who in a['who'] and a['m'].get('rough')==.9 and not a['skin'] and np.fromfile(f'{c.D}/{q}.pos',f4).reshape(-1,3)[:,1].max()>1.8: norod(c,q); HEADK[q]=k
             if who in a['who'] and a['m'].get('rough')==.58 and np.fromfile(f'{c.D}/{q}.pos',f4).reshape(-1,3)[:,2].min()>0: K.setdefault('off',[]).append(q)
+if K.get('kitted'):
+    from kit import norod,strap,hem,neckskin
+    for k in [q for q in men if 'person' in m[q]['name']]:
+        who=m[k]['who']; neckskin(c,k); ST.append((k,who)+strap(c,k,.0035))
+        for q in men:
+            a=m[q]
+            if a['who']!=who: continue
+            if 'collar' in a['name']: HEM[q]=hem(c,q)
+            if a['m'].get('rough')==.9 and not a['skin'] and np.fromfile(f'{c.D}/{q}.pos',f4).reshape(-1,3)[:,1].max()>1.8: norod(c,q); HEADK[q]=k
 if 'init' in K: K['init']()
 sc.cycles.max_bounces=5; sc.cycles.diffuse_bounces=2; sc.cycles.volume_bounces=1; sc.cycles.transparent_max_bounces=10; sc.cycles.adaptive_threshold=.05; sc.cycles.sample_clamp_indirect=3; sc.cycles.sample_clamp_direct=0
 for a,v in(('volume_step_rate',2.5),('volume_max_steps',160),('volume_biased',True)):

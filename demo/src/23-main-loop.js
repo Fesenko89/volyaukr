@@ -32,7 +32,7 @@ function frame(now){
     _ss.set(r.x*ra+u.x*ua+d.x*da, r.y*ra+u.y*ua+d.y*da, r.z*ra+u.z*ua+d.z*da); sun.position.copy(_ss).add(SUN_OFF); sun.target.position.copy(_ss); }
   qualityTick(real);
   if(!renderer.shadowMap.autoUpdate){ QUAL.shF=((QUAL.shF||0)+1)%(QUAL.shEvery||1); if(!QUAL.shF) renderer.shadowMap.needsUpdate=true; }
-  if(!CTX_LOST&&!window.__NORENDER){ if(composer&&!DIET.weak) composer.render(); else renderer.render(scene,camera); }
+  if(!CTX_LOST&&!window.__NORENDER&&!filmCover()){ if(composer&&!DIET.weak) composer.render(); else renderer.render(scene,camera); }
 }
 /* ======================================================================
    FEATURES PACK: steppe flowers, live weather, combat effects, world sounds,

@@ -4,7 +4,7 @@ def G(x,z,h=0): return (x,-z,float(w.h(np.array(float(x)),np.array(float(z))))+h
 # 1. the pickup comes out of the grey morning, right past the lens
 CUTS['pass']=dict(g=0,d=3.0,zr=(-44,58),ride=True,hand=.006,stop=7,time=lambda t:t+.55,grass=75000,cam=lambda t:((3.9,-(-3.2),.78),tuple(V((lerp(1.2,1.0,t/3),carp(t).y-1.2*(1-t/3)*0,1.05)) ),lerp(34,46,ss(1.0,2.6,t)),tuple(carp(t)+V((0,-2.2,.9)))))
 # 2. in the bed, among them
-CUTS['bed']=dict(g=0,d=1.8,zr=(-44,70),ride=True,hand=.016,stop=4,time=lambda t:t+3.0,cam=lambda t:(tuple(carp(t)+V((-.75,2.75,1.80))),tuple(carp(t)+V((.05,.6,1.55))),58,tuple(carp(t)+V((-.3,1.5,1.6)))))
+CUTS['bed']=dict(kitted=True,g=0,d=1.8,zr=(-44,70),ride=True,hand=.016,stop=4,time=lambda t:t+3.0,cam=lambda t:(tuple(carp(t)+V((-.75,2.75,1.80))),tuple(carp(t)+V((.05,.6,1.55))),58,tuple(carp(t)+V((-.3,1.5,1.6)))))
 def brk(t): # he sees it and stands on the brake
     a=4.75+t; q=max(0,t-.62); return min(a,4.75+.62+ (1-math.exp(-q/.62))*.72)
 def dive(t): q=t-.70; return 0 if q<0 else -math.radians(3.0)*(math.exp(-q/1.0)*min(1,q/.14))*(1 if q<1.25 else max(0,1-(q-1.25)*2.5))+(math.radians(1.1)*math.exp(-(q-1.3)/.25)*math.sin((q-1.3)*13) if q>1.3 else 0)
