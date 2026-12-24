@@ -2,7 +2,7 @@
 import sys
 SH,OUT,W,SPP,FRS=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4]),sys.argv[5]
 from base import *
-SUP=SH in('cut','near','open'); g=start('f8' if SUP else 'f9',W,SPP); m=mats(g)
+SUP=SH in('cut','near','open'); D0='f8' if SUP else 'f9'; g=start(D0,W,SPP); m=mats(g)
 import bpy,bmesh,math,random,numpy as np,copy
 from mathutils import noise as NZ
 from mathutils.bvhtree import BVHTree
@@ -255,23 +255,21 @@ def shoot(p,l,fov,foc=None,roll=0,stop=2.8):
     P,L=V(p),V(l); cam.location=P; q=(L-P).to_track_quat('-Z','Y'); cam.rotation_euler=(q@Q((0,0,1),roll)).to_euler(); CD.sensor_fit='HORIZONTAL'; CD.sensor_width=36; CD.lens=18/math.tan(math.radians(fov)/2); CD.dof.focus_distance=(V(foc)-P).length if foc else (L-P).length; CD.dof.aperture_fstop=stop
 def hand(sway,t,a=.0022): return tuple(a*NZ.noise(V((t*.9+i*7,sway,i))) for i in range(3))
 def hairdo():
-    """the shaved sides: a real stubble instead of a painted cap"""
-    me=BODY.data; at=me.color_attributes['Col'].data; F=[]
-    for p_ in me.polygons:
-        c=[at[i].color for i in p_.loop_indices]; b=sum(x[2] for x in c)/len(c); r=sum(x[0] for x in c)/len(c); y=sum(me.vertices[i].co.y for i in p_.vertices)/len(p_.vertices)
-        m0_=V(FDIR); cn=sum((me.vertices[i].co for i in p_.vertices),V())/len(p_.vertices); fr=(cn-V((0,cn.y,1.045))).dot(m0_)
-        if y<-.54 and r<.16 and fr<(9 if y<-.752 else .026 if y<-.68 else .010): F.append(tuple(p_.vertices))
-    print('scalp faces',len(F)); HV={i for f in F for i in f}
-    for p_ in me.polygons:
-        for i in p_.loop_indices:
-            vi=me.loops[i].vertex_index
-            co_=me.vertices[vi].co; fc=(co_-V((0,co_.y,1.045))).dot(V(FDIR))
-            if co_.y<-.54 and (vi in HV or at[i].color[0]>.16 or co_.y<-.735 or fc<.040): at[i].color=(.95,.9,.8,1)
-    ids=sorted({i for f in F for i in f}); mp={k:i for i,k in enumerate(ids)}; n=N('scalp'); c_,nr=g['skin'](n,(.40,.245,.17)); n.k(n.mixc(c_,(.10,.065,.045),.45),n.b.inputs['Base Color']); n.k(nr,n.b.inputs['Normal'])
-    o=mesh('scalp',[me.vertices[i].co+me.vertices[i].normal*.0008 for i in ids],[tuple(mp[i] for i in f) for f in F],n.m); 
-    h=bpy.data.materials.new('hair'); h.use_nodes=True; t=h.node_tree; hb=t.nodes.new('ShaderNodeBsdfHairPrincipled'); hb.parametrization='MELANIN'; hb.inputs['Melanin'].default_value=.80; hb.inputs['Melanin Redness'].default_value=.45; hb.inputs['Roughness'].default_value=.35; out=next(q for q in t.nodes if q.type=='OUTPUT_MATERIAL'); t.links.new(hb.outputs[0],out.inputs[0]); o.data.materials.append(h)
-    ps=o.modifiers.new('hair','PARTICLE_SYSTEM').particle_system.settings; ps.type='HAIR'; ps.count=60000; ps.hair_length=.0012; ps.hair_step=2; ps.render_type='PATH'; ps.material=2; ps.root_radius=.055; ps.tip_radius=.02; ps.radius_scale=.01; ps.use_advanced_hair=True; ps.factor_random=.0012; ps.normal_factor=.0022; ps.tangent_factor=.003; ps.length_random=.35; ps.brownian_factor=.0; ps.object_align_factor=(0,0,0); ps.effector_weights.gravity=0
-    return o
+    """hair, brows, moustache and stubble, hair by hair; they grow in the resting pose of the road film and the head brings them here"""
+    import numpy as np; sys.path.insert(0,FILM+'/rd'); from hair import grow; f4=np.float32; me=BODY.data
+    rest=np.fromfile(FILM+'/rd/g4/m35.rest',f4).reshape(-1,3); first=np.asarray(g['OB']['m7'][1]); inv={int(q):i for i,q in enumerate(first)}; raw=np.fromfile(FILM+'/'+D0+'/m7.idx',np.uint8); nv=int(first.max())+1
+    # the same head in both: the brows and lashes 3808.. of the soldier are 3255.. here
+    prs=[(i,inv[i-553]) for i in range(3808,4002) if i-553 in inv]; A=rest[[p[0] for p in prs]].astype(float); P=np.array([v.co for v in me.vertices]); B_=P[[p[1] for p in prs]]; ca,cb=A.mean(0),B_.mean(0); U,_s,Vt=np.linalg.svd((A-ca).T@(B_-cb)); d=np.sign(np.linalg.det(Vt.T@U.T)); ks=math.sqrt(((B_-cb)**2).sum()/((A-ca)**2).sum()); H=Vt.T@np.diag([1,1,d])@U.T*ks; o_=cb-H@ca; print('head fit',float(np.abs((A@H.T+o_)-B_).max())); R=(P-o_)@H/ks**2; print('scale',ks)
+    T=np.empty(len(me.loops),np.int32); me.loops.foreach_get('vertex_index',T); T=T.reshape(-1,3); from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as cc; e=np.concatenate([T[:,:2],T[:,1:]]); N_,l=cc(coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(len(R),)*2),False); ft=l[T[:,0]]; hide_=np.zeros(len(T),bool); sk=np.zeros(len(T),bool); brow=[]; org=first[np.arange(len(first))]
+    for q in range(N_):
+        i=np.where(l==q)[0]; f=ft==q; lo,hi=R[i].min(0),R[i].max(0); k=int(org[i].min())
+        if 3255<=k<3449: hide_|=f; brow.append(R[i])
+        elif k>=3553: hide_|=f
+    ct=R[T].mean(1); eye=np.isin(ft,[q for q in range(N_) if 3011<=org[l==q].min()<3553]); sk=(ct[:,1]>1.47)&(np.abs(ct[:,0])<.115)&~hide_&~eye
+    print('hidden',hide_.sum(),'skin',sk.sum(),len(brow)); a=np.empty(len(me.loops)*4,f4); C=me.color_attributes['Col'].data; C.foreach_get('color',a); a=a.reshape(-1,3,4); a[sk]=(.95,.9,.8,1); C.foreach_set('color',a.ravel())
+    n=N('none'); t=n.add('ShaderNodeBsdfTransparent'); n.k(t.outputs[0],next(x for x in n.n if x.type=='OUTPUT_MATERIAL').inputs[0]); me.materials.append(n.m); mi=np.empty(len(T),np.int32); me.polygons.foreach_get('material_index',mi); mi[hide_]=len(me.materials)-1; me.polygons.foreach_set('material_index',mi); me.update()
+    HAIR[0].hide_render=True; HAIR[1].hide_render=HAIR[2].hide_render=True
+    hs=sk&(org[T].min(1)>=2098)&(org[T].max(1)<3011); print('head faces',hs.sum()); h=grow(R,T[hs],brow,'Олесь',bpy.context.scene.collection.objects.link,90000); mw=M(H.tolist()).to_4x4(); mw.translation=V(o_.tolist()); h.matrix_world=mw; return h
 def openskin(o):
     """the skin itself ends at the wound: inside the oval one looks down to the wet bottom"""
     for mt in o.data.materials:

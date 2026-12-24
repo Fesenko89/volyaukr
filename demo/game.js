@@ -1318,12 +1318,17 @@ if(HORSE2){ const _an=animHorse, _sr=seatRider; seatRider=function(h,Hs){ Hs.sad
 const HIDES=[];
 const wether=(hex,top)=>{ const c=new T3.Color(hex), l=c.r*0.3+c.g*0.59+c.b*0.11; if(l>top) c.multiplyScalar(top/l); return c; };
 function hideMat(coat,skin,kind){ const m=new T3.MeshStandardMaterial({color:coat,roughness:0.97,metalness:0,name:'hide'}), U={uFur:FUR,uSkin:{value:skin},uSeed:{value:Math.random()*9},uWool:{value:kind==='sheep'?1:0},uPatch:{value:kind==='cow'?0.5+0.5*Math.random():0.35}};
-  m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); sh.uniforms.uHL=HORSE_LIFT; sh.vertexShader=HORSE_VS+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vZ=_zone; vHU=uv;');
-    sh.fragmentShader='uniform float uHL,uSeed,uWool,uPatch; uniform sampler2D uFur; uniform vec3 uSkin; varying vec4 vZ; varying vec2 vHU; float hSh=0.0;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-      { float id=floor(vZ.a*8.0+0.5); if(id>2.5&&id<4.5&&abs(vZ.a*8.0-3.0)>0.04) id=5.0; vec3 f=texture2D(uFur,vHU*vec2(1.7,2.4)).rgb, c=diffuseColor.rgb; float big=texture2D(uFur,vHU*0.13+uSeed).b-0.5, mid=texture2D(uFur,vHU*0.6+uSeed).b-0.5;
+  m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); sh.uniforms.uHL=HORSE_LIFT; sh.vertexShader='varying vec3 vRest;\n'+HORSE_VS+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vZ=_zone; vHU=uv; vRest=position*1000.0;');
+    sh.fragmentShader='varying vec3 vRest; uniform float uHL,uSeed,uWool,uPatch; uniform sampler2D uFur; uniform vec3 uSkin; varying vec4 vZ; varying vec2 vHU; float hSh=0.0;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      { float za=vZ.a*8.0, id=floor(za+0.5), nose=1.0; if(uWool<0.5&&fwidth(za)>0.012){ nose=smoothstep(0.4,4.8,za); id=5.0; } /* between two zones: the hide darkens towards the nose, no hard teeth and no spark of an eye */ else if(id>2.5&&id<4.5&&abs(za-3.0)>0.04) id=5.0; vec3 f=texture2D(uFur,vHU*vec2(1.7,2.4)).rgb, c=diffuseColor.rgb; float big=texture2D(uFur,vHU*0.13+uSeed).b-0.5, mid=texture2D(uFur,vHU*0.6+uSeed).b-0.5;
         if(uWool>0.5){ vec3 w=texture2D(uFur,vHU*vec2(2.6,1.3)+uSeed).rgb; float k=smoothstep(0.02,0.11,vZ.a); vec3 wool=c*(0.62+0.42*w.r+0.25*mid+0.5*(w.b-0.5)); wool=mix(wool,wool*vec3(0.72,0.60,0.46),clamp(1.15-vZ.b*1.25,0.0,0.75)); c=id>2.5?vec3(0.012,0.008,0.006):mix(uSkin*(0.6+0.7*f.r),wool,k); hSh=id>2.5?6.0:0.25*(1.0-k); }
-        else if(id<0.5||id>4.5){ float lum=dot(c,vec3(0.3,0.59,0.11)); c*=1.0+big*uPatch*1.5+mid*0.35; c=mix(c,vec3(1.10,0.98,0.80)*(lum*1.25+0.05),vZ.g*0.36); c=mix(c,uSkin,vZ.r*0.85); if(id>4.5) c=mix(c,vec3(0.035,0.028,0.027),0.85); c*=0.66+0.62*f.r; hSh=id>4.5?0.25:0.25+0.6*f.r; }
-        else if(id<2.5){ c=mix(vec3(0.045,0.037,0.030),vec3(0.10,0.08,0.06),f.b); hSh=0.12; } else { c=vec3(0.012,0.007,0.005); hSh=6.0; }
+        else if(id<0.5||id>4.5){ float lum=dot(c,vec3(0.3,0.59,0.11)); c*=1.0+big*uPatch*1.5+mid*0.35; c=mix(c,vec3(1.10,0.98,0.80)*(lum*1.25+0.05),vZ.g*0.36); c=mix(c,uSkin,vZ.r*0.85); if(id>4.5) c=mix(c,vec3(0.035,0.028,0.027),0.85*nose); c*=0.66+0.62*f.r; hSh=id>4.5?0.25:0.25+0.6*f.r; }
+        else if(id<2.5){ c=mix(vec3(0.030,0.024,0.019),vec3(0.070,0.055,0.042),f.b); hSh=0.05; } else { c=vec3(0.012,0.007,0.005); hSh=6.0; }
+        if(uWool<0.5&&vRest.y<-34.0){ /* the face, in the resting pose: a wet dark eye in its hollow, nostrils, the line of the mouth */
+          vec3 q=vec3(abs(vRest.x),vRest.yz); float e=length((q-vec3(5.9,-44.0,45.5))*vec3(0.5,0.80,1.15)), fr=1.0-smoothstep(-53.2,-51.6,q.y);
+          c*=1.0-0.62*smoothstep(3.0,0.9,e); if(e<1.02){ c=mix(vec3(0.030,0.014,0.007),vec3(0.004),smoothstep(0.9,0.5,e)); hSh=7.0; }
+          float n=length((q-vec3(2.15,-54.0,38.6))*vec3(0.95,0.0,1.35)+vec3(0.0,0.0,0.45*(q.x-2.15))); c*=1.0-0.90*fr*smoothstep(1.15,0.7,n);
+          float mo=abs(q.z-35.0-0.10*(q.y+54.0)); c*=1.0-0.75*smoothstep(0.42,0.12,mo)*smoothstep(-46.5,-49.0,q.y); }
         diffuseColor.rgb=c*mix(0.40,1.0,vZ.b); }`).replace('#include <lights_fragment_end>',horseShine('(diffuseColor.rgb*0.4+0.012)*hSh','13.0')); };
   m.customProgramCacheKey=()=>'beast|hide'; m.defines=Object.assign({},m.defines,{USE_UV:''}); return m; }
 { const _rc=recolor; recolor=function(model,mats,col){ const Q={}; model.traverse(o=>{ if(o.isSkinnedMesh&&o.geometry.attributes._zone&&/^body(Lo)?$/.test(o.name)) Q[o.name]=o; }); if(!Q.body||!Q.bodyLo||!('White' in col)) return _rc(model,mats,col);
@@ -2666,7 +2671,7 @@ function updateEnt(e,dt){
         want=d>1.2?Math.atan2(tx-e.pos.x,tz-e.pos.z):(P.speed>1?P.heading:null);
       } else if(e.mode==='hold'){ const d=Math.hypot(e.hold.x-e.pos.x,e.hold.z-e.pos.z); if(d>2.5){ spd=Math.min(d*1.4,13); want=Math.atan2(e.hold.x-e.pos.x,e.hold.z-e.pos.z); } else if(e.holdFace!==undefined) want=e.holdFace; }
       else if(e.mode==='race'&&G.race&&G.race.state==='run'){ const tgt=raceTarget(e.ri); const d=Math.hypot(tgt.x-e.pos.x,tgt.z-e.pos.z);
-        if(d<7) e.ri++; spd=e.raceSpd*(e.ri>=RACE_POSTS.length?1.04:1)*(e.trip>0?0.35:1); want=Math.atan2(tgt.x-e.pos.x,tgt.z-e.pos.z);
+        if(d<7&&e.ri<=RACE_POSTS.length) e.ri++; spd=e.raceSpd*(e.ri>=RACE_POSTS.length?1.04:1)*(e.trip>0?0.35:1); want=Math.atan2(tgt.x-e.pos.x,tgt.z-e.pos.z);
         if(!(e.jy>0)){ const ax=e.pos.x+Math.sin(e.facing)*3.2, az=e.pos.z+Math.cos(e.facing)*3.2; if(hurdleCross(e.pos.x,e.pos.z,ax,az,false)){ if(Math.random()<0.8) e.jv=6.6; else e.willTrip=true; } }
         const hc=hurdleCross(e.lx||e.pos.x,e.lz||e.pos.z,e.pos.x,e.pos.z,e.jy>0.4); if(hc==='hit'){ e.trip=1.2; noise(0.15,200,500,1,0.12); } e.lx=e.pos.x; e.lz=e.pos.z; if(e.trip>0) e.trip-=dt; }
       else if(e.mode==='race'){ spd=0; want=e.holdFace; }
@@ -3423,8 +3428,9 @@ function questSeer(){ const e=G.seer, q=G.q;
 /* --- horse race around the camp --- */
 const RC=(dx,dz)=>({x:CAMP.x+dx,z:CAMP.z+dz});
 const RACE_START=RC(0,-78);
+// the last loop turns short of the mourners by the grave at (-84, 483)
 // a long cross-country course over the whole northern bank: serpentine legs east and west of the camp (~3.3 km)
-const RACE_POSTS=[[40,350],[80,298],[80,515],[110,515],[110,282],[140,282],[140,515],[170,515],[170,282],[200,282],[200,515],[150,541],[-60,541],[-200,538],[-200,282],[-170,282],[-170,515],[-140,515],[-140,282],[-110,282],[-110,515],[-80,515],[-80,282],[-30,278],[15,290]].map(q=>({x:q[0],z:q[1]}));
+const RACE_POSTS=[[40,350],[80,298],[80,515],[110,515],[110,282],[140,282],[140,515],[170,515],[170,282],[200,282],[200,515],[150,541],[-60,541],[-200,538],[-200,282],[-170,282],[-170,515],[-140,515],[-140,282],[-110,282],[-110,440],[-78,440],[-78,282],[-30,278],[15,290]].map(q=>({x:q[0],z:q[1]}));
 function raceTarget(i){ return i<RACE_POSTS.length?RACE_POSTS[i]:RACE_START; }
 const HURDLES=[];
 (function buildRaceCourse(){ const wood=mat('#5a3e26'), bark=mat('#6e4e30');
@@ -12661,8 +12667,8 @@ function olDeer(){ if(PRO.deer) return PRO.deer; const S=1024, t=canvasTex(S,S,x
 /* ---------- the prologue ---------- */
 /* the operation is shot beforehand with traced light (film/operation.mp4) and lies over the game's own picture; if the film does not load, the game plays the same shots itself.
    Each shot has its place in the film: a shot that waits for a line holds its last frame, the next one starts from its own */
-const FILM={v:null,ok:false,at:[0,6.6,14.2,23.0,30.0,34.6]};
-function filmLoad(){ if(FILM.v||window.NO_FILM) return; const v=FILM.v=document.createElement('video'); v.muted=true; v.playsInline=true; v.preload='auto'; v.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:1;display:none;pointer-events:none'; v.addEventListener('canplaythrough',()=>{ FILM.ok=true; }); v.addEventListener('error',()=>{ FILM.ok=false; v.style.display='none'; }); /* the whole film first, then the picture: so it can jump to a shot on any server and never stops to load */ fetch('film/operation.mp4').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{ v.src=URL.createObjectURL(b); v.load(); }).catch(()=>{ FILM.ok=false; }); const c=renderer.domElement; c.parentNode.insertBefore(v,c.nextSibling); }
+const FILM={v:null,ok:false,at:[0,5,8.6,13.6,19.8,23.3,25.0,33.0,39.0,43.6]};
+function filmLoad(){ if(FILM.v||window.NO_FILM) return; const v=FILM.v=document.createElement('video'); v.muted=true; v.playsInline=true; v.preload='auto'; v.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:1;display:none;pointer-events:none'; v.addEventListener('canplaythrough',()=>{ FILM.ok=true; }); v.addEventListener('error',()=>{ FILM.ok=false; v.style.display='none'; }); /* the whole film first, then the picture: so it can jump to a shot on any server and never stops to load */ fetch('film/operation.mp4?v=2').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{ v.src=URL.createObjectURL(b); v.load(); }).catch(()=>{ FILM.ok=false; }); const c=renderer.domElement; c.parentNode.insertBefore(v,c.nextSibling); }
 function filmShot(i){ const v=FILM.v; if(!v||!FILM.ok){ FILM.i=-1; return; } FILM.i=i; if(Math.abs(v.currentTime-FILM.at[i])>0.25) v.currentTime=FILM.at[i]; v.style.display='block'; const p=v.play(); if(p&&p.catch) p.catch(()=>{ v.style.display='none'; FILM.i=-1; }); }
 function filmTick(){ const v=FILM.v; if(!v||!(FILM.i>=0)) return; if(G.state!=='play'){ if(!v.paused) v.pause(); } else if(v.currentTime>=FILM.at[FILM.i+1]-0.09){ if(!v.paused) v.pause(); } else if(v.paused&&!v.ended){ const p=v.play(); if(p&&p.catch) p.catch(()=>{}); } }
 function filmOff(){ const v=FILM.v; FILM.i=-1; if(v){ v.pause(); v.style.display='none'; } }
@@ -12685,11 +12691,15 @@ function prologue(then){ PRO.on=true; PRO.then=then; PRO.keep={t:TOD.cur,st:STOR
     {d:3.6,p:[X(19.2,1.62,28.9),X(19.1,1.6,28.75)],l:[X(18.7,1.5,27.4),X(18.7,1.5,27.4)],say:[['Олесь',LINE('oles.oles.01'),2.2]]},
     {d:4.6,on:()=>{ A.gun.visible=false; PRO.drip=true; },p:[X(18.95,1.15,28.3),X(18.8,1.0,28.15)],l:[X(18.5,0.9,27.5),X(18.47,0.72,27.5)]},
     {d:6.4,on:()=>{ PRO.drip=false; olPut(A,O.x+18.7,O.z+27.4,0.5,'sit'); },each:(dt,k)=>{ PRO.laugh=k>0.12&&k<0.5; PRO.sitF=smooth(0.56,0.72,k); if(k>0.76) olDark(1,0.9); },p:[X(20.4,1.05,30),X(20.2,0.95,29.8)],l:[X(18.7,0.62,27.4),X(18.7,0.55,27.4)]},
-    {d:6.6,on:()=>{ filmShot(0); PRO.laugh=false; PRO.sitF=0; olBlastOff(); for(const e of [A,B,C]) e.show=false; PRO.road.visible=false; PRO.med.visible=true; olLie(bare,false); for(const e of [bare,D1,D2]) e.show=true; olPut(D1,PRM.x-0.62,PRM.z+0.42,XHP); olPut(D2,PRM.x+0.64,PRM.z+0.5,-XHP); PRO.up=PRO.work=PRO.look=true; orTime(0.4); olDark(0,0.8); },p:[M(1.7,1.95,-1.75),M(1.2,1.8,-1.2)],l:[M(0,0.95,0.3),M(0,0.95,0.3)]},
-    {d:7.6,on:()=>filmShot(1),p:k=>[PRM.x+lerp(-0.62,0.5,smooth(0,1,k)),lerp(1.62,1.86,k)+PRO.medY-groundH(PRM.x,PRM.z),PRM.z+lerp(-0.62,-0.36,k)],l:k=>[PRM.x+lerp(-0.08,0.05,k),0.98+PRO.medY-groundH(PRM.x,PRM.z),PRM.z+0.22],say:[['Лікар',LINE('oles.likar.01'),2.8]]},
-    {d:8.8,on:()=>{ filmShot(2); PRO.up=false; },each:(dt,k)=>{ PRO.look=k<0.5; },p:[M(0.42,1.95,-0.35),M(0.22,1.85,0.0)],l:[M(0,0.98,0.32),M(0,0.98,0.36)],say:[['Лікарка',LINE('oles.likarka.01'),4.6],['Лікар',LINE('oles.likar.02'),3.4]]},
-    {d:7,on:()=>filmShot(3),p:[M(0.75,1.22,1.55),M(0.62,1.18,1.45)],l:[M(0,1.02,0.75),M(0,1.02,0.75)],say:[['Олесь',LINE('oles.oles.02'),2.8],['Лікарка',LINE('oles.likarka.02'),2.2]]},
-    {d:4.6,on:()=>filmShot(4),each:(dt,k)=>{ olWhite.style.opacity=smooth(0.3,0.95,k); },p:[M(0.1,1.32,0.25),M(0.02,1.52,0.28)],l:[M(0,2.3,0.29),M(0,2.3,0.29)]},
+    {d:5,on:()=>{ filmShot(0); PRO.laugh=false; PRO.sitF=0; olBlastOff(); for(const e of [A,B,C]) e.show=false; PRO.road.visible=false; PRO.med.visible=true; olLie(bare,false); for(const e of [bare,D1,D2]) e.show=true; olPut(D1,PRM.x-0.62,PRM.z+0.42,XHP); olPut(D2,PRM.x+0.64,PRM.z+0.5,-XHP); PRO.up=PRO.work=PRO.look=true; orTime(0.4); olDark(0,0.8); },p:[M(1.7,1.95,-1.75),M(1.2,1.8,-1.2)],l:[M(0,0.95,0.3),M(0,0.95,0.3)]},
+    {d:3.6,on:()=>filmShot(1),p:[M(-0.13,1.75,-0.35),M(-0.1,1.7,-0.25)],l:[M(0,1.0,0.1),M(0,1.0,0.16)]},
+    {d:5,on:()=>filmShot(2),p:[M(-0.3,1.7,-0.55),M(0.2,1.8,-0.4)],l:[M(0,0.98,0.22),M(0.05,0.98,0.22)],say:[['Лікар',LINE('oles.likar.01'),2.8]]},
+    {d:6.2,on:()=>{ filmShot(3); PRO.up=false; },each:(dt,k)=>{ PRO.look=k<0.5; },p:[M(0.42,1.95,-0.35),M(0.3,1.9,-0.15)],l:[M(0,0.98,0.32),M(0,0.98,0.34)],say:[['Лікарка',LINE('oles.likarka.01'),4.6]]},
+    {d:3.5,on:()=>filmShot(4),p:[M(0.18,1.6,-0.05),M(0.14,1.56,0)],l:[M(0.05,0.98,0.3),M(0.05,0.98,0.3)]},
+    {d:1.7,on:()=>filmShot(5),p:[M(0.3,1.5,-0.5),M(0.3,1.5,-0.5)],l:[M(0,1.0,-0.2),M(0,1.0,-0.2)]},
+    {d:8,on:()=>filmShot(6),p:[M(0.22,1.85,0.0),M(0.2,1.75,0.05)],l:[M(0,0.98,0.34),M(0,0.98,0.36)],say:[['Лікар',LINE('oles.likar.02'),3.4]]},
+    {d:6,on:()=>filmShot(7),p:[M(0.75,1.22,1.55),M(0.62,1.18,1.45)],l:[M(0,1.02,0.75),M(0,1.02,0.75)],say:[['Олесь',LINE('oles.oles.02'),2.6],['Лікарка',LINE('oles.likarka.02'),2.2]]},
+    {d:4.6,on:()=>filmShot(8),each:(dt,k)=>{ olWhite.style.opacity=smooth(0.3,0.95,k); },p:[M(0.1,1.32,0.25),M(0.02,1.52,0.28)],l:[M(0,2.3,0.29),M(0,2.3,0.29)]},
     {d:11,on:()=>{ filmOff(); PRO.work=false; for(const e of [bare,D1,D2]) e.show=false; PRO.med.visible=false; PRO.grey=0; FEAT.flowersOn(true); orTime(0.17); deer.visible=true; A.show=true; A.gun.visible=false; olPut(A,DW.x-7,DW.z,XHP,'hmove'); },each:(dt,k)=>{ olWhite.style.opacity=1-smooth(0,0.3,k); const u=smooth(0.22,1,k), x=DW.x-1+u*8.5; deer.position.set(x,groundH(x,DW.z)-0.25,DW.z); deer.pose(u*15,k<0.24?0.16*Math.sin(k*70)*(1-k*4):0.03*Math.sin(u*15)); if(k>0.3) olMove(A,DW.x+3.2,DW.z,1.35,dt); else A.job='halt'; if(k>0.88) olDark(1,1.1); },p:[[DW.x+1.5,1.5,DW.z-8.6],[DW.x+4.5,1.8,DW.z-10.4]],l:[[DW.x-0.8,1.5,DW.z],[DW.x+4.6,1.7,DW.z]]}
   ],()=>{ PRO.up=PRO.work=PRO.drip=PRO.laugh=false; PRO.sitF=0; const t=PRO.then; PRO.then=null; olClear(); olDark(0,1.4); if(t) t(); setTimeout(()=>{ fadeEl.style.transition='opacity 1.2s'; },1500); }); }
 

@@ -47,6 +47,16 @@ class Medic:
         def only(o,m): o.data.materials.clear(); o.data.materials.append(m)
         only(s.caftan,gown); only(s.trousers,gown)
         import bmesh
+        # one skin of cloth without cuts at the seams of the drawing, or the folds tear its edge into teeth
+        bm=bmesh.new(); bm.from_mesh(s.caftan.data); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=2e-4); be=[e for e in bm.edges if e.is_boundary and min(v.co.z for v in e.verts)>1.49 and max(abs(v.co.x) for v in e.verts)<.12]; v0=be[0].verts[0]; ring=[v0]; ec=set(be); cur=v0
+        while True:
+            e=next((e for e in cur.link_edges if e in ec),None)
+            if e is None: break
+            ec.discard(e); cur=e.other_vert(cur); ring.append(cur)
+        for _ in range(6):
+            q=[(ring[i-1].co+ring[(i+1)%(len(ring)-1)].co)/2 for i in range(len(ring)-1)]
+            for v,p in zip(ring,q): v.co=v.co.lerp(p,.5)
+        NECK=[v.co.copy() for v in ring[:-1]]; bm.to_mesh(s.caftan.data); bm.free()
         bm=bmesh.new(); bm.from_mesh(s.leather.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.z>.55],context='VERTS'); bm.to_mesh(s.leather.data); bm.free(); only(s.leather,boot)
         # gloves are the skin of the hands, a little thicker
         sk=s.skin; gi={g.index for g in sk.vertex_groups if g.name.startswith('Fist') or g.name[:5] in('index','middl','ring_','pinky','thumb')}
@@ -85,6 +95,11 @@ class Medic:
         def neckf(u,v):
             a=u*math.tau; rr=lerp(.056,.118,v**1.3); return V((math.sin(a)*rr*1.12,.034-math.cos(a)*rr*(.92 if math.cos(a)<0 else .80),1.548-.052*v**.8-(.018*max(0,math.cos(a))*v)))
         nk=shell(48,8,neckf,gown,'neck',.002); nk.vertex_groups['Head'].name='Chest'
+        # the knitted band of the neck, sewn over the edge
+        nr=len(NECK); cc_=sum(NECK,V())/nr; pr=[(-.0045,-.0125),(.0045,-.011),(.0075,-.003),(.0060,.0045),(.0005,.0070),(-.0050,.0045),(-.0065,-.003)]; P=[]
+        for (ou,h_) in pr:
+            for p in NECK: d=(p-cc_); d.z=0; d.normalize(); P.append(p+d*(ou+.004)+V((0,0,h_+.002)))
+        me=bpy.data.meshes.new('band'); m_=len(pr); me.from_pydata(P,[],[(i*nr+k,i*nr+(k+1)%nr,((i+1)%m_)*nr+(k+1)%nr,((i+1)%m_)*nr+k) for i in range(m_) for k in range(nr)]); me.materials.append(gown); [setattr(p,'use_smooth',True) for p in me.polygons]; o=bpy.data.objects.new(s.name+'band',me); bpy.context.scene.collection.objects.link(o); g=o.vertex_groups.new(name='Chest'); g.add(range(len(P)),1,'REPLACE'); a=o.modifiers.new('a','ARMATURE'); a.object=s.arm; o.parent=s.arm; q=o.modifiers.new('s','SUBSURF'); q.render_levels=2; s.extra.append(o)
         s.cuff={}
         for sd in 'LR': # the glove is pulled over the sleeve, its rim is rolled
             me=bpy.data.meshes.new('cuff'); sg=1 if sd=='L' else -1; w=s.rest['Fist.'+sd].to_translation(); n=40; prof=[(.018,.0220),(.004,.0275),(-.010,.0330),(-.026,.0425),(-.046,.0470),(-.062,.0480),(-.066,.0490),(-.069,.0484),(-.069,.0450)]; P=[]
