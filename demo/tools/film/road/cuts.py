@@ -32,7 +32,14 @@ def low(t):
     P=[ctr(max(0,t+q)) for q in(-.10,-.05,0,.05,.10)]; return sum(P,V((0,0,0)))/5
 CUTS['roll']=dict(act=38.,time=lambda t:t+.5,lift=True,g=1,d=3.3,zr=(-20,60),hand=.024,stop=5.6,grass=70000,crater=[(-2.2,52,1.5)],blasts=[B(-3.6,3.5,.95,.12,'b',1.1),B(3.9,12.0,.62,1.04,'a',.7),dry(B(10.8,12.0,.13,1.90,'b',2.1))],cam=lambda t:(tuple(G(lerp(10.6,11.6,t/3.2),lerp(17.4,16.2,t/3.2),lerp(1.2,.75,t/3.2))),tuple(low(t).lerp(V((2.2,-9,1.7)),lerp(.60,0,ss(.1,.95,t)))+V((.35*ss(.9,1.4,t),0,.12))),lerp(54,46,ss(1.2,2.8,t)),tuple(ctr(t))))
 # 5. the run to the belt
-CUTS['run']=dict(lift=True,grass=80000,g=2,d=5.2,zr=(-6,78),xr=(-12,34),hand=.045,stop=5.6,crater=[(-3.4,23,1.5),(1,21,1.3)],blasts=[B(-3.4,23,1.0,-4,'b',1.1),B(2.2,23.5,.85,1.04,'a',2.2),B(4.5,37,.95,3.2,'b',3.9)],cam=lambda t:(tuple(ctr(t)+V((1.45+.25*nz(t,21,.6),lerp(3.1,2.5,t/5.2),.50+.10*nz(t,22,2.2)))),tuple(ctr(t)+V((-.5,-3.2,.28))),58,tuple(ctr(t))))
+SIDE=json.loads(os.environ.get('SIDE','{"Боєць#2":1.35}'))
+def apart(who,t):
+    # in the game two of them run one behind the other: from here that is a man with two heads. One keeps to the side of the belt
+    if who not in SIDE: return None
+    k=okey(who); P=vertsat(k,pose(t)); 
+    if P is None: return None
+    x,y=float(P[:,0].mean()),float(P[:,1].mean()); d=SIDE[who]; h=lambda a: float(np.mean([w.h(np.array([a]),np.array([-y+q]))[0] for q in(-.3,0,.3)])); return ((x,y,0),(1,0,0),0.,(d,0,h(x+d)-h(x)))
+CUTS['run']=dict(bow=apart,lift=True,grass=80000,g=2,d=5.2,zr=(-6,78),xr=(-12,34),hand=.045,stop=5.6,crater=[(-3.4,23,1.5),(1,21,1.3)],blasts=[B(-3.4,23,1.0,-4,'b',1.1),B(2.2,23.5,.85,1.04,'a',2.2),B(4.5,37,.95,3.2,'b',3.9)],cam=lambda t:(tuple(ctr(t)+V((1.45+.25*nz(t,21,.6),lerp(3.1,2.5,t/5.2),.50+.10*nz(t,22,2.2)))),tuple(ctr(t)+V((-.5,-3.2,.28))),58,tuple(ctr(t))))
 # 6. in the belt
 def okey(who): return next(q for q in m if who in m[q]['who'] and 'person' in m[q]['name'])
 _kb={}

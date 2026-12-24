@@ -232,6 +232,8 @@ try: im.media_type='MULTI_LAYER_IMAGE'
 except Exception as e: print(e)
 im.file_format='OPEN_EXR_MULTILAYER'; im.color_depth='16'; im.exr_codec='DWAA' if 'DWAA' in im.bl_rna.properties['exr_codec'].enum_items.keys() else 'ZIP'; sc.frame_start=-5; sc.frame_end=2000
 n=int(round(K['d']*24)); L=range(n) if FRS=='all' else range(0,n,2) if FRS=='even' else [int(x) for x in FRS.split(',')]; os.makedirs(os.path.dirname(OUT) or '.',exist_ok=True); print('built',round(time.time()-T0,1),flush=True)
+if os.environ.get('BORDER'): # only a strip of the picture: x0,x1,y0,y1 in parts, y from below
+    sc.render.use_border=True; sc.render.use_crop_to_border=False; r_=sc.render; r_.border_min_x,r_.border_max_x,r_.border_min_y,r_.border_max_y=[float(x) for x in os.environ['BORDER'].split(',')]
 DONE_=0   # Blender keeps memory from every frame and slows down: after a batch the queue starts it anew
 for f in L:
     fn=f'{OUT}{f:04d}.exr'
