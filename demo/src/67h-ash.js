@@ -9,7 +9,7 @@ const aAt=(a,r)=>({x:ASH.x+Math.sin(a)*r,z:ASH.z+Math.cos(a)*r}), ATR={arrow:aAt
 const asDue=()=>!!DEEDS.eve&&!DEEDS.city&&G.phase==='camp'&&!HM.on&&!NET.on;
 
 /* ---------- the burnt camp ---------- */
-(function ashCamp(){ const q=cartGeo(), M=wagonMats(), wd=M.wood.clone(), ft=M.felt.clone(); wd.color.set('#6e6058'); ft.color.set('#625850'); const g=AS.g=new T3.Group(); g.visible=false; scene.add(g);
+(function ashCamp(){ const q=cartGeo(), M=wagonMats(), wd=M.wood.clone(), ft=M.felt.clone(); wd.color.set('#a08e80'); ft.color.set('#6a5e54'); const g=AS.g=new T3.Group(); g.visible=false; scene.add(g);
   const W=[[-1.9,8.4,0.5,0.06,0,1],[2.75,7.6,-0.4,1.62,0.95,0],[1.55,9.5,1.2,-1.66,0.95,0],[-0.55,9.2,2.3,1.95,1.15,1],[0.3,5.2,0.1,-1.5,0.95,0],[-2.95,11.5,1.9,0.14,0,0]];
   for(const [a,r,ry,rz,up,felt] of W){ const p=aAt(a,r), o=new T3.Group(), w=new T3.Mesh(q[0],wd); w.castShadow=w.receiveShadow=true; o.add(w); if(felt){ const f=new T3.Mesh(q[1],ft); f.castShadow=true; if(!rz||rz<0.5){ f.scale.set(1,0.55,1); f.position.y=0.35; } o.add(f); } o.position.set(p.x,groundH(p.x,p.z)+up,p.z); o.rotation.order='YXZ'; o.rotation.set(0,ry,rz); g.add(o); const b={x:p.x,z:p.z,r:0,R:1.75}; AS.obs.push(b); obstacles.push(b); }
   /* burnt ground: it follows the slope */

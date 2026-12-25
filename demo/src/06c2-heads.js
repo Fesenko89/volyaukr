@@ -53,7 +53,7 @@ const headFit=h=>!!(HEADS&&h.cfg&&(!h.cfg.bare||HEADS.bare&&!h.cfg.kid&&!h.woman
 let headFrame=-1;
 function headLod(h,d){ if(!HEADS) return; const R=(QUAL.level>=3?4:QUAL.level>=2?6:[8,13,20][TOP()]), near=headFit(h)&&(h.hd&&h.hd.keep||!h.far&&d<(h.hd&&h.hd.on?R*1.15:R)); if(h.hd&&h.hd.cfg!==h.cfg){ h.hd.g.removeFromParent(); h.hd.M[0].dispose(); h.hd.M[2].dispose(); if(h.hd.M[3]) h.hd.M[3].dispose(); const was=h.hd.on; h.hd=null; if(was) HEADS.on.splice(HEADS.on.indexOf(h),1); }
   if(near&&!h.hd){ if(headFrame===renderer.info.render.frame) return; headFrame=renderer.info.render.frame; headMake(h); } const on=!!(h.hd&&near); if(h.hd&&h.hd.on!==on){ h.hd.on=on; h.hd.g.visible=on; const i=HEADS.on.indexOf(h); if(on){ if(i<0) HEADS.on.push(h); } else if(i>=0) HEADS.on.splice(i,1); h.mesh.geometry=bodyGeo(h); } }
-function bodyGeo(h){ return personGeo(h.cfg,h.hd&&h.hd.on?'h':!!h.far).g; }
+function bodyGeo(h){ return personGeo(h.cfg,h.hd&&h.hd.on?'h':!!h.far,h.tuck).g; }
 function headsLive(dt){ if(!HEADS) return; HEADS.t+=dt; for(let i=HEADS.on.length-1;i>=0;i--){ const h=HEADS.on[i]; if(!h.root.parent){ if((h.gone||0)>150) HEADS.on.splice(i,1); continue; } const say=h.talks||saysNow(h.cfg.who), t=HEADS.t*1+(h.cfg._v%100), o=say?mouthAt(t):0; faceLive(h,dt,{shut:h.anim==='Death'||h.sleeps,frown:0,pain:0,open:o}); } }
 const saysNow=who=>!!who&&sayTimer>0.25&&SAYING===who;
 function mouthAt(t){ return Math.max(0,0.17+0.15*Math.sin(t*13.1)+0.15*Math.sin(t*8.3+1)+0.09*Math.sin(t*21.7)); }   // the lips follow the syllables of a quiet talk
