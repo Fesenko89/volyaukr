@@ -4167,22 +4167,14 @@ function updateTOD(dt){
   if(!G.night&&['scout','reveal','raid','retreat','ambush'].includes(G.phase)){ TOD.dust=(TOD.dust||0)+dt*3; while(TOD.dust>1){ TOD.dust--; const x=rand(-40,110), z=rand(-200,-175); smoke.emit(x,groundH(x,z)+1,z,WIND_DIR.x*2,rand(1.5,3),WIND_DIR.z*2,rand(6,9),0.72,0.6,0.46,0); } }
 }
 
-/* ===== music: a short theme for the places one lingers (title, the elder's and seer's yurts, the shrine, the singer, the kurgan view, the ending) ===== */
-const MUSIC={src:null,gain:null,loading:false,level:0};
-function musicInit(){ if(!AC||MUSIC.loading) return; MUSIC.loading=true;
-  try{ fetch('music/theme.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(buf=>AC.decodeAudioData(buf,b=>{ MUSIC.gain=AC.createGain(); MUSIC.gain.gain.value=0; MUSIC.gain.connect(AC.destination); const src=AC.createBufferSource(); src.buffer=b; src.loop=true; src.connect(MUSIC.gain); src.start(); MUSIC.src=src; },()=>{})).catch(err=>console.warn('music',err)); }catch(err){} }
-/* the prologue has only the sounds of its scenes: the theme of the title goes quiet at once and stays away until the first ride */
-const filmQuiet=()=>!!(FEAT.oles&&(FEAT.oles.on||FEAT.oles.pend||FEAT.oles.quiet));
-function musicWanted(){ if(filmQuiet()&&G.state!=='title') return 0;
-  if(G.state==='title') return 0.5; if(G.state==='win') return 0.6; if(G.state==='paused'||G.state==='choice') return MUSIC.level;
-  if(G.state!=='play') return 0;
-  if(G.cine) return 0.6;
-  const Y=insideYurt(P.pos,P.pos.y); if(Y&&(Y===G.elderYurt||Y===G.seerYurt)) return 0.42;
-  if(dP(SHRINE)<18) return 0.45;
-  if(G.bard&&dP(G.bard.pos)<11) return 0.4;
-  return 0; }
-function updateMusic(dt){ if(!MUSIC.gain) return; const w=musicWanted(); MUSIC.level+=clamp(w-MUSIC.level,-dt*(filmQuiet()?4:0.35),dt*0.25); MUSIC.gain.gain.value=muted?0:MUSIC.level*0.7*MUSVOL;
-  if(wind&&wind.g) wind.g.gain.value=0.6*(1-MUSIC.level); }
+/* ===== the old title theme is gone: the title, the yurts and the shrine have the sounds of the place and nothing else.
+   MUSIC stays as an empty name for the parts that ask whether a theme is playing ===== */
+const MUSIC={gain:null,level:0};
+/* the prologue has only the sounds of its film: no score until it is over */
+const filmQuiet=()=>!!(FEAT.oles&&(FEAT.oles.on||FEAT.oles.pend));
+function musicWanted(){ return 0; }
+function musicInit(){}
+function updateMusic(){ if(wind&&wind.g) wind.g.gain.value=0.6; }
 document.addEventListener('pointerdown',()=>{ ac(); if(AC&&AC.state==='suspended') AC.resume(); musicInit(); },{once:false});
 /* ================= Main loop ================= */
 let last=performance.now();
@@ -9478,7 +9470,7 @@ function bankLoad(){ if(BANK.asked||!AC) return; BANK.asked=true;
   for(const k in LOOPS) loopLoad(k); }
 
 /* play a random recording of a group; o: {pos, pan, rate, delay, own}. Returns false when there is no recording to play */
-function play(g,vol,o){ if(!AC||!BANK.buf||!BANK.map[g]) return false; if(muted) return true; o=o||{};
+function play(g,vol,o){ if(!AC||!BANK.buf||!BANK.map[g]) return false; if(muted||filmHeard()) return true; o=o||{};
   const now=AC.currentTime, gap=BGAP[g]||0.03; if(now-(BANK.last[g]||-9)<gap) return true;
   const pos=o.pos||(o.own?null:SPOS); let v=vol, pan=o.pan||0, far=0;
   if(pos){ far=near2(pos,P.pos); if(far>95) return true; v*=1/(1+Math.pow(far/11,1.6)); if(far>1.2) pan=panTo(pos.x,pos.z)*Math.min(1,far/5); }
@@ -9557,7 +9549,7 @@ function loopLoad(k){ const L=LOOPS[k]; fetch('sfx/loop-'+k+'.mp3').then(r=>r.ok
     s.connect(f); f.connect(g); if(AC.createStereoPanner){ L.pan=AC.createStereoPanner(); g.connect(L.pan); L.pan.connect(master); } else g.connect(master);
     s.start(0,Math.random()*L.len); L.g=g; L.f=f; L.src=s; if(k==='wind'&&wind){ try{ wind.stop(); }catch(err){} } }).catch(err=>console.warn('sound bed',k,err)); }
 function bed(k,v,pan,cut){ const L=LOOPS[k]; if(!L.src) return; const t=AC.currentTime; L.g.gain.setTargetAtTime(v,t,0.5); if(L.pan) L.pan.pan.setTargetAtTime(pan||0,t,0.25); L.f.frequency.setTargetAtTime(cut||16000,t,0.3); L.v=v; }
-function bedTick(){ const on=G.state==='play'||G.state==='choice'||G.state==='title'; if(!on){ for(const k in LOOPS) bed(k,0); return; }
+function bedTick(){ const on=(G.state==='play'||G.state==='choice'||G.state==='title')&&!filmHeard(); if(!on){ for(const k in LOOPS) bed(k,0); return; }
   const S=todSample(TOD.cur), p=P.pos, Y=insideYurt(p,p.y), roof=Y?0.35:1, muf=Y?1100:0, st=WX.storm;
   bed('wind',(0.3+0.5*st+(P.mounted?0.45*clamp(P.speed/17,0,1):0))*roof,0,muf||(P.mounted?900+clamp(P.speed/17,0,1)*5000:2600));
   bed('birds',S.night<0.6&&G.state!=='title'?0.42*(1-S.night/0.6)*(1-clamp(st*2,0,1))*(SCORE.now==='battle'?0.3:1)*roof:0,0,muf);
@@ -9576,7 +9568,6 @@ const CALM_STATES=new Set(['idle','patrol','look','return','suspect',undefined])
 function inFight(){ if(D.on) return !(D.cfg&&D.cfg.train); for(const e of ents) if(e.hostile&&!e.dead&&!CALM_STATES.has(e.state)&&near2(e.pos,P.pos)<42) return true; return false; }
 function scoreWanted(real){ if(!['play','choice','paused'].includes(G.state)||filmQuiet()) return null; if(G.state!=='play') return SCORE.now;
   if(inFight()) SCORE.hold=7; else SCORE.hold-=real; if(SCORE.hold>0) return 'battle';
-  if(MUSIC.gain&&musicWanted()>0) return null;
   if((G.phase==='night'||(G.phase==='raid'&&PLAN.k===1))&&!G.alarm) return 'stealth';
   if(SCORE.now==='steppe'||SCORE.now==='dusk') return SCORE.now;
   SCORE.rest-=real; if(SCORE.rest>0) return null; return todSample(TOD.cur).night>0.25||TOD.cur>0.64?'dusk':'steppe'; }
@@ -12826,13 +12817,21 @@ function olDeer(){ if(PRO.deer) return PRO.deer; const S=1024, t=canvasTex(S,S,x
    Each shot has its place in the film: a shot that waits for a line holds its last frame, the next one starts from its own */
 const FILM={v:null,ok:false,at:[0,8.6,11.9,17.1,20.5,24.1,28.7,35.1,40.1,42.2,49,55.2,58.7,60.4,68.4,74.4,79.2,85.6]};
 function filmLoad(){ if(FILM.v||window.NO_FILM) return; const v=FILM.v=document.createElement('video'); v.muted=true; v.playsInline=true; v.preload='auto'; v.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:1;display:none;pointer-events:none'; v.addEventListener('canplaythrough',()=>{ FILM.ok=true; }); v.addEventListener('error',()=>{ FILM.ok=false; FILM.bad=true; v.style.display='none'; }); /* the whole film first, then the picture: so it can jump to a shot on any server and never stops to load */ fetch('film/operation.mp4?v=5').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{ v.src=URL.createObjectURL(b); v.load(); }).catch(()=>{ FILM.ok=false; FILM.bad=true; }); const c=renderer.domElement; c.parentNode.insertBefore(v,c.nextSibling); }
+/* the sound of the film: its own track (tools/film/sound.py), led by the picture. The video itself stays mute, so that any browser lets it start */
+function filmSoundLoad(){ if(FILM.sb||FILM.sl||!AC) return; FILM.sl=true; fetch('film/prologue.mp3?v=1').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).then(b=>{ FILM.sb=b; }).catch(err=>console.warn('film sound',err)); }
+function filmHush(f){ const S=FILM.src; if(!S) return; FILM.src=null; try{ S.g.gain.cancelScheduledValues(AC.currentTime); S.g.gain.setTargetAtTime(0,AC.currentTime,f/3); S.s.stop(AC.currentTime+f*1.5); }catch(err){} }
+function filmSound(){ const v=FILM.v; if(!AC) return; filmSoundLoad(); const run=!!v&&FILM.i>=0&&!v.paused&&!v.seeking&&v.readyState>=2&&!muted&&G.state==='play'&&!!FILM.sb;
+  if(!run){ if(FILM.src&&(!v||v.seeking||G.state!=='play'||muted||v.style.display==='none'||performance.now()-(FILM.lastRun||0)>260)) filmHush(0.08); return; }
+  FILM.lastRun=performance.now(); const now=AC.currentTime, S=FILM.src; if(S){ const at=now-S.t0; S.g.gain.setTargetAtTime(0.95*SFXVOL,now,0.05); if(Math.abs(at-v.currentTime)<0.16){ S.off=0; return; } if((S.off=(S.off||0)+1)<4) return; filmHush(0.06); } /* the picture jumped: the sound goes after it */
+  if(v.currentTime>FILM.sb.duration-0.1) return; const s=AC.createBufferSource(), g=AC.createGain(); s.buffer=FILM.sb; g.gain.value=0; g.gain.setTargetAtTime(0.95*SFXVOL,now,0.02); s.connect(g); g.connect(AC.destination); s.start(now,v.currentTime); FILM.src={s,g,t0:now-v.currentTime}; }
+const filmHeard=()=>!!FILM.src||(FILM.i>=0&&!!FILM.sb&&!!FILM.v&&FILM.v.style.display!=='none');
 function filmShot(i){ const v=FILM.v; if(!v||!FILM.ok){ FILM.i=-1; return; } FILM.i=i; if(Math.abs(v.currentTime-FILM.at[i])>0.25) v.currentTime=FILM.at[i]; v.style.display='block'; const p=v.play(); if(p&&p.catch) p.catch(()=>{ v.style.display='none'; FILM.i=-1; }); }
 /* the film leads: the clock of the scene follows it, so a slow machine sees every shot whole and in time. After a long stall (the first frame of a new place) the film goes back to where the scene is */
 function filmSync(){ const v=FILM.v, a=FILM.at[FILM.i], d=FILM.at[FILM.i+1]-a, q=v.currentTime-a; if(v.seeking||G.state!=='play') return; if(TOPK.raw>0.5&&q>SCN.t+0.4&&SCN.t<d-0.3){ v.currentTime=a+SCN.t; return; } if(q>SCN.t) SCN.t=Math.min(q,d); }
 /* under the film the game's own picture is drawn only now and then, to keep it warm */
 let filmN=0; function filmCover(){ const v=FILM.v; return !!v&&FILM.i>=0&&v.style.display!=='none'&&v.readyState>=2&&G.state==='play'&&++filmN%8!==0; }
-function filmTick(){ const v=FILM.v; if(!v||!(FILM.i>=0)) return; filmSync(); if(G.state!=='play'){ if(!v.paused) v.pause(); } else if(v.currentTime>=FILM.at[FILM.i+1]-0.09){ if(!v.paused) v.pause(); } else if(v.paused&&!v.ended){ const p=v.play(); if(p&&p.catch) p.catch(()=>{}); } }
-function filmOff(){ const v=FILM.v; FILM.i=-1; if(v){ v.pause(); v.style.display='none'; } }
+function filmTick(){ const v=FILM.v; if(!v||!(FILM.i>=0)) return; filmSync(); filmSound(); if(G.state!=='play'){ if(!v.paused) v.pause(); } else if(v.currentTime>=FILM.at[FILM.i+1]-0.09){ if(!v.paused) v.pause(); } else if(v.paused&&!v.ended){ const p=v.play(); if(p&&p.catch) p.catch(()=>{}); } }
+function filmOff(){ const v=FILM.v; FILM.i=-1; filmHush(0.9); if(v){ v.pause(); v.style.display='none'; } }
 /* the day and the place, low on the left, as in a chronicle film */
 const olDateEl=(()=>{ const d=document.createElement('div'); d.style.cssText='position:fixed;left:max(6vw,28px);bottom:max(17vh,96px);z-index:5;pointer-events:none;opacity:0;transition:opacity 1.1s;color:#f3ede0;font-family:Georgia,"Times New Roman",serif;text-shadow:0 1px 10px rgba(0,0,0,.75)'; d.innerHTML='<div style="font-size:clamp(22px,2.7vw,40px)"></div><div style="font-size:clamp(14px,1.35vw,20px);opacity:.82;margin-top:6px"></div>'; document.body.appendChild(d); return d; })();
 let olDateT=0; function olDate(a,b){ olDateEl.children[0].textContent=a; olDateEl.children[1].textContent=b; clearTimeout(olDateT); olDateT=setTimeout(()=>{ olDateEl.style.opacity=1; olDateT=setTimeout(()=>{ olDateEl.style.opacity=0; },4600); },900); }
@@ -12895,7 +12894,7 @@ FEAT.epilogue=function(then){ PRO.on=true; fade(()=>{ PRO.keep={t:0.4,st:STORM_U
     ],()=>{ olDark(1,0.3); olClear(); if(PRO.ph) PRO.ph.visible=false; FEAT.modernFar(false); then(); setTimeout(()=>olDark(0,1.6),80); }); }); };
 
 /* ---------- joints ---------- */
-FEAT.prologue=function(then){ if(window.NO_PROLOGUE||NET.on){ then(); return; } fadeEl.style.transition='none'; fadeEl.style.opacity=1; filmLoad(); let wait=0; const go=()=>{ PRO.pend=0; if(G.phase!=='camp') { olDark(0,0.4); return; } if(G.state!=='play'){ PRO.pend=setTimeout(go,200); return; } /* paused in the first moment: it waits */ if(FILM.v&&!FILM.ok&&!FILM.bad&&wait++<50){ PRO.pend=setTimeout(go,200); return; } try{ prologue(then); }catch(err){ console.error(err); olClear(); olDark(0,0.4); then(); } }; PRO.pend=setTimeout(go,140); };
+FEAT.prologue=function(then){ if(window.NO_PROLOGUE||NET.on){ then(); return; } fadeEl.style.transition='none'; fadeEl.style.opacity=1; filmLoad(); filmSoundLoad(); let wait=0; const go=()=>{ PRO.pend=0; if(G.phase!=='camp') { olDark(0,0.4); return; } if(G.state!=='play'){ PRO.pend=setTimeout(go,200); return; } /* paused in the first moment: it waits */ if(FILM.v&&!FILM.ok&&!FILM.bad&&wait++<50){ PRO.pend=setTimeout(go,200); return; } try{ prologue(then); }catch(err){ console.error(err); olClear(); olDark(0,0.4); then(); } }; PRO.pend=setTimeout(go,140); };
 { const _as=applySave; applySave=function(s){ if(PRO.pend){ clearTimeout(PRO.pend); PRO.pend=0; olDark(0,0.6); } if(PRO.on){ PRO.then=null; sceneDrop(); olClear(); olDark(0,0.6); } _as(s); }; }
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(!PRO.on) return; const dt=Math.min(real,0.05); if(!SCN.on&&PRO.keep&&!BOR.busy&&G.state==='play'){ olClear(); olDark(0,0.4); return; } if(!PRO.hero) P.h.root.visible=P.H.root.visible=false; else P.h.root.visible=P.H.root.visible=true; for(const e of PRO.c) if(e.job==='sit'&&e.seatY!==undefined&&PRO.car&&SCN.i===0) e.root.position.y=e.seatY; for(const e of PRO.c) e.root.visible=e.show!==false; for(const k of ['road','med','ward','deer','ph','far']) if(PRO[k]&&PRO[k].visible) PRO[k].traverse(NEARBY); for(const e of PRO.c) if(e.root.visible) e.root.traverse(NEARBY); olBlasts(dt); if(!PRO.hero) for(const m of WISPY_SET) m.visible=false; if(SCN.on&&SCN.i>=4&&SCN.i<=6&&PRO.road&&PRO.road.visible) hemi.intensity*=1.9; if(PRO.tick) PRO.tick(dt);
     if(PRO.shk>0&&G.cine){ const s=PRO.shk*0.07, t=G.clock*61; G.cine.look.x+=Math.sin(t)*s; G.cine.look.y+=Math.sin(t*1.37)*s; G.cine.pos.y+=Math.sin(t*0.83)*s*0.4; }

@@ -26,6 +26,13 @@
 - Micro Pack, Organic Wooshes: помахи зброї.
 - Узято через https://github.com/Robj1925/free-sfx-library
 
+## Звук фільму прологу (`film/prologue.mp3`)
+
+Зведено з записів скриптом `tools/film/sound.py`. Вітер і копита взято з `sfx/` (0 A.D., CC BY-SA 3.0), тому вся доріжка поширюється за CC BY-SA 3.0. Решта записів CC0:
+
+- ESC-50 (https://github.com/karolpiczak/ESC-50), лише кліпи з позначкою CC0, автори на freesound.org: fastson (дизель у русі, 243773), ibirdfilm (дизель на місці, 128160), chrscrwfrd18 (156999) і daveincamas (161519) (грім), soundmary (розрив, 117616), Ryding (кроки по листю, 94342), MentalSanityOff (кроки по гравію, 218304), UncleSigmund (30709), movethemoon (205526) і harleto (207116) (дихання).
+- https://github.com/Robj1925/free-sfx-library: Kenney (Impact Sounds, RPG Audio), 25 CC0 bang, 25 CC0 mud, 100 CC0 SFX, 100 CC0 wood/metal, 30 CC0 loops, Micro Pack (Chairmat, Kitchen Knives, Paper Cutter), Toolbox Rummaging.
+
 ## Як зібрати наново
 
 `python3 -I tools/sound/build_sounds.py <0ad> <free-sfx-library> <теки Kenney>`
