@@ -16,7 +16,7 @@ P
   else ffmpeg -v error -y -framerate $3 -pattern_type glob -i "$2" -vf "$f,format=yuv420p,tpad=stop_mode=clone:stop_duration=2" -frames:v $n -r 24 -c:v libx264 -preset fast -crf 12 out/s/$1.mp4; fi; }
 if [ "$1" = road ]; then
 one r0 "rd/o/pass/f_*.png" 24 3.0; one r1 "rd/o/bed/f_*.png" 24 1.8; one r2 "rd/o/hit/f_*.png" 24 3.8; one r3 "rd/o/roll/f_*.png" 24 3.3; one r4 "rd/o/run/f_*.png" 24 5.2; one r5 "rd/o/alive/f_*.png" 24 3.4; one r6 "rd/o/ok/f_*.png" 24 3.6; one r7 "rd/o/blood/f_*.png" 12 4.6; one r8 "rd/o/fall/f_*.png" 24 6.4; fi
-one o0 "op2/cut/f_*.png" 24 5 op; one o1 "op2/near/f_*.png" 24 3.6 op; one o2 "op2/open/f_*.png" 24 5 op; one o3 "op2/wipe/f_*.png" 24 6.2 op; one o4 "op2/pull/f_*.png" 24 3.5 op; one o5 "op2/drop/f_*.png" 24 1.7 op; one o6 "op2/sew/f_*.png" 24 8 op; one o7 "op2/face/f_*.png" 24 6 op; one o8 "op2/soul/f_*.png" 24 4.8 op; one o9 "op2/ink/f_*.png" 24 6.4 op
+one o0 "op2/cut/f_*.png" 24 5 op; one o1 "op2/near/f_*.png" 24 2.1 op; one o2 "op2/open/f_*.png" 24 5 op; one o2b "op2/turn/f_*.png" 24 1.8 op; one o3 "op2/wipe/f_*.png" 24 6.2 op; one o4 "op2/pull/f_*.png" 24 3.5 op; one o5 "op2/drop/f_*.png" 24 1.7 op; one o6 "op2/sew/f_*.png" 24 8 op; one o7 "op2/facea/f_*.png" 12 3 op; one o7b "op2/lean/f_*.png" 24 3 op; one o8 "op2/soul/f_*.png" 24 4.8 op; one o9 "op2/ink/f_*.png" 24 6.4 op
 wait
 ffmpeg -v error -y -f concat -i out/list.txt -c:v libx264 -preset slow -crf 25 -pix_fmt yuv420p -force_key_frames "$KF" -movflags +faststart out/operation.mp4
 ffmpeg -v error -y -i out/operation.mp4 -c:v libvpx -b:v 2500k -deadline realtime -cpu-used 5 out/operation.webm
