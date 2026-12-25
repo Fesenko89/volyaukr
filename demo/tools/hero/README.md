@@ -45,3 +45,6 @@ blinks, and moves the lips of whoever is speaking. Real heads are worn only near
 
 `dress.sh` runs `dress.py` (the cloth simulation of each cut of the caftan) and `dress_fit.py` writes `dress.glb`: the caftans with folds and everything worn
 over them. These too are used only near the camera; farther off people keep the light clothes of `people.glb`.
+
+`python bare.py` writes `bare.glb`: the bare trunk and arms of a man, one trained and one ordinary, which the game mixes for each person. It shares its
+neck with `head_m.glb` (`heads.py` leaves the points in `faceX_m.npz`; `NECK_ONLY=1` stops there) and its wrists with the hands of `people.glb`.

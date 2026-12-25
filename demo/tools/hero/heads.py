@@ -80,6 +80,8 @@ VI=np.array(VI); VU=np.array(VU,f4); TR=np.array(TR,np.uint32); print('N light',
 # under the collar the neck draws in, so that it never comes through the cloth
 def neck(P): Q=P.copy(); e=np.maximum(abs(Q[:,0])-.064,0)*(Q[:,1]<1.545)*np.clip((1.545-Q[:,1])/.02,0,1); Q[:,0]-=np.sign(Q[:,0])*e*.85; Q[:,1]-=e*.9; t=np.clip((1.500-Q[:,1])/.05,0,1); Q[:,0]*=1-(.06 if not F_ else .26)*t; Q[:,2]=-.03+(Q[:,2]+.03)*(1-(.10 if not F_ else .16)*t); return Q
 XN=neck(X)
+np.savez(S+'/faceX_%s.npz'%SX,X=out(X[VI]),T=TR,A=out(X),idx=H.idx)   # the neck as it was, for the bare trunk (bare.py)
+if os.environ.get('NECK_ONLY'): sys.exit()
 lo_me=bpy.data.meshes.new('low'); lo_me.from_pydata(H.bl(X[VI]).tolist(),[],TR.tolist()); lo_me.shade_smooth(); u=lo_me.uv_layers.new(name='u'); u.data.foreach_set('uv',VU[TR.ravel()].ravel())
 # smooth normals over the seams of the UV
 def normals(P):

@@ -151,7 +151,7 @@ def sew_pose(t,stop=99,first=3):
 def sew_draw(h,hl,T,af,p):
     draw2(nur,'R',h,NH,None,.112); show(*NH); drawpen(nur,'L',hl,T,af,.026); show(*FC)
 def docdab(p,C,t):
-    d=sm(2.75,3.1,p)*(1-sm(3.45,3.8,p)); P=C+V((.105,-.075,.040)).lerp(V((.012,-.010,.006)),d); L=doc.local('L',G['hook']); r=dict(T=P+V((0,0,.012)),rot=frame((-.76,.42,-.58),(-.10,-.05,-1),'L'),off=tuple((L['index']+L['middle'])/2),g=G['hook'],pole=(.5,-.9,-.6)); q=(.24,.16); rr=restat(doc,'R',V((q[0],q[1],1.225)),(-.80,-.25,-.35),(-.1,.05,-1)); rr['pole']=(.6,.8,-.5); return r,rr
+    d=0.; P=C+V((.105,-.075,.040)).lerp(V((.012,-.010,.006)),d); L=doc.local('L',G['hook']); r=dict(T=P+V((0,0,.012)),rot=frame((-.76,.42,-.58),(-.10,-.05,-1),'L'),off=tuple((L['index']+L['middle'])/2),g=G['hook'],pole=(.5,-.9,-.6)); q=(.24,.16); rr=restat(doc,'R',V((q[0],q[1],1.225)),(-.80,-.25,-.35),(-.1,.05,-1)); rr['pole']=(.6,.8,-.5); return r,rr
 def docsew(t,p,C,at,yaw,lean,neck):
     l,r=docdab(p,C,t); doc.pose(dict(at=at,yaw=yaw,lean=lean,neck=neck,R=r,L=l)); fp=(loc(doc.W['index_04_leaf_l'])+loc(doc.W['middle_04_leaf_l']))/2; place(GZ.o,fp+V((-.002,0,-.007)),(1,-.3,0),(0,1,0)); GZ.soak(.55)
 def sew_at(t):
