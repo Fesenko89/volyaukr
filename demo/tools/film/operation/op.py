@@ -19,7 +19,7 @@ BODY0=np.array([v.co for v in BODY.data.vertices])
 RW,RH=(-.32,.32),(-.62,.16)
 def relief():
     from scipy.ndimage import gaussian_filter as gf
-    d=np.load(FILM+'/op/relief.npz')['front' if SUP else 'back'].astype(np.float32); d=np.clip(d,-.0075,.016)*(1.15 if SUP else 1.05); n=d.shape[0]; X,Y=np.meshgrid(np.linspace(*RW,n),np.linspace(*RH,n))
+    d=np.load(FILM+'/op/relief.npz')['front' if SUP else 'back'].astype(np.float32); d=np.clip(d,-.0075,.016)*((1.8 if SH in('open','near') else 1.15) if SUP else 1.05); n=d.shape[0]; X,Y=np.meshgrid(np.linspace(*RW,n),np.linspace(*RH,n))
     if not SUP: d*=1-np.exp(-(((X-.080)**2+(Y+.283)**2)/.052**2)**2)
     d=gf(d,2); im=bpy.data.images.new('relief',n,n,float_buffer=True); im.colorspace_settings.name='Non-Color'; p=np.ones((n,n,4),np.float32); p[...,:3]=(.5+d/.04)[...,None]; im.pixels.foreach_set(p.ravel()); im.update(); t=bpy.data.textures.new('relief','IMAGE'); t.image=im; t.extension='EXTEND'; e=bpy.data.objects.new('reliefbox',None); col.objects.link(e); e.location=((RW[0]+RW[1])/2,(RH[0]+RH[1])/2,1); e.scale=((RW[1]-RW[0])/2,(RH[1]-RH[0])/2,1); bpy.context.view_layer.update()
     for o in [BODY]+INK:
@@ -274,7 +274,7 @@ def shoot(p,l,fov,foc=None,roll=0,stop=2.8):
     P,L=V(p),V(l); cam.location=P; q=(L-P).to_track_quat('-Z','Y'); cam.rotation_euler=(q@Q((0,0,1),roll)).to_euler(); CD.sensor_fit='HORIZONTAL'; CD.sensor_width=36; CD.lens=18/math.tan(math.radians(fov)/2); CD.dof.focus_distance=(V(foc)-P).length if foc else (L-P).length; CD.dof.aperture_fstop=stop
 def hand(sway,t,a=.0022): return tuple(a*NZ.noise(V((t*.9+i*7,sway,i))) for i in range(3))
 def hairdo():
-    if os.environ.get('NOGOWN'): return
+    if os.environ.get('NOGOWN') and SH!='turn': return
     """hair, brows, moustache and stubble, hair by hair; they grow in the resting pose of the road film and the head brings them here"""
     import numpy as np; sys.path.insert(0,FILM+'/rd'); from hair import grow; f4=np.float32; me=BODY.data
     rest=np.fromfile(FILM+'/rd/g4/m35.rest',f4).reshape(-1,3); first=np.asarray(g['OB']['m7'][1]); inv={int(q):i for i,q in enumerate(first)}; raw=np.fromfile(FILM+'/'+D0+'/m7.idx',np.uint8); nv=int(first.max())+1
@@ -301,6 +301,21 @@ exec(open(FILM+'/op/soul.py').read())
 DR=not os.environ.get('NOGOWN') and not os.environ.get('BARE') and SH not in('soul','ink','vis')
 if DR:
     import gown; KN=m['gown']('knit',(.23,.31,.29)); SCR=m['gown']('scrub',(.030,.085,.115)); [gown.dress(bpy,x,SH,x.caftan.data.materials[0],KN,SCR) for x in(doc,nur)]
+if SH in('wipe','turn') and not DR and not os.environ.get('BARE'):
+    # the plain coat follows the arm exactly: its sleeve is cut straight, flared a little and the knitted cuff comes out of it
+    import gown,bmesh; KN=m['gown']('knit',(.23,.31,.29))
+    for x in(doc,nur):
+        bm=bmesh.new(); bm.from_mesh(x.caftan.data)
+        for sg in(1,-1): bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(sg*.624,0,0),plane_no=(sg,0,0),clear_outer=True,dist=1e-5)
+        w=x.rest['Fist.L'].to_translation()
+        for v in bm.verts:
+            k=sm(.42,.60,abs(v.co.x))
+            if k>0:
+                d=V((0,v.co.y-w.y,v.co.z-w.z+.002)); l=d.length or 1; r_=.0470+.0025*math.sin(math.atan2(d.y,d.z)*5+v.co.x*30); v.co+=d/l*max(0,r_-l)*k
+        bm.to_mesh(x.caftan.data); bm.free(); gown.knit(bpy,x,KN);
+        for o_ in x.extra[-2:]:
+            for v in o_.data.vertices: d=V((0,v.co.y-w.y,v.co.z-w.z+.002)); v.co+=d.normalized()*.0024
+        gown.refpos(KN) if x is doc else None
 S=SHOTS[SH]; sc.view_settings.exposure=dict(pull=.0,sew=-.15,open=.1,near=.05,wipe=.15,face=.05,lean=.10,soul=.05,ink=-.05,vis=.25).get(SH,.35); S['init']()
 if os.environ.get('DBG'): exec(open(FILM+'/op/dbg.py').read()); sys.exit() if False else os._exit(0)
 n=int(round(S['d']*24)); L=range(n) if FRS=='all' else range(0,n,2) if FRS=='even' else range(1,n,2) if FRS=='odd' else [int(x) for x in FRS.split(',')]

@@ -27,9 +27,10 @@ def cutting(t,T,y0,step,ya,free=False):
 def cut_at(t):
     cutting(t,.78,.10,.034,0); h=hand(1,t); k=t/5; shoot((lerp(-.34,-.20,k)+h[0],lerp(2.02,1.80,k)+h[1],lerp(2.20,2.12,k)+h[2]),(.0,-.12,1.17),50,(0,-.05,1.18),stop=4)
 SHOTS['cut']=dict(d=5.0,init=supine,at=cut_at)
+def near_init(): supine(); chestuv()
 def near_at(t):
     cutting(t,.60,-.12,.060,0,True); ka,yt,yc=snip(t,.60,-.12,.060); h=hand(2,t,.0012); shoot((-.13+h[0],yc-.40+h[1],1.53+h[2]),(.0,yc-.010,1.185),34,(0,yc-.03,1.19),stop=4)
-SHOTS['near']=dict(d=3.6,init=supine,at=near_at)
+SHOTS['near']=dict(d=3.6,init=near_init,at=near_at)
 def open_at(t):
     o=sm(.15,2.1,t); W_=lambda y,sd:lerp(.055,.140,o)*(.90+.10*math.cos((y+.15)*5)); SHIRT.set(W_,.008); hide_all=[hide(x) for x in alltools()]
     y1=-.20; y2=-.36; e1=SHIRT.edge(y1,1,W_(y1,1)); e2=SHIRT.edge(y2,1,W_(y2,1)); off=sm(2.5,3.2,t)
@@ -37,7 +38,26 @@ def open_at(t):
     doc.pose(dict(at=(.52,-.10),yaw=-math.radians(82),lean=.46-.16*off,neck=(.62-.12*off,.05+.35*sm(2.7,3.6,t)*(1-sm(4.3,4.9,t)),0),R=r,L=l))
     e3=SHIRT.edge(-.22,-1,W_(-.22,-1)); nl=pinchat(nur,'L',up(e3,.014),(.6,-.05,-.8),(.5,.45,-.45)); nl['pole']=(-.5,.8,-.6); np_=key(t,[(0,(-.075,-.40,1.22)),(1.1,(-.075,-.40,1.22)),(2.0,(-.066,-.545,1.155)),(2.35,(-.050,-.548,1.112))]); L=nur.local('R',G['flat']); nr_=dict(T=np_,rot=frame((.86,-.05,-.50),(.35,.35,-.85),'R'),off=tuple(L['middle']),g=gmix('flat','holder',0),pole=(-.6,-.9,-.4))
     nur.pose(dict(at=(-.50,-.36),yaw=math.radians(88),lean=.42,neck=(.58,-.20,0),L=nl,R=nr_)); h=hand(3,t); k=t/5; shoot((lerp(.10,.02,k)+h[0],lerp(.62,.46,k)+h[1],lerp(1.92,1.84,k)+h[2]),(0,-.27,1.16),42,(0,-.25,1.2),stop=4)
-SHOTS['open']=dict(d=5.0,init=supine,at=open_at)
+def chestuv():
+    """the drawing of the chest is in the skin itself and lies on him straight, as the needle laid it"""
+    im=next(n.image for mt in INK[1].data.materials for n in mt.node_tree.nodes if n.type=='TEX_IMAGE' and n.image); hide(INK[1]); w=.325; h=w*2048/1640; y0=-.418
+    for mt in BODY.data.materials:
+        t=mt.node_tree; add=t.nodes.new; ln=t.links.new
+        def M(op,a,b=None,c=None):
+            n=add('ShaderNodeMath'); n.operation=op
+            for q,v in enumerate((a,b,c)):
+                if v is not None: ln(v,n.inputs[q]) if hasattr(v,'links') else setattr(n.inputs[q],'default_value',v)
+            return n.outputs[0]
+        ge=add('ShaderNodeNewGeometry'); sp=add('ShaderNodeSeparateXYZ'); ln(ge.outputs['Position'],sp.inputs[0]); X_,Y_,Z_=sp.outputs; U_=M('SUBTRACT',.5,M('MULTIPLY',M('ARCSINE',M('DIVIDE',X_,.21)),.21/w)); V_=M('SUBTRACT',1.,M('DIVIDE',M('SUBTRACT',Y_,y0),h)); at=add('ShaderNodeCombineXYZ'); ln(U_,at.inputs[0]); ln(V_,at.inputs[1]); on=M('MULTIPLY',M('LESS_THAN',M('ABSOLUTE',X_),.20),M('GREATER_THAN',Z_,.99))
+        tx=add('ShaderNodeTexImage'); tx.image=im; tx.extension='CLIP'; tx.interpolation='Cubic'; ln(at.outputs[0],tx.inputs['Vector'])
+        for b in [n for n in t.nodes if n.type=='BSDF_PRINCIPLED']:
+            i_=b.inputs['Base Color']; mx=add('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='MIX'; l=i_.links[0].from_socket if i_.links else None
+            if l: ln(l,mx.inputs[6])
+            else: mx.inputs[6].default_value=i_.default_value
+            dk=add('ShaderNodeMix'); dk.data_type='RGBA'; dk.blend_type='MULTIPLY'; dk.inputs[0].default_value=1; ln(tx.outputs['Color'],dk.inputs[6]); dk.inputs[7].default_value=(.62,.50,.50,1); ln(dk.outputs[2],mx.inputs[7]); mu=add('ShaderNodeMath'); mu.operation='MULTIPLY'; mu.inputs[1].default_value=.90; ln(M('MULTIPLY',tx.outputs['Alpha'],on),mu.inputs[0]); ln(mu.outputs[0],mx.inputs[0]); ln(mx.outputs[2],i_)
+def open_init():
+    supine(); chestuv(); L_=[o for o in bpy.data.objects if o.type=='LIGHT']; L_[0].data.energy=11; g['light']('AREA',(-1.25,-.95,1.72),15,.30,(1,.93,.84),(0,-.22,1.12))
+SHOTS['open']=dict(d=5.0,init=open_init,at=open_at)
 # ---------- prone ----------
 def headturn(o,k=1):
     P=[v.co.copy() for v in o.data.vertices]; c=V((0,0,1.045)); Pn=[]
@@ -181,3 +201,27 @@ def C_LEAN(): return (WD.at(ST_U[3],0)+WD.at(ST_U[3],0))*.5
 SHOTS['lean']=dict(d=2.9,init=lean_init,at=lean_at)
 def mouthset():
     return None
+
+# ---------- they turn him over: he is let down from his side on to his chest, the back with the wound comes up ----------
+def turn_init():
+    global EMP,ZT,TV; before=set(bpy.data.objects); hb=set(before); prone(); WD.set(.0046); bloodbase(); BL.push(); g['light']('AREA',(-1.5,.55,1.85),9,.45,(1,.94,.86),(0,-.30,1.08))
+    EMP=bpy.data.objects.new('turn',None); col.objects.link(EMP); P=np.array([v.co for v in BODY.data.vertices]); TV=P[(np.abs(P[:,0])<.185)&(P[:,1]>-.50)&(P[:,1]<-.02)]; ZT=TV[:,2].min()
+    roll=[BODY]+INK+HAIR+list(WD.o if isinstance(WD.o,(list,tuple)) else [WD.o])+[bpy.data.objects['reliefbox']]+[o for o in bpy.data.objects if o not in hb and o.type in('CURVES','CURVE','MESH') and o.name.lower().startswith(('hair_олесь','face_олесь','eye'))]
+    print('new',[o.name+':'+o.type for o in bpy.data.objects if o not in hb],flush=True); bpy.context.view_layer.update(); done=set()
+    for o in roll:
+        if o.name in done or o.parent: continue
+        done.add(o.name); o.parent=EMP
+        for mt in (o.data.materials if o.data and hasattr(o.data,'materials') else []):
+            if mt is None or mt.get('spun'): continue
+            mt['spun']=1; t=mt.node_tree
+            for l in list(t.links):
+                if l.from_node.type=='NEW_GEOMETRY' and l.from_socket.name=='Position': to=l.to_socket; t.links.remove(l); tc=t.nodes.new('ShaderNodeTexCoord'); tc.object=EMP; t.links.new(tc.outputs['Object'],to)
+def turn_at(t):
+    th=math.radians(key(t,[(0,(103,)),(.25,(101,)),(1.05,(76,)),(1.35,(69,)),(2.15,(8,)),(2.4,(0,)),(3,(0,))])[0]); c=V((0,0,1.045)); Rr=M.Rotation(-th,4,'Y'); A=np.array(Rr.to_3x3()); z=((TV-np.array(c))@A.T)[:,2].min(); W=M.Translation((.03*th/2.06,0,ZT-z))@Rr@M.Translation(-c); EMP.matrix_world=W; R3=Rr.to_3x3()
+    def on(med,sd,x,y,f,n,dz=.010): r=restat(med,sd,W@V((x,y,top(x,y)+dz)),R3@V(f),R3@V(n)); return r
+    dl=on(doc,'L',.150,-.42,(-.80,.10,-.45),(-.1,.05,-1)); dl['pole']=(.5,-.9,-.5); dr=on(doc,'R',.145,-.17,(-.80,-.10,-.45),(-.1,-.05,-1),.010+.12*sm(2.3,2.7,t)); dr['pole']=(.6,.8,-.6)
+    k=th/2.06; doc.pose(dict(at=(.47-.03*k,-.28),yaw=-math.radians(88),lean=.46+.30*k,neck=(.58,-.05,0),R=dr,L=dl,breath=.006*math.sin(t*2)))
+    nr_=restat(nur,'R',W@V((.092,-.70,1.05)),R3@V((.05,.9,-.25)),R3@V((-1,-.05,0))); nr_['pole']=(.8,-.5,-.6); nl=restat(nur,'L',W@V((-.095,-.70,1.04)),R3@V((-.05,.9,-.25)),R3@V((1,-.05,0))); nl['pole']=(-.8,-.5,-.6)
+    nur.pose(dict(at=(-.06,-1.16),yaw=math.radians(180),lean=.52+.10*k,neck=(.60,.0,0),R=nr_,L=nl)); [hide(x) for x in alltools()]
+    h=hand(7,t,.003); q=sm(0,2.7,t); shoot((-1.28+.10*q+h[0],-.16-.04*q+h[1],1.50+.12*q+h[2]),(-.03,-.31,1.10-.03*q),37,(-.10,-.30,1.12),stop=3.2)
+SHOTS['turn']=dict(d=2.7,init=turn_init,at=turn_at)

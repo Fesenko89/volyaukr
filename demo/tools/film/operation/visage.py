@@ -26,5 +26,5 @@ class Visage:
 VIS=None
 def hairdo():
     global VIS
-    if os.environ.get('NOGOWN'): return
+    if SH!='turn' and os.environ.get('NOGOWN'): return
     sys.path.insert(0,FILM+'/rd'); VIS=Visage()
