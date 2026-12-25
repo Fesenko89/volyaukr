@@ -221,7 +221,9 @@ FJOBS.tag=(e,p,dt,ck)=>{ const T=G.kidsTag; if(!T) return; const it=T.kids[T.it]
       tx=best.pos.x; tz=best.pos.z; if(bd<0.8&&T.cool<=0){ T.it=T.kids.indexOf(best); T.cool=1.2; ambient('kids',e.pos.x,e.pos.z,40,1); } }
   else { const ax=e.pos.x-it.pos.x, az=e.pos.z-it.pos.z, al=Math.hypot(ax,az)||1; tx=e.pos.x+ax/al*3+Math.sin(G.clock*0.7+e.phase)*2; tz=e.pos.z+az/al*3+Math.cos(G.clock*0.6+e.phase)*2; }
   const cx=tx-T.c.x, cz=tz-T.c.z, cl=Math.hypot(cx,cz); if(cl>6.5){ tx=T.c.x+cx/cl*6.5; tz=T.c.z+cz/cl*6.5; }
-  const fx=tx-e.pos.x, fz=tz-e.pos.z, fl=Math.hypot(fx,fz); if(fl<0.3) return null;
+  let fx=tx-e.pos.x, fz=tz-e.pos.z, fl=Math.hypot(fx,fz); if(fl<0.3) return null;
+  /* he runs in curves: the wish turns at once, the legs a little later */
+  { const k=1-Math.exp(-dt*3.2); e.tgx=lerp(e.tgx===undefined?fx/fl:e.tgx,fx/fl,k); e.tgz=lerp(e.tgz===undefined?fz/fl:e.tgz,fz/fl,k); const l=Math.hypot(e.tgx,e.tgz); if(l>0.05){ fx=e.tgx/l; fz=e.tgz/l; fl=1; } const w=steerRound(e,fx/fl,fz/fl,3,dt); fx=w.x; fz=w.z; fl=1; }
   e.facing=turnTo(e.facing,Math.atan2(fx,fz),7*dt); const sp=(e===it?3.9:3.5)*(T.cool>0&&e===it?0.3:1); e.phase+=dt*sp*2.6; walkInto(p,e.phase,1.3); p.aRx=-0.6+Math.sin(e.phase)*0.6; p.aLx=-0.6-Math.sin(e.phase)*0.6;
   return {mvx:fx/fl,mvz:fz/fl,sp}; };
 // a scheduled worker: walks to the place of the current task, then does it

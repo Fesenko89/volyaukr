@@ -2814,7 +2814,7 @@ function updateEnt(e,dt){
       else if(job==='stir'){ p.aRx=-1.15+Math.sin(ck*2.2)*0.18; p.aRz=-0.25+Math.cos(ck*2.2)*0.3; p.aLx=-0.8; p.ux=0.35; e.facing=e.baseFacing; }
       else if(job==='walk'){
         if(e.wait>0){ e.wait-=dt; } else { const tg=e.path[e.wp||0], fx=tg.x-e.pos.x, fz=tg.z-e.pos.z, fl=Math.hypot(fx,fz);
-          if(fl<0.6){ e.wp=((e.wp||0)+1)%e.path.length; if(!e.led) e.wait=rand(1,3); } else { mvx=fx/fl; mvz=fz/fl; sp=e.spd; e.facing=turnTo(e.facing,Math.atan2(fx,fz),4*dt); } }
+          if(fl<0.6){ e.wp=((e.wp||0)+1)%e.path.length; if(!e.led) e.wait=rand(1,3); } else { const w=steerRound(e,fx/fl,fz/fl,fl,dt); mvx=w.x; mvz=w.z; sp=e.spd; e.facing=turnTo(e.facing,Math.atan2(mvx,mvz),4*dt); } }
         if(e.jug&&!e.potHip){ p.aLx=-2.9; p.aLz=-0.3; }
         if(e.led){ if(!e.h.ikB){ p.aLx=-0.9; p.aLz=0.5; } const L=e.led; const bx=e.pos.x-Math.sin(e.facing)*2.4+Math.cos(e.facing)*0.6, bz=e.pos.z-Math.cos(e.facing)*2.4-Math.sin(e.facing)*0.6;
           const lx=bx-L.root.position.x, lz=bz-L.root.position.z, ll=Math.hypot(lx,lz); let hs=0; if(ll>0.15){ hs=Math.min(ll*3,e.spd*1.4); L.root.position.x+=lx/ll*hs*dt; L.root.position.z+=lz/ll*hs*dt; L.root.rotation.y=turnTo(L.root.rotation.y,Math.atan2(lx,lz),3*dt); }
@@ -2863,6 +2863,12 @@ function bodyCollide(o,r){
   if(!P.mounted&&P.H&&P.H.root.visible&&P.H.root.parent) _pLong(o,HS.pos.x,HS.pos.z,HS.heading||0,0.7,FEAT.petHorse&&o===P.pos?0.10:0.45,r);
   const pen=G.pen; if(pen){ const dx=o.x-pen.x, dz=o.z-pen.z, d=Math.hypot(dx,dz); if(Math.abs(d-7)<r+0.15&&d>0.01){
       let a=Math.atan2(dx,dz); if(a<0) a+=TAU; const gap=a>3/14*TAU&&a<4/14*TAU; if(!gap){ const tgt=d<7?7-r-0.15:7+r+0.15; o.x=pen.x+dx/d*tgt; o.z=pen.z+dz/d*tgt; } } } }
+/* a walker looks a step ahead: a wagon, a post or a pit in the way he goes round, and keeps to the side he chose */
+const _steer={x:0,z:0};
+function steerRound(e,hx,hz,far,dt){ _steer.x=hx; _steer.z=hz; if(Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>75) return _steer; const y=floorAt(e.pos.x,e.pos.z), A=Math.min(1.3,far); e.srT=(e.srT||0)-dt;
+  const bad=(x,z)=>{ const px=e.pos.x+x*A, pz=e.pos.z+z*A; if(Math.abs(floorAt(px,pz)-y)>0.28*Math.max(1,A)) return true; for(const u of [0.25,0.65]) for(const v of [-0.4,0.4]) if(Math.abs(floorAt(e.pos.x+x*u-z*v,e.pos.z+z*u+x*v)-y)>0.3) return true; for(const o of obstacles){ if(o.r<0.2||Math.abs(o.x-px)>o.r+0.3||Math.abs(o.z-pz)>o.r+0.3||o.kib) continue; const d=Math.hypot(o.x-px,o.z-pz); if(d<o.r+0.28&&d<Math.hypot(o.x-e.pos.x,o.z-e.pos.z)) return true; } return false; };
+  if(!bad(hx,hz)) return _steer; if(e.srT<=0) e.srS=0; const S=e.srS?[e.srS,-e.srS]:[1,-1];
+  for(let k=1;k<6;k++) for(const s of (e.srS?S.slice(0,k<5?1:2):S)){ const a=s*k*0.42, c=Math.cos(a), n=Math.sin(a), x=hx*c+hz*n, z=hz*c-hx*n; if(!bad(x,z)){ e.srS=s; e.srT=1.6; _steer.x=x; _steer.z=z; return _steer; } } return _steer; }
 function pushOut(o,r,foot){ seloCollide(o,r,foot);
   for(const ob of obstacles){ if(foot&&(ob.np||ob.kib)) continue; const dx=o.x-ob.x, dz=o.z-ob.z, d=Math.hypot(dx,dz), m=ob.r+r; if(d<m&&d>0.001){ o.x+=dx/d*(m-d); o.z+=dz/d*(m-d); } }
 }
@@ -4434,7 +4440,9 @@ FJOBS.tag=(e,p,dt,ck)=>{ const T=G.kidsTag; if(!T) return; const it=T.kids[T.it]
       tx=best.pos.x; tz=best.pos.z; if(bd<0.8&&T.cool<=0){ T.it=T.kids.indexOf(best); T.cool=1.2; ambient('kids',e.pos.x,e.pos.z,40,1); } }
   else { const ax=e.pos.x-it.pos.x, az=e.pos.z-it.pos.z, al=Math.hypot(ax,az)||1; tx=e.pos.x+ax/al*3+Math.sin(G.clock*0.7+e.phase)*2; tz=e.pos.z+az/al*3+Math.cos(G.clock*0.6+e.phase)*2; }
   const cx=tx-T.c.x, cz=tz-T.c.z, cl=Math.hypot(cx,cz); if(cl>6.5){ tx=T.c.x+cx/cl*6.5; tz=T.c.z+cz/cl*6.5; }
-  const fx=tx-e.pos.x, fz=tz-e.pos.z, fl=Math.hypot(fx,fz); if(fl<0.3) return null;
+  let fx=tx-e.pos.x, fz=tz-e.pos.z, fl=Math.hypot(fx,fz); if(fl<0.3) return null;
+  /* he runs in curves: the wish turns at once, the legs a little later */
+  { const k=1-Math.exp(-dt*3.2); e.tgx=lerp(e.tgx===undefined?fx/fl:e.tgx,fx/fl,k); e.tgz=lerp(e.tgz===undefined?fz/fl:e.tgz,fz/fl,k); const l=Math.hypot(e.tgx,e.tgz); if(l>0.05){ fx=e.tgx/l; fz=e.tgz/l; fl=1; } const w=steerRound(e,fx/fl,fz/fl,3,dt); fx=w.x; fz=w.z; fl=1; }
   e.facing=turnTo(e.facing,Math.atan2(fx,fz),7*dt); const sp=(e===it?3.9:3.5)*(T.cool>0&&e===it?0.3:1); e.phase+=dt*sp*2.6; walkInto(p,e.phase,1.3); p.aRx=-0.6+Math.sin(e.phase)*0.6; p.aLx=-0.6-Math.sin(e.phase)*0.6;
   return {mvx:fx/fl,mvz:fz/fl,sp}; };
 // a scheduled worker: walks to the place of the current task, then does it
@@ -6186,11 +6194,11 @@ const FELTW=(function(){ const an=3.55, R=46, c={x:CAMP.x+Math.sin(an)*R,z:CAMP.
   const F={c,ax,dx,dz,roll,u:0,workers:[]}; const W=[{tunic:'#8a4a5a',pants:'#6a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#b8443a',belt:'#e0b04a'},{tunic:'#a8743a',pants:'#5a4a3a',skin:'#e6b48e',hat:'wrap',hatC:'#e8dcc0',belt:'#8a3a2a'},{tunic:'#6a5a8a',pants:'#5a4a3a',skin:'#d9a27a',hat:'wrap',hatC:'#d8c7a3',belt:'#e0b04a'}];
   for(let i=0;i<3;i++){ const e=mkEnt('npc',c.x+rand(-1,1),c.z+rand(-1,1),ax,{look:W[i],job:i<2?'feltRoll':'feltWater',felt:F,side:i?1:-1,who:i===0?'Майстриня повсті':null,line:i===0?'Повсть валяємо всі разом: вовна, вода й руки. Потім її й стріла не проб\'є.':null,reply:i===0?'Добра повсть, тепла буде кибитка.':null}); campNPC.push(e); F.workers.push(e); }
   return F; })();
-FJOBS.feltRoll=(e,p,dt)=>{ const F=e.felt, u=F.u, rx=F.c.x+F.dx*u, rz=F.c.z+F.dz*u, back=-Math.sign(Math.cos(G.clock*0.75)||1);
-  e.pos.x=rx-F.dx*0.75+Math.cos(F.ax)*e.side*0.55; e.pos.z=rz-F.dz*0.75-Math.sin(F.ax)*e.side*0.55; e.facing=F.ax; kneelPose(p); const push=0.5+0.5*Math.sin(G.clock*1.5); p.ux=0.55+0.15*push; p.aLx=-1.35-0.2*push; p.aRx=-1.35-0.2*push; p.aLz=0.15; p.aRz=-0.15; return null; };
-FJOBS.feltWater=(e,p,dt)=>{ const F=e.felt, t=G.clock*0.25, s=Math.sin(t); e.pos.x=F.c.x-F.dx*(1.1+s*0.9)+Math.cos(F.ax)*1.5; e.pos.z=F.c.z-F.dz*(1.1+s*0.9)-Math.sin(F.ax)*1.5; e.facing=F.ax-Math.PI/2; p.ux=0.35; p.aLx=-1.0; const fl=Math.sin(G.clock*4);
+FJOBS.feltRoll=(e,p,dt)=>{ const F=e.felt, rx=F.c.x-F.dx*0.12, rz=F.c.z-F.dz*0.12;   /* they kneel in one place and roll with their forearms, the whole back behind the push */
+  e.pos.x=rx-F.dx*0.75+Math.cos(F.ax)*e.side*0.55; e.pos.z=rz-F.dz*0.75-Math.sin(F.ax)*e.side*0.55; e.facing=F.ax; kneelPose(p); const push=0.5+0.5*Math.sin(G.clock*1.7); p.ux=0.42+0.34*push; p.aLx=-1.35-0.2*push; p.aRx=-1.35-0.2*push; p.aLz=0.15; p.aRz=-0.15; return null; };
+FJOBS.feltWater=(e,p,dt)=>{ const F=e.felt, t=G.clock*0.25, s=Math.sin(t); e.pos.x=F.c.x-F.dx*1.1+Math.cos(F.ax)*1.5; e.pos.z=F.c.z-F.dz*1.1-Math.sin(F.ax)*1.5; e.facing=F.ax-Math.PI/2; p.ux=0.35; p.uy=s*0.5; p.aLx=-1.0; const fl=Math.sin(G.clock*4);
   p.aRx=-0.9+fl*0.5; p.aRz=-0.3; if(fl>0.9&&Math.random()<0.5){ const hx=e.pos.x+Math.sin(e.facing)*0.7, hz=e.pos.z+Math.cos(e.facing)*0.7; for(let i=0;i<4;i++) embers.emit(hx,groundH(hx,hz)+1.0,hz,rand(-0.8,0.8),rand(0.2,1),rand(-0.8,0.8),rand(0.12,0.2),0.55,0.75,0.95,9); } return null; };
-function feltTick(dt){ const F=FELTW; if(!F) return; const working=F.workers.some(w=>!w.asleep&&w.job==='feltRoll'); if(working) F.u=Math.sin(G.clock*0.75)*1.1; const y=groundH(F.c.x,F.c.z);
+function feltTick(dt){ const F=FELTW; if(!F) return; const working=F.workers.some(w=>!w.asleep&&w.job==='feltRoll'); if(working) F.u=0.12+Math.sin(G.clock*1.7)*0.24; const y=groundH(F.c.x,F.c.z);
   F.roll.position.set(F.c.x+F.dx*F.u,y+0.3,F.c.z+F.dz*F.u); F.roll.rotation.set(0,F.ax,0); F.roll.rotateX(F.u/0.26); }
 // ---------- the daily round: up at dawn, work by day, gathering at the fires in the evening, asleep in the wagons at night ----------
 const WORK_JOBS=['chop','scrape','milk','hammer','spar','archery','stir','feltRoll','feltWater','sched','forge','bellows','weave','sew','spin','quern','groom'];
@@ -10780,8 +10788,16 @@ function vilGo(m,to,then){ m.path=vilRoute(m.e.pos,to); m.then=then; m.e.job='er
 function vilHands(e,on){ const h=e.h; if(!h||!h.handR) return; for(const q of [h.handR,h.handL]) for(const o of q.children){ if(o===e.boutSword) continue; if(!on){ if(o._vil===undefined) o._vil=o.visible; o.visible=false; } else if(o._vil!==undefined){ o.visible=o._vil; o._vil=undefined; } } }
 FJOBS.errand=(e,p,dt)=>{ const m=e.vil; if(!m||!m.path) return null; const q=m.path[0]; if(!q){ const f=m.then; m.then=null; m.path=null; if(f) f(); return null; }
   const fx=q.x-e.pos.x, fz=q.z-e.pos.z, l=Math.hypot(fx,fz); if(l<(m.path.length>1?1.6:0.25)){ m.path.shift(); return null; }
-  const sp=(e.kind==='kid'?1.9:1.55)*(e.scale||1)*(m.fast?1.5:1); e.facing=turnTo(e.facing,Math.atan2(fx,fz),4*dt); if(vilFar(e.pos)<60){ const x0=e.pos.x, z0=e.pos.z; pushOut(e.pos,0.35); const px=e.pos.x-x0, pz=e.pos.z-z0, pl=Math.hypot(px,pz); if(pl>1e-4){ const s=(px*fz-pz*fx)>0?-1:1; e.pos.x+=-pz/pl*s*sp*dt; e.pos.z+=px/pl*s*sp*dt; } }
-  e.phase+=dt*sp*2.4; walkInto(p,e.phase,1); return {mvx:fx/l,mvz:fz/l,sp:Math.min(sp,l/Math.max(dt,1e-3))}; };
+  const sp=(e.kind==='kid'?1.9:1.55)*(e.scale||1)*(m.fast?1.5:1); let hx=fx/l, hz=fz/l;
+  /* round whatever stands in the way: he picks a side once and keeps to it until he is past, so that nobody trembles against a post */
+  if(vilFar(e.pos)<60){ if(m.go!==q){ m.go=q; m.best=l; m.stuck=0; m.thru=0; m.sideT=0; } m.stuck=l<m.best-0.05?0:m.stuck+dt; m.best=Math.min(m.best,l); m.sideT-=dt; m.thru-=dt;
+    if(m.stuck>5){ m.stuck=0; m.best=l; m.tries=(m.tries||0)+1; m.sd=-(m.sd||1); m.sideT=4; if(m.tries%3===0) m.thru=2.5; }
+    let ox=0, oz=0; if(m.thru<=0){ const x0=e.pos.x, z0=e.pos.z; pushOut(e.pos,0.35); ox=e.pos.x-x0; oz=e.pos.z-z0; }
+    for(const n of VIL.men){ const o=n.e; if(o===e||o.asleep||m.thru>0) continue; const dx=e.pos.x-o.pos.x, dz=e.pos.z-o.pos.z, d=Math.hypot(dx,dz); if(d<0.62&&l>0.7){ const w=d>0.01?1/d:0, a=d>0.01?0:VIL.men.indexOf(m)*2.4, nx=w?dx*w:Math.sin(a), nz=w?dz*w:Math.cos(a), f=Math.min(0.62-d,dt*0.9); e.pos.x+=nx*f; e.pos.z+=nz*f; if(o.job==='errand'){ o.pos.x-=nx*f*0.5; o.pos.z-=nz*f*0.5; } if(-dx*fx-dz*fz>0){ ox+=nx*0.01; oz+=nz*0.01; } } }
+    const pl=Math.hypot(ox,oz); if(pl>1e-4){ if(m.sideT<=0) m.sd=(ox*hz-oz*hx)>0?-1:1; m.sideT=Math.max(m.sideT,0.8); m.wx=-oz/pl*m.sd; m.wz=ox/pl*m.sd; m.wT=0.35; }
+    if((m.wT=(m.wT||0)-dt)>0){ hx=m.wx; hz=m.wz; } }
+  e.facing=turnTo(e.facing,Math.atan2(hx,hz),4*dt);
+  e.phase+=dt*sp*2.4; walkInto(p,e.phase,1); return {mvx:hx,mvz:hz,sp:Math.min(sp,l/Math.max(dt,1e-3))}; };
 
 /* ---------- a ring and those who stand round it ---------- */
 function ringSetup(k){ const c=DUELS[k]; if(!c||!c.foe||!c.ring) return; const A=c.arena, R=VIL.rings[k]={k,c,A,cfg:RINGS[k],folk:[],pair:null,st:'idle',t:2,ang:rand(0,6),dir:0.2,n:0};
@@ -13189,18 +13205,37 @@ const stBusy=()=>PRO.on||PRO.pend||SCN.on||G.talk||ASK.open||BOR.busy||XR.st||FR
 /* ---------- 1.1 the steppe: a hill above the camp, three signs, Bort ---------- */
 const SIGN=[
   {k:'grass',a:7,b:16,t:'Прочитати траву',l:'Прим\'ята трава',h:0.8},
-  {k:'birds',a:-9,b:30,t:'Придивитися до птахів',l:'Птахи знялися',h:7},
+  {k:'birds',a:-9,b:30,t:'Придивитися до птахів',l:'Птахи знялися',h:9},
   {k:'dust',a:3,b:43,t:'Придивитися до пилу',l:'Пилок над балкою',h:2.2}].map(q=>{ const s=Math.sin(S11.h), c=Math.cos(S11.h); return Object.assign(q,{x:S11.x+s*q.b+c*q.a,z:S11.z+c*q.b-s*q.a}); });
-ST.g=new T3.Group(); ST.g.visible=false; scene.add(ST.g); ST.wing=[];
+ST.g=new T3.Group(); ST.g.visible=false; scene.add(ST.g);
 (function signs(){ const [g,b]=SIGN, r=mulberry(11);
   /* grass laid down by lying animals: three beds with the stalks all one way, and small two-toed prints between them */
   const k=new Kit(); for(const [ox,oz,R] of [[0,0,1.1],[2.1,1.3,0.9],[-1.2,2.3,0.85]]) for(let i=0;i<120;i++){ const a=r()*TAU, d=Math.sqrt(r())*R, x=g.x+ox+Math.sin(a)*d, z=g.z+oz+Math.cos(a)*d*0.7, y=groundH(x,z)+0.03+r()*0.03, f=0.8+0.35*(r()-0.5)+a*0.05, L=0.22+r()*0.2; k.rod(new V(x,y,z),new V(x+Math.sin(f)*L,y+0.015+r()*0.03,z+Math.cos(f)*L),0.006,['#b59a58','#9c8444','#c8b070'][i%3],3); }
   for(let i=0;i<34;i++){ const u=i/34, x=g.x+lerp(0.6,6.4,u)+(r()-0.5)*0.5, z=g.z+lerp(1.4,9,u)+(r()-0.5)*0.5, y=groundH(x,z)+0.02; for(const s of [-0.016,0.016]) k.add(new T3.SphereGeometry(0.02,6,4),'#3a2c1c',x+s,y,z,0,0.6,0,0.7,0.3,1.7); }
-  const o=new T3.Mesh(k.geo(),wagonMats().felt); o.receiveShadow=true; ST.g.add(o);
-  /* a small flock gone up in alarm: body, tail and two wings each */
-  const m=new T3.MeshStandardMaterial({color:'#4a4038',roughness:1,side:T3.DoubleSide}); const wg=new T3.BufferGeometry(); wg.setAttribute('position',new T3.Float32BufferAttribute([0,0,0.07, 0,0,-0.06, 0.2,0.02,0.05, 0,0,-0.06, 0.2,0.02,-0.05, 0.2,0.02,0.05, 0.2,0.02,0.05, 0.2,0.02,-0.05, 0.42,0,-0.07],3)); wg.computeVertexNormals();
-  for(let i=0;i<9;i++){ const q=new T3.Group(), bd=new T3.Mesh(new T3.SphereGeometry(0.06,8,6).scale(0.8,0.75,2.1),m), tl=new T3.Mesh(new T3.ConeGeometry(0.05,0.16,5).rotateX(XHP).scale(1.3,0.25,1),m); tl.position.z=-0.17; const w=[1,-1].map(s=>{ const n=new T3.Mesh(wg,m); n.scale.x=s; q.add(n); return n; }); q.add(bd,tl); ST.g.add(q); ST.wing.push({q,w,p:i*0.7,r:3+(i%4)*1.1,h:6.5+(i%3)*0.9}); } })();
-function stSigns(dt){ const b=SIGN[1], d=SIGN[2], t=G.clock; for(const o of ST.wing){ const a=t*0.9*(6/(o.r+3))+o.p, x=b.x+Math.sin(a)*o.r, z=b.z+Math.cos(a)*o.r*0.8; o.q.position.set(x,groundH(b.x,b.z)+o.h+0.5*Math.sin(t*1.3+o.p*3),z); o.q.rotation.set(0,a+XHP,-0.35); const f=Math.sin(t*13+o.p*5)*0.75; o.w[0].rotation.z=f; o.w[1].rotation.z=-f; }
+  const o=new T3.Mesh(k.geo(),wagonMats().felt); o.receiveShadow=true; ST.g.add(o); })();
+/* rooks gone up in alarm: a loose flock that sweeps wide and high round the place and does not sit down. Two draws for all of them */
+const ROOK=(()=>{ const N=26, r=mulberry(29), K=new Kit(), dk='#17161b', md='#24222a', m=new T3.MeshStandardMaterial({vertexColors:true,roughness:0.72,side:T3.DoubleSide});
+  K.add(new T3.SphereGeometry(0.075,10,8),dk,0,0,0,0,0,0,0.85,0.8,2.2); K.add(new T3.SphereGeometry(0.043,8,6),dk,0,0.022,0.185,0,0,0,0.9,0.9,1.15); K.add(new T3.ConeGeometry(0.015,0.075,5),'#8d8880',0,0.014,0.262,XHP,0,0);
+  const fan=[]; for(let i=0;i<6;i++){ const a=(i/6-0.5)*0.62, b=((i+1)/6-0.5)*0.62, L=q=>0.215-0.05*Math.abs(q)/0.31; fan.push(0,0.01,-0.12, Math.sin(b)*L(b),0,-0.12-Math.cos(b)*L(b), Math.sin(a)*L(a),0,-0.12-Math.cos(a)*L(a)); } const flat=a=>{ const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(a,3)); g.computeVertexNormals(); return g; }; K.add(flat(fan),md,0,0,0);
+  /* the wing: the arm goes a little forward, the hand back, five feathers stand apart at the tip */
+  const W=new Kit(), tri=(a,b,c)=>[...a,...b,...c], q=[]; const S=[[0,0.075,-0.10],[0.10,0.105,-0.115],[0.20,0.115,-0.115],[0.30,0.085,-0.105]], y=x=>0.03*Math.sin(x/0.46*Math.PI); for(let i=0;i<3;i++){ const [x0,a0,b0]=S[i],[x1,a1,b1]=S[i+1]; q.push(...tri([x0,y(x0),a0],[x0,y(x0)-0.012,b0],[x1,y(x1),a1]),...tri([x1,y(x1),a1],[x0,y(x0)-0.012,b0],[x1,y(x1)-0.012,b1])); }
+  for(let i=0;i<5;i++){ const u=i/4, z0=lerp(0.080,-0.085,u), a=lerp(0.30,1.15,u), L=lerp(0.17,0.10,u)*(i===1?1.08:1), ex=0.29+Math.cos(a)*L, ez=z0-Math.sin(a)*L; q.push(...tri([0.29,y(0.29),z0+0.022],[0.29,y(0.29),z0-0.028],[ex,y(0.29)-0.004+0.014*(1-u),ez])); } W.add(flat(q),dk,0,0,0);
+  const body=new T3.InstancedMesh(K.geo(),m,N), wing=new T3.InstancedMesh(W.geo(),m,N*2); for(const o of [body,wing]){ o.frustumCulled=false; o.visible=false; o.userData.live=true; scene.add(o); }
+  const B=[]; for(let i=0;i<N;i++) B.push({lag:(r()-0.5)*0.62,out:(r()-0.5)*20,up:(r()-0.5)*9,p:r()*TAU,f:3.6+r()*0.9,ph:r()*TAU,s:0.95+r()*0.22,x:0,y:0,z:0,ro:0,g:0});
+  return {N,B,body,wing,t:0,gone:0,cx:0,cz:0,n:0}; })();
+const _rk={m:new T3.Matrix4(),w:new T3.Matrix4(),q:new T3.Quaternion(),e:new T3.Euler(0,0,0,'YXZ'),p:new V(),s:new V()};
+/* leave: the place is behind him, the flock makes off over the steppe and is not seen again */
+function rookTick(dt,leave){ const R=ROOK, b=SIGN[1]; if(leave){ if(!R.n) return; R.gone+=dt; if(R.gone>40){ R.n=0; R.body.visible=R.wing.visible=false; return; } } else { R.gone=0; if(!R.n){ R.n=1; R.t=0; R.body.visible=R.wing.visible=true; } }
+  R.t+=dt; const T=R.t, gy=groundH(b.x,b.z), rise=1-Math.exp(-T*0.35), k=_rk;
+  for(let i=0;i<R.N;i++){ const o=R.B[i], a=T*0.215+o.lag+0.10*Math.sin(T*0.31+o.p), rad=46+9*Math.sin(T*0.11)+o.out+3*Math.sin(T*0.47+o.p*2), go=R.gone*R.gone*0.12+R.gone*2;
+    const x=b.x+Math.sin(a)*rad+go*Math.sin(S11.h+1.2), z=b.z+Math.cos(a)*rad*0.86+go*Math.cos(S11.h+1.2), y=gy+lerp(9,27,rise)+4*Math.sin(T*0.17)+o.up*rise+1.4*Math.sin(T*0.7+o.p*3)+R.gone*0.5;
+    const vx=(x-o.x)/Math.max(dt,1e-3), vy=(y-o.y)/Math.max(dt,1e-3), vz=(z-o.z)/Math.max(dt,1e-3), sp=Math.hypot(vx,vz); if(dt>0&&sp<60){ const h=Math.atan2(vx,vz), was=o.h===undefined?h:o.h, turn=Math.atan2(Math.sin(h-was),Math.cos(h-was)); o.ro=lerp(o.ro,clamp(-turn/dt*0.85,-0.7,0.7),1-Math.exp(-dt*3)); o.pi=lerp(o.pi||0,clamp(-vy/Math.max(sp,1),-0.5,0.5),1-Math.exp(-dt*4)); o.h=h; } o.x=x; o.y=y; o.z=z;
+    /* a few beats, then a glide on spread wings */
+    const beat=Math.sin(T*0.55+o.p*4)>-0.25||T<4?1:0; o.g=lerp(o.g,beat,1-Math.exp(-dt*4)); o.ph+=dt*o.f*TAU*lerp(0.5,1,o.g); const s=Math.sin(o.ph), f=lerp(0.10,0.12+0.62*s+0.08*Math.sin(o.ph*2),o.g);
+    k.q.setFromEuler(k.e.set(o.pi||0,o.h||0,o.ro)); k.m.compose(k.p.set(x,y-0.035*s*o.g,z),k.q,k.s.setScalar(o.s)); R.body.setMatrixAt(i,k.m);
+    for(const sd of [0,1]){ k.q.setFromEuler(k.e.set((sd?-0.16:0.16)*Math.cos(o.ph)*o.g,sd?Math.PI:0,f)); k.w.compose(k.p.set(sd?-0.045:0.045,0.025,0.03),k.q,k.s.set(1,1,sd?-1:1)); k.w.premultiply(k.m); R.wing.setMatrixAt(i*2+sd,k.w); } }
+  R.body.instanceMatrix.needsUpdate=R.wing.instanceMatrix.needsUpdate=true; }
+function stSigns(dt){ const d=SIGN[2]; rookTick(dt,false);
   ST.dt=(ST.dt||0)-dt; if(ST.dt<=0){ ST.dt=0.16; hoofDust({x:d.x+rand(-3,3),y:groundH(d.x,d.z),z:d.z+rand(-3,3)},rand(0,TAU),12); } }
 function stBort(){ if(ST.bort) return ST.bort; const q=SQUAD_DEF.find(s=>s[0]==='Борт'), s=Math.sin(S11.h), c=Math.cos(S11.h), x=S11.x-s*26+c*3, z=S11.z-c*26-s*3; const e=mkEnt('scy',x,z,S11.h,{look:q[1],coat:q[2],mode:'hold',hold:{x,z},holdFace:S11.h,slot:{side:3.0,back:0.4},who:'Борт'}); return ST.bort=e; }
 /* the hill made ready: he sits his horse above the camp, the herd grazes beyond the balka, Bort rides up behind */
@@ -13247,6 +13282,7 @@ FEAT.act1=()=>{ if(window.NO_PROLOGUE&&!window.HILL||DEEDS.steppe||NET.on||G.pha
 
 /* ---------- every frame ---------- */
 { const tag=document.querySelector('.objective .tag'); const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(G.state!=='play'||NET.on) return; const dt=Math.min(real,0.05);
+    if(!ST.on) rookTick(dt,true);
     if(ST.on){ stSigns(dt); if(G.phase!=='camp'){ ST.on=''; ST.g.visible=false; if(ST.bort){ removeEnt(ST.bort); ST.bort=null; } FEAT.homeOn=false; return; } if(ST.on==='down'&&(dP(CAMP)<62||!P.mounted&&dP(CAMP)<80)) stSteppeEnd(); }
     ST.t-=dt; if(ST.t>0) return; ST.t=0.4;
     const n=stNow(); if(n!==ST.now){ ST.now=n; const q=STEP_FLAT.find(s=>s.id===n); if(tag) tag.textContent=q?q.act.replace(/\..*/,'')+' · '+q.t:'Завдання'; }

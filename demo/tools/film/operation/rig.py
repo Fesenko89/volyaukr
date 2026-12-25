@@ -133,7 +133,7 @@ class Medic:
         m=o.modifiers.new('a','ARMATURE'); m.object=s.arm; o.modifiers.move(len(o.modifiers)-1,0); o.parent=s.arm; s.extra.append(o); s.look(0,first=True); Q=[tuple(v) for v in (H.bl(H.X)+np.array(s.d)).tolist()]; return BVHTree.FromPolygons(Q,H.body)
     def look(s,t,first=False,yaw=0,pitch=-.30):
         """eyes on the work, a blink now and then"""
-        import numpy as np; H=s.H; u=(t+(1.1 if s.name=='D' else 2.3))%3.1; bl=max(0,1-abs(u-1.)/.09); lid=max(.20,min(1,bl*1.2)); e=dict(shutL=lid,shutR=lid,slit=.10,frown=.30) if __import__('os').environ.get('SHOT')!='lean' else dict(shutL=max(.10,bl*1.2 if bl*1.2<1 else 1),shutR=max(.10,bl*1.2 if bl*1.2<1 else 1),frown=.04,worry=.45); Y=H.pose(**e); H.me.vertices.foreach_set('co',(H.bl(Y)+np.array(s.d)).astype(np.float32).ravel()); H.me.update(); s.HD.gaze(H,yaw,pitch); s.hair.set(e)
+        import numpy as np; H=s.H; u=(t+(1.1 if s.name=='D' else 2.3))%3.1; bl=max(0,1-abs(u-1.)/.09); lid=max(.20,min(1,bl*1.2)); e=dict(shutL=lid,shutR=lid,slit=.10,frown=.30) if __import__('os').environ.get('SHOT')!='lean' else dict(shutL=max(.20,bl*1.2 if bl*1.2<1 else 1),shutR=max(.20,bl*1.2 if bl*1.2<1 else 1),frown=.04,worry=.45); Y=H.pose(**e); H.me.vertices.foreach_set('co',(H.bl(Y)+np.array(s.d)).astype(np.float32).ravel()); H.me.update(); s.HD.gaze(H,yaw,pitch); s.hair.set(e)
         if first: return
         A=s.W['Head']@s.rest['Head'].inverted()@M.Translation(s.d); s.hair.ob.parent=None if __import__('os').environ.get('SHOT')=='lean' else s.hair.ob.parent; s.hair.ob.matrix_world=A@M(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1))) if __import__('os').environ.get('SHOT')=='lean' else A
         for o,_ in H.eyes: B=o.matrix_basis.copy(); o.parent=None; o.matrix_world=A@B
