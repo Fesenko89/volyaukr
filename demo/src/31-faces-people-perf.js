@@ -367,8 +367,8 @@ if(FIN){ FIN.uniforms.uLift={value:new T3.Vector3(0.01,0.012,0.02)}; FIN.uniform
   FIN.material.fragmentShader=FIN.material.fragmentShader.replace('uniform float uSharp;','uniform float uSharp; uniform vec3 uLift; uniform vec3 uMid; uniform float uCon;')
     .replace('c=clamp((c-0.5)*1.03+0.5,0.,1.);','c=clamp((c-0.5)*uCon+0.5,0.,1.); { float m=4.0*l*(1.0-l); c*=mix(vec3(1.0),uMid,m); c=uLift+c*(1.0-uLift); }');
   FIN.material.needsUpdate=true; }
-const GRADE=[{t:0.0,lift:[0.006,0.01,0.026],mid:[0.9,0.96,1.1],con:1.06},{t:0.14,lift:[0.01,0.011,0.02],mid:[1.05,0.99,0.95],con:1.07},{t:0.36,lift:[0.004,0.005,0.008],mid:[1.03,1.01,0.97],con:1.1},
-  {t:0.6,lift:[0.006,0.006,0.009],mid:[1.04,1.0,0.94],con:1.1},{t:0.8,lift:[0.007,0.008,0.013],mid:[1.03,0.99,0.95],con:1.09},{t:1.0,lift:[0.006,0.01,0.026],mid:[0.9,0.96,1.1],con:1.06}];
+const GRADE=[{t:0.0,lift:[0.002,0.003,0.008],mid:[0.9,0.96,1.1],con:1.06},{t:0.14,lift:[0.01,0.011,0.02],mid:[1.05,0.99,0.95],con:1.07},{t:0.36,lift:[0.004,0.005,0.008],mid:[1.03,1.01,0.97],con:1.1},
+  {t:0.6,lift:[0.006,0.006,0.009],mid:[1.04,1.0,0.94],con:1.1},{t:0.8,lift:[0.007,0.008,0.013],mid:[1.03,0.99,0.95],con:1.09},{t:1.0,lift:[0.002,0.003,0.008],mid:[0.9,0.96,1.1],con:1.06}];
 function gradeTick(){ if(!FIN||!FIN.uniforms.uLift) return; let t=((TOD.cur%1)+1)%1, i=0; while(i<GRADE.length-2&&GRADE[i+1].t<t) i++; const A=GRADE[i], B=GRADE[i+1], k=clamp((t-A.t)/(B.t-A.t),0,1);
   const fight=(NET.on||D.on)?1:0, L=FIN.uniforms.uLift.value, M=FIN.uniforms.uMid.value;
   L.set(lerp(A.lift[0],B.lift[0],k),lerp(A.lift[1],B.lift[1],k),lerp(A.lift[2],B.lift[2],k)); M.set(lerp(A.mid[0],B.mid[0],k),lerp(A.mid[1],B.mid[1],k),lerp(A.mid[2],B.mid[2],k));

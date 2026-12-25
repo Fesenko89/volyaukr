@@ -108,7 +108,7 @@ function setupBloom(){
           c*=uExp/0.6; c=I*c; c=RRT(c); c=O*c; return clamp(c,0.,1.); }
         vec3 srgb(vec3 c){ return mix(c*12.92, pow(c,vec3(1./2.4))*1.055-0.055, step(vec3(0.0031308),c)); }
         void main(){ vec3 raw=texture2D(tDiffuse,vUv).rgb; if(uSharp>0.01){ vec3 nb=texture2D(tDiffuse,vUv+vec2(1.,0.)/uRes).rgb+texture2D(tDiffuse,vUv-vec2(1.,0.)/uRes).rgb+texture2D(tDiffuse,vUv+vec2(0.,1.)/uRes).rgb+texture2D(tDiffuse,vUv-vec2(0.,1.)/uRes).rgb; raw=max(raw+(raw-nb*0.25)*uSharp,vec3(0.)); } vec3 base=raw; if(uPaint>0.01) base=mix(raw,kuwahara(),0.65*uPaint); vec2 d=vUv-0.5; float vig=1.-dot(d,d)*0.32;
-          vec3 c=aces(base); float l=dot(c,vec3(0.299,0.587,0.114)); c=mix(c*uShadow,c*uHigh,smoothstep(0.05,0.8,l)); c=mix(vec3(l),c,uSat); c=clamp((c-0.5)*1.03+0.5,0.,1.); c=c+(0.07-c*0.07)*(1.-smoothstep(0.,0.35,l));
+          vec3 c=aces(base); float l=dot(c,vec3(0.299,0.587,0.114)); c=mix(c*uShadow,c*uHigh,smoothstep(0.05,0.8,l)); c=mix(vec3(l),c,uSat); c=clamp((c-0.5)*1.03+0.5,0.,1.); c=c+(0.008-c*0.008)*(1.-smoothstep(0.,0.35,l));
           float edge=0.; if(uPaint>0.01){ float gx=lumA(vec2(1.,0.))-lumA(vec2(-1.,0.)), gy=lumA(vec2(0.,1.))-lumA(vec2(0.,-1.)); edge=smoothstep(0.16,0.42,length(vec2(gx,gy)))*uPaint; }
           c=mix(c,c*vec3(0.42,0.32,0.26),edge*0.32);
           vec3 q=floor(c*12.0+0.5)/12.0; c=mix(c,q,0.1*uPaint); c=pow(c,vec3(0.94))*1.04;
@@ -4109,12 +4109,12 @@ if(isTouch){ $('#ctlDesk').hidden=true; $('#ctlTouch').hidden=false; }
 /* ================= Time of day: morning in the camp, noon on the road, sunset at the kurgan, night for the raid ================= */
 // az: 3π/2 is east, π south, π/2 west (see the compass note in 02): the sun rises in the east and sets in the west
 const TOD_KEYS=[
- {t:0.00,top:'#070d22',mid:'#16223f',hor:'#26304a',sun:'#9fb4e8',si:0.55,hi:0.8,hs:'#5f73a8',hg:'#2c2c36',el:0.75,az:5.68,ex:1.27,fn:40,ff:230,sh:[0.82,0.92,1.25],hh:[0.95,0.98,1.08],sat:0.78,night:1},
+ {t:0.00,top:'#070d22',mid:'#16223f',hor:'#26304a',sun:'#9fb4e8',si:1.75,hi:1.55,hs:'#5f73a8',hg:'#3d3f50',el:0.75,az:5.68,ex:1.27,fn:40,ff:230,sh:[0.82,0.92,1.25],hh:[0.95,0.98,1.08],sat:0.78,night:1},
  {t:0.14,top:'#3a68b0',mid:'#a9bbd2',hor:'#eccfa8',sun:'#ffdcae',si:2.0,hi:1.75,hs:'#c8c8d8',hg:'#75694f',el:0.34,az:4.5,ex:1.1,fn:90,ff:400,sh:[0.92,0.97,1.08],hh:[1.03,1.0,0.95],sat:1.04,night:0,mist:1},
  {t:0.36,top:'#3f72c0',mid:'#a8c6e0',hor:'#dcd6bc',sun:'#fff2dc',si:2.35,hi:1.85,hs:'#b8cdea',hg:'#86704e',el:0.95,az:3.3,ex:1.04,fn:120,ff:460,sh:[0.95,0.98,1.05],hh:[1.03,1.01,0.96],sat:1.08,night:0},
  {t:0.60,top:'#47669c',mid:'#b9aba3',hor:'#e3bd90',sun:'#ffdcb4',si:2.1,hi:1.7,hs:'#b4cbe8',hg:'#806a4c',el:0.28,az:2.0,ex:1.08,fn:100,ff:420,sh:[0.94,0.98,1.05],hh:[1.05,1.0,0.93],sat:1.0,night:0},
- {t:0.80,top:'#263759',mid:'#7b7680',hor:'#cf9466',sun:'#ff9a6a',si:1.2,hi:1.1,hs:'#7f8ba6',hg:'#544538',el:0.05,az:1.5,ex:1.12,fn:70,ff:320,sh:[0.92,0.96,1.07],hh:[1.06,1.0,0.91],sat:0.92,night:0.25},
- {t:1.00,top:'#070d22',mid:'#16223f',hor:'#26304a',sun:'#9fb4e8',si:0.55,hi:0.8,hs:'#5f73a8',hg:'#2c2c36',el:0.75,az:-0.6,ex:1.27,fn:40,ff:230,sh:[0.82,0.92,1.25],hh:[0.95,0.98,1.08],sat:0.78,night:1}];
+ {t:0.80,top:'#263759',mid:'#7b7680',hor:'#cf9466',sun:'#ff9a6a',si:1.7,hi:2.7,hs:'#a59fb0',hg:'#76614e',el:0.09,az:1.5,ex:1.12,fn:70,ff:320,sh:[0.92,0.96,1.07],hh:[1.06,1.0,0.91],sat:0.92,night:0.25},
+ {t:1.00,top:'#070d22',mid:'#16223f',hor:'#26304a',sun:'#9fb4e8',si:1.75,hi:1.55,hs:'#5f73a8',hg:'#3d3f50',el:0.75,az:-0.6,ex:1.27,fn:40,ff:230,sh:[0.82,0.92,1.25],hh:[0.95,0.98,1.08],sat:0.78,night:1}];
 const TOD={cur:0.14,target:0.14,rate:0.05,lastSky:-1};
 const _c1=new T3.Color(), _c2=new T3.Color();
 function todSample(t){ t=((t%1)+1)%1; let i=0; while(i<TOD_KEYS.length-2&&TOD_KEYS[i+1].t<t) i++; const A=TOD_KEYS[i], B=TOD_KEYS[i+1], k=clamp((t-A.t)/(B.t-A.t),0,1);
@@ -4152,9 +4152,9 @@ function updateTOD(dt){
     if(RIDGE) RIDGE.material.color.copy(S.hor).lerp(S.mid,0.6).multiplyScalar(lerp(0.74,0.62,S.night));/* far hills take the colour of the air */ }
   sun.color.copy(S.sun); sun.intensity=S.si*1.22*LUX; hemi.color.copy(S.hs); hemi.groundColor.copy(S.hg); hemi.intensity=S.hi*lerp(1.25,0.8,clamp((S.el-0.12)/0.25,0,1))*LUX;/* a low sun leaves more to the light of the sky */
   const ce=Math.cos(S.el); SUN_OFF.set(Math.sin(S.az)*ce*48,Math.sin(S.el)*48,Math.cos(S.az)*ce*48); if(SUN_OFF.y<8) SUN_OFF.y=8;
-  SUN_DIR.set(Math.sin(S.az)*Math.cos(Math.min(S.el,0.5)),Math.max(0.03,Math.sin(Math.min(S.el,0.5))*0.6),Math.cos(S.az)*Math.cos(Math.min(S.el,0.5))).normalize();
+  SUN_DIR.set(Math.sin(S.az)*Math.cos(Math.min(S.el,0.5)),Math.max(0.03,Math.sin(Math.min(S.el,0.5))*0.6)-Math.max(0,S.night-0.25)*1.1/* the light goes over to the moon; the sun itself is already sinking behind the hills */,Math.cos(S.az)*Math.cos(Math.min(S.el,0.5))).normalize();
   rim.color.copy(S.hs); rim.intensity=(0.25+0.35*S.night)*LUX; rim.position.copy(sun.target.position).addScaledVector(SUN_OFF,-0.8); rim.position.y=Math.abs(SUN_OFF.y)+10; rim.target.position.copy(sun.target.position);
-  const day=1-S.night; sunSprite.material.opacity=day; sunSprite.visible=day>0.02; sunSprite.material.color.setRGB(2.2,1.9,1.5).lerp(new T3.Color(2.4,1.2,0.8),clamp((0.35-S.el)/0.3,0,1));
+  const day=1-S.night, up=clamp(1-(S.night-0.25)/0.22,0,1); sunSprite.material.opacity=up*day; sunSprite.visible=up>0.02; sunSprite.material.color.setRGB(2.2,1.9,1.5).lerp(new T3.Color(2.4,1.2,0.8),clamp((0.35-S.el)/0.3,0,1));
   STARS.material.opacity=S.night*0.9; STARS.position.copy(camera.position);
   MOON.material.opacity=S.night; MOON.visible=S.night>0.02; MOON.position.copy(camera.position).add(new V(-0.45,0.55,0.7).normalize().multiplyScalar(330));
   for(const cl of CLOUDS){ const u=cl.userData; u.ox+=WIND_DIR.x*dt*2.2; u.oz+=WIND_DIR.z*dt*2.2; let x=u.ox, z=u.oz; if(x>420) u.ox-=840; if(x<-420) u.ox+=840; if(z>420) u.oz-=840; if(z<-420) u.oz+=840;
@@ -7338,8 +7338,8 @@ if(FIN){ FIN.uniforms.uLift={value:new T3.Vector3(0.01,0.012,0.02)}; FIN.uniform
   FIN.material.fragmentShader=FIN.material.fragmentShader.replace('uniform float uSharp;','uniform float uSharp; uniform vec3 uLift; uniform vec3 uMid; uniform float uCon;')
     .replace('c=clamp((c-0.5)*1.03+0.5,0.,1.);','c=clamp((c-0.5)*uCon+0.5,0.,1.); { float m=4.0*l*(1.0-l); c*=mix(vec3(1.0),uMid,m); c=uLift+c*(1.0-uLift); }');
   FIN.material.needsUpdate=true; }
-const GRADE=[{t:0.0,lift:[0.006,0.01,0.026],mid:[0.9,0.96,1.1],con:1.06},{t:0.14,lift:[0.01,0.011,0.02],mid:[1.05,0.99,0.95],con:1.07},{t:0.36,lift:[0.004,0.005,0.008],mid:[1.03,1.01,0.97],con:1.1},
-  {t:0.6,lift:[0.006,0.006,0.009],mid:[1.04,1.0,0.94],con:1.1},{t:0.8,lift:[0.007,0.008,0.013],mid:[1.03,0.99,0.95],con:1.09},{t:1.0,lift:[0.006,0.01,0.026],mid:[0.9,0.96,1.1],con:1.06}];
+const GRADE=[{t:0.0,lift:[0.002,0.003,0.008],mid:[0.9,0.96,1.1],con:1.06},{t:0.14,lift:[0.01,0.011,0.02],mid:[1.05,0.99,0.95],con:1.07},{t:0.36,lift:[0.004,0.005,0.008],mid:[1.03,1.01,0.97],con:1.1},
+  {t:0.6,lift:[0.006,0.006,0.009],mid:[1.04,1.0,0.94],con:1.1},{t:0.8,lift:[0.007,0.008,0.013],mid:[1.03,0.99,0.95],con:1.09},{t:1.0,lift:[0.002,0.003,0.008],mid:[0.9,0.96,1.1],con:1.06}];
 function gradeTick(){ if(!FIN||!FIN.uniforms.uLift) return; let t=((TOD.cur%1)+1)%1, i=0; while(i<GRADE.length-2&&GRADE[i+1].t<t) i++; const A=GRADE[i], B=GRADE[i+1], k=clamp((t-A.t)/(B.t-A.t),0,1);
   const fight=(NET.on||D.on)?1:0, L=FIN.uniforms.uLift.value, M=FIN.uniforms.uMid.value;
   L.set(lerp(A.lift[0],B.lift[0],k),lerp(A.lift[1],B.lift[1],k),lerp(A.lift[2],B.lift[2],k)); M.set(lerp(A.mid[0],B.mid[0],k),lerp(A.mid[1],B.mid[1],k),lerp(A.mid[2],B.mid[2],k));
