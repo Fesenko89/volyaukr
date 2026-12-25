@@ -179,7 +179,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     for(let k=0;k<PER;k++){ const x=(cx+r())*CELL, z=(cz+r())*CELL, i=base+cnt; const ra=r(), rb=r(), rc=r(), rd=r(), re=r(), rf=r();
       if(k>=keep) continue;   // thinned by the quality level (same seeds, so the kept tufts stay put)
       const vd=riverVd(x,z), reed=vd>7.5&&vd<11.5&&Math.abs(x-FORD.x)>8;
-      if(!reed&&(STEP_ON()||vd<12||Math.hypot(x-SELO.x,z-SELO.z)<36&&rf<0.9||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))) continue;
+      if(!reed&&(STEP_ON()||vd<12||Math.hypot(x-SELO.x,z-SELO.z)<36&&rf<0.9||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-CAMP.x+85,z-CAMP.z-55)<10.5||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))) continue;
       d.position.set(x,groundH(x,z)-0.05,z); d.rotation.set((ra-0.5)*0.24,rb*TAU,(rc-0.5)*0.24);
       const ts=(reed?1.25:0.62)+rd*0.75, tw=reed?1:1.12; d.scale.set(ts*tw*(0.9+re*0.4),ts*(reed?1.3:0.72+rf*0.4),ts*tw*(0.9+re*0.4)); d.updateMatrix(); d.matrix.toArray(GM,i*16);
       t.copy(reed?gReed[k%2]:gc[k%4]).multiplyScalar(0.72+rf*0.25).toArray(GCOL,i*3); cnt++; } GCNT[slot]=cnt; }

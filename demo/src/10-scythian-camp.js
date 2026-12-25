@@ -559,12 +559,7 @@ function holyPlaces(){
     for(let i=0;i<5;i++){ const st=new T3.Mesh(new T3.DodecahedronGeometry(0.1,0),new T3.MeshStandardMaterial({color:'#ff6a28',emissive:new T3.Color('#ff4a10'),emissiveIntensity:1.5})); st.position.set(rand(-0.2,0.2),0.28,rand(-0.2,0.2)); g.add(st); }
     g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); g.position.set(c.x,y,c.z); g.rotation.y=0.9; (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x:c.x,z:c.z,r:1.9}); G.hempHut=c; }
   // stone warriors (kurgan stelae) on the burial mounds near the camp
-  for(const q of KURGANS){ const d=Math.hypot(q[0]-CAMP.x,q[1]-CAMP.z); if(d>260) continue; const x=q[0], z=q[1], y=groundH(x,z), g=new T3.Group(), st=new T3.MeshStandardMaterial({color:'#9a9282',roughness:0.95,flatShading:true});
-    const body=new T3.Mesh(new T3.CylinderGeometry(0.34,0.4,1.9,7),st); body.position.y=0.95; g.add(body); const hd=new T3.Mesh(new T3.SphereGeometry(0.3,7,5),st); hd.scale.y=1.15; hd.position.y=2.15; g.add(hd);
-    const rh=new T3.Mesh(new T3.TorusGeometry(0.3,0.06,4,10,Math.PI*0.9),st); rh.rotation.set(0,Math.PI/2,0); rh.position.set(0.25,1.25,0.15); g.add(rh); const rh2=rh.clone(); rh2.position.x=-0.25; rh2.rotation.y=-Math.PI/2; g.add(rh2);
-    const rh3=new T3.Mesh(new T3.BoxGeometry(0.36,0.1,0.08),st); rh3.position.set(0,1.05,0.36); g.add(rh3); const rhy=new T3.Mesh(new T3.CylinderGeometry(0.12,0.08,0.5,6),st); rhy.position.set(0.05,1.55,0.36); rhy.rotation.z=0.3; g.add(rhy);
-    const ak=new T3.Mesh(new T3.BoxGeometry(0.08,0.55,0.04),st); ak.position.set(0.28,0.55,0.34); ak.rotation.z=0.15; g.add(ak);
-    g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); g.position.set(x,y-0.1,z); g.rotation.y=Math.atan2(CAMP.x-x,CAMP.z-z); (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x,z,r:0.6}); } }
+  for(const q of KURGANS){ const d=Math.hypot(q[0]-CAMP.x,q[1]-CAMP.z); if(d>260) continue; const x=q[0], z=q[1], y=groundH(x,z), g=stela(); g.position.set(x,y-0.1,z); g.rotation.y=Math.atan2(CAMP.x-x,CAMP.z-z); (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x,z,r:0.6}); } }
 /* the archery ground north-east of the camp, between the ring and the race course:
    a shooting line with a bow rack, three straw targets at 20, 30 and 40 paces with bales behind them,
    lanes marked by rope and ribbons, poles with targets for shooting from horseback */

@@ -223,13 +223,25 @@ FEAT.entDown=function(e,dt){ const D2=e.down, h=e.h, p=basePose(), fallT=0.55, l
   applyPose(h,p,dt); e.root.position.copy(e.pos); e.root.rotation.y=e.facing; setFlash(h,e.flash*0.9,false); };
 
 // ---------- barrows of the ancestors: rest, wait for morning or evening, travel between barrows already found ----------
-function stela(){ const g=new T3.Group(), st=new T3.MeshStandardMaterial({color:'#a39a88',roughness:0.95,flatShading:true});
-  const body=new T3.Mesh(new T3.CylinderGeometry(0.34,0.4,1.5,6),st); body.position.y=0.75; body.scale.z=0.62; g.add(body); const hd=new T3.Mesh(new T3.SphereGeometry(0.3,8,6),st); hd.position.y=1.7; hd.scale.set(0.95,1.1,0.8); g.add(hd);
-  const cap=new T3.Mesh(new T3.ConeGeometry(0.3,0.36,7),st); cap.position.y=2.0; cap.rotation.x=-0.15; g.add(cap);
-  for(const sg of [-1,1]){ const arm=new T3.Mesh(new T3.BoxGeometry(0.1,0.55,0.08),st); arm.position.set(sg*0.3,1.15,0.18); arm.rotation.z=sg*-0.9; g.add(arm); }
-  const rh=new T3.Mesh(new T3.ConeGeometry(0.07,0.42,6),st); rh.rotation.z=1.2; rh.position.set(0.04,0.95,0.26); g.add(rh); const belt=new T3.Mesh(new T3.BoxGeometry(0.7,0.08,0.52),st); belt.position.y=0.7; g.add(belt);
-  const ak=new T3.Mesh(new T3.BoxGeometry(0.08,0.4,0.05),st); ak.position.set(-0.22,0.5,0.24); ak.rotation.z=0.3; g.add(ak); const tq=new T3.Mesh(new T3.TorusGeometry(0.2,0.04,4,10),st); tq.rotation.x=Math.PI/2; tq.position.set(0,1.45,0.02); g.add(tq);
-  g.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } }); return g; }
+/* a warrior of the barrow, cut from one slab: the figure stands out of the stone by a finger or two: brows, nose and moustache, a torc, bent arms,
+   a rhyton in the right hand, the belt with an akinak and a gorytos on it. Weathered, no two alike */
+var STELA_M, STELA_L, STELA_N;
+function stela(){ const sd=STELA_N=(STELA_N||0)+1, H=2.05, NU=64, NV=92, P0=[], C0=[], I0=[], c0=new T3.Color('#a39a88'), t=new T3.Color();
+  const cap=(x,y,ax,ay,bx,by,w,h)=>{ const dx=bx-ax, dy=by-ay, k=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1),0,1), d=Math.hypot(x-ax-dx*k,y-ay-dy*k)/w; return d>=1?0:h*Math.sqrt(1-d*d); }, ov=(x,y,cx,cy,rx,ry,h)=>{ const d=((x-cx)/rx)**2+((y-cy)/ry)**2; return d>=1?0:h*Math.sqrt(1-d); };
+  /* half the width of the slab at a height */
+  const W=y=>y<1.46?0.315-0.012*Math.cos(y*2.4):y<1.60?lerp(0.327,0.150,smooth(1.46,1.60,y)):y<1.98?0.150+0.032*Math.sin((y-1.60)/0.38*Math.PI):0.150;
+  const front=(x,y)=>{ let h=0; const m=v=>{ h=Math.max(h,v); }; const X=Math.abs(x);
+    m(cap(X,y,0.020,1.865,0.098,1.850,0.018,0.026)); m(cap(x,y,0,1.865,0,1.775,0.020,0.036)); m(cap(X,y,0.008,1.745,0.092,1.722,0.017,0.022)); h-=ov(X,y,0.056,1.822,0.026,0.013,0.012); h-=cap(X,y,0,1.700,0.030,1.700,0.008,0.010);
+    m(cap(X,y,0,1.525,0.115,1.572,0.020,0.022)); m(cap(X,y,0,1.492,0.135,1.545,0.012,0.014));
+    m(cap(x,y,-0.262,1.36,-0.225,1.05,0.052,0.036)); m(cap(x,y,-0.225,1.05,-0.030,1.165,0.046,0.040)); m(cap(x,y,0.262,1.36,0.232,0.99,0.052,0.036)); m(cap(x,y,0.232,0.99,0.045,0.955,0.046,0.040)); for(let f=0;f<4;f++){ m(cap(x,y,-0.035,1.190-f*0.021,0.034,1.196-f*0.021,0.011,0.050)); m(cap(x,y,0.050,0.985-f*0.020,-0.020,0.980-f*0.020,0.011,0.048)); }
+    m(cap(x,y,0.000,1.09,-0.012,1.24,0.030,0.046)); m(cap(x,y,-0.012,1.24,0.055,1.395,0.040,0.044)); m(cap(x,y,0.030,1.402,0.090,1.388,0.016,0.050));
+    if(y<0.86&&y>0.79) m(0.022); m(cap(x,y,0.085,0.80,0.155,0.40,0.030,0.036)); m(cap(x,y,0.045,0.765,0.140,0.785,0.018,0.038)); m(cap(x,y,0.070,0.840,0.100,0.842,0.018,0.034)); m(cap(x,y,-0.215,0.80,-0.165,0.36,0.066,0.030)); m(cap(x,y,-0.262,0.74,-0.225,0.34,0.020,0.034)); if(y<0.70&&y>0.36&&Math.abs(Math.sin(y*46))>0.86&&x<-0.13&&x>-0.25) h+=0.007; return h; };
+  for(let q=0;q<=NV;q++){ const y=q/NV*H; for(let k=0;k<=NU;k++){ const a=k/NU*TAU, w=W(y)*(q===NV?0.0:q>NV-6?Math.sqrt(1-Math.pow((q-NV+6)/6,2)):1), T=(y>1.55?0.135:0.150)*(q>NV-6?Math.sqrt(Math.max(0,1-Math.pow((q-NV+6)/6,2))):1), c=Math.cos(a), n=Math.sin(a), e=0.52, x=Math.sign(n)*Math.pow(Math.abs(n),e)*w, z=Math.sign(c)*Math.pow(Math.abs(c),e)*T;
+    const f=c>0.02?front(x,y)*Math.min(1,c*3.5):0, r1=Math.sin(x*21+y*13+sd*3)*Math.sin(y*17-z*19+sd), r2=Math.sin(x*57+sd+y*41)*Math.sin(z*61-y*47), wear=0.011*r1+0.005*r2-0.03*Math.pow(Math.max(0,Math.sin(y*3.1+x*7+sd*2.3)*Math.sin(x*9-y*2+sd)),6); const l=Math.hypot(x,z)||1; P0.push(x*(1+wear/l),y,z*(1+wear/l)+f*0.95);
+    const occ=c>0.02?clamp(0.80+f*9,0.8,1.12):0.95, lich=smooth(0.45,0.8,Math.sin(x*11+sd*2)*Math.sin(y*7.3-sd)*0.5+0.5+0.25*r2); t.copy(c0).multiplyScalar(occ*(0.94+0.10*r1)); t.lerp(STELA_L||(STELA_L=new T3.Color('#8b8a5e')),lich*0.45); t.multiplyScalar(lerp(0.72,1,smooth(0,0.35,y))); C0.push(t.r,t.g,t.b); } }
+  for(let q=0;q<NV;q++) for(let k=0;k<NU;k++){ const a=q*(NU+1)+k, b=a+NU+1; I0.push(a,a+1,b,a+1,b+1,b); }
+  const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setAttribute('color',new T3.Float32BufferAttribute(C0,3)); g.setIndex(I0); g.computeVertexNormals(); { const N=g.attributes.normal; for(let q=0;q<=NV;q++){ const a=q*(NU+1), b=a+NU, x=N.getX(a)+N.getX(b), y=N.getY(a)+N.getY(b), z=N.getZ(a)+N.getZ(b), l=Math.hypot(x,y,z)||1; N.setXYZ(a,x/l,y/l,z/l); N.setXYZ(b,x/l,y/l,z/l); } }
+  if(!STELA_M) STELA_M=new T3.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:0.95}); const o=new T3.Group(), m=new T3.Mesh(g,STELA_M); m.castShadow=m.receiveShadow=true; o.add(m); o.rotation.z=0.03*Math.sin(sd*2.1); return o; }
 let KURG_SEEN={}; try{ KURG_SEEN=JSON.parse(localStorage.getItem('volya_kurgans')||'{}')||{}; }catch(err){}
 const BARROWS=[];
 (function placeBarrows(){ try{ // rest places on real barrows of the terrain; those near the camp already carry a stela

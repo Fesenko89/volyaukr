@@ -397,7 +397,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     for(let k=0;k<PER;k++){ const x=(cx+r())*CELL, z=(cz+r())*CELL, i=base+cnt; const ra=r(), rb=r(), rc=r(), rd=r(), re=r(), rf=r();
       if(k>=keep) continue;   // thinned by the quality level (same seeds, so the kept tufts stay put)
       const vd=riverVd(x,z), reed=vd>7.5&&vd<11.5&&Math.abs(x-FORD.x)>8;
-      if(!reed&&(STEP_ON()||vd<12||Math.hypot(x-SELO.x,z-SELO.z)<36&&rf<0.9||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))) continue;
+      if(!reed&&(STEP_ON()||vd<12||Math.hypot(x-SELO.x,z-SELO.z)<36&&rf<0.9||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-CAMP.x+85,z-CAMP.z-55)<10.5||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))) continue;
       d.position.set(x,groundH(x,z)-0.05,z); d.rotation.set((ra-0.5)*0.24,rb*TAU,(rc-0.5)*0.24);
       const ts=(reed?1.25:0.62)+rd*0.75, tw=reed?1:1.12; d.scale.set(ts*tw*(0.9+re*0.4),ts*(reed?1.3:0.72+rf*0.4),ts*tw*(0.9+re*0.4)); d.updateMatrix(); d.matrix.toArray(GM,i*16);
       t.copy(reed?gReed[k%2]:gc[k%4]).multiplyScalar(0.72+rf*0.25).toArray(GCOL,i*3); cnt++; } GCNT[slot]=cnt; }
@@ -614,7 +614,7 @@ function windify(m,H){ m.onBeforeCompile=sh=>{ sh.uniforms.uWindT=WIND_T; sh.uni
   mvPosition.x += bend*0.85; mvPosition.z += bend*0.5; mvPosition.y -= bend*0.25;
   mvPosition = modelViewMatrix * mvPosition;
   gl_Position = projectionMatrix * mvPosition;`); }; }
-function grassFree(x,z){ return !(inArena(x,z)||Math.hypot(x-SELO.x,z-SELO.z)<33||riverVd(x,z)<12||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5); }
+function grassFree(x,z){ return !(inArena(x,z)||Math.hypot(x-SELO.x,z-SELO.z)<33||riverVd(x,z)<12||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-CAMP.x+85,z-CAMP.z-55)<10.5||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5); }
 // groves of the river valley and the ravines, as in Herodotus' Hylaea: oaks on the slopes, white willows and black poplars by the water. No firs grow in this steppe
 { const T=['oak','willow','poplar'].map((k,i)=>[treeParts(k,11+i),treeParts(k,31+i)]), L=[[[],[]],[[],[]],[[],[]]];
   [{x:-125,z:268,n:14,r:26},{x:98,z:276,n:12,r:22},{x:-72,z:204,n:8,r:14},{x:152,z:196,n:10,r:22},{x:-160,z:352,n:10,r:24},{x:48,z:500,n:6,r:16},{x:-150,z:470,n:7,r:18},{x:170,z:80,n:7,r:16}].forEach(gr=>{
@@ -2331,12 +2331,7 @@ function holyPlaces(){
     for(let i=0;i<5;i++){ const st=new T3.Mesh(new T3.DodecahedronGeometry(0.1,0),new T3.MeshStandardMaterial({color:'#ff6a28',emissive:new T3.Color('#ff4a10'),emissiveIntensity:1.5})); st.position.set(rand(-0.2,0.2),0.28,rand(-0.2,0.2)); g.add(st); }
     g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); g.position.set(c.x,y,c.z); g.rotation.y=0.9; (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x:c.x,z:c.z,r:1.9}); G.hempHut=c; }
   // stone warriors (kurgan stelae) on the burial mounds near the camp
-  for(const q of KURGANS){ const d=Math.hypot(q[0]-CAMP.x,q[1]-CAMP.z); if(d>260) continue; const x=q[0], z=q[1], y=groundH(x,z), g=new T3.Group(), st=new T3.MeshStandardMaterial({color:'#9a9282',roughness:0.95,flatShading:true});
-    const body=new T3.Mesh(new T3.CylinderGeometry(0.34,0.4,1.9,7),st); body.position.y=0.95; g.add(body); const hd=new T3.Mesh(new T3.SphereGeometry(0.3,7,5),st); hd.scale.y=1.15; hd.position.y=2.15; g.add(hd);
-    const rh=new T3.Mesh(new T3.TorusGeometry(0.3,0.06,4,10,Math.PI*0.9),st); rh.rotation.set(0,Math.PI/2,0); rh.position.set(0.25,1.25,0.15); g.add(rh); const rh2=rh.clone(); rh2.position.x=-0.25; rh2.rotation.y=-Math.PI/2; g.add(rh2);
-    const rh3=new T3.Mesh(new T3.BoxGeometry(0.36,0.1,0.08),st); rh3.position.set(0,1.05,0.36); g.add(rh3); const rhy=new T3.Mesh(new T3.CylinderGeometry(0.12,0.08,0.5,6),st); rhy.position.set(0.05,1.55,0.36); rhy.rotation.z=0.3; g.add(rhy);
-    const ak=new T3.Mesh(new T3.BoxGeometry(0.08,0.55,0.04),st); ak.position.set(0.28,0.55,0.34); ak.rotation.z=0.15; g.add(ak);
-    g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); g.position.set(x,y-0.1,z); g.rotation.y=Math.atan2(CAMP.x-x,CAMP.z-z); (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x,z,r:0.6}); } }
+  for(const q of KURGANS){ const d=Math.hypot(q[0]-CAMP.x,q[1]-CAMP.z); if(d>260) continue; const x=q[0], z=q[1], y=groundH(x,z), g=stela(); g.position.set(x,y-0.1,z); g.rotation.y=Math.atan2(CAMP.x-x,CAMP.z-z); (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x,z,r:0.6}); } }
 /* the archery ground north-east of the camp, between the ring and the race course:
    a shooting line with a bow rack, three straw targets at 20, 30 and 40 paces with bales behind them,
    lanes marked by rope and ribbons, poles with targets for shooting from horseback */
@@ -4233,41 +4228,41 @@ const _fr=s=>()=>{ s=(Math.imul(s,1664525)+1013904223)|0; return (s>>>0)/4294967
 
 /* ---------- 1. Flowers and herbs of the spring steppe ---------- */
 (function flowers(){
-  function flowerTex(kind){ return canvasTex(64,128,(c,w,h)=>{ c.clearRect(0,0,w,h);
-    const stem=(x,top,col)=>{ c.strokeStyle=col||'#5d7a2e'; c.lineWidth=3; c.beginPath(); c.moveTo(x,h); c.quadraticCurveTo(x+4,(h+top)/2,x,top); c.stroke(); };
-    const leaf=(x,y,dx)=>{ c.fillStyle='#6a8a34'; c.beginPath(); c.ellipse(x+dx*7,y,9,3,dx*0.6,0,TAU); c.fill(); };
-    if(kind==='poppy'){ [[32,30],[18,52],[46,60]].forEach((q,i)=>{ stem(q[0],q[1]+6); leaf(q[0],q[1]+40,i%2?1:-1);
-        c.fillStyle=i?'#d8261c':'#e8321e'; for(let k=0;k<4;k++){ c.beginPath(); c.ellipse(q[0]+Math.cos(k*1.57)*5,q[1]+Math.sin(k*1.57)*4,7,6,k,0,TAU); c.fill(); }
-        c.fillStyle='#1a1410'; c.beginPath(); c.arc(q[0],q[1],2.6,0,TAU); c.fill(); }); }
-    else if(kind==='tulip'){ [[30,40,'#f2c21a'],[44,58,'#e0462a'],[18,62,'#f2c21a']].forEach((q,i)=>{ stem(q[0],q[1]+8); c.fillStyle='#5f8a34'; c.beginPath(); c.ellipse(q[0]+(i%2?6:-6),q[1]+44,4,16,i%2?0.3:-0.3,0,TAU); c.fill();
-        c.fillStyle=q[2]; c.beginPath(); c.moveTo(q[0]-7,q[1]-6); c.lineTo(q[0]-3,q[1]+2); c.lineTo(q[0],q[1]-8); c.lineTo(q[0]+3,q[1]+2); c.lineTo(q[0]+7,q[1]-6); c.quadraticCurveTo(q[0]+8,q[1]+12,q[0],q[1]+12); c.quadraticCurveTo(q[0]-8,q[1]+12,q[0]-7,q[1]-6); c.fill(); }); }
-    else if(kind==='sage'){ [[22,22],[36,14],[48,34]].forEach(q=>{ stem(q[0],q[1],'#5a7034'); for(let y=q[1];y<q[1]+46;y+=5){ c.fillStyle=y%10?'#7a5cc8':'#9a7ae0'; c.beginPath(); c.arc(q[0]+(y%10?-3:3),y,3,0,TAU); c.fill(); } }); }
-    else { for(let i=0;i<6;i++){ const x=10+i*9+(i%2)*3, y=40+(i*17)%40; stem(x,y,'#6a8a3a'); c.fillStyle='#f6f2e4'; for(let k=0;k<8;k++){ c.beginPath(); c.ellipse(x+Math.cos(k*0.785)*4,y+Math.sin(k*0.785)*3,3,1.6,k*0.785,0,TAU); c.fill(); } c.fillStyle='#f0c020'; c.beginPath(); c.arc(x,y,2.2,0,TAU); c.fill(); } }
-  }); }
-  function crossGeo(wd,ht){ const g=new T3.BufferGeometry(), pos=[], uv=[], nr=[], idx=[]; for(let k=0;k<2;k++){ const a=k*Math.PI/2, cx=Math.cos(a)*wd/2, cz=Math.sin(a)*wd/2, b=k*4;
-      pos.push(-cx,0,-cz, cx,0,cz, cx,ht,cz, -cx,ht,-cz); uv.push(0,0,1,0,1,1,0,1); for(let j=0;j<4;j++) nr.push(0,1,0); idx.push(b,b+1,b+2,b,b+2,b+3); }
-    g.setAttribute('position',new T3.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T3.Float32BufferAttribute(uv,2)); g.setAttribute('normal',new T3.Float32BufferAttribute(nr,3)); g.setIndex(idx); return g; }
-  const KINDS=[['poppy',0.55,1.1],['tulip',0.5,1.0],['sage',0.5,1.05],['daisy',0.6,0.8]];
+  /* the flowers of early summer, each a small bunch of real stems, leaves and petals: poppy, yarrow, sage, camomile. Heights as in the field */
+  function bunch(kind,seed){ const HP_=Math.PI/2, r=mulberry(seed), P0=[], C0=[], N0=[], col=new T3.Color(), a=new V(), b=new V(), n=new V();
+    const tri=(p,q,o,c,k)=>{ a.subVectors(q,p); b.subVectors(o,p); n.crossVectors(a,b).normalize(); if(n.y<0) n.negate(); n.y+=0.9; n.normalize(); col.set(c).multiplyScalar(k||1); for(const v of [p,q,o]){ P0.push(v.x,v.y,v.z); N0.push(n.x,n.y,n.z); C0.push(col.r,col.g,col.b); } }, quad=(p,q,o,t,c,k,k2)=>{ tri(p,q,o,c,k); tri(p,o,t,c,k2||k); };
+    const at=(o,x,y,z)=>new V(o.x+x,o.y+y,o.z+z);
+    const stem=(x,z,h,w,c)=>{ const lx=(r()-0.5)*h*0.35, lz=(r()-0.5)*h*0.35, q=t=>new V(x+lx*t*t,h*t,z+lz*t*t), L=[q(0),q(0.5),q(1)]; for(let i=0;i<2;i++) for(let k=0;k<3;k++){ const s0=k/3*TAU, s1=(k+1)/3*TAU, w0=w*(1-i*0.25), w1=w*(0.75-i*0.2); quad(at(L[i],Math.cos(s0)*w0,0,Math.sin(s0)*w0),at(L[i],Math.cos(s1)*w0,0,Math.sin(s1)*w0),at(L[i+1],Math.cos(s1)*w1,0,Math.sin(s1)*w1),at(L[i+1],Math.cos(s0)*w1,0,Math.sin(s0)*w1),c,0.7+0.3*i,0.8+0.2*i); } return {q,top:L[2]}; };
+    const leaf=(o,ang,L,w,c)=>{ const dx=Math.cos(ang), dz=Math.sin(ang), m=at(o,dx*L*0.55,L*0.28,dz*L*0.55), e=at(o,dx*L,L*0.12,dz*L), sx=-dz*w, sz=dx*w; tri(o,at(m,sx,0,sz),at(m,-sx,0,-sz),c,0.85); tri(at(m,sx,0,sz),e,at(m,-sx,0,-sz),c,1.05); };
+    const num=kind==='daisy'?6:kind==='poppy'?4:4;
+    for(let f=0;f<num;f++){ const an=f*2.4+r(), d=(0.05+0.16*r())*(f?1:0.3), x=Math.cos(an)*d, z=Math.sin(an)*d;
+      if(kind==='poppy'){ const h=0.40+0.22*r(), S=stem(x,z,h,0.0042,'#66793f'), o=S.top, R=0.036+0.012*r(), red=['#c5210f','#b81a10','#d2300f'][f%3]; for(let k=0;k<3;k++) leaf(S.q(0.08+k*0.16),r()*TAU,0.10+0.05*r(),0.012,'#5f7440');
+        for(let k=0;k<4;k++){ const w=k/4*TAU+0.3, rr=k%2?R*0.92:R, up=k%2?0.013:0.007, p=(u,v)=>{ const g=w+(u-0.5)*1.75, l=rr*v*(1-0.10*Math.abs(u-0.5)); return at(o,Math.cos(g)*l,up+0.030*v*v+0.004*Math.sin(u*9+k)*v,Math.sin(g)*l); }; for(let u=0;u<3;u++){ tri(o,p(u/3,0.55),p((u+1)/3,0.55),red,0.42); quad(p(u/3,0.55),p((u+1)/3,0.55),p((u+1)/3,1),p(u/3,1),red,0.95,1.1); } }
+        for(let k=0;k<5;k++) tri(at(o,Math.cos(k*1.257)*0.008,0.010,Math.sin(k*1.257)*0.008),at(o,Math.cos((k+1)*1.257)*0.008,0.010,Math.sin((k+1)*1.257)*0.008),at(o,0,0.022,0),'#1d1a16',1); }
+      else if(kind==='yarrow'){ const h=0.36+0.20*r(), S=stem(x,z,h,0.0045,'#74814f'), o=S.top; for(let k=0;k<4;k++) leaf(S.q(0.08+k*0.2),r()*TAU,0.09,0.008,'#6f7f4c'); for(let k=0;k<9;k++){ const g=k*2.4, q=0.011*Math.sqrt(k)*1.35, c=at(o,Math.cos(g)*q,0.012-q*q*6,Math.sin(g)*q), y=['#d9b63a','#e2c552','#c9a22c'][k%3]; for(let u=0;u<4;u++) tri(at(c,Math.cos(u*HP_)*0.0088,0,Math.sin(u*HP_)*0.0088),at(c,Math.cos((u+1)*HP_)*0.0088,0,Math.sin((u+1)*HP_)*0.0088),at(c,0,0.006,0),y,0.85+0.1*u); if(k<4) tri(at(o,0,-0.035,0),at(c,0.002,0,0),at(c,-0.002,0,0.002),'#74814f',0.9); } }
+      else if(kind==='sage'){ const h=0.42+0.20*r(), S=stem(x,z,h,0.0042,'#6d6a52'); for(let k=0;k<4;k++) leaf(S.q(0.04+k*0.08),r()*TAU,0.11,0.020,'#6d8050'); for(let k=0;k<13;k++){ const t=0.46+k*0.042, o=S.q(t), g=k*2.4, L=0.021*(1.25-t*0.6); for(const s of [0,Math.PI]){ const cx=Math.cos(g+s), cz=Math.sin(g+s); tri(at(o,-cz*0.007,0,cx*0.007),at(o,cz*0.007,0,-cx*0.007),at(o,cx*L,0.010,cz*L),k%3?'#5b3f9c':'#7657b4',0.8+0.03*k); } } }
+      else { const h=0.24+0.18*r(), S=stem(x,z,h,0.0032,'#6c8044'), o=S.top, tx=(r()-0.5)*0.5, tz=(r()-0.5)*0.5, R=0.021+0.004*r(), pt=(g,l,y)=>{ const cx=Math.cos(g)*l, cz=Math.sin(g)*l; return at(o,cx,y+cx*tx+cz*tz,cz); }; for(let k=0;k<3;k++) leaf(S.q(0.1+k*0.22),r()*TAU,0.06,0.006,'#66803f'); for(let k=0;k<11;k++){ const g=k/11*TAU; tri(pt(g,0.004,0.002),pt(g-0.21,R,0.001),pt(g+0.21,R,0.001),'#efebdf',0.9+0.1*(k%2)); } for(let k=0;k<6;k++) tri(pt(k*1.047,0.0085,0.003),pt((k+1)*1.047,0.0085,0.003),pt(0,0,0.010),'#dba81c',0.9+0.05*(k%3)); } }
+    const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setAttribute('normal',new T3.Float32BufferAttribute(N0,3)); g.setAttribute('color',new T3.Float32BufferAttribute(C0,3)); return g; }
+  const KINDS=['poppy','yarrow','sage','daisy'];
   const CELL=16, GR=5, SL=(GR*2+1)*(GR*2+1), PER=isTouch?22:40;
-  const meshes=KINDS.map(k=>{ const m=new T3.MeshStandardMaterial({map:flowerTex(k[0]),alphaTest:0.5,side:T3.DoubleSide,roughness:0.9}); windify(m,k[2]);
-    const im=new T3.InstancedMesh(crossGeo(k[1],k[2]),m,SL*PER); im.frustumCulled=false; im.receiveShadow=true; scene.add(im); return im; });
-  const zero=new T3.Matrix4().makeScale(0,0,0), d=new T3.Object3D();
+  const meshes=KINDS.map((k,i)=>{ const m=new T3.MeshStandardMaterial({vertexColors:true,side:T3.DoubleSide,roughness:0.85}); windify(m,0.6); { const w=m.onBeforeCompile; m.onBeforeCompile=sh=>{ w(sh); sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',T3.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0','1.0')); }; m.customProgramCacheKey=()=>'flower'; }   /* a petal is lit alike from both sides */
+    const im=new T3.InstancedMesh(bunch(k,31+i*7),m,1600); im.count=0;  im.frustumCulled=false; im.receiveShadow=true; scene.add(im); return im; });
+  const cells=new Array(SL).fill(null), d=new T3.Object3D();   /* only what grows is drawn: every cell keeps its own list */
   const patch=(x,z)=>{ const n=Math.sin(x*0.043+Math.cos(z*0.031)*2.1)*Math.cos(z*0.037-x*0.011)+0.35*Math.sin(x*0.13+z*0.11); return n; };
   const kindAt=(x,z)=>{ const k=Math.sin(x*0.011+0.7)+Math.cos(z*0.013-0.4); return k>0.9?0:k>0.1?3:k>-0.7?1:2; };
   const slotCell=new Array(SL).fill(null), cellSlot=new Map(); let last=null;
-  function fill(slot,cx,cz){ const r=_fr((cx*92821)^(cz*68917)^7); const base=slot*PER;
+  function fill(slot,cx,cz){ const r=_fr((cx*92821)^(cz*68917)^7); const own=cells[slot]=[[],[],[],[]];
     const cen=[0,1,2,3].map(()=>[(cx+r())*CELL,(cz+r())*CELL]);
-    for(let k=0;k<PER;k++){ const c0=cen[k%4], an=r()*TAU, rr=Math.sqrt(r())*(k%8===7?7:2.6), x=c0[0]+Math.cos(an)*rr, z=c0[1]+Math.sin(an)*rr, i=base+k, ra=r(), rb=r();
+    for(let k=0;k<PER;k++){ const c0=cen[k%4], an=r()*TAU, rr=Math.sqrt(r())*(k%8===7?7:2.6), x=c0[0]+Math.cos(an)*rr, z=c0[1]+Math.sin(an)*rr, ra=r(), rb=r();
       const pv=patch(c0[0],c0[1]), shrine=Math.hypot(x-SHRINE.x,z-SHRINE.z)<26, ok=grassFree(x,z)||(Math.hypot(x-CAMP.x,z-CAMP.z)>40&&Math.hypot(x-CAMP.x,z-CAMP.z)<62);
       const kind=shrine?0:kindAt(c0[0],c0[1]);
-      for(let q=0;q<4;q++) meshes[q].setMatrixAt(i,zero);
       if(!ok||(pv<0.45&&!shrine)||Math.abs(z-riverZ(x))<12) continue;
-      d.position.set(x,groundH(x,z)-0.03,z); d.rotation.set(0,ra*TAU,0); const s=0.75+rb*0.6; d.scale.set(s,s*(0.85+ra*0.3),s); d.updateMatrix(); meshes[kind].setMatrixAt(i,d.matrix); } }
+      d.position.set(x,groundH(x,z)-0.03,z); d.rotation.set(0,ra*TAU,0); const s=1.0+rb*0.45; d.scale.set(s,s*(0.9+ra*0.25),s); d.updateMatrix(); own[kind].push(d.matrix.clone()); } }
   FEAT.flowers=function(px,pz){ const cx=Math.floor(px/CELL), cz=Math.floor(pz/CELL), key=cx+','+cz; if(key===last) return; last=key;
     const need=new Set(); for(let a=-GR;a<=GR;a++) for(let b=-GR;b<=GR;b++) need.add((cx+a)+','+(cz+b));
     const free=[]; for(let i=0;i<SL;i++){ const c=slotCell[i]; if(c===null||!need.has(c)){ if(c!==null) cellSlot.delete(c); slotCell[i]=null; free.push(i); } }
     let ch=false; for(const c of need){ if(cellSlot.has(c)) continue; const i=free.pop(); const q=c.split(','); fill(i,+q[0],+q[1]); slotCell[i]=c; cellSlot.set(c,i); ch=true; }
-    if(ch) meshes.forEach(m=>m.instanceMatrix.needsUpdate=true); };
+    if(ch) meshes.forEach((m,q)=>{ let n=0; for(const c of cells) if(c) for(const M of c[q]) if(n<1600) m.setMatrixAt(n++,M); m.count=n; m.instanceMatrix.needsUpdate=true; }); };
   FEAT.flowersOn=v=>{ for(const m of meshes) m.visible=v; };
   FEAT.flowers(CAMP.x,CAMP.z);
 })();
@@ -6305,14 +6300,24 @@ function codexTick(dt){ codexT-=dt; if(codexT>0||G.state!=='play') return; codex
   if(['reveal','raid','retreat','ambush'].includes(G.phase)) codexOpen('darius'); if(G.champBlade||(D.on&&D.cfg&&D.cfg.key==='persian')) codexOpen('akinak'); }
 // ---------- a funeral feast at a fresh kurgan north-west of the camp ----------
 const TRIZNA=(function(){ const c={x:CAMP.x-85,z:CAMP.z+55}, y=groundH(c.x,c.z);
-  const soil=canvasTex(128,128,(x,w,h)=>{ x.fillStyle='#4a3826'; x.fillRect(0,0,w,h); for(let i=0;i<500;i++){ const v=50+Math.random()*40|0; x.fillStyle='rgba('+(v+20)+','+(v+5)+','+(v-10)+',0.6)'; x.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*3,2+Math.random()*3); } });
-  soil.wrapS=soil.wrapT=T3.RepeatWrapping; soil.repeat.set(4,2);
-  const mound=new T3.Mesh(new T3.SphereGeometry(6.5,24,10,0,TAU,0,Math.PI/2),new T3.MeshStandardMaterial({map:soil,roughness:1})); mound.scale.y=0.42; mound.position.set(c.x,y-0.15,c.z); mound.receiveShadow=true; mound.castShadow=true; scene.add(mound);
-  const ring=new T3.Mesh(new T3.TorusGeometry(7.0,0.3,4,32).rotateX(Math.PI/2),mat('#6a5a46')); ring.position.set(c.x,y+0.05,c.z); scene.add(ring);
-  { const st=new T3.Mesh(new T3.CylinderGeometry(0.3,0.36,1.6,7),new T3.MeshStandardMaterial({color:'#9a9282',roughness:0.95,flatShading:true})); st.position.set(c.x,y+2.6+0.8,c.z); st.castShadow=true; scene.add(st); const hd=new T3.Mesh(new T3.SphereGeometry(0.27,7,5),st.material); hd.position.set(c.x,y+2.6+1.85,c.z); scene.add(hd); }
-  for(let i=0;i<6;i++){ const an=i/6*TAU+0.3, px=c.x+Math.sin(an)*8.4, pz=c.z+Math.cos(an)*8.4; const po=new T3.Mesh(new T3.CylinderGeometry(0.06,0.08,2.8,5),mat('#4a3020')); po.position.set(px,groundH(px,pz)+1.4,pz); po.castShadow=true; scene.add(po);
-    if(i%2===0){ const sk=new T3.Mesh(new T3.BoxGeometry(0.22,0.24,0.6),mat('#e8e0cc')); sk.position.set(px,groundH(px,pz)+2.9,pz); sk.rotation.y=an; scene.add(sk); }
-    else { const hide=new T3.Mesh(new T3.PlaneGeometry(0.7,1.1),new T3.MeshStandardMaterial({color:'#7a5a3a',roughness:1,side:T3.DoubleSide})); hide.position.set(px,groundH(px,pz)+2.2,pz); hide.rotation.y=an; hide.userData.sway=i; scene.add(hide); } }
+  /* a barrow raised a few days ago: cut sods heaped on the dead, a kerb of rough limestone round the foot, the turf stripped about it. On poles the hides and
+     skulls of the horses that went with him (Herodotus IV.72) */
+  const r=mulberry(72), gt=groundTex(), R=7.3, HM=2.75, prof=d=>HM*Math.pow(Math.max(0,1-d*d*0.985),0.85)*(1-0.10*d)+0.02, lump=(x,z)=>0.085*Math.sin(x*2.3+z*1.1)+0.06*Math.sin(z*3.4-x*1.7)+0.035*Math.sin(x*6.1+z*5.3), top=(x,z)=>{ const d=Math.min(1,Math.hypot(x,z)/R); return lerp(y,groundH(c.x+x,c.z+z),d*d)+prof(d)+lump(x,z)*(1-d*0.5)-0.10; };
+  gt.repeat.set(1,1);
+  { const NA=64, NR=22, P0=[], U0=[], C0=[], I0=[], c1=new T3.Color('#6a5640'), c2=new T3.Color('#857252'), c3=new T3.Color('#4a3b2c'), t=new T3.Color(); for(let q=0;q<=NR;q++) for(let k=0;k<=NA;k++){ const a=k/NA*TAU, d=q/NR*R, x=Math.sin(a)*d, z=Math.cos(a)*d, n=0.5+0.5*Math.sin(x*1.7+Math.cos(z*1.3)*2)*Math.cos(z*2.1-x*0.6); P0.push(c.x+x,top(x,z),c.z+z); U0.push(x*0.34,z*0.34); t.copy(c1).lerp(n>0.5?c2:c3,Math.abs(n-0.5)*0.9); C0.push(t.r,t.g,t.b); }
+    for(let q=0;q<NR;q++) for(let k=0;k<NA;k++){ const a=q*(NA+1)+k, b=a+NA+1; I0.push(a,b,a+1,a+1,b,b+1); } const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setAttribute('uv',new T3.Float32BufferAttribute(U0,2)); g.setAttribute('color',new T3.Float32BufferAttribute(C0,3)); g.setIndex(I0); g.computeVertexNormals();
+    const m=new T3.Mesh(g,new T3.MeshStandardMaterial({map:gt,vertexColors:true,roughness:1})); m.receiveShadow=m.castShadow=true; scene.add(m); }
+  /* the sods: flat blocks laid in rings, the grass still on some of them */
+  { const n=620, im=new T3.InstancedMesh(ROCK_GEO||new T3.DodecahedronGeometry(1,0),new T3.MeshStandardMaterial({color:'#ffffff',roughness:1}),n), o=new T3.Object3D(), col=new T3.Color(); for(let i=0;i<n;i++){ const a=i*2.39996, d=R*0.97*Math.sqrt((i+4)/(n+4)), x=Math.sin(a)*d, z=Math.cos(a)*d, e=0.3; o.position.set(c.x+x,top(x,z)-0.035,c.z+z); const nx=top(x-e,z)-top(x+e,z), nz=top(x,z-e)-top(x,z+e); o.up.set(0,1,0); o.quaternion.setFromUnitVectors(new V(0,1,0),new V(nx,2*e,nz).normalize()); o.rotateY(r()*TAU); o.scale.set(0.15+0.13*r(),0.045+0.05*r(),0.12+0.10*r()); o.updateMatrix(); im.setMatrixAt(i,o.matrix); im.setColorAt(i,col.set(['#4f402f','#463829','#5a4a36','#4a4833','#4c3d2c','#554531'][(r()*6)|0]).multiplyScalar(0.8+0.25*r())); } im.receiveShadow=im.castShadow=true; scene.add(im); }
+  { const n=74, im=new T3.InstancedMesh(ROCK_GEO||new T3.DodecahedronGeometry(1,0),new T3.MeshStandardMaterial({color:'#ffffff',roughness:0.95}),n), o=new T3.Object3D(), col=new T3.Color(); for(let i=0;i<n;i++){ const hi=i>=52, a=(hi?r():i/52)*TAU+r()*0.05, d=R+(hi?0.12:0.05)+(r()-0.5)*0.22, x=Math.sin(a)*d, z=Math.cos(a)*d; o.position.set(c.x+x,groundH(c.x+x,c.z+z)-0.08+(hi?0.26:0),c.z+z); o.rotation.set((r()-0.5)*0.4,a+(r()-0.5)*0.5,(r()-0.5)*0.4); o.scale.set(0.42+0.16*r(),0.22+0.12*r(),0.26+0.10*r()); o.updateMatrix(); im.setMatrixAt(i,o.matrix); im.setColorAt(i,col.set(['#7d7564','#6b6455','#8b8270','#5f594c'][(r()*4)|0])); } im.receiveShadow=im.castShadow=true; scene.add(im); }
+  { const st=stela(); st.position.set(c.x,top(0,0)-0.12,c.z); st.rotation.y=Math.atan2(CAMP.x-c.x,CAMP.z-c.z); scene.add(st); }
+  { const skull=new Kit(), B='#d9cfb6', D='#2b231b';   /* the skull of a horse, muzzle along +z */
+    skull.skin((u,v)=>{ const a=u*TAU, z=-0.20+v*0.56, w=lerp(0.098,0.048,smooth(0.25,0.8,v))*(v<0.08?0.55+v*5.6:1)*(v>0.93?1-(v-0.93)*7:1), h=lerp(0.105,0.050,smooth(0.2,0.85,v))*(v<0.08?0.6+v*5:1)*(v>0.93?1-(v-0.93)*6:1); return [Math.sin(a)*w,Math.cos(a)*h*(Math.cos(a)<0?0.8:1)-v*0.05,z]; },16,14,1,1,B,(u,v)=>0.82+0.18*Math.cos(u*TAU)+0.08*Math.sin(v*37)*Math.sin(u*23));
+    for(const q of [-1,1]){ skull.add(new T3.SphereGeometry(0.036,9,7),D,q*0.080,0.030,-0.055,0,0,0,0.5,0.85,1.05); skull.add(new T3.TorusGeometry(0.039,0.010,5,12),B,q*0.090,0.030,-0.055,0,Math.PI/2,0); skull.add(new T3.SphereGeometry(0.017,7,5),D,q*0.021,0.006,0.342,0,0,0,0.8,0.9,1.7); skull.rod(new V(q*0.070,-0.080,-0.16),new V(q*0.030,-0.105,0.30),0.014,B,6); skull.rod(new V(q*0.074,-0.075,-0.15),new V(q*0.080,0.0,-0.13),0.016,B,6); }
+    for(let q=0;q<10;q++) for(const s of [-1,1]) skull.add(new T3.BoxGeometry(0.012,0.028,0.016),'#c8bb98',s*0.036,-0.085,0.06+q*0.018); const sg=skull.geo(), sm=wagonMats().felt, HM_=new T3.MeshStandardMaterial({map:hideTex(),roughness:1,side:T3.DoubleSide}), coats=['#c08a5c','#a5744c','#d8b083'];
+    for(let i=0;i<6;i++){ const an=i/6*TAU+0.3, px=c.x+Math.sin(an)*8.9, pz=c.z+Math.cos(an)*8.9, gy=groundH(px,pz), lean=(r()-0.5)*0.10, H=2.7+0.35*r(), k=new Kit(); k.rod(new V(0,-0.3,0),new V(lean*0.5,H*0.55,0.03),0.052,'#a08362',7); k.rod(new V(lean*0.5,H*0.55,0.03),new V(lean,H,0.01),0.042,'#a88a68',7); if(i%2) k.rod(new V(lean-0.62,H-0.10,0.05),new V(lean+0.62,H-0.06,0.05),0.024,'#5a4230',6); k.add(new T3.TorusGeometry(0.05,0.014,5,10).rotateX(Math.PI/2),'#8a7450',lean,H-0.10,0.01);
+      const po=new T3.Mesh(k.geo(),wagonMats().wood); po.position.set(px,gy,pz); po.rotation.y=an; po.castShadow=true; scene.add(po); const sk=new T3.Mesh(sg,sm); sk.position.set(px+Math.cos(an)*lean,gy+H+0.10,pz-Math.sin(an)*lean); sk.rotation.set(0.22,an,0,'YXZ'); sk.scale.setScalar(1.12); sk.castShadow=true; scene.add(sk);
+      if(i%2){ const g=hideGeo().clone(), p=g.attributes.position; for(let v=0;v<p.count;v++) p.setZ(v,p.getZ(v)+0.06*Math.sin(p.getX(v)*5+i)+0.05*Math.sin(p.getY(v)*4)*p.getX(v)); g.computeVertexNormals(); const m=HM_.clone(); m.color.set(coats[(i>>1)%3]); const hd=new T3.Mesh(g,m); hd.scale.set(1.05,1.25,1); hd.position.set(px+Math.sin(an)*0.10+Math.cos(an)*lean,gy+H-0.92,pz+Math.cos(an)*0.10-Math.sin(an)*lean); hd.rotation.y=an; hd.castShadow=true; hd.userData.sway=i; scene.add(hd); } } }
   obstacles.push({x:c.x,z:c.z,r:7.2});
   const fx=c.x+10.5, fz=c.z-2; addFire(fx,fz,0.3,{pit:true}); prop.cauldron(fx+1.6,fz+0.8); obstacles.push({x:fx,z:fz,r:1.2});
   const looks=[{tunic:'#3a3430',pants:'#2a2420',skin:'#d9a27a',hat:'wrap',hatC:'#2a2420',belt:'#6a4426'},{tunic:'#4a3a30',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#3a2a20',belt:'#6a4426',beard:'#3a2a1a'},{tunic:'#5a4a40',pants:'#3a3028',skin:'#e0ad86',hat:'wrap',hatC:'#5a4a40',belt:'#c9a227'}];
@@ -6892,13 +6897,25 @@ FEAT.entDown=function(e,dt){ const D2=e.down, h=e.h, p=basePose(), fallT=0.55, l
   applyPose(h,p,dt); e.root.position.copy(e.pos); e.root.rotation.y=e.facing; setFlash(h,e.flash*0.9,false); };
 
 // ---------- barrows of the ancestors: rest, wait for morning or evening, travel between barrows already found ----------
-function stela(){ const g=new T3.Group(), st=new T3.MeshStandardMaterial({color:'#a39a88',roughness:0.95,flatShading:true});
-  const body=new T3.Mesh(new T3.CylinderGeometry(0.34,0.4,1.5,6),st); body.position.y=0.75; body.scale.z=0.62; g.add(body); const hd=new T3.Mesh(new T3.SphereGeometry(0.3,8,6),st); hd.position.y=1.7; hd.scale.set(0.95,1.1,0.8); g.add(hd);
-  const cap=new T3.Mesh(new T3.ConeGeometry(0.3,0.36,7),st); cap.position.y=2.0; cap.rotation.x=-0.15; g.add(cap);
-  for(const sg of [-1,1]){ const arm=new T3.Mesh(new T3.BoxGeometry(0.1,0.55,0.08),st); arm.position.set(sg*0.3,1.15,0.18); arm.rotation.z=sg*-0.9; g.add(arm); }
-  const rh=new T3.Mesh(new T3.ConeGeometry(0.07,0.42,6),st); rh.rotation.z=1.2; rh.position.set(0.04,0.95,0.26); g.add(rh); const belt=new T3.Mesh(new T3.BoxGeometry(0.7,0.08,0.52),st); belt.position.y=0.7; g.add(belt);
-  const ak=new T3.Mesh(new T3.BoxGeometry(0.08,0.4,0.05),st); ak.position.set(-0.22,0.5,0.24); ak.rotation.z=0.3; g.add(ak); const tq=new T3.Mesh(new T3.TorusGeometry(0.2,0.04,4,10),st); tq.rotation.x=Math.PI/2; tq.position.set(0,1.45,0.02); g.add(tq);
-  g.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } }); return g; }
+/* a warrior of the barrow, cut from one slab: the figure stands out of the stone by a finger or two: brows, nose and moustache, a torc, bent arms,
+   a rhyton in the right hand, the belt with an akinak and a gorytos on it. Weathered, no two alike */
+var STELA_M, STELA_L, STELA_N;
+function stela(){ const sd=STELA_N=(STELA_N||0)+1, H=2.05, NU=64, NV=92, P0=[], C0=[], I0=[], c0=new T3.Color('#a39a88'), t=new T3.Color();
+  const cap=(x,y,ax,ay,bx,by,w,h)=>{ const dx=bx-ax, dy=by-ay, k=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1),0,1), d=Math.hypot(x-ax-dx*k,y-ay-dy*k)/w; return d>=1?0:h*Math.sqrt(1-d*d); }, ov=(x,y,cx,cy,rx,ry,h)=>{ const d=((x-cx)/rx)**2+((y-cy)/ry)**2; return d>=1?0:h*Math.sqrt(1-d); };
+  /* half the width of the slab at a height */
+  const W=y=>y<1.46?0.315-0.012*Math.cos(y*2.4):y<1.60?lerp(0.327,0.150,smooth(1.46,1.60,y)):y<1.98?0.150+0.032*Math.sin((y-1.60)/0.38*Math.PI):0.150;
+  const front=(x,y)=>{ let h=0; const m=v=>{ h=Math.max(h,v); }; const X=Math.abs(x);
+    m(cap(X,y,0.020,1.865,0.098,1.850,0.018,0.026)); m(cap(x,y,0,1.865,0,1.775,0.020,0.036)); m(cap(X,y,0.008,1.745,0.092,1.722,0.017,0.022)); h-=ov(X,y,0.056,1.822,0.026,0.013,0.012); h-=cap(X,y,0,1.700,0.030,1.700,0.008,0.010);
+    m(cap(X,y,0,1.525,0.115,1.572,0.020,0.022)); m(cap(X,y,0,1.492,0.135,1.545,0.012,0.014));
+    m(cap(x,y,-0.262,1.36,-0.225,1.05,0.052,0.036)); m(cap(x,y,-0.225,1.05,-0.030,1.165,0.046,0.040)); m(cap(x,y,0.262,1.36,0.232,0.99,0.052,0.036)); m(cap(x,y,0.232,0.99,0.045,0.955,0.046,0.040)); for(let f=0;f<4;f++){ m(cap(x,y,-0.035,1.190-f*0.021,0.034,1.196-f*0.021,0.011,0.050)); m(cap(x,y,0.050,0.985-f*0.020,-0.020,0.980-f*0.020,0.011,0.048)); }
+    m(cap(x,y,0.000,1.09,-0.012,1.24,0.030,0.046)); m(cap(x,y,-0.012,1.24,0.055,1.395,0.040,0.044)); m(cap(x,y,0.030,1.402,0.090,1.388,0.016,0.050));
+    if(y<0.86&&y>0.79) m(0.022); m(cap(x,y,0.085,0.80,0.155,0.40,0.030,0.036)); m(cap(x,y,0.045,0.765,0.140,0.785,0.018,0.038)); m(cap(x,y,0.070,0.840,0.100,0.842,0.018,0.034)); m(cap(x,y,-0.215,0.80,-0.165,0.36,0.066,0.030)); m(cap(x,y,-0.262,0.74,-0.225,0.34,0.020,0.034)); if(y<0.70&&y>0.36&&Math.abs(Math.sin(y*46))>0.86&&x<-0.13&&x>-0.25) h+=0.007; return h; };
+  for(let q=0;q<=NV;q++){ const y=q/NV*H; for(let k=0;k<=NU;k++){ const a=k/NU*TAU, w=W(y)*(q===NV?0.0:q>NV-6?Math.sqrt(1-Math.pow((q-NV+6)/6,2)):1), T=(y>1.55?0.135:0.150)*(q>NV-6?Math.sqrt(Math.max(0,1-Math.pow((q-NV+6)/6,2))):1), c=Math.cos(a), n=Math.sin(a), e=0.52, x=Math.sign(n)*Math.pow(Math.abs(n),e)*w, z=Math.sign(c)*Math.pow(Math.abs(c),e)*T;
+    const f=c>0.02?front(x,y)*Math.min(1,c*3.5):0, r1=Math.sin(x*21+y*13+sd*3)*Math.sin(y*17-z*19+sd), r2=Math.sin(x*57+sd+y*41)*Math.sin(z*61-y*47), wear=0.011*r1+0.005*r2-0.03*Math.pow(Math.max(0,Math.sin(y*3.1+x*7+sd*2.3)*Math.sin(x*9-y*2+sd)),6); const l=Math.hypot(x,z)||1; P0.push(x*(1+wear/l),y,z*(1+wear/l)+f*0.95);
+    const occ=c>0.02?clamp(0.80+f*9,0.8,1.12):0.95, lich=smooth(0.45,0.8,Math.sin(x*11+sd*2)*Math.sin(y*7.3-sd)*0.5+0.5+0.25*r2); t.copy(c0).multiplyScalar(occ*(0.94+0.10*r1)); t.lerp(STELA_L||(STELA_L=new T3.Color('#8b8a5e')),lich*0.45); t.multiplyScalar(lerp(0.72,1,smooth(0,0.35,y))); C0.push(t.r,t.g,t.b); } }
+  for(let q=0;q<NV;q++) for(let k=0;k<NU;k++){ const a=q*(NU+1)+k, b=a+NU+1; I0.push(a,a+1,b,a+1,b+1,b); }
+  const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setAttribute('color',new T3.Float32BufferAttribute(C0,3)); g.setIndex(I0); g.computeVertexNormals(); { const N=g.attributes.normal; for(let q=0;q<=NV;q++){ const a=q*(NU+1), b=a+NU, x=N.getX(a)+N.getX(b), y=N.getY(a)+N.getY(b), z=N.getZ(a)+N.getZ(b), l=Math.hypot(x,y,z)||1; N.setXYZ(a,x/l,y/l,z/l); N.setXYZ(b,x/l,y/l,z/l); } }
+  if(!STELA_M) STELA_M=new T3.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:0.95}); const o=new T3.Group(), m=new T3.Mesh(g,STELA_M); m.castShadow=m.receiveShadow=true; o.add(m); o.rotation.z=0.03*Math.sin(sd*2.1); return o; }
 let KURG_SEEN={}; try{ KURG_SEEN=JSON.parse(localStorage.getItem('volya_kurgans')||'{}')||{}; }catch(err){}
 const BARROWS=[];
 (function placeBarrows(){ try{ // rest places on real barrows of the terrain; those near the camp already carry a stela
@@ -10427,7 +10444,7 @@ function steppeBuild(){
   // height, feather grass, bare earth, moisture for every second metre
   const pos=GROUND_MESH.geometry.attributes.position, H=new Uint16Array(STEP_NX*STEP_NZ*4), hf=T3.DataUtils.toHalfFloat;
   for(let i=0;i<STEP_NX*STEP_NZ;i++){ const x=pos.getX(i), z=pos.getZ(i), dc=Math.hypot(x-CAMP.x,z-CAMP.z), dp=Math.hypot(x-PCAMP.x,z-PCAMP.z), vd=riverVd(x,z), td=trailDist(x,z), sc=scorchAt(x,z), n=0.5+0.5*Math.sin(x*0.19+Math.sin(z*0.13)*2.1)*Math.cos(z*0.17-x*0.05);
-    let k=1; k*=smooth(66,84,dc)*smooth(18,26,Math.hypot(x-CAMP.x-80,z-CAMP.z+12))*smooth(18,27,dp)*smooth(1.6,3.6,td)*smooth(11.5,17,vd)*(1-smooth(0.15,0.4,sc))*smooth(7.5,11,Math.hypot(x-SHRINE.x,z-SHRINE.z)); if(inArena(x,z)) k=0; else if(inLand(x)){ k*=1-seloBare(x,z); if(Math.hypot(x-SELO.x,z-SELO.z)<34) k*=0.35; }
+    let k=1; k*=smooth(66,84,dc)*smooth(18,26,Math.hypot(x-CAMP.x-80,z-CAMP.z+12))*smooth(9.5,13,Math.hypot(x-CAMP.x+85,z-CAMP.z-55))*smooth(18,27,dp)*smooth(1.6,3.6,td)*smooth(11.5,17,vd)*(1-smooth(0.15,0.4,sc))*smooth(7.5,11,Math.hypot(x-SHRINE.x,z-SHRINE.z)); if(inArena(x,z)) k=0; else if(inLand(x)){ k*=1-seloBare(x,z); if(Math.hypot(x-SELO.x,z-SELO.z)<34) k*=0.35; }
     let b=1-smooth(1.1,3.1,td); b=Math.max(b,(1-smooth(20,66,dc))*(0.20+0.46*n),(1-smooth(8,14,dc))*0.75,(1-smooth(12,24,dp))*(0.4+0.4*n),1-smooth(5,10.5,vd)); if(inLand(x)) b=Math.max(b,seloBare(x,z)*0.85); if(inArena(x,z)) b=Math.max(b,0.8);
     H[i*4]=hf(pos.getY(i)); H[i*4+1]=hf(k); H[i*4+2]=hf(b); H[i*4+3]=hf(clamp(1-smooth(12,46,vd)*0.72-sc+0.3*(1-smooth(50,80,dc)),0,1)); }
   const tx=new T3.DataTexture(H,STEP_NX,STEP_NZ,T3.RGBAFormat,T3.HalfFloatType); tx.magFilter=tx.minFilter=T3.LinearFilter; tx.needsUpdate=true; STEP.uMask.value=tx;
