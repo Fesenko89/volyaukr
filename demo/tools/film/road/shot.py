@@ -218,6 +218,9 @@ if 0:
             if a['who']!=who: continue
             if 'collar' in a['name']: HEM[q]=hem(c,q)
             if a['m'].get('rough')==.9 and not a['skin'] and np.fromfile(f'{c.D}/{q}.pos',f4).reshape(-1,3)[:,1].max()>1.8: norod(c,q); HEADK[q]=k
+if 'slump' in K:
+    from slump import Slump
+    ACT=(Slump(lambda x,z:w.h(np.asarray(x),np.asarray(z)),c.F,[k for k in men if 'Олесь' in m[k]['who'] and not m[k]['skin'] and m[k]['m'].get('rough')!=.35 and m[k]['m'].get('rough')!=.58]),0)
 if 'act' in K:
     from roll import Roll
     kd={k:(13 if m[k]['m'].get('rough')==.35 else None) for k in men if 'Олесь' in m[k]['who'] and not m[k]['skin']}

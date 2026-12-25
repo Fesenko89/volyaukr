@@ -2,6 +2,7 @@
 import sys,os
 SH,OUT,W,SPP,FRS=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4]),sys.argv[5]
 from base import *
+os.environ['SHOT']=SH
 SUP=SH in('cut','near','open'); D0='f8' if SUP else 'f9'; g=start(D0,W,SPP); m=mats(g)
 import bpy,bmesh,math,random,numpy as np,copy
 from mathutils import noise as NZ
@@ -300,7 +301,7 @@ exec(open(FILM+'/op/soul.py').read())
 DR=not os.environ.get('NOGOWN') and not os.environ.get('BARE') and SH not in('soul','ink','vis')
 if DR:
     import gown; KN=m['gown']('knit',(.23,.31,.29)); SCR=m['gown']('scrub',(.030,.085,.115)); [gown.dress(bpy,x,SH,x.caftan.data.materials[0],KN,SCR) for x in(doc,nur)]
-S=SHOTS[SH]; sc.view_settings.exposure=dict(pull=.0,sew=-.15,open=.1,near=.05,wipe=.15,face=.05,soul=.05,ink=-.05,vis=.25).get(SH,.35); S['init']()
+S=SHOTS[SH]; sc.view_settings.exposure=dict(pull=.0,sew=-.15,open=.1,near=.05,wipe=.15,face=.05,lean=.10,soul=.05,ink=-.05,vis=.25).get(SH,.35); S['init']()
 if os.environ.get('DBG'): exec(open(FILM+'/op/dbg.py').read()); sys.exit() if False else os._exit(0)
 n=int(round(S['d']*24)); L=range(n) if FRS=='all' else range(0,n,2) if FRS=='even' else range(1,n,2) if FRS=='odd' else [int(x) for x in FRS.split(',')]
 os.makedirs(os.path.dirname(OUT) or '.',exist_ok=True); sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=.0
@@ -308,6 +309,6 @@ sc.render.use_motion_blur=False; sc.cycles.max_bounces=4; sc.cycles.adaptive_thr
 for f in L:
     fn=f'{OUT}{f:04d}.png'
     if os.path.exists(fn) and FRS in('all','even','odd'): continue
-    import time; _x=os.environ.get('X','') if f==L[0] else ''; exec(_x) if _x else None; t0_=time.time(); S['at'](f/24); SH in('soul','ink') or doc.look(f/24); SH in('soul','ink') or nur.look(f/24,pitch=-.30+.25*sm(2.9,3.6,f/24)*(SH=='face')); DR and [gown.put(x,f/24) for x in(doc,nur)]; t1_=time.time()
+    import time; _x=os.environ.get('X','') if f==L[0] else ''; exec(_x) if _x else None; t0_=time.time(); S['at'](f/24); SH in('soul','ink') or doc.look(f/24); SH in('soul','ink') or nur.look(f/24,pitch=-.30+.25*sm(2.9,3.6,f/24)*(SH=='face')+.12*(SH=='lean')); DR and [gown.put(x,f/24) for x in(doc,nur)]; t1_=time.time()
     if f==L[0]: print(SH,f,'miss',{k:round(v,3) for k,v in doc.miss.items()},{k:round(v,3) for k,v in nur.miss.items()} if hasattr(nur,'miss') else '',flush=True)
     sc.render.filepath=fn; bpy.ops.render.render(write_still=True); print('done',f,round(t1_-t0_,1),round(time.time()-t1_,1),flush=True)

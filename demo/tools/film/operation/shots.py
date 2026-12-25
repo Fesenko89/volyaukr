@@ -170,5 +170,14 @@ def say_(t): return max(0,sum(a*math.exp(-((t-c)/w)**2) for c,w,a in((.95,.10,1)
 def face_at(t):
     mouth(say_(t)+.10+.05*math.sin(t*2.2),t);     cleaned(.7); BL.push(); st=1.5; hold=2.35; pc,h,hl,T,af,p,C=sew_pose(min(t,hold)); li=sm(2.9,3.9,t); pc['lean']=.54+.30*li; pc['at']=(-.47+.05*li,-.39-.10*li); pc['neck']=(.66-.24*li,-.06-.55*sm(2.5,3.2,t),.10*li); nur.pose(pc); sew_draw(h,hl,T,af,p); docsew(t,0,C,(.60,-.03),-math.radians(90),.40,(.60,.10*li,0)); ho=hand(8,t,.0014); k=t/6; shoot((lerp(.62,.56,k)+ho[0],lerp(-.90,-.875,k)-.10*li+ho[1],lerp(1.09,1.08,k)+ho[2]),(-.13*li,-.600+.10*li,1.045+.265*li),lerp(38,36,k)+7*li,tuple(MC.lerp(V((-.12,-.45,1.33)),sm(3.1,4.0,t))),stop=4)
 SHOTS['face']=dict(d=6.0,init=face_init,at=face_at)
+# what he sees: the nurse stops, leans over to his face and listens; her hands stay on the drape, well in front of the gown
+def lean_init(): face_init(); g['light']('AREA',(.10,-1.15,1.95),4.5,.40,(1,.86,.70),(-.30,-.45,1.62)); g['light']('AREA',(-1.05,-.95,1.9),5.,.30,(.62,.80,1.),(-.30,-.40,1.60))
+def lean_at(t):
+    cleaned(.7); BL.push(); sew_pose(.2); [hide(o) for o in NH+FC+[c for o in NH for c in o.children]]; hide(ND); hide(TH); k=sm(0,1.5,t); br=.010*math.sin(t*1.7)
+    r=restat(nur,'R',V((-.13,-.20,1.215)),(.55,.60,-.42),(.10,.05,-1)); r['pole']=(-.6,-.5,-.6); l=restat(nur,'L',V((-.20,.02,1.20)),(.75,.35,-.45),(.10,.05,-1)); l['pole']=(-.5,.9,-.5)
+    nur.pose(dict(at=(-.52,-.27),yaw=math.radians(66-10*k),lean=.36+.14*k+br,neck=(.30+.05*k,-.10-.10*k,.02+.16*k),R=r,L=l)); docsew(.2+t*.2,0,C_LEAN(),(.62,.02),-math.radians(90),.34,(.55,0,0)); ho=hand(9,t,.0016)
+    H_=loc(nur.W['Head'])+V((0,0,.05)); shoot((lerp(.10,.075,k)+ho[0],lerp(-.86,-.84,k)+ho[1],1.235+ho[2]),tuple(H_+V((.04,-.02,-.035))+V(ho)*.5),lerp(35,35.5,k),tuple(H_+V((.08,-.07,0))),roll=-.06+.02*math.sin(t*.9),stop=3.2)
+def C_LEAN(): return (WD.at(ST_U[3],0)+WD.at(ST_U[3],0))*.5
+SHOTS['lean']=dict(d=2.9,init=lean_init,at=lean_at)
 def mouthset():
     return None

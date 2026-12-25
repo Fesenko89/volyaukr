@@ -85,10 +85,26 @@ class Medic:
         def capf(u,v):
             a=u*math.tau; e=lerp(math.radians(16+(8*math.cos(a) if True else 0)),math.pi/2,v**.9); d=V((math.sin(a)*math.cos(e),-math.cos(a)*math.cos(e),math.sin(e))); p=ray(d); puff=(.006+.010*math.sin(v*math.pi)) if cap=='tied' else (.008+.034*math.sin(min(1,v*1.25)*math.pi)**.8*(1+.35*math.cos(a+math.pi)))
             puff+=(.0022 if cap=='tied' else .004)*math.sin(a*(9 if cap=='tied' else 19)+2.2*math.sin(v*7))*math.sin(v*math.pi)*(1-v*.5); return p+d*puff
-        shell(72,22,capf,capm,'cap')
+        import sys as _s, numpy as _n; LEAN=__import__('os').environ.get('SHOT')=='lean'
+        if LEAN:
+            capf0=capf
+            def capf(u,v):   # sits low, a finger above the brows, gathered by its band
+                a=u*math.tau; e=lerp(math.radians(3+11*max(0,math.cos(a))**.7-15*max(0,-math.cos(a))),math.pi/2,v**.85); d=V((math.sin(a)*math.cos(e),-math.cos(a)*math.cos(e),math.sin(e))); p=ray(d); k=min(1,v*7); return p+d*(.0035+.020*math.sin(min(1,v*1.1)*math.pi)**.7*k+.0030*math.sin(a*34+1.5*math.sin(a*5))*k*(1-v)**1.5+.004*math.sin(a*6+v*7)*math.sin(v*math.pi)-.0025*math.exp(-((v-.045)/.018)**2))
+        shell(72 if not LEAN else 260,22 if not LEAN else 46,capf,capm,'cap')
         def maskf(u,v):
             a=(u-.5)*2*1.28; e=lerp(-.72,-.215+.185*max(0,1-abs(a)*2.5),v); d=V((math.sin(a)*math.cos(e),-math.cos(a)*math.cos(e),math.sin(e))); p=ray(d); pl=.0016*abs(math.sin(v*math.pi*4)); return p+d*(.0035+.009*max(0,1-abs(a)/1.0)*math.sin(min(1,v*1.0)*math.pi)**.6+pl)
-        shell(36,22,maskf,maskm,'mask',.0009)
+        if LEAN:
+            # a real mask stands off the lips like a tent: it touches only the bridge of the nose, the cheeks and the chin
+            from scipy.ndimage import gaussian_filter as _gf, maximum_filter as _mf
+            NU,NV=64,48; A_=lambda u:(u-.5)*2*1.30; E_=lambda u,v:lerp(-.80+.10*abs(A_(u))**2,-.205+.165*math.exp(-(A_(u)/.26)**2)-.05*abs(A_(u)),v)
+            R_=_n.array([[(ray((math.sin(A_(i/NU))*math.cos(E_(i/NU,j/NV)),-math.cos(A_(i/NU))*math.cos(E_(i/NU,j/NV)),math.sin(E_(i/NU,j/NV))))-hc).length for i in range(NU+1)] for j in range(NV+1)]); S_=_gf(_mf(R_,(15,11),mode='nearest'),(6,5),mode='nearest'); jj=_n.linspace(0,1,NV+1)[:,None]; ii=abs(_n.linspace(-1,1,NU+1))[None]; w=_n.clip(_n.minimum(jj/.16,(1-jj)/.20),0,1)*_n.clip((1-ii)/.30,0,1); w=w*w*(3-2*w); R2=_n.maximum(R_*(1-w)+S_*w,R_+.0012+.0055*w)
+            pl=lambda v,ph:(lambda q:q*q*(3-2*q))(max(0,min(1,((v*1.0+ph)%1)*3.2))) if False else 0
+            def maskf(u,v):
+                x=u*NU; y=v*NV; i=min(NU-1,int(x)); j=min(NV-1,int(y)); fx,fy=x-i,y-j; rr=(R2[j,i]*(1-fx)+R2[j,i+1]*fx)*(1-fy)+(R2[j+1,i]*(1-fx)+R2[j+1,i+1]*fx)*fy; a,e=A_(u),E_(u,v); d=V((math.sin(a)*math.cos(e),-math.cos(a)*math.cos(e),math.sin(e))); fold=0
+                for c in(.32,.50,.68): q=(v-c-.012*math.sin(a*3+c*9))/.055; fold+=(.0026*(1-q) if 0<=q<1 else .0026*max(0,1+q*9) if -.11<q<0 else 0)*(.45+.55*min(1,abs(a)/.7))
+                return hc+d*(rr+.0022+fold+.0012*math.sin(a*11+v*5)*math.sin(v*math.pi)*abs(a))
+            shell(150,110,maskf,maskm,'mask',.0009)
+        else: shell(36,22,maskf,maskm,'mask',.0009)
         def strap(e0,e1,nm):
             def f(u,v): a=lerp(1.24,math.tau-1.24,u); e=lerp(e0,e1,math.sin(u*math.pi)**.7)+(v-.5)*.045; d=V((math.sin(a)*math.cos(e),-math.cos(a)*math.cos(e),math.sin(e))); return ray(d)+d*.0025
             shell(48,1,f,maskm,nm,.0006)
@@ -108,16 +124,18 @@ class Medic:
         s.parts+=s.extra
     def visage(s,who):
         """a real head under the cap and the mask: skin, eyes, lids, brows"""
-        import numpy as np,sys; sys.path.insert(0,'/tmp/claude-0/s/902522923698/scratchpad/film/rd'); import head as HD; from mathutils.bvhtree import BVHTree; g=s.G; N,sp=g['N'],g['setp']; link=bpy.context.scene.collection.objects.link; s.HD=HD; H=s.H=HD.Head(who,link,5.05,1.75); H.dirt=.02; tm,to=HD.teeth(N,sp); a=HD.skin(N,H,sp).m; [H.me.materials.append(q) for q in(a,a,tm,to)]; HD.eyes(N,H,sp,link); s.hair=HD.Hair(H,link,helmet=True,k=.6); s.d=V((0,-.0040,.0005)); o=H.ob; y=H.X[:,1]
+        import numpy as np,sys; sys.path.insert(0,'/tmp/claude-0/s/902522923698/scratchpad/film/rd'); import head as HD; from mathutils.bvhtree import BVHTree; g=s.G; N,sp=g['N'],g['setp']; link=bpy.context.scene.collection.objects.link; s.HD=HD; H=s.H=HD.Head(who,link,5.05,1.75); H.dirt=.02; tm,to=HD.teeth(N,sp); a=HD.skin(N,H,sp).m; [H.me.materials.append(q) for q in(a,a,tm,to)]; HD.eyes(N,H,sp,link); _l=__import__('os').environ.get('SHOT')=='lean'; _l and H.W.update(mel=.90,red=.25); s.hair=HD.Hair(H,link,helmet=True,k=1. if _l else .6)
+        if _l: _r=s.hair.hc.attributes['radius'].data; _q=np.empty(len(_r),np.float32); _r.foreach_get('value',_q); _r.foreach_set('value',_q*1.2)
+        s.d=V((0,-.0040,.0005)); o=H.ob; y=H.X[:,1]
         he=np.clip((y-1.545)/.05,0,1); ch=np.clip((1.535-y)/.04,0,1); 
         for n,w in(('Head',he),('Chest',ch),('Neck',1-he-ch)):
             q=o.vertex_groups.new(name=n); [q.add([int(i)],float(w[i]),'REPLACE') for i in np.where(w>.002)[0]]
         m=o.modifiers.new('a','ARMATURE'); m.object=s.arm; o.modifiers.move(len(o.modifiers)-1,0); o.parent=s.arm; s.extra.append(o); s.look(0,first=True); Q=[tuple(v) for v in (H.bl(H.X)+np.array(s.d)).tolist()]; return BVHTree.FromPolygons(Q,H.body)
     def look(s,t,first=False,yaw=0,pitch=-.30):
         """eyes on the work, a blink now and then"""
-        import numpy as np; H=s.H; u=(t+(1.1 if s.name=='D' else 2.3))%3.1; bl=max(0,1-abs(u-1.)/.09); lid=max(.20,min(1,bl*1.2)); e=dict(shutL=lid,shutR=lid,slit=.10,frown=.30); Y=H.pose(**e); H.me.vertices.foreach_set('co',(H.bl(Y)+np.array(s.d)).astype(np.float32).ravel()); H.me.update(); s.HD.gaze(H,yaw,pitch); s.hair.set(e)
+        import numpy as np; H=s.H; u=(t+(1.1 if s.name=='D' else 2.3))%3.1; bl=max(0,1-abs(u-1.)/.09); lid=max(.20,min(1,bl*1.2)); e=dict(shutL=lid,shutR=lid,slit=.10,frown=.30) if __import__('os').environ.get('SHOT')!='lean' else dict(shutL=max(.10,bl*1.2 if bl*1.2<1 else 1),shutR=max(.10,bl*1.2 if bl*1.2<1 else 1),frown=.04,worry=.45); Y=H.pose(**e); H.me.vertices.foreach_set('co',(H.bl(Y)+np.array(s.d)).astype(np.float32).ravel()); H.me.update(); s.HD.gaze(H,yaw,pitch); s.hair.set(e)
         if first: return
-        A=s.W['Head']@s.rest['Head'].inverted()@M.Translation(s.d); s.hair.ob.matrix_world=A
+        A=s.W['Head']@s.rest['Head'].inverted()@M.Translation(s.d); s.hair.ob.parent=None if __import__('os').environ.get('SHOT')=='lean' else s.hair.ob.parent; s.hair.ob.matrix_world=A@M(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1))) if __import__('os').environ.get('SHOT')=='lean' else A
         for o,_ in H.eyes: B=o.matrix_basis.copy(); o.parent=None; o.matrix_world=A@B
     def show(s,on):
         for o in s.parts: o.hide_render=not on
