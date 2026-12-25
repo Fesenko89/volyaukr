@@ -77,7 +77,7 @@ function setupBloom(){
           c*=uExp/0.6; c=I*c; c=RRT(c); c=O*c; return clamp(c,0.,1.); }
         vec3 srgb(vec3 c){ return mix(c*12.92, pow(c,vec3(1./2.4))*1.055-0.055, step(vec3(0.0031308),c)); }
         void main(){ vec3 raw=texture2D(tDiffuse,vUv).rgb; if(uSharp>0.01){ vec3 nb=texture2D(tDiffuse,vUv+vec2(1.,0.)/uRes).rgb+texture2D(tDiffuse,vUv-vec2(1.,0.)/uRes).rgb+texture2D(tDiffuse,vUv+vec2(0.,1.)/uRes).rgb+texture2D(tDiffuse,vUv-vec2(0.,1.)/uRes).rgb; raw=max(raw+(raw-nb*0.25)*uSharp,vec3(0.)); } vec3 base=raw; if(uPaint>0.01) base=mix(raw,kuwahara(),0.65*uPaint); vec2 d=vUv-0.5; float vig=1.-dot(d,d)*0.32;
-          vec3 c=aces(base); float l=dot(c,vec3(0.299,0.587,0.114)); c=mix(c*uShadow,c*uHigh,smoothstep(0.05,0.8,l)); c=mix(vec3(l),c,uSat); c=clamp((c-0.5)*1.03+0.5,0.,1.); c=c+(0.07-c*0.07)*(1.-smoothstep(0.,0.35,l));
+          vec3 c=aces(base); float l=dot(c,vec3(0.299,0.587,0.114)); c=mix(c*uShadow,c*uHigh,smoothstep(0.05,0.8,l)); c=mix(vec3(l),c,uSat); c=clamp((c-0.5)*1.03+0.5,0.,1.); c=c+(0.012-c*0.012)*(1.-smoothstep(0.,0.35,l));
           float edge=0.; if(uPaint>0.01){ float gx=lumA(vec2(1.,0.))-lumA(vec2(-1.,0.)), gy=lumA(vec2(0.,1.))-lumA(vec2(0.,-1.)); edge=smoothstep(0.16,0.42,length(vec2(gx,gy)))*uPaint; }
           c=mix(c,c*vec3(0.42,0.32,0.26),edge*0.32);
           vec3 q=floor(c*12.0+0.5)/12.0; c=mix(c,q,0.1*uPaint); c=pow(c,vec3(0.94))*1.04;

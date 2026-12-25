@@ -39,7 +39,9 @@ const FORD={x:-20,z:riverZ(-20)};
 const SHRINE={x:46,z:326}, REFUGE={x:-36,z:168}, TARP={x:-100,z:110}, DOZOR={x:4,z:74}, SAIGA={x:CAMP.x+150,z:CAMP.z+92}, LOSTK={x:CAMP.x-130,z:CAMP.z+30};
 const TRAIL=[{x:CAMP.x,z:CAMP.z-28},{x:-4,z:350},{x:-14,z:290},{x:FORD.x,z:FORD.z+16},{x:FORD.x,z:FORD.z-16},{x:-16,z:190},{x:-26,z:130},{x:-20,z:70},{x:-26,z:30}];
 const KURGANS=[[LOOK.x,LOOK.z,16,8],[62,42,10,3.5],[-72,72,12,4],[100,-118,14,5],[-130,-90,12,4],[SHRINE.x,SHRINE.z,24,6.5,7.5],[78,250,11,4],[-118,300,14,5],[70,410,10,3],[-150,160,12,4],[120,140,10,3.5],[-60,520,12,4],[-140,-186,25,9.5]];
-const SCORCH=[[-125,-15],[118,18],[-40,-150],[148,-92],[60,120],[-150,40],[130,300],[-160,230],[160,470],[-170,420]];
+/* burnt by the river side the Persians come from; in the first summer nothing burns round the camp */
+const SCORCH=[[-125,-15],[118,18],[-40,-150],[148,-92],[60,120],[-150,40],[160,470]];   // the last is a bare patch in the grass until the raid of act II: then uAshK blackens it (67h-ash.js)
+const ASH_U={value:0};
 const WB={x0:-215,x1:215,z0:-210,z1:548};
 function clampWorld(p){ if(inFor(p.x)){ const dx=p.x-FC.x, dz=p.z-FC.z, d=Math.hypot(dx,dz); if(d>FC.R){ p.x=FC.x+dx/d*FC.R; p.z=FC.z+dz/d*FC.R; } return; } if(inLand(p.x)){ p.z=clamp(p.z,-214,542); p.x=clamp(p.x,LND.x+shoreX(p.z)-16,LND.x+214); return; } p.x=clamp(p.x,WB.x0,WB.x1); p.z=clamp(p.z,WB.z0,WB.z1); }
 const roadD=(L,x,z,d)=>{ for(let i=0;i<L.length-1;i++){ const a=L[i], b=L[i+1]; if(Math.abs(z-(a.z+b.z)/2)>Math.abs(a.z-b.z)/2+10) continue; d=Math.min(d,segDist(x,z,a,b)); } return d; };
@@ -129,11 +131,11 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     const rd=segDist(x,z,RAV_A,RAV_B); if(rd<14) t.lerp(cRav,(1-rd/14)*0.7);
     const vd=riverVd(x,z); if(vd<22) t.lerp(vd<9?cMud:cSprout,vd<9?0.75*(1-smooth(5,9,vd)):(1-smooth(9,22,vd))*0.55);
     const td=trailDist(x,z); if(td<3.4) t.lerp(cTrail,(1-td/3.4)*0.6);
-    t.lerp(cBurn,scorchAt(x,z)*0.85);
+    if(z<300) t.lerp(cBurn,scorchAt(x,z)*0.85);
     c[i*3]=t.r;c[i*3+1]=t.g;c[i*3+2]=t.b;
   }
   g.setAttribute('color',new T3.BufferAttribute(c,3)); g.computeVertexNormals();
-  const gm=new T3.MeshStandardMaterial({vertexColors:true,map:groundTex(),roughness:1,metalness:0}); gm.onBeforeCompile=sh=>{ cloudify(sh,false);
+  const gm=new T3.MeshStandardMaterial({vertexColors:true,map:groundTex(),roughness:1,metalness:0}); gm.onBeforeCompile=sh=>{ cloudify(sh,false); sh.uniforms.uAshK=ASH_U; sh.fragmentShader='uniform float uAshK;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=mix(vec3(1.0),vec3(0.09,0.08,0.12),0.85*uAshK*(1.0-smoothstep(6.0,22.0,length(vCloudP-vec2(160.0,470.0)))));');
     // large patches of greener and barer soil, and a second, coarser reading of the same texture so the tiles never show
     sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n { vec3 far=texture2D(map,vMapUv*0.137).rgb; float n=texture2D(uCloudTex,vCloudP*0.019).r, n2=texture2D(uCloudTex,vCloudP*0.071+0.31).r; float v=n*0.6+n2*0.4; diffuseColor.rgb*=0.55+0.55*far.g; diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.0,0.97,0.90),diffuseColor.rgb*vec3(0.70,0.86,0.60),smoothstep(0.38,0.66,v)); }'); }; const m=new T3.Mesh(g,gm); m.receiveShadow=true; m.renderOrder=-5; scene.add(m); GROUND_MESH=m;
   { const sh=new T3.Shape([new T3.Vector2(-1800,-1900),new T3.Vector2(1800,-1900),new T3.Vector2(1800,1500),new T3.Vector2(-1800,1500)]); sh.holes.push(new T3.Path([new T3.Vector2(-239,-559),new T3.Vector2(-239,239),new T3.Vector2(239,239),new T3.Vector2(239,-559)]));
@@ -177,7 +179,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     for(let k=0;k<PER;k++){ const x=(cx+r())*CELL, z=(cz+r())*CELL, i=base+cnt; const ra=r(), rb=r(), rc=r(), rd=r(), re=r(), rf=r();
       if(k>=keep) continue;   // thinned by the quality level (same seeds, so the kept tufts stay put)
       const vd=riverVd(x,z), reed=vd>7.5&&vd<11.5&&Math.abs(x-FORD.x)>8;
-      if(!reed&&(STEP_ON()||vd<12||Math.hypot(x-SELO.x,z-SELO.z)<36&&rf<0.9||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))) continue;
+      if(!reed&&(STEP_ON()||vd<12||Math.hypot(x-SELO.x,z-SELO.z)<36&&rf<0.9||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-CAMP.x+85,z-CAMP.z-55)<10.5||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))) continue;
       d.position.set(x,groundH(x,z)-0.05,z); d.rotation.set((ra-0.5)*0.24,rb*TAU,(rc-0.5)*0.24);
       const ts=(reed?1.25:0.62)+rd*0.75, tw=reed?1:1.12; d.scale.set(ts*tw*(0.9+re*0.4),ts*(reed?1.3:0.72+rf*0.4),ts*tw*(0.9+re*0.4)); d.updateMatrix(); d.matrix.toArray(GM,i*16);
       t.copy(reed?gReed[k%2]:gc[k%4]).multiplyScalar(0.72+rf*0.25).toArray(GCOL,i*3); cnt++; } GCNT[slot]=cnt; }

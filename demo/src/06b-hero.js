@@ -54,7 +54,7 @@ function rigBody(model,K,o){ const me=!o;
     if(h.riding) for(const r of seatBones){ r.b.quaternion.copy(r.q); r.b.position.copy(r.p); }
     for(const d of drive){ if(staged&&d.h===hold.upper) continue; const r=d.h.rotation, up=d.h===hold.headD&&!h.stance&&/^(Idle|Stroll|Talk|Fold)/.test(w.n)?HEAD_UP:0; if(r.x||r.y||r.z||up){ const ride=h.riding&&d.Wr; _e.set(r.x+up,r.y,r.z); _q.setFromEuler(_e); _q2.copy(ride?d.WrInv:d.WiInv).multiply(_q).multiply(ride?d.Wr:d.Wi); d.b.quaternion.multiply(_q2); } }
     for(const d of drive){ const q=d.b.quaternion; if(!(isFinite(q.x)&&isFinite(q.y)&&isFinite(q.z)&&isFinite(q.w))) q.copy(d.bind); }
-    if(me){ if(FEAT.heroArms) FEAT.heroArms(h,dt); } else { model.position.y=Math.min(0,h.body.position.y)*(0.975*K/0.71-1); headB.scale.setScalar(root.scale.x<0.8?1.24:1); if(handR.children.length) holdShaft(h); }   // the older poses were made for shorter legs: sit lower; a child's head is larger
+    if(me){ if(FEAT.heroArms) FEAT.heroArms(h,dt); faceLive(h,dt,{shut:P.dead,frown:h.stance||P.block?0.75:0,pain:P.flash>0||P.stagger>0?0.9:0,open:h.clip&&h.clip.hs?0.14:saysNow('Аргіс')?mouthAt(P.time||performance.now()/1000):0}); } else { model.position.y=Math.min(0,h.body.position.y)*(0.975*K/0.71-1); headB.scale.setScalar(root.scale.x<0.8?1.24:1); if(handR.children.length) holdShaft(h); }   // the older poses were made for shorter legs: sit lower; a child's head is larger
   };
   return h;
 }

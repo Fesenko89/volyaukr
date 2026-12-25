@@ -40,28 +40,53 @@ const stBusy=()=>PRO.on||PRO.pend||SCN.on||G.talk||ASK.open||BOR.busy||XR.st||FR
 /* ---------- 1.1 the steppe: a hill above the camp, three signs, Bort ---------- */
 const SIGN=[
   {k:'grass',a:7,b:16,t:'Прочитати траву',l:'Прим\'ята трава',h:0.8},
-  {k:'birds',a:-9,b:30,t:'Придивитися до птахів',l:'Птахи знялися',h:7},
+  {k:'birds',a:-9,b:30,t:'Придивитися до птахів',l:'Птахи знялися',h:9},
   {k:'dust',a:3,b:43,t:'Придивитися до пилу',l:'Пилок над балкою',h:2.2}].map(q=>{ const s=Math.sin(S11.h), c=Math.cos(S11.h); return Object.assign(q,{x:S11.x+s*q.b+c*q.a,z:S11.z+c*q.b-s*q.a}); });
-ST.g=new T3.Group(); ST.g.visible=false; scene.add(ST.g); ST.wing=[];
+ST.g=new T3.Group(); ST.g.visible=false; scene.add(ST.g);
 (function signs(){ const [g,b]=SIGN, r=mulberry(11);
   /* grass laid down by lying animals: three beds with the stalks all one way, and small two-toed prints between them */
   const k=new Kit(); for(const [ox,oz,R] of [[0,0,1.1],[2.1,1.3,0.9],[-1.2,2.3,0.85]]) for(let i=0;i<120;i++){ const a=r()*TAU, d=Math.sqrt(r())*R, x=g.x+ox+Math.sin(a)*d, z=g.z+oz+Math.cos(a)*d*0.7, y=groundH(x,z)+0.03+r()*0.03, f=0.8+0.35*(r()-0.5)+a*0.05, L=0.22+r()*0.2; k.rod(new V(x,y,z),new V(x+Math.sin(f)*L,y+0.015+r()*0.03,z+Math.cos(f)*L),0.006,['#b59a58','#9c8444','#c8b070'][i%3],3); }
   for(let i=0;i<34;i++){ const u=i/34, x=g.x+lerp(0.6,6.4,u)+(r()-0.5)*0.5, z=g.z+lerp(1.4,9,u)+(r()-0.5)*0.5, y=groundH(x,z)+0.02; for(const s of [-0.016,0.016]) k.add(new T3.SphereGeometry(0.02,6,4),'#3a2c1c',x+s,y,z,0,0.6,0,0.7,0.3,1.7); }
-  const o=new T3.Mesh(k.geo(),wagonMats().felt); o.receiveShadow=true; ST.g.add(o);
-  /* a small flock gone up in alarm: body, tail and two wings each */
-  const m=new T3.MeshStandardMaterial({color:'#4a4038',roughness:1,side:T3.DoubleSide}); const wg=new T3.BufferGeometry(); wg.setAttribute('position',new T3.Float32BufferAttribute([0,0,0.07, 0,0,-0.06, 0.2,0.02,0.05, 0,0,-0.06, 0.2,0.02,-0.05, 0.2,0.02,0.05, 0.2,0.02,0.05, 0.2,0.02,-0.05, 0.42,0,-0.07],3)); wg.computeVertexNormals();
-  for(let i=0;i<9;i++){ const q=new T3.Group(), bd=new T3.Mesh(new T3.SphereGeometry(0.06,8,6).scale(0.8,0.75,2.1),m), tl=new T3.Mesh(new T3.ConeGeometry(0.05,0.16,5).rotateX(XHP).scale(1.3,0.25,1),m); tl.position.z=-0.17; const w=[1,-1].map(s=>{ const n=new T3.Mesh(wg,m); n.scale.x=s; q.add(n); return n; }); q.add(bd,tl); ST.g.add(q); ST.wing.push({q,w,p:i*0.7,r:3+(i%4)*1.1,h:6.5+(i%3)*0.9}); } })();
-function stSigns(dt){ const b=SIGN[1], d=SIGN[2], t=G.clock; for(const o of ST.wing){ const a=t*0.9*(6/(o.r+3))+o.p, x=b.x+Math.sin(a)*o.r, z=b.z+Math.cos(a)*o.r*0.8; o.q.position.set(x,groundH(b.x,b.z)+o.h+0.5*Math.sin(t*1.3+o.p*3),z); o.q.rotation.set(0,a+XHP,-0.35); const f=Math.sin(t*13+o.p*5)*0.75; o.w[0].rotation.z=f; o.w[1].rotation.z=-f; }
+  const o=new T3.Mesh(k.geo(),wagonMats().felt); o.receiveShadow=true; ST.g.add(o); })();
+/* rooks gone up in alarm: a loose flock that sweeps wide and high round the place and does not sit down. Two draws for all of them */
+const ROOK=(()=>{ const N=26, r=mulberry(29), K=new Kit(), dk='#17161b', md='#24222a', m=new T3.MeshStandardMaterial({vertexColors:true,roughness:0.72,side:T3.DoubleSide});
+  K.add(new T3.SphereGeometry(0.075,10,8),dk,0,0,0,0,0,0,0.85,0.8,2.2); K.add(new T3.SphereGeometry(0.043,8,6),dk,0,0.022,0.185,0,0,0,0.9,0.9,1.15); K.add(new T3.ConeGeometry(0.015,0.075,5),'#8d8880',0,0.014,0.262,XHP,0,0);
+  const fan=[]; for(let i=0;i<6;i++){ const a=(i/6-0.5)*0.62, b=((i+1)/6-0.5)*0.62, L=q=>0.215-0.05*Math.abs(q)/0.31; fan.push(0,0.01,-0.12, Math.sin(b)*L(b),0,-0.12-Math.cos(b)*L(b), Math.sin(a)*L(a),0,-0.12-Math.cos(a)*L(a)); } const flat=a=>{ const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(a,3)); g.computeVertexNormals(); return g; }; K.add(flat(fan),md,0,0,0);
+  /* the wing: the arm goes a little forward, the hand back, five feathers stand apart at the tip */
+  const W=new Kit(), tri=(a,b,c)=>[...a,...b,...c], q=[]; const S=[[0,0.075,-0.10],[0.10,0.105,-0.115],[0.20,0.115,-0.115],[0.30,0.085,-0.105]], y=x=>0.03*Math.sin(x/0.46*Math.PI); for(let i=0;i<3;i++){ const [x0,a0,b0]=S[i],[x1,a1,b1]=S[i+1]; q.push(...tri([x0,y(x0),a0],[x0,y(x0)-0.012,b0],[x1,y(x1),a1]),...tri([x1,y(x1),a1],[x0,y(x0)-0.012,b0],[x1,y(x1)-0.012,b1])); }
+  for(let i=0;i<5;i++){ const u=i/4, z0=lerp(0.080,-0.085,u), a=lerp(0.30,1.15,u), L=lerp(0.17,0.10,u)*(i===1?1.08:1), ex=0.29+Math.cos(a)*L, ez=z0-Math.sin(a)*L; q.push(...tri([0.29,y(0.29),z0+0.022],[0.29,y(0.29),z0-0.028],[ex,y(0.29)-0.004+0.014*(1-u),ez])); } W.add(flat(q),dk,0,0,0);
+  const body=new T3.InstancedMesh(K.geo(),m,N), wing=new T3.InstancedMesh(W.geo(),m,N*2); for(const o of [body,wing]){ o.frustumCulled=false; o.visible=false; o.userData.live=true; scene.add(o); }
+  const B=[]; for(let i=0;i<N;i++) B.push({lag:(r()-0.5)*0.62,out:(r()-0.5)*20,up:(r()-0.5)*9,p:r()*TAU,f:3.6+r()*0.9,ph:r()*TAU,s:0.95+r()*0.22,x:0,y:0,z:0,ro:0,g:0});
+  return {N,B,body,wing,t:0,gone:0,cx:0,cz:0,n:0}; })();
+const _rk={m:new T3.Matrix4(),w:new T3.Matrix4(),q:new T3.Quaternion(),e:new T3.Euler(0,0,0,'YXZ'),p:new V(),s:new V()};
+/* leave: the place is behind him, the flock makes off over the steppe and is not seen again */
+function rookTick(dt,leave){ const R=ROOK, b=SIGN[1]; if(leave){ if(!R.n) return; R.gone+=dt; if(R.gone>40){ R.n=0; R.body.visible=R.wing.visible=false; return; } } else { R.gone=0; if(!R.n){ R.n=1; R.t=0; R.body.visible=R.wing.visible=true; } }
+  R.t+=dt; const T=R.t, gy=groundH(b.x,b.z), rise=1-Math.exp(-T*0.35), k=_rk;
+  for(let i=0;i<R.N;i++){ const o=R.B[i], a=T*0.215+o.lag+0.10*Math.sin(T*0.31+o.p), rad=46+9*Math.sin(T*0.11)+o.out+3*Math.sin(T*0.47+o.p*2), go=R.gone*R.gone*0.12+R.gone*2;
+    const x=b.x+Math.sin(a)*rad+go*Math.sin(S11.h+1.2), z=b.z+Math.cos(a)*rad*0.86+go*Math.cos(S11.h+1.2), y=gy+lerp(9,27,rise)+4*Math.sin(T*0.17)+o.up*rise+1.4*Math.sin(T*0.7+o.p*3)+R.gone*0.5;
+    const vx=(x-o.x)/Math.max(dt,1e-3), vy=(y-o.y)/Math.max(dt,1e-3), vz=(z-o.z)/Math.max(dt,1e-3), sp=Math.hypot(vx,vz); if(dt>0&&sp<60){ const h=Math.atan2(vx,vz), was=o.h===undefined?h:o.h, turn=Math.atan2(Math.sin(h-was),Math.cos(h-was)); o.ro=lerp(o.ro,clamp(-turn/dt*0.85,-0.7,0.7),1-Math.exp(-dt*3)); o.pi=lerp(o.pi||0,clamp(-vy/Math.max(sp,1),-0.5,0.5),1-Math.exp(-dt*4)); o.h=h; } o.x=x; o.y=y; o.z=z;
+    /* a few beats, then a glide on spread wings */
+    const beat=Math.sin(T*0.55+o.p*4)>-0.25||T<4?1:0; o.g=lerp(o.g,beat,1-Math.exp(-dt*4)); o.ph+=dt*o.f*TAU*lerp(0.5,1,o.g); const s=Math.sin(o.ph), f=lerp(0.10,0.12+0.62*s+0.08*Math.sin(o.ph*2),o.g);
+    k.q.setFromEuler(k.e.set(o.pi||0,o.h||0,o.ro)); k.m.compose(k.p.set(x,y-0.035*s*o.g,z),k.q,k.s.setScalar(o.s)); R.body.setMatrixAt(i,k.m);
+    for(const sd of [0,1]){ k.q.setFromEuler(k.e.set((sd?-0.16:0.16)*Math.cos(o.ph)*o.g,sd?Math.PI:0,f)); k.w.compose(k.p.set(sd?-0.045:0.045,0.025,0.03),k.q,k.s.set(1,1,sd?-1:1)); k.w.premultiply(k.m); R.wing.setMatrixAt(i*2+sd,k.w); } }
+  R.body.instanceMatrix.needsUpdate=R.wing.instanceMatrix.needsUpdate=true; }
+function stSigns(dt){ const d=SIGN[2]; rookTick(dt,false);
   ST.dt=(ST.dt||0)-dt; if(ST.dt<=0){ ST.dt=0.16; hoofDust({x:d.x+rand(-3,3),y:groundH(d.x,d.z),z:d.z+rand(-3,3)},rand(0,TAU),12); } }
 function stBort(){ if(ST.bort) return ST.bort; const q=SQUAD_DEF.find(s=>s[0]==='Борт'), s=Math.sin(S11.h), c=Math.cos(S11.h), x=S11.x-s*26+c*3, z=S11.z-c*26-s*3; const e=mkEnt('scy',x,z,S11.h,{look:q[1],coat:q[2],mode:'hold',hold:{x,z},holdFace:S11.h,slot:{side:3.0,back:0.4},who:'Борт'}); return ST.bort=e; }
-function stStart(){ if(ST.on||NET.on) return; ST.on='ride'; ST.sgn={}; ST.n=0; BOR.busy=true; fade(()=>{ BOR.busy=false; FEAT.homeOn=true; xHide('Борт'); XR.H2.root.visible=false; BHO.r=0; const s=Math.sin(S11.h), c=Math.cos(S11.h); borPlace(S11.x,S11.z,S11.h); G.checkpoint={x:S11.x,z:S11.z}; G.dayT=0.13; TOD.cur=TOD.target=0.13; ST.g.visible=true;
-    saigas.forEach((q,i)=>{ q.flee=0; q.pos.x=SIGN[2].x+s*(37+i*1.4)+c*(i%3-1)*5; q.pos.z=SIGN[2].z+c*(37+i*1.4)-s*(i%3-1)*5; });
-    const B=stBort(), A=(a,h,b)=>[S11.x+s*b+c*a,h,S11.z+c*b-s*a];
+/* the hill made ready: he sits his horse above the camp, the herd grazes beyond the balka, Bort rides up behind */
+function stSet(){ ST.on='ride'; ST.sgn={}; ST.n=0; FEAT.homeOn=true; xHide('Борт'); XR.H2.root.visible=false; BHO.r=0; const s=Math.sin(S11.h), c=Math.cos(S11.h); borPlace(S11.x,S11.z,S11.h); G.checkpoint={x:S11.x,z:S11.z}; G.dayT=0.13; TOD.cur=TOD.target=0.13; ST.g.visible=true;
+    saigas.forEach((q,i)=>{ q.flee=0; q.pos.x=SIGN[2].x+s*(37+i*1.4)+c*(i%3-1)*5; q.pos.z=SIGN[2].z+c*(37+i*1.4)-s*(i%3-1)*5; }); stBort(); }
+function stRide(){ ST.on='read'; stBort().mode='follow'; setObjective('Прочитай степ: 0 з 3',null); banner('Акт I. Хліб','Степ',4.5); toast(isTouch?'Їдь до знаків і тисни кнопку дії':'W, A, S, D: їхати верхи. Миша: огляд. E: придивитися'); }
+function stStart(){ if(ST.on||NET.on) return; BOR.busy=true; ST.on='ride'; fade(()=>{ BOR.busy=false; stSet(); const s=Math.sin(S11.h), c=Math.cos(S11.h), B=stBort(), A=(a,h,b)=>[S11.x+s*b+c*a,h,S11.z+c*b-s*a];
     playScene([
       {d:6.4,p:[A(-7,2.1,-3),A(-5.6,2.3,-3.8)],l:[A(6,2.2,9),A(4,2.2,9)],say:[['Літопис',LINE('story.litopys.01'),5.8]]},
       {d:6.2,on:()=>{ B.hold={x:S11.x-s*0.6+c*2.6,z:S11.z-c*0.6-s*2.6}; },p:[A(-3.2,2.5,4.6),A(-2.7,2.45,4.2)],l:[A(1.0,2.15,-2),A(1.2,2.15,-0.6)],say:[['Борт',LINE('story.bort.01'),1.6],['Аргіс',LINE('story.arhis.01'),1.8],['Борт',LINE('story.bort.02'),2.8]]},
       {d:3.4,p:[A(2.2,2.6,2.6),A(1.9,2.55,2.4)],l:[A(0,2.3,0),A(0,2.3,0)],say:[['Аргіс',LINE('story.arhis.02'),2.4]]}
-    ],()=>{ ST.on='read'; B.mode='follow'; setObjective('Прочитай степ: 0 з 3',null); banner('Акт I. Хліб','Степ',4.5); toast(isTouch?'Їдь до знаків і тисни кнопку дії':'W, A, S, D: їхати верхи. Миша: огляд. E: придивитися'); }); }); }
+    ],stRide); }); }
+/* after the prologue there is no scene here: the camera has just come round behind him, and he rides. Bort catches up and they talk on the way */
+const stFirst=()=>!(window.NO_PROLOGUE&&!window.HILL||DEEDS.steppe||NET.on||G.phase!=='camp'||ST.on);
+FEAT.act1Set=()=>{ if(!stFirst()) return false; stSet(); return true; };
+FEAT.act1Go=()=>{ stRide(); const B=stBort(), s=Math.sin(S11.h), c=Math.cos(S11.h); B.pos.x=P.pos.x-s*15+c*3; B.pos.z=P.pos.z-c*15-s*3; SCORE.rest=14; lines([['Літопис',LINE('story.litopys.01'),5],['Борт',LINE('story.bort.01'),1.6],['Аргіс',LINE('story.arhis.01'),1.8],['Борт',LINE('story.bort.02'),2.8],['Аргіс',LINE('story.arhis.02'),2.4]]); };
 const S11L={grass:()=>LINE('story.arhis.03'),birds:()=>LINE('story.arhis.04'),dust:()=>LINE('story.arhis.05')};
 function stRead(q){ if(ST.sgn[q.k]) return; ST.sgn[q.k]=1; ST.n++; setObjective('Прочитай степ: '+ST.n+' з 3',null); lines([['Аргіс',S11L[q.k](),3.6]],()=>{ if(ST.n>=3&&ST.on==='read') stTalk(); }); }
 function stTalk(){ ST.on='talk'; P.speed=0; const B=ST.bort, h=P.heading, s=Math.sin(h), c=Math.cos(h), A=(a,y,b)=>[P.pos.x+s*b+c*a,y,P.pos.z+c*b-s*a]; B.pos.set(P.pos.x+c*2.3-s*0.3,0,P.pos.z-s*2.3-c*0.3); B.facing=h; B.mode='hold'; B.hold={x:B.pos.x,z:B.pos.z}; B.holdFace=h-0.35; B.speed=0; for(const q of saigas) q.flee=6;
@@ -92,8 +117,9 @@ FEAT.act1=()=>{ if(window.NO_PROLOGUE&&!window.HILL||DEEDS.steppe||NET.on||G.pha
 
 /* ---------- every frame ---------- */
 { const tag=document.querySelector('.objective .tag'); const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(G.state!=='play'||NET.on) return; const dt=Math.min(real,0.05);
+    if(!ST.on) rookTick(dt,true);
     if(ST.on){ stSigns(dt); if(G.phase!=='camp'){ ST.on=''; ST.g.visible=false; if(ST.bort){ removeEnt(ST.bort); ST.bort=null; } FEAT.homeOn=false; return; } if(ST.on==='down'&&(dP(CAMP)<62||!P.mounted&&dP(CAMP)<80)) stSteppeEnd(); }
-    ST.t-=dt; if(ST.t>0) return; ST.t=0.4;
+    ST.t-=dt; if(ST.t>0) return; ST.t=0.4; { const on=!stAct1(); if(on!==ST.war){ ST.war=on; for(const f of SCORCH_F) if(!f.gone) f.g.visible=on; } }
     const n=stNow(); if(n!==ST.now){ ST.now=n; const q=STEP_FLAT.find(s=>s.id===n); if(tag) tag.textContent=q?q.act.replace(/\..*/,'')+' · '+q.t:'Завдання'; }
     if(!stAct1()||stBusy()) return;
     if(hmDue()&&!inLand(P.pos.x)){ goEvening(); return; }          /* a save made between the forest and the last evening */

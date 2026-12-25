@@ -29,3 +29,22 @@ triangles and is used for people farther than about 13 m from the camera (`crowd
 The wardrobe: `outfit.mjs` also cuts a fur jerkin, a cape, a cloak, an apron, a veil and the caps `saka`, `phryg`, `round` and
 `kalath`. Who wears what is chosen in `personParts` (`src/06c-people.js`) from the person's name; the woven patterns are drawn
 by the shader in `weave`, the number of the pattern travels in the alpha of the vertex colour.
+
+## The caftan with folds
+
+`wear.py` takes the caftan out of `hero.glb`, widens the body under it (chest, shoulders, arms), lowers the arms and lets heavy wool fall on
+it: a cloth simulation in Blender. `fit.py` carries the folds back to the pose of the model, lays the braid and the torc on the new cloth and
+writes `wear.glb`; copy it to `demo/models/wear.glb`. The game (`src/06b2-faces.js`) puts these shapes in place of the old ones on the same
+bones and materials.
+
+## Faces and folded clothes for everybody
+
+`python heads.py m` and `python heads.py f` build `head_m.glb` and `head_f.glb`: an anatomical man and woman (MakeHuman base mesh, CC0) with sixteen
+shapes each (old, thin, heavy, square, steppe, hook-nosed...) and hair in cards. The game (`src/06c2-heads.js`) mixes a face of its own for every person,
+blinks, and moves the lips of whoever is speaking. Real heads are worn only near the camera.
+
+`dress.sh` runs `dress.py` (the cloth simulation of each cut of the caftan) and `dress_fit.py` writes `dress.glb`: the caftans with folds and everything worn
+over them. These too are used only near the camera; farther off people keep the light clothes of `people.glb`.
+
+`python bare.py` writes `bare.glb`: the bare trunk and arms of a man, one trained and one ordinary, which the game mixes for each person. It shares its
+neck with `head_m.glb` (`heads.py` leaves the points in `faceX_m.npz`; `NECK_ONLY=1` stops there) and its wrists with the hands of `people.glb`.

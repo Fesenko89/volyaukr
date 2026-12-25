@@ -115,7 +115,7 @@ function trackEl(k){ const T=SCORE.tr[k]; if(T.el||T.bad) return T; try{ const a
     a.addEventListener('ended',()=>{ if(SCORE.now===k){ SCORE.now=null; SCORE.rest=rand(60,120); } }); const n=AC.createMediaElementSource(a); T.g=AC.createGain(); T.g.gain.value=0; n.connect(T.g); T.g.connect(AC.destination); T.el=a; T.lv=0; }catch(err){ T.bad=true; } return T; }
 const CALM_STATES=new Set(['idle','patrol','look','return','suspect',undefined]);
 function inFight(){ if(D.on) return !(D.cfg&&D.cfg.train); for(const e of ents) if(e.hostile&&!e.dead&&!CALM_STATES.has(e.state)&&near2(e.pos,P.pos)<42) return true; return false; }
-function scoreWanted(real){ if(!['play','choice','paused'].includes(G.state)) return null; if(G.state!=='play') return SCORE.now;
+function scoreWanted(real){ if(!['play','choice','paused'].includes(G.state)||filmQuiet()) return null; if(G.state!=='play') return SCORE.now;
   if(inFight()) SCORE.hold=7; else SCORE.hold-=real; if(SCORE.hold>0) return 'battle';
   if(MUSIC.gain&&musicWanted()>0) return null;
   if((G.phase==='night'||(G.phase==='raid'&&PLAN.k===1))&&!G.alarm) return 'stealth';

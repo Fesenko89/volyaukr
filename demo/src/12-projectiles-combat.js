@@ -8,9 +8,11 @@ function spawnArrow(owner,x,y,z,dx,dz,speed,dmg,opts){
   g.position.set(x,y,z); g.lookAt(x+dx,y,z+dz); scene.add(g);
   projectiles.push(Object.assign({g,owner,vx:dx*speed,vz:dz*speed,dmg,life:1.8,ox:x,oz:z},opts||{}));
 }
-function updateProjectiles(dt){
+/* an arrow goes two metres in a slow frame and would jump over a bird or a man: the way is cut into steps shorter than the smallest mark */
+function updateProjectiles(dt){ if(!projectiles.length) return; let v=0; for(const p of projectiles) v=Math.max(v,Math.hypot(p.vx,p.vz)); const n=clamp(Math.ceil(v*dt/0.45),1,8); for(let k=0;k<n&&projectiles.length;k++) stepProjectiles(dt/n,k===n-1); }
+function stepProjectiles(dt,last){
   for(let i=projectiles.length-1;i>=0;i--){
-    const p=projectiles[i]; p.life-=dt; p.g.position.x+=p.vx*dt; p.g.position.z+=p.vz*dt; FEAT.arrowTrail(p);
+    const p=projectiles[i]; p.life-=dt; p.g.position.x+=p.vx*dt; p.g.position.z+=p.vz*dt; if(last) FEAT.arrowTrail(p);
     if(p.v3){ p.vy-=p.grav*dt; if(p.wind){ p.vx+=p.wind.x*dt; p.vz+=p.wind.z*dt; } p.g.position.y+=p.vy*dt; const gp=p.g.position; p.g.lookAt(gp.x+p.vx,gp.y+p.vy,gp.z+p.vz);
       if(!p.mini){ if(saigaHit(gp.x,gp.y,gp.z)){ scene.remove(p.g); projectiles.splice(i,1); continue; }
         let hitE=null; for(const e of ents){ if(!e.hostile||e.dead||(p.hitSet&&p.hitSet.has(e))) continue; const rr=e.kind==='rider'?1.3:0.75;
@@ -21,7 +23,7 @@ function updateProjectiles(dt){
       continue; }
     const x=p.g.position.x, z=p.g.position.z; let hit=false;
     if(p.owner!=='enemy'){
-      if(p.owner==='player') sparks.emit(x,p.g.position.y,z,0,0,0,0.25,1,0.8,0.4,0);
+      if(last&&p.owner==='player') sparks.emit(x,p.g.position.y,z,0,0,0,0.25,1,0.8,0.4,0);
       if(p.owner==='player'&&p.mini&&miniHitTest(p,x,z)){ scene.remove(p.g); projectiles.splice(i,1); continue; }
       if(p.owner==='player'&&G.target&&Math.hypot(G.target.x-x,G.target.z-z)<0.95){ const tdist=Math.hypot(G.target.x-x,G.target.z-z);
         const l=Math.hypot(p.vx,p.vz)||1; p.g.position.set(G.target.x-p.vx/l*0.62,groundH(G.target.x,G.target.z)+1.3+rand(-0.35,0.35),G.target.z-p.vz/l*0.62);

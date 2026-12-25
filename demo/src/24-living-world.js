@@ -1,40 +1,40 @@
 /* ---------- 1. Flowers and herbs of the spring steppe ---------- */
 (function flowers(){
-  function flowerTex(kind){ return canvasTex(64,128,(c,w,h)=>{ c.clearRect(0,0,w,h);
-    const stem=(x,top,col)=>{ c.strokeStyle=col||'#5d7a2e'; c.lineWidth=3; c.beginPath(); c.moveTo(x,h); c.quadraticCurveTo(x+4,(h+top)/2,x,top); c.stroke(); };
-    const leaf=(x,y,dx)=>{ c.fillStyle='#6a8a34'; c.beginPath(); c.ellipse(x+dx*7,y,9,3,dx*0.6,0,TAU); c.fill(); };
-    if(kind==='poppy'){ [[32,30],[18,52],[46,60]].forEach((q,i)=>{ stem(q[0],q[1]+6); leaf(q[0],q[1]+40,i%2?1:-1);
-        c.fillStyle=i?'#d8261c':'#e8321e'; for(let k=0;k<4;k++){ c.beginPath(); c.ellipse(q[0]+Math.cos(k*1.57)*5,q[1]+Math.sin(k*1.57)*4,7,6,k,0,TAU); c.fill(); }
-        c.fillStyle='#1a1410'; c.beginPath(); c.arc(q[0],q[1],2.6,0,TAU); c.fill(); }); }
-    else if(kind==='tulip'){ [[30,40,'#f2c21a'],[44,58,'#e0462a'],[18,62,'#f2c21a']].forEach((q,i)=>{ stem(q[0],q[1]+8); c.fillStyle='#5f8a34'; c.beginPath(); c.ellipse(q[0]+(i%2?6:-6),q[1]+44,4,16,i%2?0.3:-0.3,0,TAU); c.fill();
-        c.fillStyle=q[2]; c.beginPath(); c.moveTo(q[0]-7,q[1]-6); c.lineTo(q[0]-3,q[1]+2); c.lineTo(q[0],q[1]-8); c.lineTo(q[0]+3,q[1]+2); c.lineTo(q[0]+7,q[1]-6); c.quadraticCurveTo(q[0]+8,q[1]+12,q[0],q[1]+12); c.quadraticCurveTo(q[0]-8,q[1]+12,q[0]-7,q[1]-6); c.fill(); }); }
-    else if(kind==='sage'){ [[22,22],[36,14],[48,34]].forEach(q=>{ stem(q[0],q[1],'#5a7034'); for(let y=q[1];y<q[1]+46;y+=5){ c.fillStyle=y%10?'#7a5cc8':'#9a7ae0'; c.beginPath(); c.arc(q[0]+(y%10?-3:3),y,3,0,TAU); c.fill(); } }); }
-    else { for(let i=0;i<6;i++){ const x=10+i*9+(i%2)*3, y=40+(i*17)%40; stem(x,y,'#6a8a3a'); c.fillStyle='#f6f2e4'; for(let k=0;k<8;k++){ c.beginPath(); c.ellipse(x+Math.cos(k*0.785)*4,y+Math.sin(k*0.785)*3,3,1.6,k*0.785,0,TAU); c.fill(); } c.fillStyle='#f0c020'; c.beginPath(); c.arc(x,y,2.2,0,TAU); c.fill(); } }
-  }); }
-  function crossGeo(wd,ht){ const g=new T3.BufferGeometry(), pos=[], uv=[], nr=[], idx=[]; for(let k=0;k<2;k++){ const a=k*Math.PI/2, cx=Math.cos(a)*wd/2, cz=Math.sin(a)*wd/2, b=k*4;
-      pos.push(-cx,0,-cz, cx,0,cz, cx,ht,cz, -cx,ht,-cz); uv.push(0,0,1,0,1,1,0,1); for(let j=0;j<4;j++) nr.push(0,1,0); idx.push(b,b+1,b+2,b,b+2,b+3); }
-    g.setAttribute('position',new T3.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T3.Float32BufferAttribute(uv,2)); g.setAttribute('normal',new T3.Float32BufferAttribute(nr,3)); g.setIndex(idx); return g; }
-  const KINDS=[['poppy',0.55,1.1],['tulip',0.5,1.0],['sage',0.5,1.05],['daisy',0.6,0.8]];
+  /* the flowers of early summer, each a small bunch of real stems, leaves and petals: poppy, yarrow, sage, camomile. Heights as in the field */
+  function bunch(kind,seed){ const HP_=Math.PI/2, r=mulberry(seed), P0=[], C0=[], N0=[], col=new T3.Color(), a=new V(), b=new V(), n=new V();
+    const tri=(p,q,o,c,k)=>{ a.subVectors(q,p); b.subVectors(o,p); n.crossVectors(a,b).normalize(); if(n.y<0) n.negate(); n.y+=0.9; n.normalize(); col.set(c).multiplyScalar(k||1); for(const v of [p,q,o]){ P0.push(v.x,v.y,v.z); N0.push(n.x,n.y,n.z); C0.push(col.r,col.g,col.b); } }, quad=(p,q,o,t,c,k,k2)=>{ tri(p,q,o,c,k); tri(p,o,t,c,k2||k); };
+    const at=(o,x,y,z)=>new V(o.x+x,o.y+y,o.z+z);
+    const stem=(x,z,h,w,c)=>{ const lx=(r()-0.5)*h*0.35, lz=(r()-0.5)*h*0.35, q=t=>new V(x+lx*t*t,h*t,z+lz*t*t), L=[q(0),q(0.5),q(1)]; for(let i=0;i<2;i++) for(let k=0;k<3;k++){ const s0=k/3*TAU, s1=(k+1)/3*TAU, w0=w*(1-i*0.25), w1=w*(0.75-i*0.2); quad(at(L[i],Math.cos(s0)*w0,0,Math.sin(s0)*w0),at(L[i],Math.cos(s1)*w0,0,Math.sin(s1)*w0),at(L[i+1],Math.cos(s1)*w1,0,Math.sin(s1)*w1),at(L[i+1],Math.cos(s0)*w1,0,Math.sin(s0)*w1),c,0.7+0.3*i,0.8+0.2*i); } return {q,top:L[2]}; };
+    const leaf=(o,ang,L,w,c)=>{ const dx=Math.cos(ang), dz=Math.sin(ang), m=at(o,dx*L*0.55,L*0.28,dz*L*0.55), e=at(o,dx*L,L*0.12,dz*L), sx=-dz*w, sz=dx*w; tri(o,at(m,sx,0,sz),at(m,-sx,0,-sz),c,0.85); tri(at(m,sx,0,sz),e,at(m,-sx,0,-sz),c,1.05); };
+    const num=kind==='daisy'?6:kind==='poppy'?4:4;
+    for(let f=0;f<num;f++){ const an=f*2.4+r(), d=(0.05+0.16*r())*(f?1:0.3), x=Math.cos(an)*d, z=Math.sin(an)*d;
+      if(kind==='poppy'){ const h=0.40+0.22*r(), S=stem(x,z,h,0.0042,'#66793f'), o=S.top, R=0.036+0.012*r(), red=['#c5210f','#b81a10','#d2300f'][f%3]; for(let k=0;k<3;k++) leaf(S.q(0.08+k*0.16),r()*TAU,0.10+0.05*r(),0.012,'#5f7440');
+        for(let k=0;k<4;k++){ const w=k/4*TAU+0.3, rr=k%2?R*0.92:R, up=k%2?0.013:0.007, p=(u,v)=>{ const g=w+(u-0.5)*1.75, l=rr*v*(1-0.10*Math.abs(u-0.5)); return at(o,Math.cos(g)*l,up+0.030*v*v+0.004*Math.sin(u*9+k)*v,Math.sin(g)*l); }; for(let u=0;u<3;u++){ tri(o,p(u/3,0.55),p((u+1)/3,0.55),red,0.42); quad(p(u/3,0.55),p((u+1)/3,0.55),p((u+1)/3,1),p(u/3,1),red,0.95,1.1); } }
+        for(let k=0;k<5;k++) tri(at(o,Math.cos(k*1.257)*0.008,0.010,Math.sin(k*1.257)*0.008),at(o,Math.cos((k+1)*1.257)*0.008,0.010,Math.sin((k+1)*1.257)*0.008),at(o,0,0.022,0),'#1d1a16',1); }
+      else if(kind==='yarrow'){ const h=0.36+0.20*r(), S=stem(x,z,h,0.0045,'#74814f'), o=S.top; for(let k=0;k<4;k++) leaf(S.q(0.08+k*0.2),r()*TAU,0.09,0.008,'#6f7f4c'); for(let k=0;k<9;k++){ const g=k*2.4, q=0.011*Math.sqrt(k)*1.35, c=at(o,Math.cos(g)*q,0.012-q*q*6,Math.sin(g)*q), y=['#d9b63a','#e2c552','#c9a22c'][k%3]; for(let u=0;u<4;u++) tri(at(c,Math.cos(u*HP_)*0.0088,0,Math.sin(u*HP_)*0.0088),at(c,Math.cos((u+1)*HP_)*0.0088,0,Math.sin((u+1)*HP_)*0.0088),at(c,0,0.006,0),y,0.85+0.1*u); if(k<4) tri(at(o,0,-0.035,0),at(c,0.002,0,0),at(c,-0.002,0,0.002),'#74814f',0.9); } }
+      else if(kind==='sage'){ const h=0.42+0.20*r(), S=stem(x,z,h,0.0042,'#6d6a52'); for(let k=0;k<4;k++) leaf(S.q(0.04+k*0.08),r()*TAU,0.11,0.020,'#6d8050'); for(let k=0;k<13;k++){ const t=0.46+k*0.042, o=S.q(t), g=k*2.4, L=0.021*(1.25-t*0.6); for(const s of [0,Math.PI]){ const cx=Math.cos(g+s), cz=Math.sin(g+s); tri(at(o,-cz*0.007,0,cx*0.007),at(o,cz*0.007,0,-cx*0.007),at(o,cx*L,0.010,cz*L),k%3?'#5b3f9c':'#7657b4',0.8+0.03*k); } } }
+      else { const h=0.24+0.18*r(), S=stem(x,z,h,0.0032,'#6c8044'), o=S.top, tx=(r()-0.5)*0.5, tz=(r()-0.5)*0.5, R=0.021+0.004*r(), pt=(g,l,y)=>{ const cx=Math.cos(g)*l, cz=Math.sin(g)*l; return at(o,cx,y+cx*tx+cz*tz,cz); }; for(let k=0;k<3;k++) leaf(S.q(0.1+k*0.22),r()*TAU,0.06,0.006,'#66803f'); for(let k=0;k<11;k++){ const g=k/11*TAU; tri(pt(g,0.004,0.002),pt(g-0.21,R,0.001),pt(g+0.21,R,0.001),'#efebdf',0.9+0.1*(k%2)); } for(let k=0;k<6;k++) tri(pt(k*1.047,0.0085,0.003),pt((k+1)*1.047,0.0085,0.003),pt(0,0,0.010),'#dba81c',0.9+0.05*(k%3)); } }
+    const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setAttribute('normal',new T3.Float32BufferAttribute(N0,3)); g.setAttribute('color',new T3.Float32BufferAttribute(C0,3)); return g; }
+  const KINDS=['poppy','yarrow','sage','daisy'];
   const CELL=16, GR=5, SL=(GR*2+1)*(GR*2+1), PER=isTouch?22:40;
-  const meshes=KINDS.map(k=>{ const m=new T3.MeshStandardMaterial({map:flowerTex(k[0]),alphaTest:0.5,side:T3.DoubleSide,roughness:0.9}); windify(m,k[2]);
-    const im=new T3.InstancedMesh(crossGeo(k[1],k[2]),m,SL*PER); im.frustumCulled=false; im.receiveShadow=true; scene.add(im); return im; });
-  const zero=new T3.Matrix4().makeScale(0,0,0), d=new T3.Object3D();
+  const meshes=KINDS.map((k,i)=>{ const m=new T3.MeshStandardMaterial({vertexColors:true,side:T3.DoubleSide,roughness:0.85}); windify(m,0.6); { const w=m.onBeforeCompile; m.onBeforeCompile=sh=>{ w(sh); sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',T3.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0','1.0')); }; m.customProgramCacheKey=()=>'flower'; }   /* a petal is lit alike from both sides */
+    const im=new T3.InstancedMesh(bunch(k,31+i*7),m,1600); im.count=0;  im.frustumCulled=false; im.receiveShadow=true; scene.add(im); return im; });
+  const cells=new Array(SL).fill(null), d=new T3.Object3D();   /* only what grows is drawn: every cell keeps its own list */
   const patch=(x,z)=>{ const n=Math.sin(x*0.043+Math.cos(z*0.031)*2.1)*Math.cos(z*0.037-x*0.011)+0.35*Math.sin(x*0.13+z*0.11); return n; };
   const kindAt=(x,z)=>{ const k=Math.sin(x*0.011+0.7)+Math.cos(z*0.013-0.4); return k>0.9?0:k>0.1?3:k>-0.7?1:2; };
   const slotCell=new Array(SL).fill(null), cellSlot=new Map(); let last=null;
-  function fill(slot,cx,cz){ const r=_fr((cx*92821)^(cz*68917)^7); const base=slot*PER;
+  function fill(slot,cx,cz){ const r=_fr((cx*92821)^(cz*68917)^7); const own=cells[slot]=[[],[],[],[]];
     const cen=[0,1,2,3].map(()=>[(cx+r())*CELL,(cz+r())*CELL]);
-    for(let k=0;k<PER;k++){ const c0=cen[k%4], an=r()*TAU, rr=Math.sqrt(r())*(k%8===7?7:2.6), x=c0[0]+Math.cos(an)*rr, z=c0[1]+Math.sin(an)*rr, i=base+k, ra=r(), rb=r();
+    for(let k=0;k<PER;k++){ const c0=cen[k%4], an=r()*TAU, rr=Math.sqrt(r())*(k%8===7?7:2.6), x=c0[0]+Math.cos(an)*rr, z=c0[1]+Math.sin(an)*rr, ra=r(), rb=r();
       const pv=patch(c0[0],c0[1]), shrine=Math.hypot(x-SHRINE.x,z-SHRINE.z)<26, ok=grassFree(x,z)||(Math.hypot(x-CAMP.x,z-CAMP.z)>40&&Math.hypot(x-CAMP.x,z-CAMP.z)<62);
       const kind=shrine?0:kindAt(c0[0],c0[1]);
-      for(let q=0;q<4;q++) meshes[q].setMatrixAt(i,zero);
       if(!ok||(pv<0.45&&!shrine)||Math.abs(z-riverZ(x))<12) continue;
-      d.position.set(x,groundH(x,z)-0.03,z); d.rotation.set(0,ra*TAU,0); const s=0.75+rb*0.6; d.scale.set(s,s*(0.85+ra*0.3),s); d.updateMatrix(); meshes[kind].setMatrixAt(i,d.matrix); } }
+      d.position.set(x,groundH(x,z)-0.03,z); d.rotation.set(0,ra*TAU,0); const s=1.0+rb*0.45; d.scale.set(s,s*(0.9+ra*0.25),s); d.updateMatrix(); own[kind].push(d.matrix.clone()); } }
   FEAT.flowers=function(px,pz){ const cx=Math.floor(px/CELL), cz=Math.floor(pz/CELL), key=cx+','+cz; if(key===last) return; last=key;
     const need=new Set(); for(let a=-GR;a<=GR;a++) for(let b=-GR;b<=GR;b++) need.add((cx+a)+','+(cz+b));
     const free=[]; for(let i=0;i<SL;i++){ const c=slotCell[i]; if(c===null||!need.has(c)){ if(c!==null) cellSlot.delete(c); slotCell[i]=null; free.push(i); } }
     let ch=false; for(const c of need){ if(cellSlot.has(c)) continue; const i=free.pop(); const q=c.split(','); fill(i,+q[0],+q[1]); slotCell[i]=c; cellSlot.set(c,i); ch=true; }
-    if(ch) meshes.forEach(m=>m.instanceMatrix.needsUpdate=true); };
+    if(ch) meshes.forEach((m,q)=>{ let n=0; for(const c of cells) if(c) for(const M of c[q]) if(n<1600) m.setMatrixAt(n++,M); m.count=n; m.instanceMatrix.needsUpdate=true; }); };
   FEAT.flowersOn=v=>{ for(const m of meshes) m.visible=v; };
   FEAT.flowers(CAMP.x,CAMP.z);
 })();
@@ -221,7 +221,9 @@ FJOBS.tag=(e,p,dt,ck)=>{ const T=G.kidsTag; if(!T) return; const it=T.kids[T.it]
       tx=best.pos.x; tz=best.pos.z; if(bd<0.8&&T.cool<=0){ T.it=T.kids.indexOf(best); T.cool=1.2; ambient('kids',e.pos.x,e.pos.z,40,1); } }
   else { const ax=e.pos.x-it.pos.x, az=e.pos.z-it.pos.z, al=Math.hypot(ax,az)||1; tx=e.pos.x+ax/al*3+Math.sin(G.clock*0.7+e.phase)*2; tz=e.pos.z+az/al*3+Math.cos(G.clock*0.6+e.phase)*2; }
   const cx=tx-T.c.x, cz=tz-T.c.z, cl=Math.hypot(cx,cz); if(cl>6.5){ tx=T.c.x+cx/cl*6.5; tz=T.c.z+cz/cl*6.5; }
-  const fx=tx-e.pos.x, fz=tz-e.pos.z, fl=Math.hypot(fx,fz); if(fl<0.3) return null;
+  let fx=tx-e.pos.x, fz=tz-e.pos.z, fl=Math.hypot(fx,fz); if(fl<0.3) return null;
+  /* he runs in curves: the wish turns at once, the legs a little later */
+  { const k=1-Math.exp(-dt*3.2); e.tgx=lerp(e.tgx===undefined?fx/fl:e.tgx,fx/fl,k); e.tgz=lerp(e.tgz===undefined?fz/fl:e.tgz,fz/fl,k); const l=Math.hypot(e.tgx,e.tgz); if(l>0.05){ fx=e.tgx/l; fz=e.tgz/l; fl=1; } const w=steerRound(e,fx/fl,fz/fl,3,dt); fx=w.x; fz=w.z; fl=1; }
   e.facing=turnTo(e.facing,Math.atan2(fx,fz),7*dt); const sp=(e===it?3.9:3.5)*(T.cool>0&&e===it?0.3:1); e.phase+=dt*sp*2.6; walkInto(p,e.phase,1.3); p.aRx=-0.6+Math.sin(e.phase)*0.6; p.aLx=-0.6-Math.sin(e.phase)*0.6;
   return {mvx:fx/fl,mvz:fz/fl,sp}; };
 // a scheduled worker: walks to the place of the current task, then does it

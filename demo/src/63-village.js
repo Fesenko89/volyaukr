@@ -17,8 +17,16 @@ function vilGo(m,to,then){ m.path=vilRoute(m.e.pos,to); m.then=then; m.e.job='er
 function vilHands(e,on){ const h=e.h; if(!h||!h.handR) return; for(const q of [h.handR,h.handL]) for(const o of q.children){ if(o===e.boutSword) continue; if(!on){ if(o._vil===undefined) o._vil=o.visible; o.visible=false; } else if(o._vil!==undefined){ o.visible=o._vil; o._vil=undefined; } } }
 FJOBS.errand=(e,p,dt)=>{ const m=e.vil; if(!m||!m.path) return null; const q=m.path[0]; if(!q){ const f=m.then; m.then=null; m.path=null; if(f) f(); return null; }
   const fx=q.x-e.pos.x, fz=q.z-e.pos.z, l=Math.hypot(fx,fz); if(l<(m.path.length>1?1.6:0.25)){ m.path.shift(); return null; }
-  const sp=(e.kind==='kid'?1.9:1.55)*(e.scale||1)*(m.fast?1.5:1); e.facing=turnTo(e.facing,Math.atan2(fx,fz),4*dt); if(vilFar(e.pos)<60){ const x0=e.pos.x, z0=e.pos.z; pushOut(e.pos,0.35); const px=e.pos.x-x0, pz=e.pos.z-z0, pl=Math.hypot(px,pz); if(pl>1e-4){ const s=(px*fz-pz*fx)>0?-1:1; e.pos.x+=-pz/pl*s*sp*dt; e.pos.z+=px/pl*s*sp*dt; } }
-  e.phase+=dt*sp*2.4; walkInto(p,e.phase,1); return {mvx:fx/l,mvz:fz/l,sp:Math.min(sp,l/Math.max(dt,1e-3))}; };
+  const sp=(e.kind==='kid'?1.9:1.55)*(e.scale||1)*(m.fast?1.5:1); let hx=fx/l, hz=fz/l;
+  /* round whatever stands in the way: he picks a side once and keeps to it until he is past, so that nobody trembles against a post */
+  if(vilFar(e.pos)<60){ if(m.go!==q){ m.go=q; m.best=l; m.stuck=0; m.thru=0; m.sideT=0; } m.stuck=l<m.best-0.05?0:m.stuck+dt; m.best=Math.min(m.best,l); m.sideT-=dt; m.thru-=dt;
+    if(m.stuck>5){ m.stuck=0; m.best=l; m.tries=(m.tries||0)+1; m.sd=-(m.sd||1); m.sideT=4; if(m.tries%3===0) m.thru=2.5; }
+    let ox=0, oz=0; if(m.thru<=0){ const x0=e.pos.x, z0=e.pos.z; pushOut(e.pos,0.35); ox=e.pos.x-x0; oz=e.pos.z-z0; }
+    for(const n of VIL.men){ const o=n.e; if(o===e||o.asleep||m.thru>0) continue; const dx=e.pos.x-o.pos.x, dz=e.pos.z-o.pos.z, d=Math.hypot(dx,dz); if(d<0.62&&l>0.7){ const w=d>0.01?1/d:0, a=d>0.01?0:VIL.men.indexOf(m)*2.4, nx=w?dx*w:Math.sin(a), nz=w?dz*w:Math.cos(a), f=Math.min(0.62-d,dt*0.9); e.pos.x+=nx*f; e.pos.z+=nz*f; if(o.job==='errand'){ o.pos.x-=nx*f*0.5; o.pos.z-=nz*f*0.5; } if(-dx*fx-dz*fz>0){ ox+=nx*0.01; oz+=nz*0.01; } } }
+    const pl=Math.hypot(ox,oz); if(pl>1e-4){ if(m.sideT<=0) m.sd=(ox*hz-oz*hx)>0?-1:1; m.sideT=Math.max(m.sideT,0.8); m.wx=-oz/pl*m.sd; m.wz=ox/pl*m.sd; m.wT=0.35; }
+    if((m.wT=(m.wT||0)-dt)>0){ hx=m.wx; hz=m.wz; } }
+  e.facing=turnTo(e.facing,Math.atan2(hx,hz),4*dt);
+  e.phase+=dt*sp*2.4; walkInto(p,e.phase,1); return {mvx:hx,mvz:hz,sp:Math.min(sp,l/Math.max(dt,1e-3))}; };
 
 /* ---------- a ring and those who stand round it ---------- */
 function ringSetup(k){ const c=DUELS[k]; if(!c||!c.foe||!c.ring) return; const A=c.arena, R=VIL.rings[k]={k,c,A,cfg:RINGS[k],folk:[],pair:null,st:'idle',t:2,ang:rand(0,6),dir:0.2,n:0};

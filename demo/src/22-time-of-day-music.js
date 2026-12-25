@@ -1,12 +1,13 @@
 /* ================= Time of day: morning in the camp, noon on the road, sunset at the kurgan, night for the raid ================= */
 // az: 3π/2 is east, π south, π/2 west (see the compass note in 02): the sun rises in the east and sets in the west
 const TOD_KEYS=[
- {t:0.00,top:'#070d22',mid:'#16223f',hor:'#26304a',sun:'#9fb4e8',si:0.55,hi:0.8,hs:'#5f73a8',hg:'#2c2c36',el:0.75,az:5.68,ex:1.27,fn:40,ff:230,sh:[0.82,0.92,1.25],hh:[0.95,0.98,1.08],sat:0.78,night:1},
+ {t:0.00,top:'#070d22',mid:'#16223f',hor:'#26304a',sun:'#9fb4e8',si:1.75,hi:1.55,hs:'#5f73a8',hg:'#3d3f50',el:0.75,az:5.68,ex:1.27,fn:40,ff:230,sh:[0.82,0.92,1.25],hh:[0.95,0.98,1.08],sat:0.78,night:1},
  {t:0.14,top:'#3a68b0',mid:'#a9bbd2',hor:'#eccfa8',sun:'#ffdcae',si:2.0,hi:1.75,hs:'#c8c8d8',hg:'#75694f',el:0.34,az:4.5,ex:1.1,fn:90,ff:400,sh:[0.92,0.97,1.08],hh:[1.03,1.0,0.95],sat:1.04,night:0,mist:1},
  {t:0.36,top:'#3f72c0',mid:'#a8c6e0',hor:'#dcd6bc',sun:'#fff2dc',si:2.35,hi:1.85,hs:'#b8cdea',hg:'#86704e',el:0.95,az:3.3,ex:1.04,fn:120,ff:460,sh:[0.95,0.98,1.05],hh:[1.03,1.01,0.96],sat:1.08,night:0},
  {t:0.60,top:'#47669c',mid:'#b9aba3',hor:'#e3bd90',sun:'#ffdcb4',si:2.1,hi:1.7,hs:'#b4cbe8',hg:'#806a4c',el:0.28,az:2.0,ex:1.08,fn:100,ff:420,sh:[0.94,0.98,1.05],hh:[1.05,1.0,0.93],sat:1.0,night:0},
- {t:0.80,top:'#263759',mid:'#7b7680',hor:'#cf9466',sun:'#ff9a6a',si:1.2,hi:1.1,hs:'#7f8ba6',hg:'#544538',el:0.05,az:1.5,ex:1.12,fn:70,ff:320,sh:[0.92,0.96,1.07],hh:[1.06,1.0,0.91],sat:0.92,night:0.25},
- {t:1.00,top:'#070d22',mid:'#16223f',hor:'#26304a',sun:'#9fb4e8',si:0.55,hi:0.8,hs:'#5f73a8',hg:'#2c2c36',el:0.75,az:-0.6,ex:1.27,fn:40,ff:230,sh:[0.82,0.92,1.25],hh:[0.95,0.98,1.08],sat:0.78,night:1}];
+ {t:0.80,top:'#263759',mid:'#7b7680',hor:'#cf9466',sun:'#ff9a6a',si:1.7,hi:2.7,hs:'#a59fb0',hg:'#76614e',el:0.09,az:1.5,ex:1.12,fn:70,ff:320,sh:[0.92,0.96,1.07],hh:[1.06,1.0,0.91],sat:0.92,night:0.25},
+ {t:0.90,top:'#070d22',mid:'#16223f',hor:'#26304a',sun:'#9fb4e8',si:1.75,hi:1.55,hs:'#5f73a8',hg:'#3d3f50',el:0.62,az:-0.35,ex:1.27,fn:40,ff:230,sh:[0.82,0.92,1.25],hh:[0.95,0.98,1.08],sat:0.78,night:1},
+ {t:1.00,top:'#070d22',mid:'#16223f',hor:'#26304a',sun:'#9fb4e8',si:1.75,hi:1.55,hs:'#5f73a8',hg:'#3d3f50',el:0.75,az:-0.6,ex:1.27,fn:40,ff:230,sh:[0.82,0.92,1.25],hh:[0.95,0.98,1.08],sat:0.78,night:1}];
 const TOD={cur:0.14,target:0.14,rate:0.05,lastSky:-1};
 const _c1=new T3.Color(), _c2=new T3.Color();
 function todSample(t){ t=((t%1)+1)%1; let i=0; while(i<TOD_KEYS.length-2&&TOD_KEYS[i+1].t<t) i++; const A=TOD_KEYS[i], B=TOD_KEYS[i+1], k=clamp((t-A.t)/(B.t-A.t),0,1);
@@ -44,9 +45,9 @@ function updateTOD(dt){
     if(RIDGE) RIDGE.material.color.copy(S.hor).lerp(S.mid,0.6).multiplyScalar(lerp(0.74,0.62,S.night));/* far hills take the colour of the air */ }
   sun.color.copy(S.sun); sun.intensity=S.si*1.22*LUX; hemi.color.copy(S.hs); hemi.groundColor.copy(S.hg); hemi.intensity=S.hi*lerp(1.25,0.8,clamp((S.el-0.12)/0.25,0,1))*LUX;/* a low sun leaves more to the light of the sky */
   const ce=Math.cos(S.el); SUN_OFF.set(Math.sin(S.az)*ce*48,Math.sin(S.el)*48,Math.cos(S.az)*ce*48); if(SUN_OFF.y<8) SUN_OFF.y=8;
-  SUN_DIR.set(Math.sin(S.az)*Math.cos(Math.min(S.el,0.5)),Math.max(0.03,Math.sin(Math.min(S.el,0.5))*0.6),Math.cos(S.az)*Math.cos(Math.min(S.el,0.5))).normalize();
+  SUN_DIR.set(Math.sin(S.az)*Math.cos(Math.min(S.el,0.5)),Math.max(0.03,Math.sin(Math.min(S.el,0.5))*0.6)-Math.max(0,S.night-0.25)*1.1/* the light goes over to the moon; the sun itself is already sinking behind the hills */,Math.cos(S.az)*Math.cos(Math.min(S.el,0.5))).normalize();
   rim.color.copy(S.hs); rim.intensity=(0.25+0.35*S.night)*LUX; rim.position.copy(sun.target.position).addScaledVector(SUN_OFF,-0.8); rim.position.y=Math.abs(SUN_OFF.y)+10; rim.target.position.copy(sun.target.position);
-  const day=1-S.night; sunSprite.material.opacity=day; sunSprite.visible=day>0.02; sunSprite.material.color.setRGB(2.2,1.9,1.5).lerp(new T3.Color(2.4,1.2,0.8),clamp((0.35-S.el)/0.3,0,1));
+  const day=1-S.night, up=clamp(1-(S.night-0.25)/0.22,0,1); sunSprite.material.opacity=up*day; sunSprite.visible=up>0.02; sunSprite.material.color.setRGB(2.2,1.9,1.5).lerp(new T3.Color(2.4,1.2,0.8),clamp((0.35-S.el)/0.3,0,1));
   STARS.material.opacity=S.night*0.9; STARS.position.copy(camera.position);
   MOON.material.opacity=S.night; MOON.visible=S.night>0.02; MOON.position.copy(camera.position).add(new V(-0.45,0.55,0.7).normalize().multiplyScalar(330));
   for(const cl of CLOUDS){ const u=cl.userData; u.ox+=WIND_DIR.x*dt*2.2; u.oz+=WIND_DIR.z*dt*2.2; let x=u.ox, z=u.oz; if(x>420) u.ox-=840; if(x<-420) u.ox+=840; if(z>420) u.oz-=840; if(z<-420) u.oz+=840;
@@ -62,7 +63,9 @@ function updateTOD(dt){
 const MUSIC={src:null,gain:null,loading:false,level:0};
 function musicInit(){ if(!AC||MUSIC.loading) return; MUSIC.loading=true;
   try{ fetch('music/theme.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(buf=>AC.decodeAudioData(buf,b=>{ MUSIC.gain=AC.createGain(); MUSIC.gain.gain.value=0; MUSIC.gain.connect(AC.destination); const src=AC.createBufferSource(); src.buffer=b; src.loop=true; src.connect(MUSIC.gain); src.start(); MUSIC.src=src; },()=>{})).catch(err=>console.warn('music',err)); }catch(err){} }
-function musicWanted(){
+/* the prologue has only the sounds of its scenes: the theme of the title goes quiet at once and stays away until the first ride */
+const filmQuiet=()=>!!(FEAT.oles&&(FEAT.oles.on||FEAT.oles.pend||FEAT.oles.quiet));
+function musicWanted(){ if(filmQuiet()&&G.state!=='title') return 0;
   if(G.state==='title') return 0.5; if(G.state==='win') return 0.6; if(G.state==='paused'||G.state==='choice') return MUSIC.level;
   if(G.state!=='play') return 0;
   if(G.cine) return 0.6;
@@ -70,6 +73,6 @@ function musicWanted(){
   if(dP(SHRINE)<18) return 0.45;
   if(G.bard&&dP(G.bard.pos)<11) return 0.4;
   return 0; }
-function updateMusic(dt){ if(!MUSIC.gain) return; const w=musicWanted(); MUSIC.level+=clamp(w-MUSIC.level,-dt*0.35,dt*0.25); MUSIC.gain.gain.value=muted?0:MUSIC.level*0.7*MUSVOL;
+function updateMusic(dt){ if(!MUSIC.gain) return; const w=musicWanted(); MUSIC.level+=clamp(w-MUSIC.level,-dt*(filmQuiet()?4:0.35),dt*0.25); MUSIC.gain.gain.value=muted?0:MUSIC.level*0.7*MUSVOL;
   if(wind&&wind.g) wind.g.gain.value=0.6*(1-MUSIC.level); }
 document.addEventListener('pointerdown',()=>{ ac(); if(AC&&AC.state==='suspended') AC.resume(); musicInit(); },{once:false});

@@ -144,7 +144,7 @@ function updateEnt(e,dt){
       else if(job==='stir'){ p.aRx=-1.15+Math.sin(ck*2.2)*0.18; p.aRz=-0.25+Math.cos(ck*2.2)*0.3; p.aLx=-0.8; p.ux=0.35; e.facing=e.baseFacing; }
       else if(job==='walk'){
         if(e.wait>0){ e.wait-=dt; } else { const tg=e.path[e.wp||0], fx=tg.x-e.pos.x, fz=tg.z-e.pos.z, fl=Math.hypot(fx,fz);
-          if(fl<0.6){ e.wp=((e.wp||0)+1)%e.path.length; if(!e.led) e.wait=rand(1,3); } else { mvx=fx/fl; mvz=fz/fl; sp=e.spd; e.facing=turnTo(e.facing,Math.atan2(fx,fz),4*dt); } }
+          if(fl<0.6){ e.wp=((e.wp||0)+1)%e.path.length; if(!e.led) e.wait=rand(1,3); } else { const w=steerRound(e,fx/fl,fz/fl,fl,dt); mvx=w.x; mvz=w.z; sp=e.spd; e.facing=turnTo(e.facing,Math.atan2(mvx,mvz),4*dt); } }
         if(e.jug&&!e.potHip){ p.aLx=-2.9; p.aLz=-0.3; }
         if(e.led){ if(!e.h.ikB){ p.aLx=-0.9; p.aLz=0.5; } const L=e.led; const bx=e.pos.x-Math.sin(e.facing)*2.4+Math.cos(e.facing)*0.6, bz=e.pos.z-Math.cos(e.facing)*2.4-Math.sin(e.facing)*0.6;
           const lx=bx-L.root.position.x, lz=bz-L.root.position.z, ll=Math.hypot(lx,lz); let hs=0; if(ll>0.15){ hs=Math.min(ll*3,e.spd*1.4); L.root.position.x+=lx/ll*hs*dt; L.root.position.z+=lz/ll*hs*dt; L.root.rotation.y=turnTo(L.root.rotation.y,Math.atan2(lx,lz),3*dt); }
@@ -193,6 +193,12 @@ function bodyCollide(o,r){
   if(!P.mounted&&P.H&&P.H.root.visible&&P.H.root.parent) _pLong(o,HS.pos.x,HS.pos.z,HS.heading||0,0.7,FEAT.petHorse&&o===P.pos?0.10:0.45,r);
   const pen=G.pen; if(pen){ const dx=o.x-pen.x, dz=o.z-pen.z, d=Math.hypot(dx,dz); if(Math.abs(d-7)<r+0.15&&d>0.01){
       let a=Math.atan2(dx,dz); if(a<0) a+=TAU; const gap=a>3/14*TAU&&a<4/14*TAU; if(!gap){ const tgt=d<7?7-r-0.15:7+r+0.15; o.x=pen.x+dx/d*tgt; o.z=pen.z+dz/d*tgt; } } } }
+/* a walker looks a step ahead: a wagon, a post or a pit in the way he goes round, and keeps to the side he chose */
+const _steer={x:0,z:0};
+function steerRound(e,hx,hz,far,dt){ _steer.x=hx; _steer.z=hz; if(Math.hypot(e.pos.x-camera.position.x,e.pos.z-camera.position.z)>75) return _steer; const y=floorAt(e.pos.x,e.pos.z), A=Math.min(1.3,far); e.srT=(e.srT||0)-dt;
+  const bad=(x,z)=>{ const px=e.pos.x+x*A, pz=e.pos.z+z*A; if(Math.abs(floorAt(px,pz)-y)>0.28*Math.max(1,A)) return true; for(const u of [0.25,0.65]) for(const v of [-0.4,0.4]) if(Math.abs(floorAt(e.pos.x+x*u-z*v,e.pos.z+z*u+x*v)-y)>0.3) return true; for(const o of obstacles){ if(o.r<0.2||Math.abs(o.x-px)>o.r+0.3||Math.abs(o.z-pz)>o.r+0.3||o.kib) continue; const d=Math.hypot(o.x-px,o.z-pz); if(d<o.r+0.28&&d<Math.hypot(o.x-e.pos.x,o.z-e.pos.z)) return true; } return false; };
+  if(!bad(hx,hz)) return _steer; if(e.srT<=0) e.srS=0; const S=e.srS?[e.srS,-e.srS]:[1,-1];
+  for(let k=1;k<6;k++) for(const s of (e.srS?S.slice(0,k<5?1:2):S)){ const a=s*k*0.42, c=Math.cos(a), n=Math.sin(a), x=hx*c+hz*n, z=hz*c-hx*n; if(!bad(x,z)){ e.srS=s; e.srT=1.6; _steer.x=x; _steer.z=z; return _steer; } } return _steer; }
 function pushOut(o,r,foot){ seloCollide(o,r,foot);
   for(const ob of obstacles){ if(foot&&(ob.np||ob.kib)) continue; const dx=o.x-ob.x, dz=o.z-ob.z, d=Math.hypot(dx,dz), m=ob.r+r; if(d<m&&d>0.001){ o.x+=dx/d*(m-d); o.z+=dz/d*(m-d); } }
 }

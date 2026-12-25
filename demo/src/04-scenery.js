@@ -38,7 +38,7 @@ function windify(m,H){ m.onBeforeCompile=sh=>{ sh.uniforms.uWindT=WIND_T; sh.uni
   mvPosition.x += bend*0.85; mvPosition.z += bend*0.5; mvPosition.y -= bend*0.25;
   mvPosition = modelViewMatrix * mvPosition;
   gl_Position = projectionMatrix * mvPosition;`); }; }
-function grassFree(x,z){ return !(inArena(x,z)||Math.hypot(x-SELO.x,z-SELO.z)<33||riverVd(x,z)<12||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5); }
+function grassFree(x,z){ return !(inArena(x,z)||Math.hypot(x-SELO.x,z-SELO.z)<33||riverVd(x,z)<12||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-CAMP.x+85,z-CAMP.z-55)<10.5||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5); }
 // groves of the river valley and the ravines, as in Herodotus' Hylaea: oaks on the slopes, white willows and black poplars by the water. No firs grow in this steppe
 { const T=['oak','willow','poplar'].map((k,i)=>[treeParts(k,11+i),treeParts(k,31+i)]), L=[[[],[]],[[],[]],[[],[]]];
   [{x:-125,z:268,n:14,r:26},{x:98,z:276,n:12,r:22},{x:-72,z:204,n:8,r:14},{x:152,z:196,n:10,r:22},{x:-160,z:352,n:10,r:24},{x:48,z:500,n:6,r:16},{x:-150,z:470,n:7,r:18},{x:170,z:80,n:7,r:16}].forEach(gr=>{

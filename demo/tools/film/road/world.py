@@ -70,6 +70,7 @@ class World:
         tr=np.exp(-((ax-.85)/.32)**2); rel=samp('asphalt_02',X,-Z,2.6)*.010*(1-hm)*(1-ed)+samp('gravel_floor_03',X,-Z,1.4)*.030*np.maximum(hm,ed)+samp('road_damaged_2',X,-Z,3.1)*.012*(1-hm); Y=s.base(X,Z)-D-.012*tr+rel-.16*ed+.02*(fb(X,Z,.8)-.5)+s.crat(X,Z); Y-=.25*sm(3.35,3.6,ax)
         mud=np.clip(sm(1.9,3.1,ax)*1.05*(.45+fb(X,Z,2.2,5))+.45*np.exp(-(ax/.35)**2)*(fb(X,Z,1.7,4)>.55)-.25,0,1); wet=np.clip(sm(.44,.62,fb(X,Z,.5,4))+.5*tr+hm*.6,0,1)
         for cx,cz,r in s.crater: q=np.hypot(X-cx,Z-cz)/r; mud=np.maximum(mud,(1-sm(1.0,2.6,q+.9*(fb(X,Z,2.5,4)-.5)))); 
+        from scipy.interpolate import RectBivariateSpline as RB; s.ry=RB(z,x,Y,kx=1,ky=1)
         n=s.mat('road'); a1,r1,n1=s.scan(n,'asphalt_02',2.6); a2,r2,n2=s.scan(n,'road_damaged_2',3.1,.7); g1,gr,gn=s.scan(n,'gravel_floor_03',1.4); m1,mr,mn=s.scan(n,'brown_mud_02',2.0,.4); ha,ma,wa,ea=[s.attr(n,k) for k in('hole','mud','wet','edg')]
         a2=s.hsv(n,a2,.25,.72); c=n.mixc(a1,a2,n.ramp(n.noise(.7,5),[(.42,0),(.60,.85)])); c=n.mixc(c,(.30,.30,.29),n.ramp(n.noise(160,3),[(.63,0),(.74,.55)])); c=n.mixc(c,g1,s.math(n,'MAXIMUM',ha,ea)); mm=n.ramp(s.math(n,'ADD',ma,s.math(n,'MULTIPLY',n.noise(9,6),.45)),[(.52,0),(.92,1)]); c=n.mixc(c,s.hsv(n,m1,.9,1.0),mm); dk=n.ramp(wa,[(0,1),(1,.50)]); c=n.mixc(c,dk,1,'MULTIPLY'); n.k(c,n.b.inputs['Base Color'])
         nm=n.add('ShaderNodeNormalMap',space='WORLD') if False else None
@@ -80,10 +81,13 @@ class World:
         for h in s.holes:
             if not h['w'] and h['r']<.5: continue
             if not s.zr[0]<h['z']<s.zr[1]: continue
-            u=np.linspace(-1.45,1.45,24); X,Z=np.meshgrid(h['x']+u*h['r'],h['z']+u*h['r']/.82); y=float(s.base(np.array(h['x']),np.array(h['z'])))-h['d']*.46; s.grid('wt',X,Z,np.full(X.shape,y),[n.m])
+            u=np.linspace(-1.45,1.45,24); X,Z=np.meshgrid(h['x']+u*h['r'],h['z']+u*h['r']/.82); t=np.linspace(0,2*np.pi,48); rx,rz=h['x']+np.cos(t)*h['r']*1.05,h['z']+np.sin(t)*h['r']*1.05/.82; gy=s.ry.ev(rz,rx); y0=float(np.median(gy)); y=min(y0-h['d']*.46,float(gy.min())-.004) # level water on a slope: never above the lowest lip
+            an,ra=np.meshgrid(np.linspace(0,2*np.pi,49),np.linspace(0,1.05,14)); X,Z=h['x']+np.cos(an)*ra*h['r'],h['z']+np.sin(an)*ra*h['r']/.82
+            if not (s.ry.ev(Z.ravel(),X.ravel())<y).any(): continue
+            s.grid('wt',X,Z,np.full(X.shape,y),[n.m])
         # long shallow pools in the ruts of the shoulder
         for i in range(26):
-            r=random.Random(i*7); sd=r.choice((-1,1)); z=r.uniform(*s.zr); L=r.uniform(.5,2.2); xs=sd*3.72; X,Z=np.meshgrid(xs+np.linspace(-.3,.3,10),z+np.linspace(-L,L,40)); y=float(np.min(s.sh(np.full(9,xs),np.linspace(z-L*.6,z+L*.6,9))))+.030; s.grid('wt',X,Z,np.full(X.shape,y),[n.m])
+            r=random.Random(i*7); sd=r.choice((-1,1)); z=r.uniform(*s.zr); L=r.uniform(.5,2.2); xs=sd*3.72; X,Z=np.meshgrid(xs+np.linspace(-.3,.3,10),z+np.linspace(-L,L,40)); y=float(min(np.max(s.sh(xs+np.linspace(-.3,.3,13),np.full(13,e))) if 0 else np.min(s.sh(np.full(13,xs),e+np.linspace(-.05,.05,13))) for e in(z-L,z+L)))+.006; s.grid('wt',X,Z,np.full(X.shape,y),[n.m])
     def sh(s,x,z):
         """the ground beside the road, with ruts and clods"""
         x=np.asarray(x,float); z=np.asarray(z,float); ax=np.abs(x); q=np.clip((ax-2.7)/2.4,0,1); y=s.h(x,z)+.095*(1-sm(.55,1,q))-.055*np.exp(-((ax-3.72)/.17)**2)-.035*np.exp(-((ax-5.25)/.2)**2)*(x>0)*0+.05*(fb(x,z,.9,4)-.5); return y+s.crat(x,z)

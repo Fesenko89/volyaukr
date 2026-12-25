@@ -27,9 +27,10 @@ def cutting(t,T,y0,step,ya,free=False):
 def cut_at(t):
     cutting(t,.78,.10,.034,0); h=hand(1,t); k=t/5; shoot((lerp(-.34,-.20,k)+h[0],lerp(2.02,1.80,k)+h[1],lerp(2.20,2.12,k)+h[2]),(.0,-.12,1.17),50,(0,-.05,1.18),stop=4)
 SHOTS['cut']=dict(d=5.0,init=supine,at=cut_at)
+def near_init(): supine(); chestuv()
 def near_at(t):
     cutting(t,.60,-.12,.060,0,True); ka,yt,yc=snip(t,.60,-.12,.060); h=hand(2,t,.0012); shoot((-.13+h[0],yc-.40+h[1],1.53+h[2]),(.0,yc-.010,1.185),34,(0,yc-.03,1.19),stop=4)
-SHOTS['near']=dict(d=3.6,init=supine,at=near_at)
+SHOTS['near']=dict(d=3.6,init=near_init,at=near_at)
 def open_at(t):
     o=sm(.15,2.1,t); W_=lambda y,sd:lerp(.055,.140,o)*(.90+.10*math.cos((y+.15)*5)); SHIRT.set(W_,.008); hide_all=[hide(x) for x in alltools()]
     y1=-.20; y2=-.36; e1=SHIRT.edge(y1,1,W_(y1,1)); e2=SHIRT.edge(y2,1,W_(y2,1)); off=sm(2.5,3.2,t)
@@ -37,19 +38,50 @@ def open_at(t):
     doc.pose(dict(at=(.52,-.10),yaw=-math.radians(82),lean=.46-.16*off,neck=(.62-.12*off,.05+.35*sm(2.7,3.6,t)*(1-sm(4.3,4.9,t)),0),R=r,L=l))
     e3=SHIRT.edge(-.22,-1,W_(-.22,-1)); nl=pinchat(nur,'L',up(e3,.014),(.6,-.05,-.8),(.5,.45,-.45)); nl['pole']=(-.5,.8,-.6); np_=key(t,[(0,(-.075,-.40,1.22)),(1.1,(-.075,-.40,1.22)),(2.0,(-.066,-.545,1.155)),(2.35,(-.050,-.548,1.112))]); L=nur.local('R',G['flat']); nr_=dict(T=np_,rot=frame((.86,-.05,-.50),(.35,.35,-.85),'R'),off=tuple(L['middle']),g=gmix('flat','holder',0),pole=(-.6,-.9,-.4))
     nur.pose(dict(at=(-.50,-.36),yaw=math.radians(88),lean=.42,neck=(.58,-.20,0),L=nl,R=nr_)); h=hand(3,t); k=t/5; shoot((lerp(.10,.02,k)+h[0],lerp(.62,.46,k)+h[1],lerp(1.92,1.84,k)+h[2]),(0,-.27,1.16),42,(0,-.25,1.2),stop=4)
-SHOTS['open']=dict(d=5.0,init=supine,at=open_at)
+def chestuv():
+    """the drawing of the chest is in the skin itself and lies on him straight, as the needle laid it"""
+    im=next(n.image for mt in INK[1].data.materials for n in mt.node_tree.nodes if n.type=='TEX_IMAGE' and n.image); hide(INK[1]); w=.325; h=w*2048/1640; y0=-.418
+    for mt in BODY.data.materials:
+        t=mt.node_tree; add=t.nodes.new; ln=t.links.new
+        def M(op,a,b=None,c=None):
+            n=add('ShaderNodeMath'); n.operation=op
+            for q,v in enumerate((a,b,c)):
+                if v is not None: ln(v,n.inputs[q]) if hasattr(v,'links') else setattr(n.inputs[q],'default_value',v)
+            return n.outputs[0]
+        ge=add('ShaderNodeNewGeometry'); sp=add('ShaderNodeSeparateXYZ'); ln(ge.outputs['Position'],sp.inputs[0]); X_,Y_,Z_=sp.outputs; U_=M('SUBTRACT',.5,M('MULTIPLY',M('ARCSINE',M('DIVIDE',X_,.21)),.21/w)); V_=M('SUBTRACT',1.,M('DIVIDE',M('SUBTRACT',Y_,y0),h)); at=add('ShaderNodeCombineXYZ'); ln(U_,at.inputs[0]); ln(V_,at.inputs[1]); on=M('MULTIPLY',M('LESS_THAN',M('ABSOLUTE',X_),.20),M('GREATER_THAN',Z_,.99))
+        tx=add('ShaderNodeTexImage'); tx.image=im; tx.extension='CLIP'; tx.interpolation='Cubic'; ln(at.outputs[0],tx.inputs['Vector'])
+        for b in [n for n in t.nodes if n.type=='BSDF_PRINCIPLED']:
+            i_=b.inputs['Base Color']; mx=add('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='MIX'; l=i_.links[0].from_socket if i_.links else None
+            if l: ln(l,mx.inputs[6])
+            else: mx.inputs[6].default_value=i_.default_value
+            dk=add('ShaderNodeMix'); dk.data_type='RGBA'; dk.blend_type='MULTIPLY'; dk.inputs[0].default_value=1; ln(tx.outputs['Color'],dk.inputs[6]); dk.inputs[7].default_value=(.62,.50,.50,1); ln(dk.outputs[2],mx.inputs[7]); mu=add('ShaderNodeMath'); mu.operation='MULTIPLY'; mu.inputs[1].default_value=.90; ln(M('MULTIPLY',tx.outputs['Alpha'],on),mu.inputs[0]); ln(mu.outputs[0],mx.inputs[0]); ln(mx.outputs[2],i_)
+def open_init():
+    supine(); chestuv(); L_=[o for o in bpy.data.objects if o.type=='LIGHT']; L_[0].data.energy=11; g['light']('AREA',(-1.25,-.95,1.72),15,.30,(1,.93,.84),(0,-.22,1.12))
+SHOTS['open']=dict(d=5.0,init=open_init,at=open_at)
 # ---------- prone ----------
 def headturn(o,k=1):
     P=[v.co.copy() for v in o.data.vertices]; c=V((0,0,1.045)); Pn=[]
     for p in P: a=-math.radians(80)*k*sm(-.535,-.665,p.y); q=p-c; Pn.append(V((c.x+q.x*math.cos(a)+q.z*math.sin(a)*1,p.y,c.z-q.x*math.sin(a)+q.z*math.cos(a)))+V((0,0,-.012*sm(-.55,-.68,p.y))))
     setco(o,Pn); return Pn
+def black():
+    """fresh black, no grey"""
+    for mt in INK[0].data.materials:
+        t=mt.node_tree
+        for b in [n for n in t.nodes if n.type=='BSDF_PRINCIPLED']:
+            [t.links.remove(l) for l in list(b.inputs['Base Color'].links)]; b.inputs['Base Color'].default_value=(.0065,.006,.006,1); im_=next(n for n in t.nodes if n.type=='TEX_IMAGE'); t.links.new(im_.outputs['Alpha'],b.inputs['Alpha']); b.inputs['Subsurface Weight'].default_value=0
+INKK=.70; INKC=(.355,.655)   # how large the stag is on the back, and which point of the drawing lies under the wound
+def smaller():
+    """the stag is drawn smaller; the cut still goes across the antler"""
+    me=INK[0].data; T=bvh(INK[0]); from mathutils import geometry; h=T.ray_cast(V((WC.x,WC.y,2)),V((0,0,-1))); ul=me.uv_layers[0].data; pl=me.polygons[h[2]]; a,b,c=[me.vertices[i].co for i in list(pl.vertices)[:3]]; q=geometry.barycentric_transform(h[0],a,b,c,*[V((*ul[i].uv,0)) for i in list(pl.loop_indices)[:3]]); print('wound uv',tuple(round(x,3) for x in q),flush=True)
+    for l in ul: l.uv=((l.uv[0]-q.x)/INKK+INKC[0],(l.uv[1]-q.y)/INKK+INKC[1])
 def prone(blood_=True):
     global WD,TB,FACE,FDIR; a_=math.radians(80); FDIR=(math.sin(a_),0,-math.cos(a_)); FACE=headturn(BODY); [headturn(x) for x in HAIR]; TB=bvh(BODY); hide(INK[0]) if False else None
-    im=bpy.data.images.load(FILM+'/op/deer.png'); [setattr(n,'image',im) for mt in INK[0].data.materials for n in mt.node_tree.nodes if n.type=='TEX_IMAGE' and n.image]
+    im=bpy.data.images.load(FILM+'/op/deer2.png'); [(setattr(n,'image',im),setattr(n,'extension','CLIP')) for mt in INK[0].data.materials for n in mt.node_tree.nodes if n.type=='TEX_IMAGE' and n.image]; black(); smaller()
     hairdo(); WD=Wound(); [bloodon(o) for o in (BODY,INK[0],WD.o[0])]; [openskin(o) for o in (BODY,INK[0])]; iv2=bez('iv',plain('tube',(.75,.80,.80),.12),.0021,8,14); setbez(iv2,[(-.62,.70,1.66),(-.62,.68,1.40),(-.60,.55,1.05),(-.62,.30,.92),(-.60,.0,.89),(-.56,-.30,.90),(-.50,-.50,.93),(-.42,-.60,.945)])
-STROKES=[(t,(a[0],a[1]-.095),(b[0],b[1]-.095),c) for t,a,b,c in [(0.35,(.045,-.235),(-.13,-.10),0),(1.15,(.055,-.15),(-.10,.02),0),(1.95,(.16,-.24),(.13,-.06),0),(2.75,(.06,-.21),(-.05,-.33),0),(3.45,(.11,-.205),(.135,-.30),0)]]
+STROKES=[(t,a,b,0) for t,a,b in [(0.35,(.05,-.33),(-.12,-.29)),(1.05,(.06,-.245),(-.13,-.225)),(1.75,(.09,-.19),(-.11,-.165)),(2.45,(.10,-.125),(-.08,-.11)),(3.15,(.125,-.255),(.13,-.11)),(3.80,(-.06,-.32),(-.115,-.16))]]
 def bloodbase(k=1):
-    BL.a[:]=0; BL.pool(.085,-.19-.095,.115*k,.085*k,1.); BL.pool(.02,-.10-.095,.10*k,.10*k,.85); BL.pool(.14,-.27-.095,.06,.10,.9); BL.pool(-.08,-.16-.095,.09*k,.05*k,.6)
+    """at first the back is under blood: the drawing only shows through at the edge"""
+    BL.a[:]=0; BL.pool(.045,-.225,.150*k,.125*k,1.,.5); BL.pool(-.045,-.25,.105*k,.085*k,.95,.5); BL.pool(.08,-.14,.095*k,.085*k,.95,.5); BL.pool(.14,-.30,.05,.10,.9); BL.pool(-.10,-.17,.05*k,.05*k,.7)
 def strokes(t,upto=99):
     p=None
     for i,(t0,a,b,_) in enumerate(STROKES):
@@ -104,14 +136,14 @@ SHOTS['drop']=dict(d=1.7,init=drop_init,at=drop_at)
 # sewing: each stitch has its place on the cut
 ST_U=[-.80,-.52,-.24,.06,.36,.66]; CY=3.9
 def stitch_mesh():
-    n=N('silk'); n.b.inputs['Base Color'].default_value=(.012,.014,.03,1); g['setp'](n.b,Roughness=.4); return n.m
+    n=N('silk'); n.b.inputs['Base Color'].default_value=(.007,.0065,.009,1); g['setp'](n.b,Roughness=1.,Specular_IOR_Level=.05,Sheen_Weight=0,Coat_Weight=0,Metallic=0); n.k(n.bump(n.noise(5200,2),.8,.00012),n.b.inputs['Normal']); return n.m   # braided silk: matt, a little fluffy
 def sew_init():
     global SILK,TH,ST_O,GZ; prone(); SILK=stitch_mesh(); TH=bez('thread',SILK,.00030,12,10); GZ=Gauze('c',.026,6); ST_O=[]
     for i,u in enumerate(ST_U): o=bez('st%d'%i,SILK,.00036,7,8); k=bez('kn%d'%i,SILK,.00034,14,8); ST_O.append((o,k))
 def stitchset(i,on):
     o,k=ST_O[i]; hide(o,not on); hide(k,not on)
     if not on: return
-    u=ST_U[i]; a,b=WD.at(u,.0062),WD.at(u,-.0062); setbez(o,lambda t:a.lerp(b,t)+V((0,0,.0008*math.sin(t*math.pi)-.0022*(1 if t in(0,1) else 0)))); c=a.lerp(b,.16)+V((0,0,.0006)); r=random.Random(i); e1=V((.004,.008,.006)); e2=V((-.005,.007,.005)); setbez(k,lambda t: c+e1*(1-t/.3) if t<.3 else c+e2*((t-.7)/.3) if t>.7 else c+V((.0011*math.cos((t-.3)*31),.0011*math.sin((t-.3)*31),.0003+.0006*math.sin((t-.3)*20))))
+    u=ST_U[i]; a,b=WD.at(u,.0062),WD.at(u,-.0062); setbez(o,lambda t:a.lerp(b,t)+V((0,0,.0008*math.sin(t*math.pi)-.0022*(1 if t in(0,1) else 0)))); c=a.lerp(b,.16)+V((0,0,.0006)); r=random.Random(i); e1=V((.003,.007,.0035)); e2=V((-.005,.005,.0030)); bow=lambda q:V((.0016*math.sin(q*3+i),-.0012*math.sin(q*3.1),.0016*math.sin(q*math.pi)-.0016*q*q)); setbez(k,lambda t: c+e1*(1-t/.3)+bow(1-t/.3) if t<.3 else c+e2*((t-.7)/.3)+bow((t-.7)/.3) if t>.7 else c+V((.0011*math.cos((t-.3)*31),.0011*math.sin((t-.3)*31),.0003+.0006*math.sin((t-.3)*20))))
 def sew_state(t,first=3):
     c=int(t//CY); p=t-c*CY; i=min(len(ST_U)-1,first+c); return c,p,i
 def sew_core(t,first=3,stop=99):
@@ -139,7 +171,7 @@ def sew_pose(t,stop=99,first=3):
 def sew_draw(h,hl,T,af,p):
     draw2(nur,'R',h,NH,None,.112); show(*NH); drawpen(nur,'L',hl,T,af,.026); show(*FC)
 def docdab(p,C,t):
-    d=sm(2.75,3.1,p)*(1-sm(3.45,3.8,p)); P=C+V((.105,-.075,.040)).lerp(V((.012,-.010,.006)),d); L=doc.local('L',G['hook']); r=dict(T=P+V((0,0,.012)),rot=frame((-.76,.42,-.58),(-.10,-.05,-1),'L'),off=tuple((L['index']+L['middle'])/2),g=G['hook'],pole=(.5,-.9,-.6)); q=(.24,.16); rr=restat(doc,'R',V((q[0],q[1],1.225)),(-.80,-.25,-.35),(-.1,.05,-1)); rr['pole']=(.6,.8,-.5); return r,rr
+    d=0.; P=C+V((.105,-.075,.040)).lerp(V((.012,-.010,.006)),d); L=doc.local('L',G['hook']); r=dict(T=P+V((0,0,.012)),rot=frame((-.76,.42,-.58),(-.10,-.05,-1),'L'),off=tuple((L['index']+L['middle'])/2),g=G['hook'],pole=(.5,-.9,-.6)); q=(.24,.16); rr=restat(doc,'R',V((q[0],q[1],1.225)),(-.80,-.25,-.35),(-.1,.05,-1)); rr['pole']=(.6,.8,-.5); return r,rr
 def docsew(t,p,C,at,yaw,lean,neck):
     l,r=docdab(p,C,t); doc.pose(dict(at=at,yaw=yaw,lean=lean,neck=neck,R=r,L=l)); fp=(loc(doc.W['index_04_leaf_l'])+loc(doc.W['middle_04_leaf_l']))/2; place(GZ.o,fp+V((-.002,0,-.007)),(1,-.3,0),(0,1,0)); GZ.soak(.55)
 def sew_at(t):
@@ -151,11 +183,49 @@ def face_init():
     for q in FACE:
         d=q-c; w=math.exp(-(d-fd*d.dot(fd)-V((0,d.y,0))).length_squared/(.026**2))*sm(-.004,.003,d.y)*(1-sm(.030,.055,d.y)); MOU.append(w if (q-V((0,q.y,1.045))).dot(fd)>.02 else 0)
     print('mouth',[round(x,3) for x in c],sum(1 for w in MOU if w>.2)); g['light']('AREA',(.75,-1.05,1.45),3.2,.35,(1,.80,.62),tuple(c)); global MC; MC=c
-def mouth(k):
+def mouth(k,t=0):
+    if VIS: lid=lerp(.74,.42,sm(.4,.9,t)*(1-sm(3.2,4.2,t)))+.10*math.sin(t*3.1)*math.sin(t*1.3); bl=max(0,1-abs(t-2.35)/.10); lid=min(1,max(lid,bl)); VIS.set(.05,-.12,open=.16*k,part=.10*k+.05,round=.25*k*max(0,math.sin(t*9)),pain=.18,frown=.25,worry=.25,shutL=lid,shutR=min(1,lid*1.04)); return
     fd=V(FDIR); setco(BODY,[p+(V((0,.0065,0))-fd*.0022)*w*k if w>.01 else p for p,w in zip(FACE,MOU)])
 def say_(t): return max(0,sum(a*math.exp(-((t-c)/w)**2) for c,w,a in((.95,.10,1),(1.25,.10,.75),(1.62,.09,.95),(1.95,.12,.5))))
 def face_at(t):
-    mouth(say_(t)+.10+.05*math.sin(t*2.2));     cleaned(.7); BL.push(); st=1.5; hold=2.35; pc,h,hl,T,af,p,C=sew_pose(min(t,hold)); li=sm(2.9,3.9,t); pc['lean']=.54+.30*li; pc['at']=(-.47+.05*li,-.39-.10*li); pc['neck']=(.66-.24*li,-.06-.55*sm(2.5,3.2,t),.10*li); nur.pose(pc); sew_draw(h,hl,T,af,p); docsew(t,0,C,(.60,-.03),-math.radians(90),.40,(.60,.10*li,0)); ho=hand(8,t,.0014); k=t/6; shoot((lerp(.62,.56,k)+ho[0],lerp(-.90,-.875,k)-.10*li+ho[1],lerp(1.09,1.08,k)+ho[2]),(-.13*li,-.600+.10*li,1.045+.265*li),lerp(38,36,k)+7*li,tuple(MC.lerp(V((-.12,-.45,1.33)),sm(3.1,4.0,t))),stop=4)
+    mouth(say_(t)+.10+.05*math.sin(t*2.2),t);     cleaned(.7); BL.push(); st=1.5; hold=2.35; pc,h,hl,T,af,p,C=sew_pose(min(t,hold)); li=sm(2.9,3.9,t); pc['lean']=.54+.30*li; pc['at']=(-.47+.05*li,-.39-.10*li); pc['neck']=(.66-.24*li,-.06-.55*sm(2.5,3.2,t),.10*li); nur.pose(pc); sew_draw(h,hl,T,af,p); docsew(t,0,C,(.60,-.03),-math.radians(90),.40,(.60,.10*li,0)); ho=hand(8,t,.0014); k=t/6; shoot((lerp(.62,.56,k)+ho[0],lerp(-.90,-.875,k)-.10*li+ho[1],lerp(1.09,1.08,k)+ho[2]),(-.13*li,-.600+.10*li,1.045+.265*li),lerp(38,36,k)+7*li,tuple(MC.lerp(V((-.12,-.45,1.33)),sm(3.1,4.0,t))),stop=4)
 SHOTS['face']=dict(d=6.0,init=face_init,at=face_at)
+# what he sees: the nurse stops, leans over to his face and listens; her hands stay on the drape, well in front of the gown
+def lean_init(): face_init(); g['light']('AREA',(.10,-1.15,1.95),4.5,.40,(1,.86,.70),(-.30,-.45,1.62)); g['light']('AREA',(-1.05,-.95,1.9),5.,.30,(.62,.80,1.),(-.30,-.40,1.60))
+def lean_at(t):
+    cleaned(.7); BL.push(); sew_pose(.2); [hide(o) for o in NH+FC+[c for o in NH for c in o.children]]; hide(ND); hide(TH); k=sm(0,1.5,t); br=.010*math.sin(t*1.7)
+    r=restat(nur,'R',V((-.13,-.20,1.215)),(.55,.60,-.42),(.10,.05,-1)); r['pole']=(-.6,-.5,-.6); l=restat(nur,'L',V((-.20,.02,1.20)),(.75,.35,-.45),(.10,.05,-1)); l['pole']=(-.5,.9,-.5)
+    nur.pose(dict(at=(-.52,-.27),yaw=math.radians(66-10*k),lean=.36+.14*k+br,neck=(.30+.05*k,-.10-.10*k,.02+.16*k),R=r,L=l)); docsew(.2+t*.2,0,C_LEAN(),(.62,.02),-math.radians(90),.34,(.55,0,0)); ho=hand(9,t,.0016)
+    H_=loc(nur.W['Head'])+V((0,0,.05)); shoot((lerp(.10,.075,k)+ho[0],lerp(-.86,-.84,k)+ho[1],1.235+ho[2]),tuple(H_+V((.04,-.02,-.035))+V(ho)*.5),lerp(35,35.5,k),tuple(H_+V((.08,-.07,0))),roll=-.06+.02*math.sin(t*.9),stop=3.2)
+def C_LEAN(): return (WD.at(ST_U[3],0)+WD.at(ST_U[3],0))*.5
+SHOTS['lean']=dict(d=2.9,init=lean_init,at=lean_at)
 def mouthset():
     return None
+
+# ---------- they turn him over: he is let down from his side on to his chest, the back with the wound comes up ----------
+def turn_init():
+    global EMP,ZT,TV; before=set(bpy.data.objects); hb=set(before); prone(); WD.set(.0046); bloodbase(); BL.push()
+    fo=bpy.data.objects['face_Олесь']; bm=bmesh.new(); bm.from_mesh(fo.data); mw=fo.matrix_world; bmesh.ops.delete(bm,geom=[v for v in bm.verts if (mw@v.co).y>-.515],context='VERTS'); bm.to_mesh(fo.data); bm.free()   # his new head comes with the skin of the shoulders: it must not lie over the back
+    g['light']('AREA',(-1.5,.55,1.85),7,.45,(1,.94,.86),(0,-.30,1.08))
+    [o for o in bpy.data.objects if o.type=='LIGHT'][0].data.energy=17
+    EMP=bpy.data.objects.new('turn',None); col.objects.link(EMP); P=np.array([v.co for v in BODY.data.vertices]); TV=P[(np.abs(P[:,0])<.185)&(P[:,1]>-.50)&(P[:,1]<-.02)]; ZT=TV[:,2].min()
+    roll=[BODY]+INK+HAIR+list(WD.o if isinstance(WD.o,(list,tuple)) else [WD.o])+[bpy.data.objects['reliefbox']]+[o for o in bpy.data.objects if o not in hb and o.type in('CURVES','CURVE','MESH') and o.name.lower().startswith(('hair_олесь','face_олесь','eye'))]
+    print('new',[o.name+':'+o.type for o in bpy.data.objects if o not in hb],flush=True); bpy.context.view_layer.update(); done=set()
+    for o in roll:
+        if o.name in done or o.parent: continue
+        done.add(o.name); o.parent=EMP
+        for mt in (o.data.materials if o.data and hasattr(o.data,'materials') else []):
+            if mt is None or mt.get('spun'): continue
+            mt['spun']=1; t=mt.node_tree
+            for l in list(t.links):
+                if l.from_node.type=='NEW_GEOMETRY' and l.from_socket.name=='Position': to=l.to_socket; t.links.remove(l); tc=t.nodes.new('ShaderNodeTexCoord'); tc.object=EMP; t.links.new(tc.outputs['Object'],to)
+                elif l.from_node.type=='NEW_GEOMETRY' and l.from_socket.name=='True Normal' and l.to_node.type=='SEPXYZ': to=l.to_socket; fr=l.from_socket; t.links.remove(l); vt=t.nodes.new('ShaderNodeVectorTransform'); vt.vector_type='NORMAL'; vt.convert_from='WORLD'; vt.convert_to='OBJECT'; t.links.new(fr,vt.inputs[0]); t.links.new(vt.outputs[0],to)
+def turn_at(t):
+    th=math.radians(key(t,[(0,(103,)),(.25,(101,)),(1.05,(76,)),(1.35,(69,)),(2.2,(22,)),(3,(0,))])[0]); c=V((0,0,1.045)); Rr=M.Rotation(-th,4,'Y'); A=np.array(Rr.to_3x3()); z=((TV-np.array(c))@A.T)[:,2].min(); W=M.Translation((.03*th/2.06,0,ZT-z))@Rr@M.Translation(-c); EMP.matrix_world=W; R3=Rr.to_3x3()
+    def on(med,sd,x,y,f,n,dz=.010): r=restat(med,sd,W@V((x,y,top(x,y)+dz)),R3@V(f),R3@V(n)); return r
+    dl=on(doc,'L',.150,-.42,(-.80,.10,-.45),(-.1,.05,-1)); dl['pole']=(.5,-.9,-.5); dr=on(doc,'R',.145,-.17,(-.80,-.10,-.45),(-.1,-.05,-1),.010+.12*sm(2.3,2.7,t)); dr['pole']=(.6,.8,-.6)
+    k=th/2.06; doc.pose(dict(at=(.47-.03*k,-.28),yaw=-math.radians(88),lean=.46+.30*k,neck=(.58,-.05,0),R=dr,L=dl,breath=.006*math.sin(t*2)))
+    nr_=restat(nur,'R',W@V((.092,-.70,1.05)),R3@V((.05,.9,-.25)),R3@V((-1,-.05,0))); nr_['pole']=(.8,-.5,-.6); nl=restat(nur,'L',W@V((-.095,-.70,1.04)),R3@V((-.05,.9,-.25)),R3@V((1,-.05,0))); nl['pole']=(-.8,-.5,-.6)
+    nur.pose(dict(at=(-.06,-1.16),yaw=math.radians(180),lean=.52+.10*k,neck=(.60,.0,0),R=nr_,L=nl)); [hide(x) for x in alltools()]
+    h=hand(7,t,.003); q=sm(0,2.7,t); shoot((-1.28+.10*q+h[0],-.16-.04*q+h[1],1.50+.12*q+h[2]),(-.03,-.205,1.175-.045*q),31.5,(-.13,-.25,1.13),stop=7)
+SHOTS['turn']=dict(d=2.2,init=turn_init,at=turn_at)

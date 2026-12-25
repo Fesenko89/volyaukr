@@ -1,19 +1,21 @@
 # the cuts. Blender coordinates: x, -z, up. The road runs along z; the bank and the belt are at +x
 def carp(t): return pivot(pose(t))
 def G(x,z,h=0): return (x,-z,float(w.h(np.array(float(x)),np.array(float(z))))+h)
+def sway(who,t,q=None):
+    """he sits upright, rides the road a little; q: seconds since the brake. Thrown forward, then a hand's breadth back"""
+    i={'Олесь':0,'Старший':1,'Боєць':2}[who.split('#')[0]]; sd=(-1,1,1)[i]; a=.012*nz(t,31+i,.9)+.006*nz(t,41+i,1.8); b=sd*(.27,.24,.30)[i]+.012*nz(t,51+i,.8)
+    if q is not None:
+        q-=.05*i; k=ss(0,.30,q)*(1-.62*ss(.55,1.5,q)); a+=(.24,.20,.27)[i]*k; b-=sd*.13*ss(.02,.34,q)*(1-.35*ss(1.2,2.2,q))
+    return a,b
 # 1. the pickup comes out of the grey morning, right past the lens
-CUTS['pass']=dict(g=0,d=3.0,zr=(-44,58),ride=True,hand=.006,stop=7,time=lambda t:t+.55,grass=75000,cam=lambda t:((3.9,-(-3.2),.78),tuple(V((lerp(1.2,1.0,t/3),carp(t).y-1.2*(1-t/3)*0,1.05)) ),lerp(34,46,ss(1.0,2.6,t)),tuple(carp(t)+V((0,-2.2,.9)))))
+CUTS['pass']=dict(kitted=True,sway=sway,g=0,d=3.0,zr=(-44,58),ride=True,hand=.006,stop=7,time=lambda t:t+.55,grass=75000,cam=lambda t:((3.9,-(-3.2),.78),tuple(V((lerp(1.2,1.0,t/3),carp(t).y-1.2*(1-t/3)*0,1.05)) ),lerp(34,46,ss(1.0,2.6,t)),tuple(carp(t)+V((0,-2.2,.9)))))
 # 2. in the bed, among them
-CUTS['bed']=dict(kitted=True,g=0,d=1.8,zr=(-44,70),ride=True,hand=.016,stop=4,time=lambda t:t+3.0,cam=lambda t:(tuple(carp(t)+V((-.75,2.75,1.80))),tuple(carp(t)+V((.05,.6,1.55))),58,tuple(carp(t)+V((-.3,1.5,1.6)))))
+CUTS['bed']=dict(sway=sway,kitted=True,g=0,d=1.8,zr=(-44,70),ride=True,hand=.009,stop=4,time=lambda t:t+3.0,cam=lambda t:(tuple(carp(t)+V((-.75,2.75,1.80))),tuple(carp(t)+V((.05,.6,1.55))),58,tuple(carp(t)+V((-.3,1.5,1.6)))))
 def brk(t): # he sees it and stands on the brake
     a=4.75+t; q=max(0,t-.62); return min(a,4.75+.62+ (1-math.exp(-q/.62))*.72)
 def dive(t): q=t-.70; return 0 if q<0 else -math.radians(3.0)*(math.exp(-q/1.0)*min(1,q/.14))*(1 if q<1.25 else max(0,1-(q-1.25)*2.5))+(math.radians(1.1)*math.exp(-(q-1.3)/.25)*math.sin((q-1.3)*13) if q>1.3 else 0)
-def duck(who,t):
-    """in the bed: the head goes down before the thought does"""
-    i={'Олесь':0,'Старший':1,'Боєць':2}[who.split('#')[0]]; q=t-.62-.05*i; k=ss(0,.16,q)*(1-.45*ss(.7,1.6,q)); c=carp(t); sd=(-1,1,1)[i]; z=(1.6,1.2,1.75)[i]
-    return (tuple(c+V((sd*.4,z,1.25))),(1,0,0),.30*k,(-sd*.10*k,0,-.16*k))
 # 3. the shell
-CUTS['hit']=dict(g=0,d=3.8,zr=(-10,82),ride=True,hand=.020,stop=8,time=brk,pitch=dive,bow=duck,grass=75000,blasts=[B(-2.2,52,1.0,.35,'a',.4)],cam=lambda t:(tuple(carp(t)+V((1.45,lerp(6.6,5.6,ss(.7,1.8,t)),2.05))),tuple(carp(t)+V((-.9,-10,lerp(1.6,3.3,ss(.35,1.1,t))))),60,tuple(carp(t)+V((0,-2,1.6)))))
+CUTS['hit']=dict(kitted=True,g=0,d=3.8,zr=(-10,82),ride=True,hand=.012,stop=8,time=brk,pitch=dive,sway=lambda who,t:sway(who,t,t-.62),grass=75000,blasts=[B(-2.2,52,1.0,.35,'a',.4)],cam=lambda t:(tuple(carp(t)+V((1.45,lerp(6.6,5.6,ss(.7,1.8,t)),2.05))),tuple(carp(t)+V((-.9,-10,lerp(1.6,3.3,ss(.35,1.1,t))))),60,tuple(carp(t)+V((0,-2,1.6)))))
 # 4. he goes over the bank; the second one lands behind the car
 def ol(g=1):
     k=next(q for q in m if 'Олесь' in m[q]['who'] and 'person' in m[q]['name']); return k
@@ -24,9 +26,20 @@ def thrown(who,t):
     q=t-1.60
     if 'Олесь' not in who or q<=0: return None
     P=vertsat(ol(),pose(t)); p=P[P[:,2]<np.percentile(P[:,2],4)].mean(0); return (tuple(p.tolist()),(0,1,0),1.25*(1-math.cos(min(1,q/.62)*math.pi/2)),(1.5*q,0,max(-.25,1.5*q-3.6*q*q)))
-CUTS['roll']=dict(bow=thrown,time=lambda t:t+.24,lift=True,g=1,d=2.2,zr=(-20,60),hand=.024,stop=5.6,grass=70000,crater=[(-2.2,52,1.5)],blasts=[B(-3.6,3.5,.95,.30,'b',1.1),B(3.6,12.4,.62,1.55,'a',.7)],cam=lambda t:(tuple(G(lerp(10.6,11.2,t/3.2),lerp(17.6,16.4,t/3.2),lerp(1.25,1.0,t/3.2))),tuple(ctr(t).lerp(V((2.2,-9,1.7)),lerp(.60,.04,ss(.5,2.0,t)))+V((1.5*max(0,t-1.6)+1.0*ss(1.6,2.2,t),0,-.55*ss(1.65,2.2,t)))),54,tuple(ctr(t))))
+def dry(b): b.dry=True; return b
+def low(t):
+    # the lens follows the man, not every bounce of his body
+    P=[ctr(max(0,t+q)) for q in(-.10,-.05,0,.05,.10)]; return sum(P,V((0,0,0)))/5
+CUTS['roll']=dict(act=38.,time=lambda t:t+.5,lift=True,g=1,d=3.3,zr=(-20,60),hand=.024,stop=5.6,grass=70000,crater=[(-2.2,52,1.5)],blasts=[B(-3.6,3.5,.95,.12,'b',1.1),B(3.9,12.0,.62,1.04,'a',.7),dry(B(10.8,12.0,.13,1.90,'b',2.1))],cam=lambda t:(tuple(G(lerp(10.6,11.6,t/3.2),lerp(17.4,16.2,t/3.2),lerp(1.2,.75,t/3.2))),tuple(low(t).lerp(V((2.2,-9,1.7)),lerp(.60,0,ss(.1,.95,t)))+V((.35*ss(.9,1.4,t),0,.12))),lerp(54,46,ss(1.2,2.8,t)),tuple(ctr(t))))
 # 5. the run to the belt
-CUTS['run']=dict(lift=True,grass=80000,g=2,d=5.2,zr=(-6,78),xr=(-12,34),hand=.045,stop=5.6,crater=[(-3.4,23,1.5),(1,21,1.3)],blasts=[B(-3.4,23,1.0,-4,'b',1.1),B(2.2,23.5,.85,1.04,'a',2.2),B(4.5,37,.95,3.2,'b',3.9)],cam=lambda t:(tuple(ctr(t)+V((1.45+.25*nz(t,21,.6),lerp(3.1,2.5,t/5.2),.50+.10*nz(t,22,2.2)))),tuple(ctr(t)+V((-.5,-3.2,.28))),58,tuple(ctr(t))))
+SIDE=json.loads(os.environ.get('SIDE','{"Боєць#2":1.35}'))
+def apart(who,t):
+    # in the game two of them run one behind the other: from here that is a man with two heads. One keeps to the side of the belt
+    if who not in SIDE: return None
+    k=okey(who); P=vertsat(k,pose(t)); 
+    if P is None: return None
+    x,y=float(P[:,0].mean()),float(P[:,1].mean()); d=SIDE[who]; h=lambda a: float(np.mean([w.h(np.array([a]),np.array([-y+q]))[0] for q in(-.3,0,.3)])); return ((x,y,0),(1,0,0),0.,(d,0,h(x+d)-h(x)))
+CUTS['run']=dict(bow=apart,lift=True,grass=80000,g=2,d=5.2,zr=(-6,78),xr=(-12,34),hand=.045,stop=5.6,crater=[(-3.4,23,1.5),(1,21,1.3)],blasts=[B(-3.4,23,1.0,-4,'b',1.1),B(2.2,23.5,.85,1.04,'a',2.2),B(4.5,37,.95,3.2,'b',3.9)],cam=lambda t:(tuple(ctr(t)+V((1.45+.25*nz(t,21,.6),lerp(3.1,2.5,t/5.2),.50+.10*nz(t,22,2.2)))),tuple(ctr(t)+V((-.5,-3.2,.28))),58,tuple(ctr(t))))
 # 6. in the belt
 def okey(who): return next(q for q in m if who in m[q]['who'] and 'person' in m[q]['name'])
 _kb={}
@@ -52,6 +65,7 @@ def handside(P): # the raised hand of the shot
     k=ol(); R=np.fromfile(f'{c.D}/{k}.rest',f4).reshape(-1,3)[c.OB[k][1]]; b=None
     for s_ in(-1,1):
         ii=np.where(R[:,0]*s_>.62)[0]
+        if s_!=K.get('bside',s_): continue
         if len(ii)>10: h=P[ii].mean(0); b=(h[2],s_,h,R) if b is None or h[2]>b[0] else b
     return b
 def blood_init():
@@ -69,5 +83,26 @@ def blood_each(t,f):
     for q,o in enumerate(DR): a=(t+q*.41)%1.0; o.hide_render=a<.45 and False; z=.5*9.8*max(0,a-.45)**2; o.location=(tip[0],tip[1],tip[2]-.004-z); s__=min(1,a/.45); o.scale=(s__*.9,s__*.9,s__*(1.15 if a<.45 else 1.5)); o.hide_render=z>1.3
 def hc(t): P=vertsat(ol(),pose(t)); return V(handside(P)[2].tolist())
 CUTS['blood']=dict(grass=70000,g=5,d=4.6,zr=(6,52),xr=(4,34),hand=.007,stop=2.8,crater=CR,hide=['Старший','Боєць'],init=blood_init,each=blood_each,cam=lambda t:(tuple(hc(t)+V((.42-.06*t/4.6,-.46+.04*t/4.6,.20))),tuple(hc(t)+V((0,0,-.02))),34,tuple(hc(t))))
-CUTS['fall']=dict(sink=True,time=lambda t:t if t<4.6 else 4.6+.045*(1-math.cos((t-4.6)*2.4)),neck=lambda i:ss(90,108,i),lids=lambda t:.32*ss(3.6,4.3,t)+.68*ss(5.15,5.75,t)-.25*math.exp(-((t-4.95)/.14)**2)*0,faces=['Олесь'],g=6,d=6.4,zr=(0,76),xr=(-6,40),grass=70000,hand=.010,stop=4,crater=CR,hide=['Старший','Боєць'],init=blood_init,smile=lambda t:.0030*ss(.5,1.1,t)*(1-ss(3.3,3.8,t)),squint=.0034,say=[('Олесь',[(1.0+.27*i,.09,.007) for i in range(9)])],cam=lambda t:(tuple(G(20.15-.15*t/6.4,29.25,.66-.20*ss(3.4,5,t))),tuple(G(18.72-.42*ss(3.6,4.7,t),27.5+.40*ss(3.6,4.7,t),.86-.62*ss(3.5,4.6,t))),42-6*ss(3.6,5.5,t),tuple(headpos(t))))
+# he steps back, meets a tree with his back and slides down along it; the wound leaves its mark on the bark
+def trunk():
+    from slump import TR,TRAD,F_,S_
+    nu,nv=240,620; th=np.linspace(0,2*np.pi,nu,endpoint=False); hh=np.concatenate([np.linspace(-.25,2.4,nv-60),np.linspace(2.4,6,61)[1:]]); T_,H_=np.meshgrid(th,hh); rg=np.random.default_rng(3); wv=np.zeros_like(T_)
+    for q in range(9): wv+=np.sin(T_*rg.integers(1,4)+H_*rg.uniform(2,9)+rg.random()*6.28)*rg.uniform(.05,.22)
+    fu=np.zeros_like(T_)
+    for q,(n_,a_) in enumerate(((13,1.),(19,.7),(31,.45))): fu+=a_*np.abs(np.sin((T_*n_/2+wv*(1.6+q*.7))+.55*np.sin(H_*(7+5*q)+T_*3+q)))
+    fu/=2.15; pl=.5+.5*np.sin(H_*(21)+4*np.sin(T_*5+H_*2)+wv*9); r=TRAD*(1.03-.045*np.clip(H_,0,6)/1.)*(1+.55*np.exp(-np.clip(H_+.02,0,9)/.13)*(1+.45*np.sin(T_*5+1)))+.017*(fu-.62)*(.75+.25*pl)+.006*np.sin(T_*2+H_*1.7)
+    lean=np.stack([.02*np.sin(H_*.9)*np.clip(H_-1.4,0,9),0*H_],-1); fx=np.cos(T_)*r; sx=np.sin(T_)*r; X=TR[0]+F_[0]*fx+S_[0]*sx+lean[...,0]; Z=TR[1]+F_[2]*fx+S_[2]*sx; g0=bh(TR[0],TR[1]); P=np.stack([X,-Z,g0+H_],-1).reshape(-1,3)
+    I=np.arange(nu*nv).reshape(nv,nu); J=np.roll(I,-1,1); f=np.stack([I[:-1],J[:-1],J[1:],I[1:]],-1).reshape(-1,4); me=bpy.data.meshes.new('trunk'); me.from_pydata(P.tolist(),[],f.tolist()); me.shade_smooth()
+    # the mark: begins where the back struck, a hand wide, thins out and breaks into streaks; the furrows stay dry
+    t_=((T_+np.pi)%(2*np.pi)-np.pi)*TRAD-.045; w_=.034+.022*np.exp(-((H_-1.24)/.07)**2)+.012*np.sin(H_*13); a=np.exp(-(np.abs(t_)/w_)**3)*(1/(1+np.exp(-(1.33-H_)/.012)))*np.clip((H_-.30)/.25,0,1); st=.5+.5*np.sin(t_*430+3*np.sin(H_*5)+1.7*np.sin(H_*17)); a=a*(.50+.5*np.exp(-((H_-1.24)/.10)**2)+.42*st*np.clip((H_-.3)/.9,0,1))*np.clip(.25+1.5*(fu-.35),0,1.15)
+    me.attributes.new('bld','FLOAT','POINT').data.foreach_set('value',a.astype(f4).ravel()); me.attributes.new('fu','FLOAT','POINT').data.foreach_set('value',fu.astype(f4).ravel())
+    n=w.g['N']('bark2'); mt=w.math; fa=w.attr(n,'fu'); no=n.noise(24,7,.65); fi=n.noise(160,5,.6); base=n.mixc((.020,.016,.012),(.150,.122,.098),n.ramp(mt(n,'ADD',fa,mt(n,'MULTIPLY',mt(n,'SUBTRACT',no,.5),.9)),[(.30,0),(.78,1)])); base=n.mixc(base,(.235,.215,.180),n.ramp(n.noise(7,5),[(.56,0),(.74,.45)])); base=n.mixc(base,(.070,.085,.030),n.ramp(n.noise(4.5,6),[(.55,0),(.72,.50)])); b_=mt(n,'ADD',w.attr(n,'bld'),mt(n,'MULTIPLY',mt(n,'SUBTRACT',fi,.5),.55)); bm=n.ramp(b_,[(.34,0),(.58,1)]); n.k(n.mixc(base,(.085,.005,.004),bm),n.b.inputs['Base Color']); n.k(n.ramp(bm,[(0,.90),(1,.30)]),n.b.inputs['Roughness']); n.k(n.bump(fi,.6,.004,n.bump(no,.8,.010)),n.b.inputs['Normal']); me.materials.append(n.m); o=bpy.data.objects.new('trunk',me); w.col.objects.link(o); TK.append(o)
+TK=[]
+def fall_init(): trunk(); a=TK[0].data.attributes['bld'].data; q=np.empty(len(a),f4); a.foreach_get('value',q); TK.append(q); blood_init()
+def fall_each(t,f): TK[0].data.attributes['bld'].data.foreach_set('value',TK[1]*(t>1.86)); TK[0].data.update(); blood_each(t,f)
+def T3_(f,s,h): 
+    from slump import TR,F_,S_
+    return (TR[0]+F_[0]*f+S_[0]*s,-(TR[1]+F_[2]*f+S_[2]*s),bh(TR[0],TR[1])+h)
+CUTS['fall']=dict(slump=True,bside=1,lids=lambda t:.10+.55*math.exp(-((t-1.92)/.16)**2)+.30*ss(2.6,4.0,t)+.60*ss(4.55,5.35,t)-.12*math.exp(-((t-4.3)/.2)**2),faces=['Олесь'],g=6,d=6.4,zr=(0,76),xr=(-6,40),grass=70000,hand=.010,stop=4,crater=CR,hide=['Старший','Боєць'],init=fall_init,each=fall_each,smile=lambda t:.0024*(1-ss(.5,1.0,t)),squint=.0034,say=[('Олесь',[(.35,.10,.004),(1.05,.12,.006),(1.86,.13,.013),(2.35,.20,.006),(3.1,.25,.007),(4.0,.22,.006),(4.9,.35,.006),(5.7,.6,.006),(6.6,.8,.006)])],
+  cam=lambda t:(tuple(T3_(3.05-.10*t/6.4-.25*ss(2.4,4.4,t),1.18,1.30-.52*ss(2.3,4.2,t))),tuple(T3_(.80-.36*ss(1.0,1.9,t)+.12*ss(3.4,4.6,t),.06+.10*ss(3.4,4.6,t),1.49-.27*ss(.8,1.9,t)-.60*ss(2.35,4.05,t)+.03*ss(4.5,5.4,t))),44-3*ss(4.2,6.2,t),tuple(headpos(t))))
 def headpos(t): H,o_,_r=headM(ol(),vertsat(ol(),pose(t))); return V((H@np.array([0,-.09,1.66])+o_).tolist())

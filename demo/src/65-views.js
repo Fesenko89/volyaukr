@@ -39,7 +39,7 @@ eyesCam=real=>{ if(CAM.mode!=='eyes'){ CAM.mode='eyes'; CAM.fpPitch=clamp(0.15-C
 { const _tc=turnCam; turnCam=function(dy,dp){ if(CMV.eyes&&CAM.mode==='eyes'&&!fpMode()){ _tc(dy,0); CAM.fpPitch=clamp(CAM.fpPitch-dp,-0.6,0.9); return; } _tc(dy,dp); }; }
 { const _uc=updateCamera; updateCamera=function(real){ fightK=inFray()?1.2:Math.max(0,fightK-real); const v=viewNow(), k=1-Math.exp(-4.5*real); CMV.d=lerp(CMV.d,v.d,k); CMV.side=lerp(CMV.side,v.side,k); CMV.up=lerp(CMV.up,v.up,k); CMV.lag=lerp(CMV.lag,v.lag,k); CMV.eyes=!!v.eyes;
     _uc(real); const cut=!!G.cine||G.state==='title'||CAM.mode==='fp'||G.duelOn||D.on||G.talk||ASK.open; const f=cut?55:v.fov*(P.mounted&&P.speed>9&&v!==VIEWS.film?1+Math.min(0.09,(P.speed-9)*0.012):1);
-    if(CAM.mode!=='fp'&&!cut){ if(Math.abs(camera.fov-f)>0.05){ camera.fov=lerp(camera.fov,f,cut?1:k); camera.updateProjectionMatrix(); } CMV.fov=camera.fov; } else if(CMV.fov!==55&&CAM.mode!=='fp'){ CMV.fov=55; camera.fov=55; camera.updateProjectionMatrix(); } }; }
+    if(CAM.mode!=='fp'&&!cut){ if(Math.abs(camera.fov-f)>0.05){ camera.fov=lerp(camera.fov,f,cut?1:k); camera.updateProjectionMatrix(); } CMV.fov=camera.fov; } else if(G.cine&&G.cine.fov&&CAM.mode==='cine'){ CMV.fov=camera.fov=G.cine.fov; camera.updateProjectionMatrix(); } else if(CMV.fov!==55&&CAM.mode!=='fp'){ CMV.fov=55; camera.fov=55; camera.updateProjectionMatrix(); } }; }
 
 /* ---------- the compass of the fight: the sides of the world, enemies, the goal ---------- */
 const cmpEl=(()=>{ const c=document.createElement('canvas'); c.id='compass'; c.width=760; c.height=68; document.body.appendChild(c); return {c,x:c.getContext('2d'),t:0,on:false}; })();
