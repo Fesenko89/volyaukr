@@ -6,6 +6,7 @@ const TOD_KEYS=[
  {t:0.36,top:'#3f72c0',mid:'#a8c6e0',hor:'#dcd6bc',sun:'#fff2dc',si:2.35,hi:1.85,hs:'#b8cdea',hg:'#86704e',el:0.95,az:3.3,ex:1.04,fn:120,ff:460,sh:[0.95,0.98,1.05],hh:[1.03,1.01,0.96],sat:1.08,night:0},
  {t:0.60,top:'#47669c',mid:'#b9aba3',hor:'#e3bd90',sun:'#ffdcb4',si:2.1,hi:1.7,hs:'#b4cbe8',hg:'#806a4c',el:0.28,az:2.0,ex:1.08,fn:100,ff:420,sh:[0.94,0.98,1.05],hh:[1.05,1.0,0.93],sat:1.0,night:0},
  {t:0.80,top:'#263759',mid:'#7b7680',hor:'#cf9466',sun:'#ff9a6a',si:1.7,hi:2.7,hs:'#a59fb0',hg:'#76614e',el:0.09,az:1.5,ex:1.12,fn:70,ff:320,sh:[0.92,0.96,1.07],hh:[1.06,1.0,0.91],sat:0.92,night:0.25},
+ {t:0.90,top:'#070d22',mid:'#16223f',hor:'#26304a',sun:'#9fb4e8',si:1.75,hi:1.55,hs:'#5f73a8',hg:'#3d3f50',el:0.62,az:-0.35,ex:1.27,fn:40,ff:230,sh:[0.82,0.92,1.25],hh:[0.95,0.98,1.08],sat:0.78,night:1},
  {t:1.00,top:'#070d22',mid:'#16223f',hor:'#26304a',sun:'#9fb4e8',si:1.75,hi:1.55,hs:'#5f73a8',hg:'#3d3f50',el:0.75,az:-0.6,ex:1.27,fn:40,ff:230,sh:[0.82,0.92,1.25],hh:[0.95,0.98,1.08],sat:0.78,night:1}];
 const TOD={cur:0.14,target:0.14,rate:0.05,lastSky:-1};
 const _c1=new T3.Color(), _c2=new T3.Color();

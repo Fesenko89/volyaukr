@@ -44,7 +44,7 @@ if(RIVER){ const m=RIVER.mesh.material; m.envMap=null; m.onBeforeCompile=sh=>{ O
         /* low rays that cross the stream meet the far bank and its reeds, not the sky */
         float bk=smoothstep(0.30,0.10,R.y/max(abs(R.z),0.05)+0.12*(b.x+c.y))*smoothstep(0.15,0.6,abs(R.z)); vec3 sky=wfSky(R); sky=mix(sky,uSkM*vec3(0.17,0.19,0.10),bk*0.8); sky=wfMir(sky,cameraPosition-v*far,N);
         float sd=max(dot(R,normalize(uSunD)),0.0); sky+=uSkS*(pow(sd,700.0)*14.0+pow(sd,60.0)*0.45)*uDayK*(1.0-0.92*uPour);
-        vec3 body=mix(vec3(0.150,0.150,0.080),vec3(0.028,0.055,0.045),smoothstep(0.1,1.5,dep))*(uSkM*0.75+0.35*uSkS*uDayK*(1.0-0.8*uPour)); float ab=1.0-exp(-dep*1.7);
+        vec3 body=mix(vec3(0.150,0.150,0.080),vec3(0.036,0.070,0.060),smoothstep(0.1,1.5,dep))*(uSkM*0.75+0.35*uSkS*uDayK*(1.0-0.8*uPour)); float ab=1.0-exp(-dep*1.7);
         /* foam: a broken thread along the banks, white water where the ford is shallow */
         float fo=texture2D(normalMap,vec2(w.x*0.21-uTm*0.13,w.y*0.45)).r*0.6+texture2D(normalMap,vec2(w.x*0.63-uTm*0.31,w.y*0.9)).g*0.4, fm=smoothstep(0.56,0.70,fo)*smoothstep(0.75,0.2,dep)*smoothstep(0.03,0.16,dep)*0.55+smoothstep(0.50,0.62,fo)*(1.0-smoothstep(0.02,0.13,dep))*0.5;
         float A=ab*(1.0-F)+F; vec3 col=(body*ab*(1.0-F)+sky*F)/max(A,0.01); col=mix(col,(uSkM*0.8+uSkS*0.25*uDayK),fm); A=max(A,fm); gl_FragColor=vec4(col,A*smoothstep(0.0,0.05,vDep)); }`); };
