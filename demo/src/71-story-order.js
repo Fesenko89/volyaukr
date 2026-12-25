@@ -119,7 +119,7 @@ FEAT.act1=()=>{ if(window.NO_PROLOGUE&&!window.HILL||DEEDS.steppe||NET.on||G.pha
 { const tag=document.querySelector('.objective .tag'); const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(G.state!=='play'||NET.on) return; const dt=Math.min(real,0.05);
     if(!ST.on) rookTick(dt,true);
     if(ST.on){ stSigns(dt); if(G.phase!=='camp'){ ST.on=''; ST.g.visible=false; if(ST.bort){ removeEnt(ST.bort); ST.bort=null; } FEAT.homeOn=false; return; } if(ST.on==='down'&&(dP(CAMP)<62||!P.mounted&&dP(CAMP)<80)) stSteppeEnd(); }
-    ST.t-=dt; if(ST.t>0) return; ST.t=0.4;
+    ST.t-=dt; if(ST.t>0) return; ST.t=0.4; { const on=!stAct1(); if(on!==ST.war){ ST.war=on; for(const f of SCORCH_F) if(!f.gone) f.g.visible=on; } }
     const n=stNow(); if(n!==ST.now){ ST.now=n; const q=STEP_FLAT.find(s=>s.id===n); if(tag) tag.textContent=q?q.act.replace(/\..*/,'')+' · '+q.t:'Завдання'; }
     if(!stAct1()||stBusy()) return;
     if(hmDue()&&!inLand(P.pos.x)){ goEvening(); return; }          /* a save made between the forest and the last evening */

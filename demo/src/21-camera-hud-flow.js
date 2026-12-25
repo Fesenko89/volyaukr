@@ -17,6 +17,18 @@ function camInterior(dp){ let Y=null; for(const q of YURTS) if(Math.hypot(P.pos.
   for(const e of [0,0.3,0.6,0.9]){ const p=Math.min(p0+e,1.25), c=Math.cos(p), s=Math.sin(p); let d=0; for(let k=1;k<=40;k++){ const t=L*k/40; _ci.set(_cf.x+dx/hd*c*t,ey+s*t,_cf.z+dz/hd*c*t); if(!yurtFree(Y,_ci.x,_ci.y,_ci.z)&&!(inCurt&&t<0.7)) break; d=t; }
     if(d>best+0.5){ best=d; _cb.set(_cf.x+dx/hd*c*d,ey+s*d,_cf.z+dz/hd*c*d); } if(best>=Math.min(L-0.2,3)) break; }
   if(best<0) _cb.copy(_cf); dp.copy(_cb); }
+/* the wagons are boxes to the camera: with one at his back it stops short of the boards, or rises until it looks over his shoulder from above */
+const _cwL=[];
+function camWagons(dp,tx,ty,tz){ const dx=dp.x-tx, dy=dp.y-ty, dz=dp.z-tz, L=Math.hypot(dx,dy,dz)||1, hd=Math.hypot(dx,dz)||1e-4; _cwL.length=0; for(const k of KIBS) if(!(KIB.in&&k===KIB.cur)&&Math.abs(k.x-tx)<L+6&&Math.abs(k.z-tz)<L+6) _cwL.push(k); if(!_cwL.length)return;
+  const ux=dx/hd, uz=dz/hd, p0=Math.asin(clamp(dy/L,-1,1)); let best=-1, bx=0, by=0, bz=0;
+  /* first straight up his back, then, against a wall, from the side */
+  for(const w of [0,0.6,-0.6,1.05,-1.05,1.45,-1.45]){ const cw=Math.cos(w), sw=Math.sin(w), wx=ux*cw+uz*sw, wz=uz*cw-ux*sw;
+    for(const e of w?[0.1,0.45]:[0,0.25,0.5,0.75,1.0]){ const p=Math.min(p0+e,1.3), c=Math.cos(p), n=Math.sin(p), X=wx*c, Z=wz*c; let d=L; for(const k of _cwL){ const h=camBox(k,tx,ty,tz,X,n,Z); if(h>=0&&h<d) d=h; } d=Math.max(0.35,d-(d<L?0.35:0)); if(d>best+0.6){ best=d; bx=tx+X*d; by=ty+n*d; bz=tz+Z*d; } if(best>=Math.min(L-0.05,w?2.8:3.6)) break; }
+    if(best>=Math.min(L-0.05,2.4)) break; }
+  dp.set(bx,by,bz); }
+/* how far along the ray the wagon begins; -1: past it, or he stands in it */
+function camBox(k,x,y,z,X,Y,Z){ const c=Math.cos(k.rot), s=Math.sin(k.rot), ox=x-k.x, oz=z-k.z, o=[(ox*c-oz*s)/WAGON_K,(ox*s+oz*c)/k.sz,y-k.base], d=[(X*c-Z*s)/WAGON_K,(X*s+Z*c)/k.sz,Y], H=(DECK+(k.type==='dome'?3.0:k.type==='house'?2.75:2.1))*WAGON_K, lo=[-1.72,-(k.h+0.3),0.2], hi=[1.72,k.h+0.3,H]; let a=0, b=1e9, inside=true;
+  for(let i=0;i<3;i++){ if(o[i]<lo[i]||o[i]>hi[i]) inside=false; if(Math.abs(d[i])<1e-6){ if(o[i]<lo[i]||o[i]>hi[i]) return -1; continue; } let t0=(lo[i]-o[i])/d[i], t1=(hi[i]-o[i])/d[i]; if(t0>t1){ const q=t0; t0=t1; t1=q; } a=Math.max(a,t0); b=Math.min(b,t1); if(a>b) return -1; } return inside?-1:a; }
 function updateCamera(real){
   if(G.state==='title'&&SHOT==='tour'){ const ks=Object.keys(SHOTS); const q=SHOTS[ks[Math.floor(G.clock/4)%ks.length]](); camera.position.set(q[0],q[1],q[2]); camLook.set(q[3],q[4],q[5]); camera.lookAt(camLook); return; }
   if(G.state==='title'&&SHOTS[SHOT]){ const q=SHOTS[SHOT](); camera.position.set(q[0],q[1],q[2]); camLook.set(q[3],q[4],q[5]); camera.lookAt(camLook); return; }
@@ -54,10 +66,10 @@ function updateCamera(real){
     const sd=DC?0:CMV.side*(P.mounted?1.5:1)*(CAM.lim||1), tx=P.pos.x-fz*sd, ty=P.pos.y+(P.mounted?2.6:1.6)+(DC?DC.tgtY:CMV.up), tz=P.pos.z+fx*sd;
     dp.set(tx-fx*dist*cp, ty+dist*sp, tz-fz*dist*cp);
     { let lim=1; const vx=dp.x-tx, vz=dp.z-tz, vy=dp.y-ty;
-      for(const ob of obstacles){ if(ob.r<0.85) continue; const ox=ob.x-tx, oz=ob.z-tz; if(ox*ox+oz*oz<ob.r*ob.r) continue; if(Math.abs(ox)>dist+4||Math.abs(oz)>dist+4) continue;
+      for(const ob of obstacles){ if(ob.r<0.85||ob.kib) continue; const ox=ob.x-tx, oz=ob.z-tz; if(ox*ox+oz*oz<ob.r*ob.r) continue; if(Math.abs(ox)>dist+4||Math.abs(oz)>dist+4) continue;
         const L2=vx*vx+vz*vz||1, t=clamp((ox*vx+oz*vz)/L2,0,1); if(t<0.12) continue; const cx=vx*t-ox, cz=vz*t-oz; if(cx*cx+cz*cz<ob.r*ob.r&&ty+vy*t<groundH(ob.x,ob.z)+3.3) lim=Math.min(lim,Math.max(0.3,t-0.12)); }
       CAM.lim=lerp(CAM.lim||1,lim,lim<(CAM.lim||1)?0.35:0.06); dp.set(tx+vx*CAM.lim,ty+vy*CAM.lim,tz+vz*CAM.lim); }
-    camInterior(dp);
+    camInterior(dp); camWagons(dp,tx,ty,tz);
     const gmin=floorAt(dp.x,dp.z)+1.0; if(dp.y<gmin) dp.y=gmin;
     if(DC) dl.copy(DC.look); else dl.set(tx+fx*3, ty+0.4, tz+fz*3);
   }

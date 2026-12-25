@@ -257,7 +257,9 @@ const FORD={x:-20,z:riverZ(-20)};
 const SHRINE={x:46,z:326}, REFUGE={x:-36,z:168}, TARP={x:-100,z:110}, DOZOR={x:4,z:74}, SAIGA={x:CAMP.x+150,z:CAMP.z+92}, LOSTK={x:CAMP.x-130,z:CAMP.z+30};
 const TRAIL=[{x:CAMP.x,z:CAMP.z-28},{x:-4,z:350},{x:-14,z:290},{x:FORD.x,z:FORD.z+16},{x:FORD.x,z:FORD.z-16},{x:-16,z:190},{x:-26,z:130},{x:-20,z:70},{x:-26,z:30}];
 const KURGANS=[[LOOK.x,LOOK.z,16,8],[62,42,10,3.5],[-72,72,12,4],[100,-118,14,5],[-130,-90,12,4],[SHRINE.x,SHRINE.z,24,6.5,7.5],[78,250,11,4],[-118,300,14,5],[70,410,10,3],[-150,160,12,4],[120,140,10,3.5],[-60,520,12,4],[-140,-186,25,9.5]];
-const SCORCH=[[-125,-15],[118,18],[-40,-150],[148,-92],[60,120],[-150,40],[130,300],[-160,230],[160,470],[-170,420]];
+/* burnt by the river side the Persians come from; in the first summer nothing burns round the camp */
+const SCORCH=[[-125,-15],[118,18],[-40,-150],[148,-92],[60,120],[-150,40],[160,470]];   // the last is a bare patch in the grass until the raid of act II: then uAshK blackens it (67h-ash.js)
+const ASH_U={value:0};
 const WB={x0:-215,x1:215,z0:-210,z1:548};
 function clampWorld(p){ if(inFor(p.x)){ const dx=p.x-FC.x, dz=p.z-FC.z, d=Math.hypot(dx,dz); if(d>FC.R){ p.x=FC.x+dx/d*FC.R; p.z=FC.z+dz/d*FC.R; } return; } if(inLand(p.x)){ p.z=clamp(p.z,-214,542); p.x=clamp(p.x,LND.x+shoreX(p.z)-16,LND.x+214); return; } p.x=clamp(p.x,WB.x0,WB.x1); p.z=clamp(p.z,WB.z0,WB.z1); }
 const roadD=(L,x,z,d)=>{ for(let i=0;i<L.length-1;i++){ const a=L[i], b=L[i+1]; if(Math.abs(z-(a.z+b.z)/2)>Math.abs(a.z-b.z)/2+10) continue; d=Math.min(d,segDist(x,z,a,b)); } return d; };
@@ -347,11 +349,11 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     const rd=segDist(x,z,RAV_A,RAV_B); if(rd<14) t.lerp(cRav,(1-rd/14)*0.7);
     const vd=riverVd(x,z); if(vd<22) t.lerp(vd<9?cMud:cSprout,vd<9?0.75*(1-smooth(5,9,vd)):(1-smooth(9,22,vd))*0.55);
     const td=trailDist(x,z); if(td<3.4) t.lerp(cTrail,(1-td/3.4)*0.6);
-    t.lerp(cBurn,scorchAt(x,z)*0.85);
+    if(z<300) t.lerp(cBurn,scorchAt(x,z)*0.85);
     c[i*3]=t.r;c[i*3+1]=t.g;c[i*3+2]=t.b;
   }
   g.setAttribute('color',new T3.BufferAttribute(c,3)); g.computeVertexNormals();
-  const gm=new T3.MeshStandardMaterial({vertexColors:true,map:groundTex(),roughness:1,metalness:0}); gm.onBeforeCompile=sh=>{ cloudify(sh,false);
+  const gm=new T3.MeshStandardMaterial({vertexColors:true,map:groundTex(),roughness:1,metalness:0}); gm.onBeforeCompile=sh=>{ cloudify(sh,false); sh.uniforms.uAshK=ASH_U; sh.fragmentShader='uniform float uAshK;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=mix(vec3(1.0),vec3(0.09,0.08,0.12),0.85*uAshK*(1.0-smoothstep(6.0,22.0,length(vCloudP-vec2(160.0,470.0)))));');
     // large patches of greener and barer soil, and a second, coarser reading of the same texture so the tiles never show
     sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n { vec3 far=texture2D(map,vMapUv*0.137).rgb; float n=texture2D(uCloudTex,vCloudP*0.019).r, n2=texture2D(uCloudTex,vCloudP*0.071+0.31).r; float v=n*0.6+n2*0.4; diffuseColor.rgb*=0.55+0.55*far.g; diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.0,0.97,0.90),diffuseColor.rgb*vec3(0.70,0.86,0.60),smoothstep(0.38,0.66,v)); }'); }; const m=new T3.Mesh(g,gm); m.receiveShadow=true; m.renderOrder=-5; scene.add(m); GROUND_MESH=m;
   { const sh=new T3.Shape([new T3.Vector2(-1800,-1900),new T3.Vector2(1800,-1900),new T3.Vector2(1800,1500),new T3.Vector2(-1800,1500)]); sh.holes.push(new T3.Path([new T3.Vector2(-239,-559),new T3.Vector2(-239,239),new T3.Vector2(239,239),new T3.Vector2(239,-559)]));
@@ -535,13 +537,13 @@ function addFire(x,z,scale,opts){
   const f={g,fl,flames,light,ember,x,z,y:g.position.y,scale,acc:0,sacc:0,smoke:opts.smoke!==false,kind:opts.pit?'pit':opts.small?'logs':'',glow,fear:!!opts.fear,born:-99};
   fires.push(f); return f;
 }
-SCORCH.forEach(s=>addFire(s[0],s[1],1.3,{}));
+const SCORCH_F=SCORCH.filter(s=>s[1]<300).map(s=>addFire(s[0],s[1],1.3,{}));
 // lost boy's spot: a few rocks and a bush on the western steppe
 { const st=mat('#8f887b'), rk=ROCK_GEO||new T3.DodecahedronGeometry(1,0); for(let i=0;i<5;i++){ const x=LOSTK.x+rand(-4,4), z=LOSTK.z+rand(-4,4); const r=new T3.Mesh(rk,st); r.scale.set(rand(0.6,1.3),rand(0.4,0.9),rand(0.6,1.2)); r.position.set(x,groundH(x,z),z); r.castShadow=true; scene.add(r); } }
 const EMBER_N={v:0};   // 0 by day, 1 at night: sparks are rare, and rarer still in the sun
 function updateFires(dt,time){
   embers.update(dt); FIRE_T.value=time; FIRE_WIND.value.set(WIND_DIR.x,WIND_DIR.z).multiplyScalar(0.45+0.6*(STORM_U?STORM_U.value:0)); logMat.emissiveIntensity=0.55+0.25*Math.sin(time*3.1)+0.12*Math.sin(time*11.3);
-  for(const f of fires){
+  for(const f of fires){ if(!f.g.visible) continue;
     f.fl.rotation.y=Math.atan2(camera.position.x-f.x,camera.position.z-f.z);
     if(f.light) setGlow(f.light,Math.min(1,(G.time-f.born)/0.6)*(1.9+0.6*Math.sin(time*13+f.x)+0.4*Math.sin(time*29)));
     const cd=Math.hypot(f.x-camera.position.x,f.z-camera.position.z); if(cd>140) continue; const near=cd<60, gust=1+0.6*Math.max(0,Math.sin(time*0.37+f.x*0.1))+0.3*Math.sin(time*1.7);
@@ -3954,6 +3956,18 @@ function camInterior(dp){ let Y=null; for(const q of YURTS) if(Math.hypot(P.pos.
   for(const e of [0,0.3,0.6,0.9]){ const p=Math.min(p0+e,1.25), c=Math.cos(p), s=Math.sin(p); let d=0; for(let k=1;k<=40;k++){ const t=L*k/40; _ci.set(_cf.x+dx/hd*c*t,ey+s*t,_cf.z+dz/hd*c*t); if(!yurtFree(Y,_ci.x,_ci.y,_ci.z)&&!(inCurt&&t<0.7)) break; d=t; }
     if(d>best+0.5){ best=d; _cb.set(_cf.x+dx/hd*c*d,ey+s*d,_cf.z+dz/hd*c*d); } if(best>=Math.min(L-0.2,3)) break; }
   if(best<0) _cb.copy(_cf); dp.copy(_cb); }
+/* the wagons are boxes to the camera: with one at his back it stops short of the boards, or rises until it looks over his shoulder from above */
+const _cwL=[];
+function camWagons(dp,tx,ty,tz){ const dx=dp.x-tx, dy=dp.y-ty, dz=dp.z-tz, L=Math.hypot(dx,dy,dz)||1, hd=Math.hypot(dx,dz)||1e-4; _cwL.length=0; for(const k of KIBS) if(!(KIB.in&&k===KIB.cur)&&Math.abs(k.x-tx)<L+6&&Math.abs(k.z-tz)<L+6) _cwL.push(k); if(!_cwL.length)return;
+  const ux=dx/hd, uz=dz/hd, p0=Math.asin(clamp(dy/L,-1,1)); let best=-1, bx=0, by=0, bz=0;
+  /* first straight up his back, then, against a wall, from the side */
+  for(const w of [0,0.6,-0.6,1.05,-1.05,1.45,-1.45]){ const cw=Math.cos(w), sw=Math.sin(w), wx=ux*cw+uz*sw, wz=uz*cw-ux*sw;
+    for(const e of w?[0.1,0.45]:[0,0.25,0.5,0.75,1.0]){ const p=Math.min(p0+e,1.3), c=Math.cos(p), n=Math.sin(p), X=wx*c, Z=wz*c; let d=L; for(const k of _cwL){ const h=camBox(k,tx,ty,tz,X,n,Z); if(h>=0&&h<d) d=h; } d=Math.max(0.35,d-(d<L?0.35:0)); if(d>best+0.6){ best=d; bx=tx+X*d; by=ty+n*d; bz=tz+Z*d; } if(best>=Math.min(L-0.05,w?2.8:3.6)) break; }
+    if(best>=Math.min(L-0.05,2.4)) break; }
+  dp.set(bx,by,bz); }
+/* how far along the ray the wagon begins; -1: past it, or he stands in it */
+function camBox(k,x,y,z,X,Y,Z){ const c=Math.cos(k.rot), s=Math.sin(k.rot), ox=x-k.x, oz=z-k.z, o=[(ox*c-oz*s)/WAGON_K,(ox*s+oz*c)/k.sz,y-k.base], d=[(X*c-Z*s)/WAGON_K,(X*s+Z*c)/k.sz,Y], H=(DECK+(k.type==='dome'?3.0:k.type==='house'?2.75:2.1))*WAGON_K, lo=[-1.72,-(k.h+0.3),0.2], hi=[1.72,k.h+0.3,H]; let a=0, b=1e9, inside=true;
+  for(let i=0;i<3;i++){ if(o[i]<lo[i]||o[i]>hi[i]) inside=false; if(Math.abs(d[i])<1e-6){ if(o[i]<lo[i]||o[i]>hi[i]) return -1; continue; } let t0=(lo[i]-o[i])/d[i], t1=(hi[i]-o[i])/d[i]; if(t0>t1){ const q=t0; t0=t1; t1=q; } a=Math.max(a,t0); b=Math.min(b,t1); if(a>b) return -1; } return inside?-1:a; }
 function updateCamera(real){
   if(G.state==='title'&&SHOT==='tour'){ const ks=Object.keys(SHOTS); const q=SHOTS[ks[Math.floor(G.clock/4)%ks.length]](); camera.position.set(q[0],q[1],q[2]); camLook.set(q[3],q[4],q[5]); camera.lookAt(camLook); return; }
   if(G.state==='title'&&SHOTS[SHOT]){ const q=SHOTS[SHOT](); camera.position.set(q[0],q[1],q[2]); camLook.set(q[3],q[4],q[5]); camera.lookAt(camLook); return; }
@@ -3991,10 +4005,10 @@ function updateCamera(real){
     const sd=DC?0:CMV.side*(P.mounted?1.5:1)*(CAM.lim||1), tx=P.pos.x-fz*sd, ty=P.pos.y+(P.mounted?2.6:1.6)+(DC?DC.tgtY:CMV.up), tz=P.pos.z+fx*sd;
     dp.set(tx-fx*dist*cp, ty+dist*sp, tz-fz*dist*cp);
     { let lim=1; const vx=dp.x-tx, vz=dp.z-tz, vy=dp.y-ty;
-      for(const ob of obstacles){ if(ob.r<0.85) continue; const ox=ob.x-tx, oz=ob.z-tz; if(ox*ox+oz*oz<ob.r*ob.r) continue; if(Math.abs(ox)>dist+4||Math.abs(oz)>dist+4) continue;
+      for(const ob of obstacles){ if(ob.r<0.85||ob.kib) continue; const ox=ob.x-tx, oz=ob.z-tz; if(ox*ox+oz*oz<ob.r*ob.r) continue; if(Math.abs(ox)>dist+4||Math.abs(oz)>dist+4) continue;
         const L2=vx*vx+vz*vz||1, t=clamp((ox*vx+oz*vz)/L2,0,1); if(t<0.12) continue; const cx=vx*t-ox, cz=vz*t-oz; if(cx*cx+cz*cz<ob.r*ob.r&&ty+vy*t<groundH(ob.x,ob.z)+3.3) lim=Math.min(lim,Math.max(0.3,t-0.12)); }
       CAM.lim=lerp(CAM.lim||1,lim,lim<(CAM.lim||1)?0.35:0.06); dp.set(tx+vx*CAM.lim,ty+vy*CAM.lim,tz+vz*CAM.lim); }
-    camInterior(dp);
+    camInterior(dp); camWagons(dp,tx,ty,tz);
     const gmin=floorAt(dp.x,dp.z)+1.0; if(dp.y<gmin) dp.y=gmin;
     if(DC) dl.copy(DC.look); else dl.set(tx+fx*3, ty+0.4, tz+fz*3);
   }
@@ -12160,7 +12174,7 @@ const asDue=()=>!!DEEDS.eve&&!DEEDS.city&&G.phase==='camp'&&!HM.on&&!NET.on;
   for(const [a,r,h,w] of [[-1.9,8.4,17,1.5],[1.55,9.3,12,1.1],[0.3,5.2,21,1.9]]){ const p=aAt(a,r), o=HSMK.g.children[0].clone(), m=HSMK.L[0].clone(); m.needsUpdate=true; o.material=o.material.clone(); o.material.map=m; o.material.opacity=0.6; o.scale.set(w/13,h/74,1); o.position.set(p.x,groundH(p.x,p.z)+0.5,p.z); g.add(o); AS.smk.push({o,m}); }
   /* the ingot on the ground before Toksaris */
   { const m=new T3.Mesh(new T3.CylinderGeometry(0.042,0.055,0.17,6).rotateZ(XHP),XR.ingot.children[0]?XR.ingot.children[0].material:new T3.MeshStandardMaterial({color:'#c9983a',metalness:0.85,roughness:0.34})); m.visible=false; g.add(m); AS.gold=m; } })();
-function asSite(on){ if(AS.g.visible===on) return; AS.g.visible=on; /* the old fire of this place: after the raid only smoke is left */ const f=AS.old||(AS.old=fires.find(q=>Math.hypot(q.x-ASH.x,q.z-ASH.z)<6)); if(f){ if(f.hx===undefined) f.hx=f.x; f.g.visible=!on; if(f.spot) f.spot.visible=!on; f.x=on?9e4:f.hx; } for(const o of AS.obs) o.r=on?o.R:0; const n=DEEDS.camp==='lied'?4:9; AS.dead.forEach((m,i)=>{ m.visible=i<n; }); }
+function asSite(on){ if(AS.g.visible===on) return; AS.g.visible=on; ASH_U.value=on?1:0; /* the old fire of this place: after the raid only smoke is left */ const f=AS.old||(AS.old=fires.find(q=>Math.hypot(q.x-ASH.x,q.z-ASH.z)<6)); if(f){ if(f.hx===undefined) f.hx=f.x; f.g.visible=!on; if(f.spot) f.spot.visible=!on; f.x=on?9e4:f.hx; } for(const o of AS.obs) o.r=on?o.R:0; const n=DEEDS.camp==='lied'?4:9; AS.dead.forEach((m,i)=>{ m.visible=i<n; }); }
 function asPeople(){ for(const n in XR.f) XF(n).inVil=true; /* the village has no claim on them now */ const c=(p,f)=>Math.atan2(f.x-p.x,f.z-p.z), T=ATR.track, D=ATR.dead, s=(p,a,b)=>({x:p.x+a,z:p.z+b}); let p=s(T,1.6,1.2); xPut('Аршак',p,c(p,T)); p=s(D,-0.4,-2.1); xPut('Табіт',p,c(p,D)); p=aAt(-0.9,2.6); xPut('Борт',p,c(p,aAt(-1.9,8.4))); const t=xPut('Токсаріс',ATOK,Math.atan2(ASH.x-ATOK.x,ASH.z-ATOK.z)+0.5,'sit'); t.noSeat=true; }
 function asBegin(){ AS.on=FEAT.homeOn=true; AS.st='go'; AS.look={}; asSite(true); asPeople(); XR.H2.root.visible=false; HS.pos.y=0; setObjective('Їдь на дим, на захід від табору',ASH); }
 function asSeen(k,arr){ if(AS.look[k]) return; AS.look[k]=true; lines(arr); const n=['arrow','track','dead'].filter(q=>AS.look[q]).length; if(n<3) setObjective('Прочитай сліди: '+n+' з 3',ASH); else AS.gather=arr.reduce((q,l)=>q+l[2],0.6); }
@@ -13284,7 +13298,7 @@ FEAT.act1=()=>{ if(window.NO_PROLOGUE&&!window.HILL||DEEDS.steppe||NET.on||G.pha
 { const tag=document.querySelector('.objective .tag'); const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(G.state!=='play'||NET.on) return; const dt=Math.min(real,0.05);
     if(!ST.on) rookTick(dt,true);
     if(ST.on){ stSigns(dt); if(G.phase!=='camp'){ ST.on=''; ST.g.visible=false; if(ST.bort){ removeEnt(ST.bort); ST.bort=null; } FEAT.homeOn=false; return; } if(ST.on==='down'&&(dP(CAMP)<62||!P.mounted&&dP(CAMP)<80)) stSteppeEnd(); }
-    ST.t-=dt; if(ST.t>0) return; ST.t=0.4;
+    ST.t-=dt; if(ST.t>0) return; ST.t=0.4; { const on=!stAct1(); if(on!==ST.war){ ST.war=on; for(const f of SCORCH_F) if(!f.gone) f.g.visible=on; } }
     const n=stNow(); if(n!==ST.now){ ST.now=n; const q=STEP_FLAT.find(s=>s.id===n); if(tag) tag.textContent=q?q.act.replace(/\..*/,'')+' · '+q.t:'Завдання'; }
     if(!stAct1()||stBusy()) return;
     if(hmDue()&&!inLand(P.pos.x)){ goEvening(); return; }          /* a save made between the forest and the last evening */
