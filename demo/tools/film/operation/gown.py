@@ -1,3 +1,4 @@
+import bpy
 # gown.py : a surgical gown, sewn as one loose piece in the resting pose and laid on the body by a cloth simulation
 import numpy as np, math, os
 FILM='/tmp/claude-0/s/902522923698/scratchpad/film'
@@ -32,11 +33,14 @@ def refpos(mt):
 def knit(bpy,med,mat):
     """the knitted cuff that comes out of the sleeve and goes under the glove"""
     n=132; X=np.linspace(.612,.662,22); w=med.rest['Fist.L'].to_translation()
+    gl=next(o for o in med.parts+med.extra+list(bpy.data.objects) if o.name.startswith('gloveL') and o.parent==med.arm); g_=np.array([v.co for v in gl.data.vertices]); g_=g_[g_[:,0]<.70]; ga=np.arctan2((g_[:,2]-w.z+.002)/.90,(g_[:,1]-w.y)/1.02); gr=np.hypot((g_[:,2]-w.z+.002)/.90,(g_[:,1]-w.y)/1.02); gx=g_[:,0]
+    def under(x,a,q):   # the glove is drawn over the cuff: the knit never comes out through it
+        m=(np.abs(gx-x)<.005)&(np.abs((ga-a+math.pi)%math.tau-math.pi)<.16); return min(q,gr[m].min()-.0026) if m.any() else q
     for sg in(1,-1):
         P=[];Q=[]
         for i,x in enumerate(X):
             t=i/21; ry=np.interp(x,[.612,.63,.65,.662],[.0395,.0375,.0345,.0320]); 
-            for k in range(n): a=k/n*math.tau; q=ry+.0011*math.cos(a*44)*(1-.5*(t>.95)); P.append((sg*x,w.y+math.cos(a)*q*1.02,w.z-.002+math.sin(a)*q*.90))
+            for k in range(n): a=k/n*math.tau; q=ry+.0011*math.cos(a*44)*(1-.5*(t>.95)); q=under(x,a,q); P.append((sg*x,w.y+math.cos(a)*q*1.02,w.z-.002+math.sin(a)*q*.90))
         Q=[(i*n+k,i*n+(k+1)%n,(i+1)*n+(k+1)%n,(i+1)*n+k) for i in range(21) for k in range(n)]; o=obj(bpy,'knit',np.array(P),np.array(Q),mat); sd='L' if sg>0 else 'R'; g=o.vertex_groups.new(name='LowerArm.'+sd); g.add(range(len(P)),1,'REPLACE'); m=o.modifiers.new('a','ARMATURE'); m.object=med.arm; o.parent=med.arm; med.extra.append(o); med.parts.append(o)
 def rim(P,Q):
     """the open edge round the neck, in order"""
@@ -64,5 +68,19 @@ def scrub(bpy,med,mt):
 def dress(bpy,med,shot,mat,cream,inner):
     """in the picture: the gown of the simulation instead of the coat"""
     scrub(bpy,med,inner); P,Q=pattern(bpy,med.wide); o=obj(bpy,'gown',P,Q,mat); refpos(mat); m=o.modifiers.new('s','SUBSURF'); m.levels=0; m.render_levels=2; t=o.modifiers.new('t','SOLIDIFY'); t.thickness=.0012; t.offset=1; knit(bpy,med,cream); refpos(cream); med.gown=o; med.rimi=rim(P,Q); n_=len(med.rimi); B=binding(med,P); med.bind=obj(bpy,'bind',B,np.array([(i*n_+k,i*n_+(k+1)%n_,((i+1)%8)*n_+(k+1)%n_,((i+1)%8)*n_+k) for i in range(8) for k in range(n_)]),mat); print('rim',n_,flush=True); med.sim=np.load(f'{FILM}/op/sim/{shot}_{med.name}.npy',mmap_mode='r')
+def tucked(med,P):
+    """the end of the sleeve goes under the glove, as a nurse draws it on: what lies past the edge of the glove is held inside it"""
+    if not hasattr(med,'gcuf'):
+        w=med.rest['Fist.L'].to_translation(); gl=next(o for o in med.parts+med.extra+list(bpy.data.objects) if o.name.startswith('gloveL') and o.parent==med.arm); g=np.array([v.co for v in gl.data.vertices]); x0=g[:,0].min(); g=g[g[:,0]<x0+.12]; med.gcuf=(g[:,0],np.arctan2(g[:,2]-w.z,g[:,1]-w.y),np.hypot(g[:,2]-w.z,g[:,1]-w.y),x0,w); print('glove edge',x0,'wrist',tuple(w),flush=True)
+    gx,ga,gr,x0,w=med.gcuf; P=np.array(P,float); n=0
+    for sg,sd in((1,'L'),(-1,'R')):
+        b='LowerArm.'+sd; M=np.array(med.W[b]@med.rest[b].inverted()); I=np.linalg.inv(M); q=P@I[:3,:3].T+I[:3,3]; q[:,0]*=sg; r=np.hypot(q[:,2]-w.z,q[:,1]-w.y); J=np.where((q[:,0]>x0-.012)&(q[:,0]<x0+.12)&(r<.11))[0]
+        for j in J:
+            x=max(q[j,0],x0+.002); a=math.atan2(q[j,2]-w.z,q[j,1]-w.y); m=(np.abs(gx-x)<.007)&(np.abs((ga-a+math.pi)%math.tau-math.pi)<.35)
+            if not m.any(): continue
+            R=gr[m].min()-.0055; k=min(1,max(0,(q[j,0]-x0+.012)/.012))
+            if r[j]>R: f=(r[j]+(R-r[j])*k)/r[j]; q[j,1]=w.y+(q[j,1]-w.y)*f; q[j,2]=w.z+(q[j,2]-w.z)*f; n+=1
+        q[J,0]*=sg; P[J]=q[J]@M[:3,:3].T+M[:3,3]
+    med.ntuck=n; return P
 def put(med,t):
-    S=med.sim; x=max(0,min(len(S)-1.001,t*24)); i=int(x); k=x-i; P=np.asarray(S[i]*(1-k)+S[i+1]*k); med.gown.data.vertices.foreach_set('co',P.astype(np.float32).ravel()); med.gown.data.update(); med.bind.data.vertices.foreach_set('co',binding(med,P.astype(float)).astype(np.float32).ravel()); med.bind.data.update()
+    S=med.sim; x=max(0,min(len(S)-1.001,t*24)); i=int(x); k=x-i; P=np.asarray(S[i]*(1-k)+S[i+1]*k); P=tucked(med,P); med.gown.data.vertices.foreach_set('co',P.astype(np.float32).ravel()); med.gown.data.update(); med.bind.data.vertices.foreach_set('co',binding(med,P.astype(float)).astype(np.float32).ravel()); med.bind.data.update()

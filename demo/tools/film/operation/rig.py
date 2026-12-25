@@ -28,6 +28,7 @@ G={
 def gmix(a,b,k):
     A,B=G[a],G[b]; return dict(curl=[[lerp(p,q,k) for p,q in zip(x,y)] for x,y in zip(A['curl'],B['curl'])],spread=[lerp(p,q,k) for p,q in zip(A['spread'],B['spread'])],thumb=[[lerp(p,q,k) for p,q in zip(x,y)] for x,y in zip(A['thumb'],B['thumb'])])
 def loc(m): return m.to_translation()
+import sys as _sy; WRIST=getattr(_sy.modules['__main__'],'SH','') in('open','cut','near','turn','wipe'); print('WRIST',WRIST)
 class Medic:
     def __init__(s,name,mats,scale=1.05,wide=1.0,cap='tied',G=None):
         s.G=G
@@ -182,6 +183,7 @@ class Medic:
         for side in 'RL':
             h=p.get(side)
             if not h: s.hang(side,W,p); continue
+            if WRIST: s.wrist(side,h,W)
             R=h['rot'].to_3x3(); T=V(h['T'])-R@V(h.get('off',(0,0,0))); u,l,f='UpperArm.'+side,'LowerArm.'+side,'Fist.'+side; S=loc(W[u]); a=s.rel[l].to_translation().length*s.scale; b=s.rel[f].to_translation().length*s.scale; d=T-S; D=d.length; s.miss[side]=max(0,D-(a+b)*.985); D=min(D,(a+b)*.985); d.normalize(); T=S+d*D; ca=(a*a+D*D-b*b)/(2*a*D); ca=max(-1,min(1,ca)); pole=V(h.get('pole',(0,0,-1))); pole=pole-d*pole.dot(d); pole.normalize(); E=S+d*a*ca+pole*a*math.sqrt(1-ca*ca)
             def aim(n,to,roll=0):
                 P=W[s.par[n]]@s.rel[n]; r=P.to_quaternion(); y=r@V((0,1,0)); q=y.rotation_difference((to-loc(P)).normalized()); w=q@r
@@ -194,6 +196,15 @@ class Medic:
         for n,q in s.basis.items(): s.arm.pose.bones[n].rotation_quaternion=q; 
         for n in s.basis: s.arm.pose.bones[n].location=(0,0,0); s.arm.pose.bones[n].scale=(1,1,1)
         s.W=W; return W
+    def wrist(s,side,h,W):
+        """no wrist bends further than a living one (55 degrees to the palm or back, 26 sideways): the hand turns after the forearm round the place its fingers hold"""
+        u,l,f='UpperArm.'+side,'LowerArm.'+side,'Fist.'+side; S=loc(W[u]); a=s.rel[l].to_translation().length*s.scale; b=s.rel[f].to_translation().length*s.scale; R=h['rot'].to_3x3(); off=V(h.get('off',(0,0,0)))
+        for _ in range(9):
+            d=V(h['T'])-R@off-S; D=min(d.length,(a+b)*.985); d.normalize(); ca=max(-1,min(1,(a*a+D*D-b*b)/(2*a*D))); pole=V(h.get('pole',(0,0,-1))); pole=pole-d*pole.dot(d); pole.normalize(); E=d*a*ca+pole*a*math.sqrt(1-ca*ca); v=(R.transposed()@(d*D-E)).normalized()
+            fx,fz=math.atan2(v.x,v.y),math.atan2(v.z,math.hypot(v.x,v.y)); e=math.hypot(fx/math.radians(55),fz/math.radians(26))
+            if e<=.75: break
+            k=(.75+.25*math.tanh((e-.75)/.25))/e; fx*=k; fz*=k; w=V((math.sin(fx)*math.cos(fz),math.cos(fx)*math.cos(fz),math.sin(fz))); q=w.rotation_difference(v); R=R@Q(q.axis,q.angle*.6).to_matrix()
+        h['rot']=R
     def hang(s,side,W,p):
         q=Q((0,0,1),(-1.25 if side=='L' else 1.25)); n='UpperArm.'+side; s.basis[n]=q; W[n]=W[s.par[n]]@s.rel[n]@q.to_matrix().to_4x4(); s.fingers(None,side,G['open'],W)
     def pt(s,n): return loc(s.W[n])
