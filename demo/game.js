@@ -236,6 +236,7 @@ function trunkGeo(){ const P=[], U=[], I=[], tube=(pts,rad,ns,flare)=>{ const b=
   for(const [h,a,l,r] of [[0.55,0.4,1.35,0.07],[0.80,2.5,1.25,0.065],[1.0,4.4,1.3,0.075],[1.25,5.7,1.0,0.055]]){ const o=new V(0.05,h,0), q=[]; for(let i=0;i<5;i++){ const t=i/4, d=l*0.62*Math.pow(t,0.85); q.push(new V(o.x+Math.sin(a+t*0.4)*d,o.y+l*(0.35*t+0.4*t*t),o.z+Math.cos(a+t*0.4)*d)); } tube(q,t=>r*(1-0.62*t),7,false); }
   const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P,3)); g.setAttribute('uv',new T3.Float32BufferAttribute(U,2)); g.setIndex(I); g.computeVertexNormals(); return g; }
 function barkMat(){ const mk=(hgt)=>{ const c=document.createElement('canvas'); c.width=128; c.height=256; const x=c.getContext('2d'), r=mulberry(77); x.fillStyle=hgt?'#999':'#6d5b49'; x.fillRect(0,0,128,256); for(let i=0;i<150;i++){ const u=r()*128, v=r()*256, l=26+r()*60, w=1.2+r()*3.2, d=r(); for(const o of [-128,0,128]) for(const q of [-256,0,256]){ x.strokeStyle=hgt?'rgba(0,0,0,.55)':'rgba(44,33,24,'+(0.35+d*0.35)+')'; x.lineWidth=w; x.beginPath(); x.moveTo(u+o,v+q); x.bezierCurveTo(u+o+6*(d-0.5),v+q+l*0.3,u+o-9*(d-0.5),v+q+l*0.6,u+o+4*(d-0.5),v+q+l); x.stroke(); x.strokeStyle=hgt?'rgba(255,255,255,.35)':'rgba(140,120,98,.30)'; x.lineWidth=1; x.beginPath(); x.moveTo(u+o+w*0.8,v+q); x.lineTo(u+o+w*0.8,v+q+l*0.9); x.stroke(); } } const t=new T3.CanvasTexture(c); t.wrapS=t.wrapT=T3.RepeatWrapping; if(!hgt) t.colorSpace=T3.SRGBColorSpace; t.anisotropy=4; return t; }; return new T3.MeshStandardMaterial({map:mk(false),bumpMap:mk(true),bumpScale:2.2,roughness:0.95}); }
+/* RAVSPOT: where Bort dies; (150, the near bank): the landing before the bridge on the Danube (51-scorched-steppe.js); no wild bushes in either */
 const RAVSPOT={x:-94,z:-59,R:3.8,soft:true}; ARENA_EXCL.push(RAVSPOT,{x:158,z:28,R:4.4,soft:true},{x:-140,z:-186,R:9,soft:true},{x:160,z:470,R:14,soft:true},{x:PCAMP.x,z:PCAMP.z-31,R:7.5,soft:true},{x:-63,z:143,R:12,soft:true},{x:56,z:292,R:7.5,soft:true},{x:8224.6,z:187.4,R:3.4,soft:true},{x:8227.6,z:176.5,R:4.4,soft:true},{x:49.5,z:281,R:4.6,soft:true});
 const LROAD=[{x:-8,z:-196},{x:-16,z:-120},{x:-6,z:-40},{x:-15,z:50},{x:-9,z:130},{x:-11,z:198},{x:20,z:198.5},{x:42,z:194}], LDOWN=[{x:-11,z:198},{x:-38,z:214},{x:-60,z:221},{x:-80,z:223}], WROAD=[{x:44,z:414},{x:104,z:396},{x:160,z:398},{x:236,z:392}];
 const WPOST={x:163,z:401};
@@ -461,7 +462,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     const k=Math.random(), side=Math.random()<0.5?-1:1;
     const bx=lerp(RAV_A.x,RAV_B.x,k), bz=lerp(RAV_A.z,RAV_B.z,k);
     const nx=0.79*side, nz=0.61*side; const off=rand(9,16);
-    const x=bx+nx*off+rand(-2,2), z=bz+nz*off+rand(-2,2), y=groundH(x,z); if(Math.hypot(x-RAVSPOT.x,z-RAVSPOT.z)<8) continue;
+    const x=bx+nx*off+rand(-2,2), z=bz+nz*off+rand(-2,2), y=groundH(x,z); if(Math.hypot(x-150,z-riverZ(150)+16)<21||Math.hypot(x-RAVSPOT.x,z-RAVSPOT.z)<8) continue;
     if(Math.random()<0.35){ const tr=new T3.Object3D(); TRUNKS.push(tr); tr.position.set(x,y+1.3,z); 
       const cr=bushMesh(); cr.scale.set(1.8,1.6,1.8); cr.position.set(x,y+3.2,z); sideCrowns(cr);  obstacles.push({x,z,r:0.5}); }
     else { const b=bushMesh(); b.scale.set(rand(0.9,1.6),rand(0.6,1.0),rand(0.9,1.6)); b.position.set(x,y+0.4,z);  obstacles.push({x,z,r:bushR(b)}); }
@@ -479,7 +480,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     for(let i=0;i<4;i++){ const a=i/4*TAU+0.8, x=SHRINE.x+Math.sin(a)*5, z=SHRINE.z+Math.cos(a)*5; const p=new T3.Mesh(new T3.CylinderGeometry(0.07,0.09,3.2,5),mat('#5a3e26')); p.position.set(x,groundH(x,z)+1.6,z); p.castShadow=true; scene.add(p);
       const tl=new T3.Mesh(new T3.ConeGeometry(0.18,0.9,5),mat(i%2?'#2a1d14':'#e8dcc0')); tl.position.set(x,groundH(x,z)+2.9,z); tl.rotation.x=Math.PI; scene.add(tl); } }
   // groves and willows along the river banks
-  for(let i=0;i<110;i++){ const x=rand(-230,230); if(Math.abs(x-FORD.x)<12) continue; const side=Math.random()<0.5?-1:1, z=riverZ(x)+side*rand(11,19), y=groundH(x,z); if(Math.hypot(x-RAVSPOT.x,z-RAVSPOT.z)<8) continue;
+  for(let i=0;i<110;i++){ const x=rand(-230,230); if(Math.abs(x-FORD.x)<12) continue; const side=Math.random()<0.5?-1:1, z=riverZ(x)+side*rand(11,19), y=groundH(x,z); if(Math.hypot(x-150,z-riverZ(150)+16)<21||Math.hypot(x-RAVSPOT.x,z-RAVSPOT.z)<8) continue;
     if(Math.random()<0.4){ const tr=new T3.Object3D(); TRUNKS.push(tr); tr.position.set(x,y+1.4,z); 
       const cr=bushMesh(); cr.scale.set(rand(1.6,2.4),rand(1.5,2.2),rand(1.6,2.4)); cr.position.set(x,y+3.4,z); sideCrowns(cr);  obstacles.push({x,z,r:0.5}); }
     else { const b=bushMesh(); b.scale.set(rand(1,1.8),rand(0.6,1.1),rand(1,1.8)); b.position.set(x,y+0.4,z);  obstacles.push({x,z,r:bushR(b)}); } }
@@ -489,9 +490,9 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   const rock=ROCK_GEO||new T3.DodecahedronGeometry(1,0);
   for(let i=0;i<150;i++){ const x=rand(-210,210), z=rand(-200,540); if(Math.hypot(x-CAMP.x,z-CAMP.z)<60||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<26||Math.hypot(x-PCAMP.x,z-PCAMP.z)<24||Math.abs(z-riverZ(x))<10||ARENA_EXCL.some(q=>Math.hypot(x-q.x,z-q.z)<q.R+4)) continue;
     const s=new T3.Object3D(); ROCKS.push(s); s.scale.set(rand(0.3,0.9),rand(0.2,0.5),rand(0.3,0.8)); s.position.set(x,groundH(x,z),z); s.rotation.y=rand(0,TAU); }
-  { const cm=new T3.MeshLambertMaterial({map:crownTex,vertexColors:true,alphaTest:0.42,side:T3.DoubleSide}); windify(cm,5); instAll(CROWNS,crownGeo,cm,()=>new T3.Color().setHSL(rand(0.12,0.24),rand(0.2,0.45),rand(0.62,0.8)),true); }
   /* the tree over the place in the ravine: it stands behind the back of him who sits there, and its crown is above, not before the eyes */
   { const f=0.35, x=RAVSPOT.x-Math.sin(f)*0.72, z=RAVSPOT.z-Math.cos(f)*0.72, y=groundH(x,z), tr=new T3.Object3D(); tr.position.set(x,y+1.35,z); tr.rotation.y=0.7; tr.scale.set(1.35,1.05,1.35); TRUNKS.push(tr); const cr=bushMesh(); cr.scale.set(2.2,1.7,2.2); cr.position.set(x,y+3.9,z); sideCrowns(cr); obstacles.push({x,z,r:0.4}); }
+  { const cm=new T3.MeshLambertMaterial({map:crownTex,vertexColors:true,alphaTest:0.42,side:T3.DoubleSide}); windify(cm,5); instAll(CROWNS,crownGeo,cm,()=>new T3.Color().setHSL(rand(0.12,0.24),rand(0.2,0.45),rand(0.62,0.8)),true); }
   instAll(TRUNKS,trunkGeo(),barkMat(),null,true); instAll(ROCKS,rock,stone,null,true);
 })();
 
@@ -634,7 +635,7 @@ function grassFree(x,z){ return !(inArena(x,z)||Math.hypot(x-SELO.x,z-SELO.z)<33
 // FoliMesh shrubs (one LOD each, see tools/glb-lab.html): hazel thickets on the damp terraces along the river and on the rims of the ravine,
 // gooseberry bushes on the river banks and down the ravine slopes; both sway with the feather-grass wind
 { const HZ=modelParts(MODELS&&MODELS.hazel), GB=modelParts(MODELS&&MODELS.gooseberry);
-  const bad=x=>(x.x<WB.x0+6||x.x>WB.x1-6||x.z<WB.z0+6||x.z>WB.z1-6||Math.abs(x.z-riverZ(x.x))<x.riv||inArena(x.x,x.z)||Math.hypot(x.x+30,x.z+150)<25||Math.hypot(x.x-RAVSPOT.x,x.z-RAVSPOT.z)<7||trailDist(x.x,x.z)<6||Math.hypot(x.x-CAMP.x,x.z-CAMP.z)<95||Math.hypot(x.x-PCAMP.x,x.z-PCAMP.z)<28
+  const bad=x=>(x.x<WB.x0+6||x.x>WB.x1-6||x.z<WB.z0+6||x.z>WB.z1-6||Math.abs(x.z-riverZ(x.x))<x.riv||inArena(x.x,x.z)||Math.hypot(x.x+30,x.z+150)<25||Math.hypot(x.x-RAVSPOT.x,x.z-RAVSPOT.z)<7||Math.hypot(x.x-150,x.z-riverZ(150)+16)<21||trailDist(x.x,x.z)<6||Math.hypot(x.x-CAMP.x,x.z-CAMP.z)<95||Math.hypot(x.x-PCAMP.x,x.z-PCAMP.z)<28
     ||Math.hypot(x.x-FORD.x,x.z-FORD.z)<18||Math.hypot(x.x-SHRINE.x,x.z-SHRINE.z)<14||scorchAt(x.x,x.z)>0.3);
   // late-summer leaves: each bush a little drier and warmer than the next
   const tint=()=>new T3.Color().setRGB(rand(0.86,1),rand(0.84,0.96),rand(0.66,0.82));
@@ -1212,10 +1213,10 @@ function personParts(c){ const f=c.sex==='f'||(c.sex!=='m'&&WOMAN_RE.test(c.who|
   const base=C('#d9a27a'), sk=C(c.skin||'#d9a27a'); sk.setRGB(Math.min(1,sk.r/base.r*0.92),Math.min(1,sk.g/base.g*0.84),Math.min(1,sk.b/base.b*0.78)); { const q=mulberry((c._v||1)*7+3), t=SKINS[(q()*SKINS.length)|0], l=0.94+q()*0.1; if(!c.skin||f||q()<0.6) sk.setRGB(Math.min(1,sk.r*t[0]*l),Math.min(1,sk.g*t[1]*l),Math.min(1,sk.b*t[2]*l)); if(f){ sk.r=Math.min(1,sk.r*1.04); sk.g=Math.min(1,sk.g*1.12); sk.b=Math.min(1,sk.b*1.2); } }
   const hair=C(typeof c.beard==='string'?c.beard:c.hair||(f?['#5a3a22','#8a5c34','#3a2414','#a87c48','#7a3e22','#6a4a2c']:['#3a2414','#5a3a22','#2a1c14','#7a5230'])[((c._v||1)>>>5)%(f?6:4)]);
   if(hair.r<0.35) hair.multiplyScalar(1.5); else hair.b*=0.8;
-  const pers=c.hat==='tiara'||c.hat==='kidaris', old=typeof c.beard==='string'&&hair.r>0.45&&hair.g>0.4, rich=/c9a227|e0b04a|d9a441/i.test(c.belt||''), who=c.who||'', smith=/ковал/i.test(who), greek=!f&&/Ніканор|Клеон|Мілтіад|Гістіей|Лісій|Чужинець|Іонієць/.test(who), cook=/казан|кухар|Доярка/i.test(who), poor=!!c.plain||!!c.neur;
+  const pers=c.hat==='tiara'||c.hat==='kidaris', old=typeof c.beard==='string'&&hair.r>0.45&&hair.g>0.4, rich=/c9a227|e0b04a|d9a441/i.test(c.belt||''), who=c.who||'', smith=/ковал/i.test(who), greek=!f&&!!c.greek||!f&&/Ніканор|Клеон|Мілтіад|Гістіей|Лісій|Чужинець|Іонієць/.test(who), cook=/казан|кухар|Доярка/i.test(who), poor=!!c.plain||!!c.neur;
   /* the ploughmen dress otherwise than the riders: linen to the ankle and a kerchief for women, a shirt and a bare head for men, no pointed caps */
   /* Hellenes: a long linen chiton, bare legs, sandals, short hair; trousers were for barbarians */
-  const cut=greek?'_long':c.farm?(f||c.kid?'':is(0.5)?'_mid':''):f?(c.kid||!is(0.32)?'':'_short'):pers?'_long':c.kid?'':smith?'_mid':old&&is(0.6)?'_long':is(0.3)?'_mid':'';
+  const cut=greek?(c.greek?'':'_long'):c.farm?(f||c.kid?'':is(0.5)?'_mid':''):f?(c.kid||!is(0.32)?'':'_short'):pers?'_long':c.kid?'':smith?'_mid':old&&is(0.6)?'_long':is(0.3)?'_mid':'';
   const pat=poor||greek?0:pers?one([1,3,1,5]):is(f?0.72:0.6)?(rich&&is(0.45)?1:one(f?[3,5,4,2,3]:[2,4,3,6,5])):0;
   let over=''; if(!bare&&!pers&&!smith&&!poor&&!c.farm&&!greek){ const q=r(); over=f?(q<0.2?'fur':q<0.4?'cape':''):(q<0.24?'fur':q<0.38?'cape':q<0.56&&!c.kid&&cut!=='_long'?'cloak':''); }
   if(c.neur) over='fur';   /* the men of the forest: a wolf skin over dark wool, no pointed caps */
@@ -9943,7 +9944,7 @@ function buildBridge(){ if(BRG.built) return; BRG.built=true; const x=BRG.x, zc=
   tent(x-13,zc-19,'#e8dcc0','#30508f'); tent(x+13,zc-20,'#e8dcc0','#8a3a2a'); addFire(x+6.5,zc-19,0.4,{small:true,light:true}); BRG.at={x,z:zc-17};
   const man=(k,dx,dz,look,who,o)=>{ const e=mkEnt('npc',x+dx,zc+dz,Math.PI,Object.assign({look,who},o||{})); BRG.men[k]=e; return e; };
   man('milt',-1.4,-16.8,{tunic:'#e8e0cc',pants:'#8a6a4a',skin:'#d9a27a',hat:'wrap',hatC:'#8a3a2a',belt:'#c9a227',beard:'#3a2414'},'Мілтіад'); man('hist',1.5,-16.6,{tunic:'#5a3a6a',pants:'#4a3d30',skin:'#d0a07c',hat:'wrap',hatC:'#e0c060',belt:'#e0b04a',beard:'#8a8478'},'Гістіей');
-  for(const s of [-1,1]){ const e=man('g'+s,s*4.6,-15.6,{tunic:'#7a4a3a',pants:'#8a7a5a',skin:'#d9a27a',hat:'hood',hatC:'#9a8a5a',belt:'#6a4426',beard:'#3a2414'},null); e.h.handR.add(weaponSpear(2.2,'#b9bec2')); } }
+  for(const s of [-1,1]){ const e=man('g'+s,s*4.6,-15.6,{greek:true,tunic:'#8a4a36',pants:'#8a7a5a',skin:'#d9a27a',hat:'wrap',hatC:'#9a8a5a',belt:'#6a4426',beard:'#3a2414'},null); e.h.handR.add(weaponSpear(2.2,'#b9bec2')); } }
 function startBridge(){ STP.stage='danube'; G.phase='danube'; fadeEl.style.opacity=1; buildBridge(); G.dayT=0.68; TOD.cur=0.68; TOD.target=0.68; const x=BRG.x, z=BRG.z-46; P.hp=100; P.fear=0; P.speed=0; P.dead=false; if(!P.mounted){ P.pos.set(x,0,z); HS.pos.set(x+2,0,z); mountHorse(); } P.pos.set(x,groundH(x,z),z); HS.pos.copy(P.pos); P.heading=0; CAM.yaw=0; G.checkpoint={x,z}; squadFollow(); G.squad.forEach((e,i)=>{ e.pos.set(x-6+i*4,groundH(x-6+i*4,z-6),z-6); e.facing=0; });
   if(DEEDS.fire==='saved'){ const e=mkEnt('npc',x-3.4,BRG.z-20.5,0.4,{look:{tunic:'#d8c7a3',pants:'#7a6a4a',skin:'#d9a27a',hat:'wrap',hatC:'#8a9ab0',belt:'#30508f',beard:'#4a3020'},who:'Лісій'}); BRG.men.lis=e; }
   setTimeout(()=>{ fadeEl.style.opacity=0; },500); setObjective('Говори з іонійцями біля мосту',BRG.at); writeSave();
