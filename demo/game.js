@@ -3762,6 +3762,7 @@ function updatePlayer(dt){
     let crowd=0, cx=0, cz=0; for(const e of combatants()){ if(dist2(e.pos,P.pos)<8){ crowd++; cx+=e.pos.x; cz+=e.pos.z; } }
     if(crowd>=3){ gain+=(crowd-2)*10; if(best===0) P.fearSrc={x:cx/crowd,z:cz/crowd}; }
     gain*=(1-P.will/150)*P.ride.f; if(G.blessed) gain*=0.75; if(G.amulet) gain*=0.85;
+    if(DNK.length){ const f=donkeyFear(P.pos); if(f>0){ gain+=f*34; if(best===0&&crowd<3){ const q=DNK[0]; P.fearSrc={x:q.x,z:q.z}; } } }   // Herodotus IV.129
     if(P.fearCalm>0){ P.fearCalm-=dt; gain=0; }
     if(gain>0) P.fear=Math.min(100,P.fear+gain*dt); else P.fear=Math.max(0,P.fear-(P.fearCalm>0?30:14)*(1+P.will/60)*dt);
     if(P.fear>=100&&P.rearT<=0&&P.boltT<=0){ P.rearT=1.0; P.fear=60; P.speed*=0.15; sfx.neigh(); toast('Кінь стає дибки!',true); if(P.drawing){P.drawing=false;aimLine.visible=false;}
@@ -10057,13 +10058,13 @@ const steerIn=()=>clamp((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowL
 /* ---------- A. horses ---------- */
 const WILDP={x:108,z:364};
 const HKIND={
-  bay:{n:'Гнідий',coat:'#6b4428',mane:'#2a1a10',v:1,st:1,f:1},
+  bay:{n:'Вітер',coat:'#6b4428',mane:'#2a1a10',v:1,st:1,f:1},
   white:{t:'Білий дикий кінь',coat:'#b9b09e',mane:'#a89d88',v:1.02,st:0.9,f:0.35,hard:1,perk:'майже не боїться вогню й натовпу'},
   dun:{t:'Буланий дикий кінь',coat:'#c39a55',mane:'#33241a',v:1,st:0.45,f:0.85,hard:0.82,perk:'удвічі довше тримає галоп'},
   black:{t:'Вороний дикий кінь',coat:'#25201f',mane:'#0e0c0c',v:1.13,st:1,f:1,hard:1.22,perk:'найшвидший у степу'}};
 HKIND.bay.H=P.H; HKIND.bay.at=null;
 const TAM={wild:[],ride:null,built:false,seen:false,tip:0,tick:0};
-const horseName=k=>k==='bay'?'Гнідий':STABLE.own[k]||HKIND[k].t;
+const horseName=k=>k==='bay'?'Вітер':STABLE.own[k]||HKIND[k].t;
 const wildOn=()=>['mount','scout','free'].includes(G.phase)&&!NET.on&&!G.duelOn&&!G.night;
 function kindHorse(k){ const K=HKIND[k]; if(!K.H){ K.H=makeHorse(K.coat,K.mane,null); K.H.root.visible=false; scene.add(K.H.root); } return K.H; }
 function buildWild(){ if(TAM.built) return; TAM.built=true; [['dun',-9,-6],['white',7,3],['black',-3,13]].forEach(([k,x,z],i)=>{ if(STABLE.own[k]) return; const p=new V(WILDP.x+x,0,WILDP.z+z); TAM.wild.push({k,H:kindHorse(k),home:{x:p.x,z:p.z},pos:p,facing:rand(0,TAU),sp:0,st:'graze',t:rand(2,5),wary:0}); }); }
@@ -13205,7 +13206,7 @@ kibRest=sleepOpen;
 /* the same at a barrow: instead of two fixed hours, any number of them */
 { const _k=kurOpen; kurOpen=function(K){ _k(K); if(!sleepFree()) return; const box=kurEl.querySelector('[data-b]'), L=[...box.children].filter(b=>/^Чекати до/.test(b.textContent)); if(!L.length) return; const b=document.createElement('button'); b.className='btn ghost'; b.type='button'; b.textContent='Поспати: обрати години'; b.addEventListener('click',()=>{ kurClose(); sleepOpen(); }); box.insertBefore(b,L[0]); L.forEach(q=>q.remove()); }; }
 { const at=t=>clkText(dayHour(t)), R=k=>RINGS[k].h.map(q=>at(q[0])+'–'+at(q[1])).join(' і ');
-  CODEX.push({id:'dayround',t:'День у таборі',s:'Розпорядок роду',x:'Табір прокидається близько '+at(0.065)+'. Зранку чоловіки вмиваються біля води, далі кожен при своїй роботі: кують, чешуть вовну, доять кобил. Навчальні бої: '+R('spar')+'. Кулачні бої: '+R('fist')+'. Савроматки б\'ються: '+R('amazon')+'. Від '+at(0.68)+' жінки сходяться до вогнів, за ними решта. Близько '+at(0.86)+' табір лягає спати, лишаються тільки вартові.'}); }
+  CODEX.push({id:'dayround',t:'День у таборі',s:'Розпорядок роду',x:'Табір прокидається близько '+at(0.065)+'. Зранку споліскують руки й обличчя (тіла водою, за Геродотом, скіфи не мили: IV.75), далі кожен при своїй роботі: кують, чешуть вовну, доять кобил. Навчальні бої: '+R('spar')+'. Кулачні бої: '+R('fist')+'. Савроматки б\'ються: '+R('amazon')+'. Від '+at(0.68)+' жінки сходяться до вогнів, за ними решта. Близько '+at(0.86)+' табір лягає спати, лишаються тільки вартові.'}); }
 /* =====================================================================================================
    THE ORDER OF THE STORY. One spine for the whole script, act by act: every mission opens only after the one before it.
    Before this the first talk with the father sent Argis straight to the Persian camp (act II, 2.4), and all of act I stayed a side road.
@@ -13485,6 +13486,22 @@ function argisOn(h){ if(!ABARE||h.argis||!headKeep(h)) return; h.argis=true; con
   const b=h.hd.g.children.find(c=>c.name==='head_bare'); if(b){ b.material.color.copy(AB_SKIN); b.geometry=bareGeo({_v:1,brawn:1}); } h.faceM=undefined; }
 /* nobody chats with a woodcutter in the middle of a fight */
 { const _i=FEAT.inter; FEAT.inter=function(list){ _i(list); if(D.on||FIST.on) for(let i=list.length-1;i>=0;i--) if(/^Говорити/.test(list[i].label)) list.splice(i,1); }; }
+/* ================= The donkeys of the Persian camp =================
+   Herodotus IV.129: there were neither donkeys nor mules in Scythia, and the Scythian horses shied at their smell and voices, so that the
+   riders often turned back in the middle of an attack. The body of the horse, a smaller frame, a big head and long ears. */
+const DNK=[];
+function makeDonkey(coat){ const H=makeHorse(coat,'#4a4037',null), m=H.model, S=(n,x,y,z)=>{ const b=findBone(m,n); if(b) b.scale.set(x,y,z); };
+  H.root.scale.setScalar(0.7); S('Head',1.2,1.2,1.2); for(const s of ['L','R']) S('Ear1.'+s,1.45,2.3,1.45); return H; }
+if(typeof PCAMP!=='undefined'&&SKEL) [[9.5,-9.5,0.4],[11.4,-10.2,-0.3],[13.2,-9.2,0.9],[10.2,-12.6,2.6],[12.6,-12.9,3.4]].forEach((q,i)=>{ const x=PCAMP.x+q[0], z=PCAMP.z+q[1], H=makeDonkey(['#8d857a','#7b7268','#988e80','#6a5c4e','#867c70'][i]);
+  H.root.position.set(x,groundH(x,z),z); H.root.rotation.y=q[2]; scene.add(H.root); obstacles.push({x,z,r:0.7}); DNK.push({H,x,z,graze:i%2===0,t:rand(1,6)}); });
+/* how much a Scythian horse dislikes them here, 0..1 */
+function donkeyFear(p){ let d=99; for(const q of DNK) d=Math.min(d,Math.hypot(q.x-p.x,q.z-p.z)); return d<12?1-d/12:0; }
+if(DNK.length){ const _dp=FEAT.post; let told=false; FEAT.post=function(real){ _dp(real); if(Math.hypot(DNK[0].x-camera.position.x,DNK[0].z-camera.position.z)>110) return;
+    for(const q of DNK){ q.t-=real; if(q.t<=0){ q.t=rand(4,10); q.graze=!q.graze; } animHorse(q.H,real,0,q.graze); }
+    if(!told&&G.state==='play'&&Math.hypot(DNK[0].x-P.pos.x,DNK[0].z-P.pos.z)<14){ told=true; codexOpen('donkeys'); } }; }
+CODEX.push({id:'donkeys',t:'Віслюки проти кінноти',s:'Геродот, IV.129',x:'У Скіфії не було ні віслюків, ні мулів: Геродот пояснює це холодом. Скіфські коні ніколи не бачили таких звірів і не чули їхнього голосу. Щойно віслюк ревів, вершники посеред атаки завертали назад, бо коні ставали дибки й нашорошували вуха. Перси навіть лишили віслюків у покинутому таборі, щоб скіфи чули їх і думали, що військо на місці.'});
+CODEX.push({id:'cats',t:'Коти: художня вільність',s:'Примітка авторів гри',x:'Свійських котів у скіфському таборі VI ст. до н. е., найімовірніше, не було: генетики вважають, що до Європи вони потрапили близько двох тисяч років тому. Кицьки біля возів тут заради затишку. А от собаки кочували зі степовими народами здавна.'});
+{ const _cp=typeof catPet==='function'?catPet:null; if(_cp) catPet=function(c){ codexOpen('cats'); return _cp(c); }; }
 requestAnimationFrame(frame);
 
 }

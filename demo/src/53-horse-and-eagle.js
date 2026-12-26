@@ -16,13 +16,13 @@ const steerIn=()=>clamp((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowL
 /* ---------- A. horses ---------- */
 const WILDP={x:108,z:364};
 const HKIND={
-  bay:{n:'Гнідий',coat:'#6b4428',mane:'#2a1a10',v:1,st:1,f:1},
+  bay:{n:'Вітер',coat:'#6b4428',mane:'#2a1a10',v:1,st:1,f:1},
   white:{t:'Білий дикий кінь',coat:'#b9b09e',mane:'#a89d88',v:1.02,st:0.9,f:0.35,hard:1,perk:'майже не боїться вогню й натовпу'},
   dun:{t:'Буланий дикий кінь',coat:'#c39a55',mane:'#33241a',v:1,st:0.45,f:0.85,hard:0.82,perk:'удвічі довше тримає галоп'},
   black:{t:'Вороний дикий кінь',coat:'#25201f',mane:'#0e0c0c',v:1.13,st:1,f:1,hard:1.22,perk:'найшвидший у степу'}};
 HKIND.bay.H=P.H; HKIND.bay.at=null;
 const TAM={wild:[],ride:null,built:false,seen:false,tip:0,tick:0};
-const horseName=k=>k==='bay'?'Гнідий':STABLE.own[k]||HKIND[k].t;
+const horseName=k=>k==='bay'?'Вітер':STABLE.own[k]||HKIND[k].t;
 const wildOn=()=>['mount','scout','free'].includes(G.phase)&&!NET.on&&!G.duelOn&&!G.night;
 function kindHorse(k){ const K=HKIND[k]; if(!K.H){ K.H=makeHorse(K.coat,K.mane,null); K.H.root.visible=false; scene.add(K.H.root); } return K.H; }
 function buildWild(){ if(TAM.built) return; TAM.built=true; [['dun',-9,-6],['white',7,3],['black',-3,13]].forEach(([k,x,z],i)=>{ if(STABLE.own[k]) return; const p=new V(WILDP.x+x,0,WILDP.z+z); TAM.wild.push({k,H:kindHorse(k),home:{x:p.x,z:p.z},pos:p,facing:rand(0,TAU),sp:0,st:'graze',t:rand(2,5),wary:0}); }); }
