@@ -175,6 +175,20 @@ a.link:hover{border-color:var(--gold)}
   .num,.toast,.fr.hot i,.will.up{animation:none}
   #banner,#say{transition:none}
 }
+/* phones: the clock and the three small buttons stand on the left one under the other, titles keep to the free middle, nothing lies on the buttons */
+body.asking .qmark,body.asking .talkmk,body.asking .sidemk,body.asking .ind,body.asking #vbtns,body.asking #compass,body.asking #banner{opacity:0!important;pointer-events:none!important}
+@media (max-height:520px){.screen{align-items:flex-start}#title p,#title .willnote{display:none}#title h1{font-size:64px}}
+@media (pointer:coarse){
+  #hud #clk{left:18px;top:calc(12px + env(safe-area-inset-top,0px))}
+  body #vbtns{left:12px;top:calc(50px + env(safe-area-inset-top,0px));transform:none}
+  .vitals{top:calc(96px + env(safe-area-inset-top,0px))}
+}
+@media (pointer:coarse) and (orientation:portrait){#banner{top:31%}#banner b{font-size:30px}}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+  .right .toasts{position:fixed;right:auto;left:50%;bottom:10px;transform:translateX(-50%);justify-items:center;width:max-content;max-width:42vw}
+  #banner{left:200px;right:250px;top:16%}#banner b{font-size:28px}#banner span{font-size:12px;letter-spacing:.12em}
+  body #compass{top:10px;width:30vw}
+}
 </style>
 
 <canvas id="scene" tabindex="0" aria-label="Ігрова сцена"></canvas>
