@@ -1212,19 +1212,20 @@ function personParts(c){ const f=c.sex==='f'||(c.sex!=='m'&&WOMAN_RE.test(c.who|
   const base=C('#d9a27a'), sk=C(c.skin||'#d9a27a'); sk.setRGB(Math.min(1,sk.r/base.r*0.92),Math.min(1,sk.g/base.g*0.84),Math.min(1,sk.b/base.b*0.78)); { const q=mulberry((c._v||1)*7+3), t=SKINS[(q()*SKINS.length)|0], l=0.94+q()*0.1; if(!c.skin||f||q()<0.6) sk.setRGB(Math.min(1,sk.r*t[0]*l),Math.min(1,sk.g*t[1]*l),Math.min(1,sk.b*t[2]*l)); if(f){ sk.r=Math.min(1,sk.r*1.04); sk.g=Math.min(1,sk.g*1.12); sk.b=Math.min(1,sk.b*1.2); } }
   const hair=C(typeof c.beard==='string'?c.beard:c.hair||(f?['#5a3a22','#8a5c34','#3a2414','#a87c48','#7a3e22','#6a4a2c']:['#3a2414','#5a3a22','#2a1c14','#7a5230'])[((c._v||1)>>>5)%(f?6:4)]);
   if(hair.r<0.35) hair.multiplyScalar(1.5); else hair.b*=0.8;
-  const pers=c.hat==='tiara'||c.hat==='kidaris', old=typeof c.beard==='string'&&hair.r>0.45&&hair.g>0.4, rich=/c9a227|e0b04a|d9a441/i.test(c.belt||''), who=c.who||'', smith=/ковал/i.test(who), cook=/казан|кухар|Доярка/i.test(who), poor=!!c.plain||!!c.neur;
+  const pers=c.hat==='tiara'||c.hat==='kidaris', old=typeof c.beard==='string'&&hair.r>0.45&&hair.g>0.4, rich=/c9a227|e0b04a|d9a441/i.test(c.belt||''), who=c.who||'', smith=/ковал/i.test(who), greek=!f&&/Ніканор|Клеон|Мілтіад|Гістіей|Лісій|Чужинець|Іонієць/.test(who), cook=/казан|кухар|Доярка/i.test(who), poor=!!c.plain||!!c.neur;
   /* the ploughmen dress otherwise than the riders: linen to the ankle and a kerchief for women, a shirt and a bare head for men, no pointed caps */
-  const cut=c.farm?(f||c.kid?'':is(0.5)?'_mid':''):f?(c.kid||!is(0.32)?'':'_short'):pers?'_long':c.kid?'':smith?'_mid':old&&is(0.6)?'_long':is(0.3)?'_mid':'';
-  const pat=poor?0:pers?one([1,3,1,5]):is(f?0.72:0.6)?(rich&&is(0.45)?1:one(f?[3,5,4,2,3]:[2,4,3,6,5])):0;
-  let over=''; if(!bare&&!pers&&!smith&&!poor&&!c.farm){ const q=r(); over=f?(q<0.2?'fur':q<0.4?'cape':''):(q<0.24?'fur':q<0.38?'cape':q<0.56&&!c.kid&&cut!=='_long'?'cloak':''); }
+  /* Hellenes: a long linen chiton, bare legs, sandals, short hair; trousers were for barbarians */
+  const cut=greek?'_long':c.farm?(f||c.kid?'':is(0.5)?'_mid':''):f?(c.kid||!is(0.32)?'':'_short'):pers?'_long':c.kid?'':smith?'_mid':old&&is(0.6)?'_long':is(0.3)?'_mid':'';
+  const pat=poor||greek?0:pers?one([1,3,1,5]):is(f?0.72:0.6)?(rich&&is(0.45)?1:one(f?[3,5,4,2,3]:[2,4,3,6,5])):0;
+  let over=''; if(!bare&&!pers&&!smith&&!poor&&!c.farm&&!greek){ const q=r(); over=f?(q<0.2?'fur':q<0.4?'cape':''):(q<0.24?'fur':q<0.38?'cape':q<0.56&&!c.kid&&cut!=='_long'?'cloak':''); }
   if(c.neur) over='fur';   /* the men of the forest: a wolf skin over dark wool, no pointed caps */
-  const dark=c.neur?C(one(['#77736a','#5f5a52','#8a857a'])):C(one(FURS)), wool=C(one(CLOAKS)), tr=one(TRIMS), trim=poor?tun.clone().multiplyScalar(0.7):tr?C(tr):null;
-  put(bare?'skin_bare':'skin',sk); put('eyes'); put('brows',hair.clone().multiplyScalar(0.55)); put('caftan'+(bare?'_bare':cut),tun,pat); put('trousers',C(c.pants),!pers&&is(0.4)?one([2,3,4]):0); put('leather',C(c.boots||one(['#6b442a','#54341f','#7d5636','#3e2c20']))); put('trim'+(bare?'_bare':cut),trim); if(rich&&!bare) put('gold',C('#e8b84a'));
+  const dark=c.neur?C(one(['#77736a','#5f5a52','#8a857a'])):C(one(FURS)), wool=C(one(CLOAKS)), tr=one(TRIMS), trim=greek?null:poor?tun.clone().multiplyScalar(0.7):tr?C(tr):null;
+  put(bare?'skin_bare':'skin',sk); put('eyes'); put('brows',hair.clone().multiplyScalar(0.55)); put('caftan'+(bare?'_bare':cut),tun,pat); put('trousers',greek?sk:C(c.pants),!greek&&!pers&&is(0.4)?one([2,3,4]):0); put('leather',C(c.boots||greek&&'#9a7048'||one(['#6b442a','#54341f','#7d5636','#3e2c20']))); if(!greek) put('trim'+(bare?'_bare':cut),trim); if(rich&&!bare) put('gold',C('#e8b84a'));
   if(over==='fur') put('fur',dark,7); if(over==='cape') put('cape',is(0.5)?dark:wool,L.length&&is(0.5)?7:0); if(over==='cloak'){ put('cloak',wool,is(0.4)?6:is(0.4)?5:0); put('cloaktrim',trim); }
   if(smith&&!bare||(f&&!cut&&!c.kid&&(cook||is(0.35)))){ const s=f?'':'_mid'; put('apron'+s,smith?C('#7a5434'):is(0.5)?C('#d8c8a4'):wool,smith?0:one([0,5,3])); put('aprontrim'+s,smith?C('#8a6a4a'):trim); }
   const cap=C(c.hatC||'#8a6238'), hat=(k,col)=>{ put('felt'+k,col||cap); put('captrim'+k,k==='_round'&&!poor?dark:trim); };
   if(f){ const veil=()=>{ put('veil',cap,is(0.3)?5:0); put('veiltrim',trim); }; put('shell',hair); put(c.kid?'kbraids':'braids',hair); if(!c.kid&&!poor) put('jewel',C('#ffc850')); if(c.hat==='hood') hat('_hood'); else if(c.farm&&!c.kid){ if(c.open) put('diadem',trim); else { hat(''); veil(); } } else if(c.kid||c.open||is(0.4)){ if(!c.kid&&is(0.7)) put('diadem',trim); } else { const q=r(); if(q<0.34){ hat('_kalath',rich?tun.clone().lerp(C('#8a2a22'),0.5):cap); if(is(0.6)) veil(); } else if(q<0.54) hat('_round'); else { hat(''); if(over!=='cape'&&is(0.45)) veil(); } } }
-  else { if(!c.kid&&!pers&&((c._v>>>3)%5)<3) put('mlocks',hair); if(c.hat==='hood'&&!bare) hat(old?'':one(['','','_saka','_phryg','_round'])); else if(pers) hat('_'+c.hat); else if(!c.kid&&!c.farm&&is(0.3)) hat(one(['_round','_phryg'])); else put(c.kid?'buzz':'hair',hair); if(c.beard&&!c.kid) put('beard',hair); }
+  else { if(!c.kid&&!pers&&!greek&&((c._v>>>3)%5)<3) put('mlocks',hair); if(c.hat==='hood'&&!bare) hat(old?'':one(['','','_saka','_phryg',''])); else if(pers) hat('_'+c.hat); else if(!c.kid&&!c.farm&&!greek&&is(0.3)) hat(one(['','_phryg'])); else put(c.kid?'buzz':'hair',hair); if(c.beard&&!c.kid) put('beard',hair); }
   return {f,L}; }
 // woven patterns drawn by the shader over the cloth: the number of the pattern travels in the alpha of the vertex colour
 function weave(sh){ sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -1363,7 +1364,7 @@ const horseShine=(k,pw)=>`#include <lights_fragment_end>
 /* no hair is paper-white in the sun of the steppe: pale coats are held at a dusty cream, pale manes at a warm grey */
 const hairTone=(hex,top)=>{ const c=new T3.Color(hex), l=c.r*0.3+c.g*0.59+c.b*0.11; if(l>top*0.6){ const t=top*(1-0.4*Math.exp(-(l-top*0.6)/(top*0.4))); c.multiplyScalar(t/l); c.g*=0.965; c.b*=0.86; } return c; };
 function horseCoat(coat,mane){ const c=hairTone(coat,0.27), g=c.r*0.3+c.g*0.59+c.b*0.11, hsl=c.getHSL({h:0,s:0,l:0},T3.SRGBColorSpace), pale=smooth(0.45,0.7,hsl.l); c.lerp(new T3.Color(g,g,g),0.12).multiplyScalar(0.82);
-  const m=new T3.MeshStandardMaterial({color:c,roughness:0.95,name:'coat'}), U={uFur:FUR,uMane:{value:hairTone(mane,0.13)},uPts:{value:pale>0.5&&hsl.s<0.3?0.25:0.88},uDap:{value:hsl.s<0.3&&hsl.l>0.3?0.55:0.22}}; m.userData.mane=U.uMane;
+  const m=new T3.MeshStandardMaterial({color:c,roughness:0.95,name:'coat'}), U={uFur:FUR,uMane:{value:hairTone(mane,0.13)},uPts:{value:pale>0.5&&hsl.s<0.3?0.25:0.88},uDap:{value:hsl.s<0.3&&hsl.l>0.3?0.55:0.22}}; m.userData.mane=U.uMane; m.userData.dap=U.uDap;
   m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); sh.uniforms.uHL=HORSE_LIFT; sh.vertexShader=HORSE_VS+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vZ=_zone; vHU=uv;');
     sh.fragmentShader='uniform float uHL; uniform sampler2D uFur; uniform vec3 uMane; uniform float uPts,uDap; varying vec4 vZ; varying vec2 vHU; float hSh=0.0;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       { float id=floor(vZ.a*8.0+0.5); vec3 f=texture2D(uFur,vHU*vec2(1.5,2.2)).rgb, c=diffuseColor.rgb; float dap=texture2D(uFur,vHU*0.6).b-0.5;
@@ -1835,16 +1836,17 @@ const SACK_GEOS=[0,1,2].map(v=>{ const prof=[[0,0],[0.26,0],[0.34,0.03],[0.38,0.
     p.setX(i,x*k*sag); p.setZ(i,z*k*sag); p.setY(i,y-(y>0.2?0.03*Math.sin(a*2+v):0)); }
   geo.computeVertexNormals(); return geo; });
 const prop={
-  cauldron(x,z){ const g=new T3.Group(); const w=mat('#4a3424');
-    for(let i=0;i<3;i++){ const a=i/3*TAU; const l=new T3.Mesh(new T3.CylinderGeometry(0.04,0.04,2.2,4),w); l.position.set(Math.sin(a)*0.5,1.0,Math.cos(a)*0.5); l.rotation.set(Math.cos(a)*0.25,0,-Math.sin(a)*0.25); g.add(l); }
-    const pot=new T3.Mesh(new T3.SphereGeometry(0.42,10,6,0,TAU,Math.PI*0.35,Math.PI*0.65),new T3.MeshStandardMaterial({color:'#6a5a48',metalness:0.5,roughness:0.5,flatShading:true,side:T3.DoubleSide})); pot.position.y=1.15; g.add(pot);
+  /* the Scythian cauldron stands on its own cone of a foot, cast in one piece with the bowl, two rings on the rim (Herodotus IV.61, finds from the barrows) */
+  cauldron(x,z){ const g=new T3.Group(), br=new T3.MeshStandardMaterial({color:'#6e5a34',metalness:0.55,roughness:0.55,side:T3.DoubleSide}), P=[[0.25,0],[0.23,0.03],[0.12,0.16],[0.085,0.32],[0.1,0.4],[0.25,0.47],[0.38,0.6],[0.44,0.78],[0.45,0.95],[0.48,0.98],[0.45,1.0],[0.42,0.95],[0.41,0.79],[0.34,0.63],[0,0.56]];
+    g.add(new T3.Mesh(new T3.LatheGeometry(P.map(q=>new T3.Vector2(q[0],q[1])),26),br)); for(const q of [-1,1]){ const h=new T3.Mesh(new T3.TorusGeometry(0.085,0.018,6,14),br); h.position.set(q*0.455,1.05,0); g.add(h); }
     g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); g.position.set(x,groundH(x,z),z); scene.add(g); obstacles.push({x,z,r:0.7}); },
   /* the smithy: a clay hearth with a wind wall, bellows, an anvil on an oak stump, a water trough, tools on a rail, finished work on a felt, a felt roof over the fire */
   anvil(x,z){ const g=new T3.Group(), wood=mat('#5a3e26'), oak=mat('#6e4c2e'), clay=mat('#8d6a4c'), clay2=mat('#6f5139'), iron=new T3.MeshStandardMaterial({color:'#4c4e54',metalness:0.75,roughness:0.42}), steel=new T3.MeshStandardMaterial({color:'#9aa0a6',metalness:0.8,roughness:0.3}), bronze=new T3.MeshStandardMaterial({color:'#b08038',metalness:0.75,roughness:0.35}), lea=mat('#7a4a2a');
     const M=(geo,m,X,Y,Z,rx,ry,rz)=>{ const o=new T3.Mesh(geo,m); o.position.set(X,Y,Z); o.rotation.set(rx||0,ry||0,rz||0); g.add(o); return o; }, L=(q,n)=>new T3.LatheGeometry(q.map(v=>new T3.Vector2(v[0],v[1])),n||18);
     const rough=(geo,k)=>{ const p=geo.attributes.position; for(let i=0;i<p.count;i++){ const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i), w=1+k*(Math.sin(X*9+Y*7)+Math.sin(Z*11-Y*5)+Math.sin(X*4-Z*6)); p.setXYZ(i,X*w,Y,Z*w); } geo.computeVertexNormals(); return geo; };
-    M(rough(L([[0.36,0],[0.34,0.1],[0.31,0.3],[0.32,0.56],[0.3,0.6],[0,0.6]],16),0.02),oak,0,0,0); for(const y of [0.14,0.47]) M(new T3.TorusGeometry(0.335,0.018,5,22),iron,0,y,0,Math.PI/2);
-    { const s=new T3.Shape(); s.moveTo(-0.24,0.26); s.lineTo(0.2,0.26); s.quadraticCurveTo(0.34,0.25,0.42,0.2); s.quadraticCurveTo(0.24,0.17,0.17,0.12); s.lineTo(0.15,0.05); s.lineTo(0.2,0); s.lineTo(-0.2,0); s.lineTo(-0.15,0.06); s.lineTo(-0.16,0.14); s.lineTo(-0.24,0.18); s.closePath(); const e=new T3.ExtrudeGeometry(s,{depth:0.16,bevelEnabled:true,bevelSize:0.012,bevelThickness:0.012,bevelSegments:1}); e.translate(0,0,-0.08); M(e,iron,0,0.61,0); }
+    M(rough(L([[0.36,0],[0.34,0.1],[0.31,0.3],[0.32,0.56],[0.3,0.6],[0,0.6]],16),0.02),oak,0,0,0);
+/* a plain block of iron let into the stump: the horned anvil is a thing of much later times */
+    { const e=new T3.BoxGeometry(0.34,0.27,0.24,3,2,2), q=e.attributes.position; for(let i=0;i<q.count;i++){ const y=q.getY(i), t=1-0.16*(0.5-y/0.27); q.setX(i,q.getX(i)*t); q.setZ(i,q.getZ(i)*t); } e.computeVertexNormals(); e.translate(0,0.135,0); M(e,iron,0,0.6,0); }
     /* hearth: the bowl, the wall against the wind, charcoal and embers */
     const hx=1.6, hz=0.8; M(rough(L([[0.84,0],[0.8,0.16],[0.72,0.42],[0.66,0.56],[0.56,0.6],[0.5,0.54],[0.42,0.47],[0,0.45]],22),0.022),clay,hx,0,hz);
     { const w=new T3.CylinderGeometry(0.74,0.8,1.02,24,4,true,-0.1,Math.PI*0.95), q=w.attributes.position; for(let i=0;i<q.count;i++) if(q.getY(i)>0.5) q.setY(i,0.5-0.07*(1+Math.sin(q.getX(i)*8+q.getZ(i)*5))-0.12*Math.abs(Math.sin(Math.atan2(q.getX(i),q.getZ(i))*0.5+0.6)));
@@ -13490,9 +13492,9 @@ function argisOn(h){ if(!ABARE||h.argis||!headKeep(h)) return; h.argis=true; con
    Herodotus IV.129: there were neither donkeys nor mules in Scythia, and the Scythian horses shied at their smell and voices, so that the
    riders often turned back in the middle of an attack. The body of the horse, a smaller frame, a big head and long ears. */
 const DNK=[];
-function makeDonkey(coat){ const H=makeHorse(coat,'#4a4037',null), m=H.model, S=(n,x,y,z)=>{ const b=findBone(m,n); if(b) b.scale.set(x,y,z); };
+function makeDonkey(coat){ const H=makeHorse(coat,'#4a4037',null), m=H.model, _c=m.traverse(o=>{ if(o.material&&o.material.userData.dap) o.material.userData.dap.value=0.06; }), S=(n,x,y,z)=>{ const b=findBone(m,n); if(b) b.scale.set(x,y,z); };
   H.root.scale.setScalar(0.7); S('Head',1.2,1.2,1.2); for(const s of ['L','R']) S('Ear1.'+s,1.45,2.3,1.45); return H; }
-if(typeof PCAMP!=='undefined'&&SKEL) [[9.5,-9.5,0.4],[11.4,-10.2,-0.3],[13.2,-9.2,0.9],[10.2,-12.6,2.6],[12.6,-12.9,3.4]].forEach((q,i)=>{ const x=PCAMP.x+q[0], z=PCAMP.z+q[1], H=makeDonkey(['#8d857a','#7b7268','#988e80','#6a5c4e','#867c70'][i]);
+if(typeof PCAMP!=='undefined'&&SKEL) [[9.5,-9.5,0.4],[11.4,-10.2,-0.3],[13.2,-9.2,0.9],[10.2,-12.6,2.6],[12.6,-12.9,3.4]].forEach((q,i)=>{ const x=PCAMP.x+q[0], z=PCAMP.z+q[1], H=makeDonkey(['#5e5246','#51463c','#665848','#483c31','#584c40'][i]);
   H.root.position.set(x,groundH(x,z),z); H.root.rotation.y=q[2]; scene.add(H.root); obstacles.push({x,z,r:0.7}); DNK.push({H,x,z,graze:i%2===0,t:rand(1,6)}); });
 /* how much a Scythian horse dislikes them here, 0..1 */
 function donkeyFear(p){ let d=99; for(const q of DNK) d=Math.min(d,Math.hypot(q.x-p.x,q.z-p.z)); return d<12?1-d/12:0; }

@@ -52,16 +52,17 @@ const SACK_GEOS=[0,1,2].map(v=>{ const prof=[[0,0],[0.26,0],[0.34,0.03],[0.38,0.
     p.setX(i,x*k*sag); p.setZ(i,z*k*sag); p.setY(i,y-(y>0.2?0.03*Math.sin(a*2+v):0)); }
   geo.computeVertexNormals(); return geo; });
 const prop={
-  cauldron(x,z){ const g=new T3.Group(); const w=mat('#4a3424');
-    for(let i=0;i<3;i++){ const a=i/3*TAU; const l=new T3.Mesh(new T3.CylinderGeometry(0.04,0.04,2.2,4),w); l.position.set(Math.sin(a)*0.5,1.0,Math.cos(a)*0.5); l.rotation.set(Math.cos(a)*0.25,0,-Math.sin(a)*0.25); g.add(l); }
-    const pot=new T3.Mesh(new T3.SphereGeometry(0.42,10,6,0,TAU,Math.PI*0.35,Math.PI*0.65),new T3.MeshStandardMaterial({color:'#6a5a48',metalness:0.5,roughness:0.5,flatShading:true,side:T3.DoubleSide})); pot.position.y=1.15; g.add(pot);
+  /* the Scythian cauldron stands on its own cone of a foot, cast in one piece with the bowl, two rings on the rim (Herodotus IV.61, finds from the barrows) */
+  cauldron(x,z){ const g=new T3.Group(), br=new T3.MeshStandardMaterial({color:'#6e5a34',metalness:0.55,roughness:0.55,side:T3.DoubleSide}), P=[[0.25,0],[0.23,0.03],[0.12,0.16],[0.085,0.32],[0.1,0.4],[0.25,0.47],[0.38,0.6],[0.44,0.78],[0.45,0.95],[0.48,0.98],[0.45,1.0],[0.42,0.95],[0.41,0.79],[0.34,0.63],[0,0.56]];
+    g.add(new T3.Mesh(new T3.LatheGeometry(P.map(q=>new T3.Vector2(q[0],q[1])),26),br)); for(const q of [-1,1]){ const h=new T3.Mesh(new T3.TorusGeometry(0.085,0.018,6,14),br); h.position.set(q*0.455,1.05,0); g.add(h); }
     g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); g.position.set(x,groundH(x,z),z); scene.add(g); obstacles.push({x,z,r:0.7}); },
   /* the smithy: a clay hearth with a wind wall, bellows, an anvil on an oak stump, a water trough, tools on a rail, finished work on a felt, a felt roof over the fire */
   anvil(x,z){ const g=new T3.Group(), wood=mat('#5a3e26'), oak=mat('#6e4c2e'), clay=mat('#8d6a4c'), clay2=mat('#6f5139'), iron=new T3.MeshStandardMaterial({color:'#4c4e54',metalness:0.75,roughness:0.42}), steel=new T3.MeshStandardMaterial({color:'#9aa0a6',metalness:0.8,roughness:0.3}), bronze=new T3.MeshStandardMaterial({color:'#b08038',metalness:0.75,roughness:0.35}), lea=mat('#7a4a2a');
     const M=(geo,m,X,Y,Z,rx,ry,rz)=>{ const o=new T3.Mesh(geo,m); o.position.set(X,Y,Z); o.rotation.set(rx||0,ry||0,rz||0); g.add(o); return o; }, L=(q,n)=>new T3.LatheGeometry(q.map(v=>new T3.Vector2(v[0],v[1])),n||18);
     const rough=(geo,k)=>{ const p=geo.attributes.position; for(let i=0;i<p.count;i++){ const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i), w=1+k*(Math.sin(X*9+Y*7)+Math.sin(Z*11-Y*5)+Math.sin(X*4-Z*6)); p.setXYZ(i,X*w,Y,Z*w); } geo.computeVertexNormals(); return geo; };
-    M(rough(L([[0.36,0],[0.34,0.1],[0.31,0.3],[0.32,0.56],[0.3,0.6],[0,0.6]],16),0.02),oak,0,0,0); for(const y of [0.14,0.47]) M(new T3.TorusGeometry(0.335,0.018,5,22),iron,0,y,0,Math.PI/2);
-    { const s=new T3.Shape(); s.moveTo(-0.24,0.26); s.lineTo(0.2,0.26); s.quadraticCurveTo(0.34,0.25,0.42,0.2); s.quadraticCurveTo(0.24,0.17,0.17,0.12); s.lineTo(0.15,0.05); s.lineTo(0.2,0); s.lineTo(-0.2,0); s.lineTo(-0.15,0.06); s.lineTo(-0.16,0.14); s.lineTo(-0.24,0.18); s.closePath(); const e=new T3.ExtrudeGeometry(s,{depth:0.16,bevelEnabled:true,bevelSize:0.012,bevelThickness:0.012,bevelSegments:1}); e.translate(0,0,-0.08); M(e,iron,0,0.61,0); }
+    M(rough(L([[0.36,0],[0.34,0.1],[0.31,0.3],[0.32,0.56],[0.3,0.6],[0,0.6]],16),0.02),oak,0,0,0);
+/* a plain block of iron let into the stump: the horned anvil is a thing of much later times */
+    { const e=new T3.BoxGeometry(0.34,0.27,0.24,3,2,2), q=e.attributes.position; for(let i=0;i<q.count;i++){ const y=q.getY(i), t=1-0.16*(0.5-y/0.27); q.setX(i,q.getX(i)*t); q.setZ(i,q.getZ(i)*t); } e.computeVertexNormals(); e.translate(0,0.135,0); M(e,iron,0,0.6,0); }
     /* hearth: the bowl, the wall against the wind, charcoal and embers */
     const hx=1.6, hz=0.8; M(rough(L([[0.84,0],[0.8,0.16],[0.72,0.42],[0.66,0.56],[0.56,0.6],[0.5,0.54],[0.42,0.47],[0,0.45]],22),0.022),clay,hx,0,hz);
     { const w=new T3.CylinderGeometry(0.74,0.8,1.02,24,4,true,-0.1,Math.PI*0.95), q=w.attributes.position; for(let i=0;i<q.count;i++) if(q.getY(i)>0.5) q.setY(i,0.5-0.07*(1+Math.sin(q.getX(i)*8+q.getZ(i)*5))-0.12*Math.abs(Math.sin(Math.atan2(q.getX(i),q.getZ(i))*0.5+0.6)));
