@@ -78,7 +78,7 @@ function setArmed(on,quick){ if(SHE.armed===on&&SHE.anim<=0) return; SHE.armed=o
 FEAT.armed=()=>SHE.armed;
 { const _p33=FEAT.post; FEAT.post=function(real){ _p33(real); if(G.state!=='play'||P.dead) return;
   const busy=P.strikeT>=0||P.block||P.charging;
-  if(!SHE.armed&&(busy||danger29())) setArmed(true,busy);
+  if(!SHE.armed&&(busy||danger29())&&!SCN.on) setArmed(true,busy);
   if(SHE.armed&&!busy&&!danger29()){ SHE.calm+=real; if(SHE.calm>6&&!P.mounted||SHE.calm>6&&P.speed<1) { SHE.calm=0; setArmed(false); } } else SHE.calm=0;
   if(SHE.anim>0){ const prev=SHE.anim; SHE.anim-=real; // the blade appears or vanishes when the hand reaches the hip
     if(prev>0.2&&SHE.anim<=0.2){ if(SHE.dir>0){ showWeapon(); sheathHilt(); } else { showWeapon(); sheathHilt(); } } }
@@ -273,7 +273,7 @@ function kurOpen(K){ kurEl.querySelector('[data-t]').textContent=K.name; const b
 
 // ---------- weapon arts, paid with Spirit that grows with blows landed and parries ----------
 P.spirit=0; const SP_COST=50;
-const spEl=(()=>{ const d=document.createElement('div'); d.style.cssText='position:fixed;left:16px;bottom:64px;pointer-events:none;z-index:6;font:600 12px/1.35 system-ui,sans-serif;color:#efe2c4;text-shadow:0 1px 3px #000;display:flex;align-items:center;gap:8px';
+const spEl=(()=>{ const d=document.createElement('div'); d.id='spirit'; d.style.cssText='position:fixed;left:16px;bottom:64px;pointer-events:none;z-index:6;font:600 12px/1.35 system-ui,sans-serif;color:#efe2c4;text-shadow:0 1px 3px #000;display:flex;align-items:center;gap:8px';
   d.innerHTML='<span>Дух</span><span style="width:120px;height:7px;border:1px solid rgba(240,200,120,.6);border-radius:4px;overflow:hidden;background:rgba(0,0,0,.35)"><i style="display:block;height:100%;width:0;background:linear-gradient(90deg,#c98a2a,#f6d890);transition:width .15s"></i></span><b style="font-weight:600;opacity:.85"></b>'; document.body.appendChild(d); return d; })();
 { const _od=FEAT.onDeal; FEAT.onDeal=function(dmg){ _od(dmg); if(!P.art) P.spirit=Math.min(100,P.spirit+dmg*0.9); }; }
 { const _hp=FEAT.heroParry; FEAT.heroParry=function(){ _hp(); P.spirit=Math.min(100,P.spirit+20); }; }

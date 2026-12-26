@@ -225,6 +225,7 @@ FEAT.idlePose=function(h,p){ if(h.clip||h.riding||h.stance) return; const hero=h
   if(hero){ if(D.on||P.lock||P.mounted||P.speed>0.1||P.block||P.strikeT>=0||P.drinkT>0){ h._idleA=null; P._still=G.clock; return; } if(G.clock-(P._still||0)<4) return; }
   else { const rp=h.root.position; if(Math.hypot(rp.x-camera.position.x,rp.z-camera.position.z)>40) return; }
   if((p.walk||0)>0.05||Math.abs(p.by)>0.06||Math.abs(p.aRx+0.35)>0.25||Math.abs(p.aLx)>0.25||Math.abs(p.ux)>0.2) { h._idleA=null; return; }
+  if(SCN.on||G.talk){ h._idleA=null; h._idleN=G.clock+rand(3,9); return; } /* no one stretches or scratches himself while a scene is told */
   const now=G.clock; if(!h._idleA){ if(h._idleN===undefined) h._idleN=now+rand(1,8); if(now<h._idleN) return; h._idleA={k:IDLE_K[(Math.random()*IDLE_K.length)|0],t0:now,dur:rand(2.2,4.2)}; }
   const A=h._idleA, u=(now-A.t0)/A.dur; if(u>=1){ h._idleA=null; h._idleN=now+rand(5,14); return; } const k=Math.sin(Math.min(1,u*4)*Math.PI/2)*Math.sin(Math.min(1,(1-u)*4)*Math.PI/2), w=G.clock;
   const mix=(key,v)=>{ p[key]=lerp(p[key]||0,v,k); };

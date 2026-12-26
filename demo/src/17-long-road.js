@@ -7,7 +7,7 @@ const dP=q=>Math.hypot(q.x-P.pos.x,q.z-P.pos.z);
 G.squad=[];
 const SQUAD_DEF=[['Табіт',{tunic:'#6a3a24',pants:'#3e4b57',skin:'#d9a27a',hat:'hood',hatC:'#4a3020',belt:'#c9a227',beard:'#3a2414'},'#5a3a22',{side:-3.4,back:3.2}],
   ['Борт',{tunic:'#4e5e34',pants:'#4a3d30',skin:'#e0ad86',hat:'wrap',hatC:'#d8c7a3',belt:'#6a4426',beard:'#6a4426'},'#a07850',{side:3.4,back:3.2}],
-  ['Аршак',{tunic:'#8a5a2c',pants:'#3a4650',skin:'#d0a07c',hat:'hood',hatC:'#8e2f22',belt:'#e0b04a',beard:'#2a1a10'},'#2e2420',{side:0,back:6.8}],
+  ['Аршак',{_v:4201343470,tunic:'#4d5a3a',pants:'#3a4650',skin:'#d0a07c',hat:'hood',hatC:'#8e2f22',belt:'#e0b04a',beard:'#2a1a10'},'#2e2420',{side:0,back:6.8}],
   ['Токсаріс',{tunic:'#3a3430',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#5a4a3a',belt:'#2a1d14',beard:'#2a1a10'},'#4a3a2c',{side:0,back:10.2}]];
 function spawnSquad(){
   if(G.squad.length) return;

@@ -11,6 +11,13 @@ const SELO={x:LND.x+75,z:190,R:37,wall:33.5,gates:[-1.45,0.25],field:{x0:LND.x,x
   /* pits, the oven, the threshing floor: place and radius */ pits:[[-5,-6.5,1.3],[-1.6,-8.6,1.3],[2.2,-6.4,1.3],[5,-9,1.3],[-7.6,-10,1.3],[-9.3,-10.6,1.2],[3,10,1.7],[13.4,-8.6,3.8]],
   /* houses: place in the frame of the village, length, depth */ huts:[[-19,1,8.6,5.6,0],[-9,20.5,7.2,5.0,1],[10,20.5,6.6,4.8,1],[-9,-20.5,8.0,5.2,1],[11,-20.5,6.4,4.8,1],[1.4,-22.6,5.6,4.4,1]]}; ARENA_EXCL.push(SELO);
 /* a clear spot in the ravine: no tall grass, the ground stays as it is (act III, 67g) */
+/* a trunk: a foot spread into roots, a bend, boughs that go up into the crown; the bark is cut by long cracks */
+function trunkGeo(){ const P=[], U=[], I=[], tube=(pts,rad,ns,flare)=>{ const b=P.length/3; for(let i=0;i<pts.length;i++){ const t=i/(pts.length-1), d=new V().subVectors(pts[Math.min(i+1,pts.length-1)],pts[Math.max(i-1,0)]).normalize(), X=new V(1,0,0).addScaledVector(d,-d.x).normalize(), Z=new V().crossVectors(X,d); for(let k=0;k<=ns;k++){ const a=k/ns*Math.PI*2, r=rad(t,a), c=pts[i], cx=Math.cos(a)*r, cz=Math.sin(a)*r; P.push(c.x+X.x*cx+Z.x*cz,c.y+X.y*cx+Z.y*cz,c.z+X.z*cx+Z.z*cz); U.push(k/ns*(flare?2:1),t*(flare?2:1)); } } const w=ns+1; for(let i=0;i<pts.length-1;i++) for(let k=0;k<ns;k++){ const q=b+i*w+k; I.push(q,q+w,q+1,q+1,q+w,q+w+1); } };
+  const H=[]; for(let i=0;i<=11;i++){ const t=i/11, h=t*t*0.45+t*0.55; H.push(new V(0.07*Math.sin(h*3.1),-1.55+h*2.95,0.05*Math.sin(h*4.3+1)-0.042)); }
+  tube(H,(t,a)=>{ const f=Math.pow(Math.max(0,1-t*2.3),2.4); return (0.215-0.085*t)*(1+0.07*Math.sin(a*3+t*5)+0.04*Math.sin(a*7-t*9))+f*(0.10+0.13*Math.pow(Math.max(0,Math.cos(a*2.5+0.6)),2)); },16,true);
+  for(const [h,a,l,r] of [[0.55,0.4,1.35,0.07],[0.80,2.5,1.25,0.065],[1.0,4.4,1.3,0.075],[1.25,5.7,1.0,0.055]]){ const o=new V(0.05,h,0), q=[]; for(let i=0;i<5;i++){ const t=i/4, d=l*0.62*Math.pow(t,0.85); q.push(new V(o.x+Math.sin(a+t*0.4)*d,o.y+l*(0.35*t+0.4*t*t),o.z+Math.cos(a+t*0.4)*d)); } tube(q,t=>r*(1-0.62*t),7,false); }
+  const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P,3)); g.setAttribute('uv',new T3.Float32BufferAttribute(U,2)); g.setIndex(I); g.computeVertexNormals(); return g; }
+function barkMat(){ const mk=(hgt)=>{ const c=document.createElement('canvas'); c.width=128; c.height=256; const x=c.getContext('2d'), r=mulberry(77); x.fillStyle=hgt?'#999':'#6d5b49'; x.fillRect(0,0,128,256); for(let i=0;i<150;i++){ const u=r()*128, v=r()*256, l=26+r()*60, w=1.2+r()*3.2, d=r(); for(const o of [-128,0,128]) for(const q of [-256,0,256]){ x.strokeStyle=hgt?'rgba(0,0,0,.55)':'rgba(44,33,24,'+(0.35+d*0.35)+')'; x.lineWidth=w; x.beginPath(); x.moveTo(u+o,v+q); x.bezierCurveTo(u+o+6*(d-0.5),v+q+l*0.3,u+o-9*(d-0.5),v+q+l*0.6,u+o+4*(d-0.5),v+q+l); x.stroke(); x.strokeStyle=hgt?'rgba(255,255,255,.35)':'rgba(140,120,98,.30)'; x.lineWidth=1; x.beginPath(); x.moveTo(u+o+w*0.8,v+q); x.lineTo(u+o+w*0.8,v+q+l*0.9); x.stroke(); } } const t=new T3.CanvasTexture(c); t.wrapS=t.wrapT=T3.RepeatWrapping; if(!hgt) t.colorSpace=T3.SRGBColorSpace; t.anisotropy=4; return t; }; return new T3.MeshStandardMaterial({map:mk(false),bumpMap:mk(true),bumpScale:2.2,roughness:0.95}); }
 const RAVSPOT={x:-94,z:-59,R:3.8,soft:true}; ARENA_EXCL.push(RAVSPOT,{x:158,z:28,R:4.4,soft:true},{x:-140,z:-186,R:9,soft:true},{x:160,z:470,R:14,soft:true},{x:PCAMP.x,z:PCAMP.z-31,R:7.5,soft:true},{x:-63,z:143,R:12,soft:true},{x:56,z:292,R:7.5,soft:true},{x:8224.6,z:187.4,R:3.4,soft:true},{x:8227.6,z:176.5,R:4.4,soft:true},{x:49.5,z:281,R:4.6,soft:true});
 const LROAD=[{x:-8,z:-196},{x:-16,z:-120},{x:-6,z:-40},{x:-15,z:50},{x:-9,z:130},{x:-11,z:198},{x:20,z:198.5},{x:42,z:194}], LDOWN=[{x:-11,z:198},{x:-38,z:214},{x:-60,z:221},{x:-80,z:223}], WROAD=[{x:44,z:414},{x:104,z:396},{x:160,z:398},{x:236,z:392}];
 const WPOST={x:163,z:401};
@@ -236,7 +243,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     const k=Math.random(), side=Math.random()<0.5?-1:1;
     const bx=lerp(RAV_A.x,RAV_B.x,k), bz=lerp(RAV_A.z,RAV_B.z,k);
     const nx=0.79*side, nz=0.61*side; const off=rand(9,16);
-    const x=bx+nx*off+rand(-2,2), z=bz+nz*off+rand(-2,2), y=groundH(x,z);
+    const x=bx+nx*off+rand(-2,2), z=bz+nz*off+rand(-2,2), y=groundH(x,z); if(Math.hypot(x-RAVSPOT.x,z-RAVSPOT.z)<8) continue;
     if(Math.random()<0.35){ const tr=new T3.Object3D(); TRUNKS.push(tr); tr.position.set(x,y+1.3,z); 
       const cr=bushMesh(); cr.scale.set(1.8,1.6,1.8); cr.position.set(x,y+3.2,z); sideCrowns(cr);  obstacles.push({x,z,r:0.5}); }
     else { const b=bushMesh(); b.scale.set(rand(0.9,1.6),rand(0.6,1.0),rand(0.9,1.6)); b.position.set(x,y+0.4,z);  obstacles.push({x,z,r:bushR(b)}); }
@@ -254,7 +261,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     for(let i=0;i<4;i++){ const a=i/4*TAU+0.8, x=SHRINE.x+Math.sin(a)*5, z=SHRINE.z+Math.cos(a)*5; const p=new T3.Mesh(new T3.CylinderGeometry(0.07,0.09,3.2,5),mat('#5a3e26')); p.position.set(x,groundH(x,z)+1.6,z); p.castShadow=true; scene.add(p);
       const tl=new T3.Mesh(new T3.ConeGeometry(0.18,0.9,5),mat(i%2?'#2a1d14':'#e8dcc0')); tl.position.set(x,groundH(x,z)+2.9,z); tl.rotation.x=Math.PI; scene.add(tl); } }
   // groves and willows along the river banks
-  for(let i=0;i<110;i++){ const x=rand(-230,230); if(Math.abs(x-FORD.x)<12) continue; const side=Math.random()<0.5?-1:1, z=riverZ(x)+side*rand(11,19), y=groundH(x,z);
+  for(let i=0;i<110;i++){ const x=rand(-230,230); if(Math.abs(x-FORD.x)<12) continue; const side=Math.random()<0.5?-1:1, z=riverZ(x)+side*rand(11,19), y=groundH(x,z); if(Math.hypot(x-RAVSPOT.x,z-RAVSPOT.z)<8) continue;
     if(Math.random()<0.4){ const tr=new T3.Object3D(); TRUNKS.push(tr); tr.position.set(x,y+1.4,z); 
       const cr=bushMesh(); cr.scale.set(rand(1.6,2.4),rand(1.5,2.2),rand(1.6,2.4)); cr.position.set(x,y+3.4,z); sideCrowns(cr);  obstacles.push({x,z,r:0.5}); }
     else { const b=bushMesh(); b.scale.set(rand(1,1.8),rand(0.6,1.1),rand(1,1.8)); b.position.set(x,y+0.4,z);  obstacles.push({x,z,r:bushR(b)}); } }
@@ -265,6 +272,8 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   for(let i=0;i<150;i++){ const x=rand(-210,210), z=rand(-200,540); if(Math.hypot(x-CAMP.x,z-CAMP.z)<60||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<26||Math.hypot(x-PCAMP.x,z-PCAMP.z)<24||Math.abs(z-riverZ(x))<10||ARENA_EXCL.some(q=>Math.hypot(x-q.x,z-q.z)<q.R+4)) continue;
     const s=new T3.Object3D(); ROCKS.push(s); s.scale.set(rand(0.3,0.9),rand(0.2,0.5),rand(0.3,0.8)); s.position.set(x,groundH(x,z),z); s.rotation.y=rand(0,TAU); }
   { const cm=new T3.MeshLambertMaterial({map:crownTex,vertexColors:true,alphaTest:0.42,side:T3.DoubleSide}); windify(cm,5); instAll(CROWNS,crownGeo,cm,()=>new T3.Color().setHSL(rand(0.12,0.24),rand(0.2,0.45),rand(0.62,0.8)),true); }
-  instAll(TRUNKS,new T3.CylinderGeometry(0.14,0.23,2.8,8),trunk,null,true); instAll(ROCKS,rock,stone,null,true);
+  /* the tree over the place in the ravine: it stands behind the back of him who sits there, and its crown is above, not before the eyes */
+  { const f=0.35, x=RAVSPOT.x-Math.sin(f)*0.72, z=RAVSPOT.z-Math.cos(f)*0.72, y=groundH(x,z), tr=new T3.Object3D(); tr.position.set(x,y+1.35,z); tr.rotation.y=0.7; tr.scale.set(1.35,1.05,1.35); TRUNKS.push(tr); const cr=bushMesh(); cr.scale.set(2.2,1.7,2.2); cr.position.set(x,y+3.9,z); sideCrowns(cr); obstacles.push({x,z,r:0.4}); }
+  instAll(TRUNKS,trunkGeo(),barkMat(),null,true); instAll(ROCKS,rock,stone,null,true);
 })();
 

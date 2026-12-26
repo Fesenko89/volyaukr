@@ -59,7 +59,7 @@ const RACK={x:CAMP.x-30,z:CAMP.z-101};
 function nextWeapon(){ const order=['akinak','sagaris','spear']; P.weapon=order[(order.indexOf(P.weapon)+1)%3]; showWeapon(); const w=WEAP[P.weapon];
   banner(w.name,{akinak:'Швидкий і легкий. Добрий для серій і рипостів',sagaris:'Повільна бойова сокира: важко лупить і ламає рівновагу, важкий удар трощить щит',spear:'Довгий спис: б\'є далеко, але вузько, тримай ворога на відстані'}[P.weapon],3.4); sfx.dig(); }
 // HUD: flask, stance, weapon, lock marker, rally bar
-const combatHud=(()=>{ const d=document.createElement('div'); d.style.cssText='position:fixed;left:16px;bottom:44px;pointer-events:none;z-index:6;font:600 12px/1.35 system-ui,sans-serif;color:#efe2c4;text-shadow:0 1px 3px #000';
+const combatHud=(()=>{ const d=document.createElement('div'); d.id='combatHud'; d.style.cssText='position:fixed;left:16px;bottom:44px;pointer-events:none;z-index:6;font:600 12px/1.35 system-ui,sans-serif;color:#efe2c4;text-shadow:0 1px 3px #000';
   d.hidden=true; document.body.appendChild(d); return d; })();
 const lockEl=(()=>{ const d=document.createElement('div'); d.style.cssText='position:fixed;width:14px;height:14px;margin:-7px 0 0 -7px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 6px #000;pointer-events:none;z-index:7'; d.hidden=true; document.body.appendChild(d); return d; })();
 const rallyEl=(()=>{ const i=document.createElement('i'); i.style.cssText='position:absolute;inset:0;transform-origin:left center;background:#e0902a;opacity:.85;transform:scaleX(0)'; const hp=document.getElementById('hpFill'); if(hp&&hp.parentElement) hp.parentElement.insertBefore(i,hp); return i; })();

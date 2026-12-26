@@ -19,7 +19,7 @@ function bankLoad(){ if(BANK.asked||!AC) return; BANK.asked=true;
   for(const k in LOOPS) loopLoad(k); }
 
 /* play a random recording of a group; o: {pos, pan, rate, delay, own}. Returns false when there is no recording to play */
-function play(g,vol,o){ if(!AC||!BANK.buf||!BANK.map[g]) return false; if(muted) return true; o=o||{};
+function play(g,vol,o){ if(!AC||!BANK.buf||!BANK.map[g]) return false; if(muted||filmHeard()) return true; o=o||{};
   const now=AC.currentTime, gap=BGAP[g]||0.03; if(now-(BANK.last[g]||-9)<gap) return true;
   const pos=o.pos||(o.own?null:SPOS); let v=vol, pan=o.pan||0, far=0;
   if(pos){ far=near2(pos,P.pos); if(far>95) return true; v*=1/(1+Math.pow(far/11,1.6)); if(far>1.2) pan=panTo(pos.x,pos.z)*Math.min(1,far/5); }
@@ -98,7 +98,7 @@ function loopLoad(k){ const L=LOOPS[k]; fetch('sfx/loop-'+k+'.mp3').then(r=>r.ok
     s.connect(f); f.connect(g); if(AC.createStereoPanner){ L.pan=AC.createStereoPanner(); g.connect(L.pan); L.pan.connect(master); } else g.connect(master);
     s.start(0,Math.random()*L.len); L.g=g; L.f=f; L.src=s; if(k==='wind'&&wind){ try{ wind.stop(); }catch(err){} } }).catch(err=>console.warn('sound bed',k,err)); }
 function bed(k,v,pan,cut){ const L=LOOPS[k]; if(!L.src) return; const t=AC.currentTime; L.g.gain.setTargetAtTime(v,t,0.5); if(L.pan) L.pan.pan.setTargetAtTime(pan||0,t,0.25); L.f.frequency.setTargetAtTime(cut||16000,t,0.3); L.v=v; }
-function bedTick(){ const on=G.state==='play'||G.state==='choice'||G.state==='title'; if(!on){ for(const k in LOOPS) bed(k,0); return; }
+function bedTick(){ const on=(G.state==='play'||G.state==='choice'||G.state==='title')&&!filmHeard(); if(!on){ for(const k in LOOPS) bed(k,0); return; }
   const S=todSample(TOD.cur), p=P.pos, Y=insideYurt(p,p.y), roof=Y?0.35:1, muf=Y?1100:0, st=WX.storm;
   bed('wind',(0.3+0.5*st+(P.mounted?0.45*clamp(P.speed/17,0,1):0))*roof,0,muf||(P.mounted?900+clamp(P.speed/17,0,1)*5000:2600));
   bed('birds',S.night<0.6&&G.state!=='title'?0.42*(1-S.night/0.6)*(1-clamp(st*2,0,1))*(SCORE.now==='battle'?0.3:1)*roof:0,0,muf);
@@ -117,7 +117,6 @@ const CALM_STATES=new Set(['idle','patrol','look','return','suspect',undefined])
 function inFight(){ if(D.on) return !(D.cfg&&D.cfg.train); for(const e of ents) if(e.hostile&&!e.dead&&!CALM_STATES.has(e.state)&&near2(e.pos,P.pos)<42) return true; return false; }
 function scoreWanted(real){ if(!['play','choice','paused'].includes(G.state)||filmQuiet()) return null; if(G.state!=='play') return SCORE.now;
   if(inFight()) SCORE.hold=7; else SCORE.hold-=real; if(SCORE.hold>0) return 'battle';
-  if(MUSIC.gain&&musicWanted()>0) return null;
   if((G.phase==='night'||(G.phase==='raid'&&PLAN.k===1))&&!G.alarm) return 'stealth';
   if(SCORE.now==='steppe'||SCORE.now==='dusk') return SCORE.now;
   SCORE.rest-=real; if(SCORE.rest>0) return null; return todSample(TOD.cur).night>0.25||TOD.cur>0.64?'dusk':'steppe'; }

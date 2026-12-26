@@ -97,7 +97,7 @@ kbd{font-family:var(--body);font-weight:700;font-size:12px;color:var(--ink);bord
 #vignette{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(160,20,10,.65) 100%)}
 #fearveil{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(224,116,44,.4) 100%);transition:opacity .3s}
 
-#banner{position:fixed;left:16px;right:16px;top:22%;text-align:center;pointer-events:none;z-index:6;opacity:0;transition:opacity .6s,transform .6s;transform:translateY(10px)}
+#banner{position:fixed;left:16px;right:16px;top:12%;text-align:center;pointer-events:none;z-index:6;opacity:0;transition:opacity .6s,transform .6s;transform:translateY(10px)}
 #banner.on{opacity:1;transform:none}
 #banner b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(28px,5.5vw,54px);letter-spacing:.06em;text-shadow:0 3px 14px rgba(0,0,0,.75);text-wrap:balance}
 #banner span{display:block;margin-top:6px;font-size:clamp(13px,1.8vw,17px);letter-spacing:.2em;text-transform:uppercase;color:var(--gold);text-shadow:0 1px 6px #000}
@@ -174,6 +174,20 @@ a.link:hover{border-color:var(--gold)}
 @media (prefers-reduced-motion:reduce){
   .num,.toast,.fr.hot i,.will.up{animation:none}
   #banner,#say{transition:none}
+}
+/* phones: the clock and the three small buttons stand on the left one under the other, titles keep to the free middle, nothing lies on the buttons */
+body.asking .qmark,body.asking .talkmk,body.asking .sidemk,body.asking .ind,body.asking #vbtns,body.asking #compass,body.asking #banner{opacity:0!important;pointer-events:none!important}
+@media (max-height:520px){.screen{align-items:flex-start}#title p,#title .willnote{display:none}#title h1{font-size:64px}}
+@media (pointer:coarse){
+  #hud #clk{left:18px;top:calc(12px + env(safe-area-inset-top,0px))}
+  body #vbtns{left:12px;top:calc(50px + env(safe-area-inset-top,0px));transform:none}
+  .vitals{top:calc(96px + env(safe-area-inset-top,0px))}
+}
+@media (pointer:coarse) and (orientation:portrait){#banner{top:31%}#banner b{font-size:30px}}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+  .right .toasts{position:fixed;right:auto;left:50%;bottom:10px;transform:translateX(-50%);justify-items:center;width:max-content;max-width:42vw}
+  #banner{left:200px;right:250px;top:16%}#banner b{font-size:28px}#banner span{font-size:12px;letter-spacing:.12em}
+  body #compass{top:10px;width:30vw}
 }
 </style>
 
@@ -409,7 +423,7 @@ a.link:hover{border-color:var(--gold)}
 
 
 
-<script src="game.js?v=240" onload="VOLYA_LOAD.code()"></script>
+<script src="game.js?v=241" onload="VOLYA_LOAD.code()"></script>
 <script type="importmap">
 {
   "imports": {

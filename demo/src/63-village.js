@@ -15,7 +15,7 @@ function vilRoute(a,b){ const A=inCampRing(a), B=inCampRing(b), out=[]; if(A!==B
 const vilFar=p=>Math.hypot(p.x-camera.position.x,p.z-camera.position.z);
 function vilGo(m,to,then){ m.path=vilRoute(m.e.pos,to); m.then=then; m.e.job='errand'; if(vilFar(m.e.pos)>70&&vilFar(to)>42){ m.e.pos.x=to.x; m.e.pos.z=to.z; m.path.length=0; } }
 function vilHands(e,on){ const h=e.h; if(!h||!h.handR) return; for(const q of [h.handR,h.handL]) for(const o of q.children){ if(o===e.boutSword) continue; if(!on){ if(o._vil===undefined) o._vil=o.visible; o.visible=false; } else if(o._vil!==undefined){ o.visible=o._vil; o._vil=undefined; } } }
-FJOBS.errand=(e,p,dt)=>{ const m=e.vil; if(!m||!m.path) return null; const q=m.path[0]; if(!q){ const f=m.then; m.then=null; m.path=null; if(f) f(); return null; }
+FJOBS.errand=(e,p,dt)=>{ const m=e.vil; if(!m||!m.path) return null; if(m.at==='bed'&&m.path.length===1&&Math.hypot(m.path[0].x-e.pos.x,m.path[0].z-e.pos.z)<1.5) m.path.length=0; /* the door is one, those who sleep there go in as they come and do not crowd at it */ const q=m.path[0]; if(!q){ const f=m.then; m.then=null; m.path=null; if(f) f(); return null; }
   const fx=q.x-e.pos.x, fz=q.z-e.pos.z, l=Math.hypot(fx,fz); if(l<(m.path.length>1?1.6:0.25)){ m.path.shift(); return null; }
   const sp=(e.kind==='kid'?1.9:1.55)*(e.scale||1)*(m.fast?1.5:1); let hx=fx/l, hz=fz/l;
   /* round whatever stands in the way: he picks a side once and keeps to it until he is past, so that nobody trembles against a post */

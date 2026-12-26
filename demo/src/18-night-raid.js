@@ -3,7 +3,7 @@ const PL={x:PCAMP.x-34,z:PCAMP.z-6}, RV={x:LOOK.x+10,z:LOOK.z+30};
 const NIGHT={horses:[],sentries:[],dogs:[],built:false,cut:false,done:false,barkT:0,dogWarn:false};
 G.sus=0;
 const fadeEl=(()=>{ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s;z-index:50'; document.body.appendChild(d); return d; })();
-const susEl=(()=>{ const d=document.createElement('div'); d.style.cssText='position:fixed;top:70px;left:50%;transform:translateX(-50%);width:220px;text-align:center;font:600 12px/1.2 sans-serif;color:#e8dcc0;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5';
+const susEl=(()=>{ const d=document.createElement('div'); d.id='susp'; d.style.cssText='position:fixed;top:70px;left:50%;transform:translateX(-50%);width:220px;text-align:center;font:600 12px/1.2 sans-serif;color:#e8dcc0;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5';
   d.innerHTML='<div>Пильність варти</div><div style="margin-top:4px;height:7px;background:rgba(0,0,0,.45);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:0;background:#e0b04a;transition:width .1s"></i></div>'; d.hidden=true; document.body.appendChild(d); return d; })();
 function torch(){ const g=new T3.Group(); const st=new T3.Mesh(new T3.CylinderGeometry(0.035,0.04,0.8,5),mat('#4a3020')); st.position.y=0.15; g.add(st);
   const hd=new T3.Mesh(new T3.CylinderGeometry(0.07,0.05,0.16,6),new T3.MeshStandardMaterial({color:'#ffb050',emissive:new T3.Color('#ff7a20'),emissiveIntensity:2.5})); hd.position.y=0.6; g.add(hd);

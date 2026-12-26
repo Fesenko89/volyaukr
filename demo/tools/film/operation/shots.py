@@ -19,9 +19,9 @@ def supine():
     for i,(x,a) in enumerate(((-.20,.1),(-.17,-.05),(-.145,.04))): rodmesh([(x,.74,1.372),(x+a*.12,.87,1.372)],.0028,'t',steel)
 def cutting(t,T,y0,step,ya,free=False):
     ka,yt,yc=snip(t,T,y0,step); wf=lambda y,sd:(min(.085,.26*max(0,y-yc)**.82)+.045*math.exp(-((y-yc-.085)/.055)**2)*sm(0,.05,y-yc)); SHIRT.set(wf,.0095 if free else .0075); tip=V((.0,yt-.032,top(0,yt-.032)+.004)); a=V((.03,-.90,-.42)) if free else V((.02,-.80,-.60)); h=hold2(doc,'R',ka,G['shear'],G['shearO'],.062,.075,tip,a,(1,-.05,-.10)); h['pole']=(.55,.7,-.8)
-    el=SHIRT.edge(yc+.075,1,wf(yc+.075,1)); dl=pinchat(doc,'L',up(el,.018),(-.62,-.10,-.78),(-.55,.35,-.4)); dl['pole']=(.4,-.9,-.6); b=.006*math.sin(t*1.7)
+    el=SHIRT.edge(yc+.075,1,wf(yc+.075,1)); dl=pinchat(doc,'L',up(el,.018),(-.84,.24,-.48),(.42,.42,-.80)); dl['pole']=(.35,-.45,-1.2); b=.006*math.sin(t*1.7)
     doc.pose(dict(at=(.50,yc*.8+.36),yaw=-math.radians(58),lean=.50+.02*math.sin(t*1.3),twist=0,neck=(.62,.10+.05*math.sin(t*.8),0),R=h,L=dl,breath=b)); draw2(doc,'R',h,SC[0],SC[1],.075); show(*SC[0],SC[1])
-    er=SHIRT.edge(yc+.085,-1,wf(yc+.085,-1)); nl=pinchat(nur,'L',up(er,.016)+V((-.010,0,0)),(.62,-.05,-.78),(.5,.45,-.45)); nl['pole']=(-.5,.8,-.6)
+    er=SHIRT.edge(yc+.085,-1,wf(yc+.085,-1)); nl=pinchat(nur,'L',up(er,.016)+V((-.010,0,0)),(.86,-.24,-.45),(-.42,-.42,-.80)); nl['pole']=(-.35,.40,-1.3)
     yh=min(-.30,yc-.14); hx,hy=(-.19,-.47) if free else (-.055,max(yh,-.42)); nr_=restat(nur,'R',V((hx,hy,top(hx,hy)+.012)),(.80,.25,-.42),(.25,-.05,-1)); nr_['pole']=(-.6,-.9,-.5)
     nur.pose(dict(at=(-.50,-.22+yc*.25),yaw=math.radians(84),lean=.42+.02*math.sin(t*1.1+1),neck=(.60,-.12+.07*math.sin(t*.7+2),0),L=nl,R=nr_,breath=-b))
 def cut_at(t):
@@ -34,9 +34,9 @@ SHOTS['near']=dict(d=3.6,init=near_init,at=near_at)
 def open_at(t):
     o=sm(.15,2.1,t); W_=lambda y,sd:lerp(.055,.140,o)*(.90+.10*math.cos((y+.15)*5)); SHIRT.set(W_,.008); hide_all=[hide(x) for x in alltools()]
     y1=-.20; y2=-.36; e1=SHIRT.edge(y1,1,W_(y1,1)); e2=SHIRT.edge(y2,1,W_(y2,1)); off=sm(2.5,3.2,t)
-    r=pinchat(doc,'R',up(e1,.012+.10*off)+V((.10*off,.05*off,0)),(-.60,-.25,-.76),(-.6,.3,-.5)); l=pinchat(doc,'L',up(e2,.012+.05*off)+V((.05*off,0,0)),(-.66,-.05,-.75),(-.55,.30,-.4)); r['pole']=(.6,.8,-.6); l['pole']=(.5,-.9,-.5)
+    r=pinchat(doc,'R',up(e1,.012+.10*off)+V((.10*off,.05*off,0)),(-.86,-.24,-.45),(.42,-.42,-.80)); l=pinchat(doc,'L',up(e2,.012+.05*off)+V((.05*off,0,0)),(-.86,.22,-.45),(.42,.42,-.80)); r['pole']=(.35,.40,-1.3); l['pole']=(.35,-.45,-1.2)
     doc.pose(dict(at=(.52,-.10),yaw=-math.radians(82),lean=.46-.16*off,neck=(.62-.12*off,.05+.35*sm(2.7,3.6,t)*(1-sm(4.3,4.9,t)),0),R=r,L=l))
-    e3=SHIRT.edge(-.22,-1,W_(-.22,-1)); nl=pinchat(nur,'L',up(e3,.014),(.6,-.05,-.8),(.5,.45,-.45)); nl['pole']=(-.5,.8,-.6); np_=key(t,[(0,(-.075,-.40,1.22)),(1.1,(-.075,-.40,1.22)),(2.0,(-.066,-.545,1.155)),(2.35,(-.050,-.548,1.112))]); L=nur.local('R',G['flat']); nr_=dict(T=np_,rot=frame((.86,-.05,-.50),(.35,.35,-.85),'R'),off=tuple(L['middle']),g=gmix('flat','holder',0),pole=(-.6,-.9,-.4))
+    e3=SHIRT.edge(-.22,-1,W_(-.22,-1)); nl=pinchat(nur,'L',up(e3,.014),(.86,-.24,-.45),(-.42,-.42,-.80)); nl['pole']=(-.35,.40,-1.3); np_=key(t,[(0,(-.075,-.40,1.22)),(1.1,(-.075,-.40,1.22)),(2.0,(-.066,-.545,1.155)),(2.35,(-.050,-.548,1.112))]); L=nur.local('R',G['flat']); nr_=dict(T=np_,rot=frame((.86,-.05,-.50),(.35,.35,-.85),'R'),off=tuple(L['middle']),g=gmix('flat','holder',0),pole=(-.6,-.9,-.4))
     nur.pose(dict(at=(-.50,-.36),yaw=math.radians(88),lean=.42,neck=(.58,-.20,0),L=nl,R=nr_)); h=hand(3,t); k=t/5; shoot((lerp(.10,.02,k)+h[0],lerp(.62,.46,k)+h[1],lerp(1.92,1.84,k)+h[2]),(0,-.27,1.16),42,(0,-.25,1.2),stop=4)
 def chestuv():
     """the drawing of the chest is in the skin itself and lies on him straight, as the needle laid it"""

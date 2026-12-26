@@ -59,20 +59,12 @@ function updateTOD(dt){
   if(!G.night&&['scout','reveal','raid','retreat','ambush'].includes(G.phase)){ TOD.dust=(TOD.dust||0)+dt*3; while(TOD.dust>1){ TOD.dust--; const x=rand(-40,110), z=rand(-200,-175); smoke.emit(x,groundH(x,z)+1,z,WIND_DIR.x*2,rand(1.5,3),WIND_DIR.z*2,rand(6,9),0.72,0.6,0.46,0); } }
 }
 
-/* ===== music: a short theme for the places one lingers (title, the elder's and seer's yurts, the shrine, the singer, the kurgan view, the ending) ===== */
-const MUSIC={src:null,gain:null,loading:false,level:0};
-function musicInit(){ if(!AC||MUSIC.loading) return; MUSIC.loading=true;
-  try{ fetch('music/theme.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(buf=>AC.decodeAudioData(buf,b=>{ MUSIC.gain=AC.createGain(); MUSIC.gain.gain.value=0; MUSIC.gain.connect(AC.destination); const src=AC.createBufferSource(); src.buffer=b; src.loop=true; src.connect(MUSIC.gain); src.start(); MUSIC.src=src; },()=>{})).catch(err=>console.warn('music',err)); }catch(err){} }
-/* the prologue has only the sounds of its scenes: the theme of the title goes quiet at once and stays away until the first ride */
-const filmQuiet=()=>!!(FEAT.oles&&(FEAT.oles.on||FEAT.oles.pend||FEAT.oles.quiet));
-function musicWanted(){ if(filmQuiet()&&G.state!=='title') return 0;
-  if(G.state==='title') return 0.5; if(G.state==='win') return 0.6; if(G.state==='paused'||G.state==='choice') return MUSIC.level;
-  if(G.state!=='play') return 0;
-  if(G.cine) return 0.6;
-  const Y=insideYurt(P.pos,P.pos.y); if(Y&&(Y===G.elderYurt||Y===G.seerYurt)) return 0.42;
-  if(dP(SHRINE)<18) return 0.45;
-  if(G.bard&&dP(G.bard.pos)<11) return 0.4;
-  return 0; }
-function updateMusic(dt){ if(!MUSIC.gain) return; const w=musicWanted(); MUSIC.level+=clamp(w-MUSIC.level,-dt*(filmQuiet()?4:0.35),dt*0.25); MUSIC.gain.gain.value=muted?0:MUSIC.level*0.7*MUSVOL;
-  if(wind&&wind.g) wind.g.gain.value=0.6*(1-MUSIC.level); }
+/* ===== the old title theme is gone: the title, the yurts and the shrine have the sounds of the place and nothing else.
+   MUSIC stays as an empty name for the parts that ask whether a theme is playing ===== */
+const MUSIC={gain:null,level:0};
+/* the prologue has only the sounds of its film: no score until it is over */
+const filmQuiet=()=>!!(FEAT.oles&&(FEAT.oles.on||FEAT.oles.pend));
+function musicWanted(){ return 0; }
+function musicInit(){}
+function updateMusic(){ if(wind&&wind.g) wind.g.gain.value=0.6; }
 document.addEventListener('pointerdown',()=>{ ac(); if(AC&&AC.state==='suspended') AC.resume(); musicInit(); },{once:false});
