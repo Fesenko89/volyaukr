@@ -4245,7 +4245,7 @@ const _fr=s=>()=>{ s=(Math.imul(s,1664525)+1013904223)|0; return (s>>>0)/4294967
     const leaf=(o,ang,L,w,c)=>{ const dx=Math.cos(ang), dz=Math.sin(ang), m=at(o,dx*L*0.55,L*0.28,dz*L*0.55), e=at(o,dx*L,L*0.12,dz*L), sx=-dz*w, sz=dx*w; tri(o,at(m,sx,0,sz),at(m,-sx,0,-sz),c,0.85); tri(at(m,sx,0,sz),e,at(m,-sx,0,-sz),c,1.05); };
     const num=kind==='daisy'?6:kind==='poppy'?4:4;
     for(let f=0;f<num;f++){ const an=f*2.4+r(), d=(0.05+0.16*r())*(f?1:0.3), x=Math.cos(an)*d, z=Math.sin(an)*d;
-      if(kind==='poppy'){ const h=0.40+0.22*r(), S=stem(x,z,h,0.0042,'#66793f'), o=S.top, R=0.036+0.012*r(), red=['#c5210f','#b81a10','#d2300f'][f%3]; for(let k=0;k<3;k++) leaf(S.q(0.08+k*0.16),r()*TAU,0.10+0.05*r(),0.012,'#5f7440');
+      if(kind==='poppy'){ const h=0.40+0.22*r(), S=stem(x,z,h,0.0042,'#66793f'), o=S.top, R=0.036+0.012*r(), red=['#a01c0e','#93170f','#ab280e'][f%3]; for(let k=0;k<3;k++) leaf(S.q(0.08+k*0.16),r()*TAU,0.10+0.05*r(),0.012,'#5f7440');
         for(let k=0;k<4;k++){ const w=k/4*TAU+0.3, rr=k%2?R*0.92:R, up=k%2?0.013:0.007, p=(u,v)=>{ const g=w+(u-0.5)*1.75, l=rr*v*(1-0.10*Math.abs(u-0.5)); return at(o,Math.cos(g)*l,up+0.030*v*v+0.004*Math.sin(u*9+k)*v,Math.sin(g)*l); }; for(let u=0;u<3;u++){ tri(o,p(u/3,0.55),p((u+1)/3,0.55),red,0.42); quad(p(u/3,0.55),p((u+1)/3,0.55),p((u+1)/3,1),p(u/3,1),red,0.95,1.1); } }
         for(let k=0;k<5;k++) tri(at(o,Math.cos(k*1.257)*0.008,0.010,Math.sin(k*1.257)*0.008),at(o,Math.cos((k+1)*1.257)*0.008,0.010,Math.sin((k+1)*1.257)*0.008),at(o,0,0.022,0),'#1d1a16',1); }
       else if(kind==='yarrow'){ const h=0.36+0.20*r(), S=stem(x,z,h,0.0045,'#74814f'), o=S.top; for(let k=0;k<4;k++) leaf(S.q(0.08+k*0.2),r()*TAU,0.09,0.008,'#6f7f4c'); for(let k=0;k<9;k++){ const g=k*2.4, q=0.011*Math.sqrt(k)*1.35, c=at(o,Math.cos(g)*q,0.012-q*q*6,Math.sin(g)*q), y=['#d9b63a','#e2c552','#c9a22c'][k%3]; for(let u=0;u<4;u++) tri(at(c,Math.cos(u*HP_)*0.0088,0,Math.sin(u*HP_)*0.0088),at(c,Math.cos((u+1)*HP_)*0.0088,0,Math.sin((u+1)*HP_)*0.0088),at(c,0,0.006,0),y,0.85+0.1*u); if(k<4) tri(at(o,0,-0.035,0),at(c,0.002,0,0),at(c,-0.002,0,0.002),'#74814f',0.9); } }
@@ -10442,8 +10442,8 @@ if(GROUND_MESH){ const gm=GROUND_MESH.material, prev=gm.onBeforeCompile;
         vec3 soil=vec3(0.335,0.262,0.182)*(0.30+2.9*L), dry=vec3(0.44,0.375,0.225)*(0.28+2.9*L), grn=mix(vec3(dot(s,vec3(0.33))),s,0.55)*vec3(0.80,0.86,0.86);
         vec3 turf=mix(dry,grn,clamp(gr*(0.25+wet*0.75),0.0,1.0)*0.85); float bare=clamp(mk.b+(n3-0.5)*0.55*step(0.02,mk.b)+(0.5-rl.b)*0.5*mk.b,0.0,1.0); vec3 g=mix(turf,soil,smoothstep(0.25,0.8,bare));
         /* far away the eye sees the tops of the grass rather than the soil under it */
-        float far=length(vViewPosition), cv=mk.g*smoothstep(14.0,80.0,far); g=mix(g,mix(vec3(0.34,0.29,0.17),vec3(0.21,0.225,0.11),wet)*(0.95+0.6*n2),cv*0.8);
-        g*=(0.74+0.52*mix(n1,n2,0.5))*vec3(0.335,0.285,0.205)*(1.0-0.42*mk.g*(1.0-smoothstep(40.0,130.0,far))); float q=dot(vColor.rgb,vec3(0.3,0.59,0.11))/0.235; diffuseColor.rgb=g*clamp(q,0.06,1.12)/max(vColor.rgb,vec3(0.02)); sodN=(rl.rg-0.5)*2.0*(1.0-smoothstep(18.0,60.0,far))*1.15; }
+        float far=length(vViewPosition), cv=mk.g*smoothstep(9.0,52.0,far); g=mix(g,mix(vec3(0.34,0.29,0.17),vec3(0.21,0.225,0.11),wet)*(0.95+0.6*n2)*(1.0+0.32*cv),cv*0.84);
+        g*=(0.74+0.52*mix(n1,n2,0.5))*vec3(0.335,0.285,0.205)*(1.0-0.40*mk.g*(1.0-smoothstep(12.0,56.0,far))); float q=dot(vColor.rgb,vec3(0.3,0.59,0.11))/0.235; diffuseColor.rgb=g*clamp(q,0.06,1.12)/max(vColor.rgb,vec3(0.02)); sodN=(rl.rg-0.5)*2.0*(1.0-smoothstep(18.0,60.0,far))*1.15; }
       diffuseColor.rgb*=1.0-cloudShade(vCloudP);`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n if(uReal>0.5) normal=normalize(normal+(viewMatrix*vec4(sodN.x,0.0,-sodN.y,0.0)).xyz);'); };
   gm.onBeforeCompile=patch; gm.customProgramCacheKey=()=>'ground|sod'+STEP.on+!!SOD_LITE.tex; gm.needsUpdate=true; STEP.patch=patch; }
 
@@ -10503,8 +10503,8 @@ function steppeBuild(){
     const m=new T3.MeshLambertMaterial({map:bake.texture,side:T3.DoubleSide,alphaTest:0.38}); m.alphaToCoverage=true;
     return make(g,m,L,`${place(L,cam,`float on=smoothstep(aOff.z*0.8,aOff.z*0.8+0.15,gd.g*(0.30+0.70*patchy))*edge*smoothstep(${lo[0].toFixed(1)},${lo[1].toFixed(1)},de)*(1.0-smoothstep(${hi[0].toFixed(1)},${hi[1].toFixed(1)},de));`)} ${WIND}
       float sz=(0.66+0.40*aOff.w)*on*${big.toFixed(2)}, hh=position.y; vec3 q=vec3(position.x*ca-position.z*sa,position.y/${Math.sqrt(big).toFixed(3)},position.x*sa+position.z*ca); vec2 lean=vec2(0.86,0.5)*(bend-0.2)*hh*hh*0.9;
-      vec3 transformed=vec3(wp.x+(q.x+lean.x)*sz,gd.r-0.03+(q.y-dot(lean,lean)*0.4)*sz,wp.y+(q.z+lean.y)*sz); vG=mix(vec3(1.0),vec3(0.60,0.83,0.55),clamp(wetV*0.9-0.1,0.0,1.0))*(0.86+0.26*aOff.z)*(1.0+0.26*max(roll,0.0)*hh)*mix(1.45,1.85,smoothstep(16.0,60.0,de)); vTip=smoothstep(0.1,0.8,hh);`,
-      ` vec4 ft=texture2D(map,vMapUv); diffuseColor=vec4(ft.rgb*vG,min(1.0,ft.a*1.5));\n #include <alphatest_fragment>\n`,key); };
+      vec3 transformed=vec3(wp.x+(q.x+lean.x)*sz,gd.r-0.03+(q.y-dot(lean,lean)*0.4)*sz,wp.y+(q.z+lean.y)*sz); vG=mix(vec3(1.0),vec3(0.60,0.83,0.55),clamp(wetV*0.9-0.1,0.0,1.0))*(0.86+0.26*aOff.z)*(1.0+0.26*max(roll,0.0)*hh)*mix(1.80,1.98,smoothstep(16.0,60.0,de)); vTip=smoothstep(0.1,0.8,hh);`,
+      ` vec4 ft=texture2D(map,vMapUv); diffuseColor=vec4(ft.rgb*vG,min(1.0,ft.a*1.5)); /* with distance the single plants melt into the colour of the whole meadow, the same the ground takes there: no dots on the hills */ { float fd=length(vViewPosition); vec3 mw=mix(vec3(0.34,0.29,0.17),vec3(0.21,0.225,0.11),wetV)*vec3(0.335,0.285,0.205)*(1.24+0.24*vTip); diffuseColor.rgb=mix(diffuseColor.rgb,mw,0.35*smoothstep(12.0,30.0,fd)+0.42*smoothstep(35.0,110.0,fd)); }\n #include <alphatest_fragment>\n`,key); };
   card(120,172,1.0,[15,24],[44,58],'uCam','mid'); card(330,255,1.75,[42,56],[128,162],'uCamF','far');
 
   // ---- short grass between the plants, thicker than on the lighter levels
@@ -13509,6 +13509,19 @@ if(DNK.length){ const _dp=FEAT.post; let told=false; FEAT.post=function(real){ _
 CODEX.push({id:'donkeys',t:'Віслюки проти кінноти',s:'Геродот, IV.129',x:'У Скіфії не було ні віслюків, ні мулів: Геродот пояснює це холодом. Скіфські коні ніколи не бачили таких звірів і не чули їхнього голосу. Щойно віслюк ревів, вершники посеред атаки завертали назад, бо коні ставали дибки й нашорошували вуха. Перси навіть лишили віслюків у покинутому таборі, щоб скіфи чули їх і думали, що військо на місці.'});
 CODEX.push({id:'cats',t:'Коти: художня вільність',s:'Примітка авторів гри',x:'Свійських котів у скіфському таборі VI ст. до н. е., найімовірніше, не було: генетики вважають, що до Європи вони потрапили близько двох тисяч років тому. Кицьки біля возів тут заради затишку. А от собаки кочували зі степовими народами здавна.'});
 { const _cp=typeof catPet==='function'?catPet:null; if(_cp) catPet=function(c){ codexOpen('cats'); return _cp(c); }; }
+/* ================= What lies about in a camp where people live: straw, pebbles, dung cakes drying for the fire ================= */
+/* wood is scarce in the steppe, so the herders of all times have dried dung for fuel; it lies in rows on the sunny side, away from the tents */
+try{ (function(){ if(isTouch||!GROUND_MESH) return; let s=5; const r=()=>{ s=(s*16807)%2147483647; return s/2147483647; }, M=new T3.Matrix4(), Q=new T3.Quaternion(), E=new T3.Euler(), S=new V(), P0=new V(), C=new T3.Color(), up=new V(0,1,0), n=new V(), q2=new T3.Quaternion();
+  const mat=new T3.MeshLambertMaterial({color:'#ffffff'}); const make=(g,N,put)=>{ const m=new T3.InstancedMesh(g,mat,N); let k=0; for(let i=0;i<N*3&&k<N;i++){ const o=put(k); if(!o) continue; const {x,z,y,rx,ry,rz,sx,sy,sz,c}=o, h=groundH(x,z); n.set(groundH(x-0.3,z)-groundH(x+0.3,z),0.6,groundH(x,z-0.3)-groundH(x,z+0.3)).normalize(); q2.setFromUnitVectors(up,n); Q.setFromEuler(E.set(rx||0,ry||0,rz||0)).premultiply(q2); m.setMatrixAt(k,M.compose(P0.set(x,h+y,z),Q,S.set(sx,sy,sz))); m.setColorAt(k,C.set(c)); k++; } m.count=k; m.receiveShadow=true; m.computeBoundingSphere(); scene.add(m); return m; };
+  const ring=(a,b)=>{ const t=r()*TAU, d=a+(b-a)*Math.sqrt(r()); return [CAMP.x+Math.sin(t)*d,CAMP.z+Math.cos(t)*d]; };
+  /* straw is thicker in patches: where fodder was carried and beds were shaken out */
+  const nests=Array.from({length:26},()=>ring(6,56)); const g1=new T3.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+  make(g1,1500,()=>{ let x,z; if(r()<0.7){ const c=nests[r()*nests.length|0], t=r()*TAU, d=2.4*Math.pow(r(),0.8); x=c[0]+Math.sin(t)*d; z=c[1]+Math.cos(t)*d; } else [x,z]=ring(4,62); return {x,z,y:0.008+0.006*r(),ry:r()*TAU,rz:(r()-0.5)*0.12,sx:0.09+0.20*r(),sy:1,sz:0.004+0.003*r(),c:['#b59c5e','#a88d50','#c6b077','#93793f'][r()*4|0]}; });
+  make(new T3.IcosahedronGeometry(1,0),420,()=>{ const [x,z]=ring(3,64), a=0.010+0.030*r()*r(); return {x,z,y:a*0.15,rx:r()*6,ry:r()*6,sx:a*(1+0.6*r()),sy:a*0.7,sz:a,c:['#8b8373','#756b5b','#9c917c','#5f574b'][r()*4|0]}; });
+  /* dung cakes: two small fields at the edge of the camp */
+  const F=[[CAMP.x+47,CAMP.z-34,0.4],[CAMP.x-38,CAMP.z-46,1.1]]; let w=0; const g3=new T3.SphereGeometry(1,9,5,0,TAU,0,Math.PI/2);
+  make(g3,64,()=>{ const f=F[w<32?0:1], i=w%32; w++; const a=(i%8-3.5)*0.34+(r()-0.5)*0.07, b=((i/8|0)-1.5)*0.36+(r()-0.5)*0.07, c=Math.cos(f[2]), d=Math.sin(f[2]), k=0.105+0.03*r(); return {x:f[0]+a*c+b*d,z:f[1]-a*d+b*c,y:-0.004,ry:r()*6,sx:k,sy:0.030+0.012*r(),sz:k*(0.88+0.2*r()),c:['#4a3a26','#54432c','#5e4c33'][r()*3|0]}; });
+})(); }catch(err){ console.warn('litter',err); }
 requestAnimationFrame(frame);
 
 }

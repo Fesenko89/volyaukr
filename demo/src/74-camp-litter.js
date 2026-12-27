@@ -1,0 +1,13 @@
+/* ================= What lies about in a camp where people live: straw, pebbles, dung cakes drying for the fire ================= */
+/* wood is scarce in the steppe, so the herders of all times have dried dung for fuel; it lies in rows on the sunny side, away from the tents */
+try{ (function(){ if(isTouch||!GROUND_MESH) return; let s=5; const r=()=>{ s=(s*16807)%2147483647; return s/2147483647; }, M=new T3.Matrix4(), Q=new T3.Quaternion(), E=new T3.Euler(), S=new V(), P0=new V(), C=new T3.Color(), up=new V(0,1,0), n=new V(), q2=new T3.Quaternion();
+  const mat=new T3.MeshLambertMaterial({color:'#ffffff'}); const make=(g,N,put)=>{ const m=new T3.InstancedMesh(g,mat,N); let k=0; for(let i=0;i<N*3&&k<N;i++){ const o=put(k); if(!o) continue; const {x,z,y,rx,ry,rz,sx,sy,sz,c}=o, h=groundH(x,z); n.set(groundH(x-0.3,z)-groundH(x+0.3,z),0.6,groundH(x,z-0.3)-groundH(x,z+0.3)).normalize(); q2.setFromUnitVectors(up,n); Q.setFromEuler(E.set(rx||0,ry||0,rz||0)).premultiply(q2); m.setMatrixAt(k,M.compose(P0.set(x,h+y,z),Q,S.set(sx,sy,sz))); m.setColorAt(k,C.set(c)); k++; } m.count=k; m.receiveShadow=true; m.computeBoundingSphere(); scene.add(m); return m; };
+  const ring=(a,b)=>{ const t=r()*TAU, d=a+(b-a)*Math.sqrt(r()); return [CAMP.x+Math.sin(t)*d,CAMP.z+Math.cos(t)*d]; };
+  /* straw is thicker in patches: where fodder was carried and beds were shaken out */
+  const nests=Array.from({length:26},()=>ring(6,56)); const g1=new T3.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+  make(g1,1500,()=>{ let x,z; if(r()<0.7){ const c=nests[r()*nests.length|0], t=r()*TAU, d=2.4*Math.pow(r(),0.8); x=c[0]+Math.sin(t)*d; z=c[1]+Math.cos(t)*d; } else [x,z]=ring(4,62); return {x,z,y:0.008+0.006*r(),ry:r()*TAU,rz:(r()-0.5)*0.12,sx:0.09+0.20*r(),sy:1,sz:0.004+0.003*r(),c:['#b59c5e','#a88d50','#c6b077','#93793f'][r()*4|0]}; });
+  make(new T3.IcosahedronGeometry(1,0),420,()=>{ const [x,z]=ring(3,64), a=0.010+0.030*r()*r(); return {x,z,y:a*0.15,rx:r()*6,ry:r()*6,sx:a*(1+0.6*r()),sy:a*0.7,sz:a,c:['#8b8373','#756b5b','#9c917c','#5f574b'][r()*4|0]}; });
+  /* dung cakes: two small fields at the edge of the camp */
+  const F=[[CAMP.x+47,CAMP.z-34,0.4],[CAMP.x-38,CAMP.z-46,1.1]]; let w=0; const g3=new T3.SphereGeometry(1,9,5,0,TAU,0,Math.PI/2);
+  make(g3,64,()=>{ const f=F[w<32?0:1], i=w%32; w++; const a=(i%8-3.5)*0.34+(r()-0.5)*0.07, b=((i/8|0)-1.5)*0.36+(r()-0.5)*0.07, c=Math.cos(f[2]), d=Math.sin(f[2]), k=0.105+0.03*r(); return {x:f[0]+a*c+b*d,z:f[1]-a*d+b*c,y:-0.004,ry:r()*6,sx:k,sy:0.030+0.012*r(),sz:k*(0.88+0.2*r()),c:['#4a3a26','#54432c','#5e4c33'][r()*3|0]}; });
+})(); }catch(err){ console.warn('litter',err); }
