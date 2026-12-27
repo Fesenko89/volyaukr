@@ -18,12 +18,12 @@ def supine():
     global SHIRT; SHIRT=Shirt(); iv(); stand(-.06,.80,1.36); dish(.04,.80,1.367)
     for i,(x,a) in enumerate(((-.20,.1),(-.17,-.05),(-.145,.04))): rodmesh([(x,.74,1.372),(x+a*.12,.87,1.372)],.0028,'t',steel)
 def cutting(t,T,y0,step,ya,free=False):
-    ka,yt,yc=snip(t,T,y0,step); wf=lambda y,sd:(min(.085,.26*max(0,y-yc)**.82)+.045*math.exp(-((y-yc-.085)/.055)**2)*sm(0,.05,y-yc)); SHIRT.set(wf,.0095 if free else .0075); tip=V((.0,yt-.032,top(0,yt-.032)+.004)); a=V((.03,-.90,-.42)) if free else V((.02,-.80,-.60)); h=hold2(doc,'R',ka,G['shear'],G['shearO'],.062,.075,tip,a,(1,-.05,-.10)); h['pole']=(.55,.7,-.8)
+    ka,yt,yc=snip(t,T,y0,step); ys=y0-step*(t/T-.17); wf=lambda y,sd:(min(.085,.26*max(0,y-yc)**.82)+.045*math.exp(-((y-yc-.085)/.055)**2)*sm(0,.05,y-yc)); SHIRT.set(wf,.0095 if free else .0075); tip=V((.0,yt-.032,top(0,yt-.032)+.004)); a=V((.03,-.90,-.42)) if free else V((.02,-.80,-.60)); h=hold2(doc,'R',ka,G['shear'],G['shearO'],.062,.075,tip,a,(1,-.05,-.10)); h['pole']=(.55,.7,-.8)
     el=SHIRT.edge(yc+.075,1,wf(yc+.075,1)); dl=pinchat(doc,'L',up(el,.018),(-.84,.24,-.48),(.42,.42,-.80)); dl['pole']=(.35,-.45,-1.2); b=.006*math.sin(t*1.7)
-    doc.pose(dict(at=(.50,yc*.8+.36),yaw=-math.radians(58),lean=.50+.02*math.sin(t*1.3),twist=0,neck=(.62,.10+.05*math.sin(t*.8),0),R=h,L=dl,breath=b)); draw2(doc,'R',h,SC[0],SC[1],.075); show(*SC[0],SC[1])
+    doc.pose(dict(at=(.50,ys*.8+.36),yaw=-math.radians(58),lean=.50+.008*math.sin(t*1.3),twist=0,neck=(.62,.10+.05*math.sin(t*.8),0),R=h,L=dl,breath=b)); draw2(doc,'R',h,SC[0],SC[1],.075); show(*SC[0],SC[1])
     er=SHIRT.edge(yc+.085,-1,wf(yc+.085,-1)); nl=pinchat(nur,'L',up(er,.016)+V((-.010,0,0)),(.86,-.24,-.45),(-.42,-.42,-.80)); nl['pole']=(-.35,.40,-1.3)
     yh=min(-.30,yc-.14); hx,hy=(-.19,-.47) if free else (-.055,max(yh,-.42)); nr_=restat(nur,'R',V((hx,hy,top(hx,hy)+.012)),(.80,.25,-.42),(.25,-.05,-1)); nr_['pole']=(-.6,-.9,-.5)
-    nur.pose(dict(at=(-.50,-.22+yc*.25),yaw=math.radians(84),lean=.42+.02*math.sin(t*1.1+1),neck=(.60,-.12+.07*math.sin(t*.7+2),0),L=nl,R=nr_,breath=-b))
+    nur.pose(dict(at=(-.50,-.22+ys*.25),yaw=math.radians(84),lean=.42+.008*math.sin(t*1.1+1),neck=(.60,-.12+.07*math.sin(t*.7+2),0),L=nl,R=nr_,breath=-b))
 def cut_at(t):
     cutting(t,.78,.10,.034,0); h=hand(1,t); k=t/5; shoot((lerp(-.34,-.20,k)+h[0],lerp(2.02,1.80,k)+h[1],lerp(2.20,2.12,k)+h[2]),(.0,-.12,1.17),50,(0,-.05,1.18),stop=4)
 SHOTS['cut']=dict(d=5.0,init=supine,at=cut_at)

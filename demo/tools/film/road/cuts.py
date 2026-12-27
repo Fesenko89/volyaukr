@@ -68,6 +68,10 @@ def handside(P): # the raised hand of the shot
         if s_!=K.get('bside',s_): continue
         if len(ii)>10: h=P[ii].mean(0); b=(h[2],s_,h,R) if b is None or h[2]>b[0] else b
     return b
+def hand_init(k,s_):
+    """the hand of the simple model is taken off at the wrist, under the sleeve, and a living one is put in its place"""
+    global H3; import hand3; o=c.OB[k][0]; me=o.data; R=np.fromfile(f'{c.D}/{k}.rest',f4).reshape(-1,3)[c.OB[k][1]]; n=c.N('nohand'); t=n.add('ShaderNodeBsdfTransparent'); n.k(t.outputs[0],next(x for x in n.n if x.type=='OUTPUT_MATERIAL').inputs[0]); me.materials.append(n.m); far=R[:,0]*s_>.668
+    mi=np.empty(len(me.polygons),np.int32); me.polygons.foreach_get('material_index',mi); T=np.empty(len(me.loops),np.int32); me.loops.foreach_get('vertex_index',T); st=np.empty(len(me.polygons),np.int32); me.polygons.foreach_get('loop_start',st); mi[np.logical_and.reduceat(far[T],st)]=len(me.materials)-1; me.polygons.foreach_set('material_index',mi); me.update(); H3=hand3.obj(bpy,hand3.material(c.N,w.g['setp']),w.col.objects.link,s_)
 def blood_init():
     k=ol(); P=vertsat(k,K['d']*12); _,s_,h,R=handside(P); x=R[:,0]*s_; v=np.where(x>.44,.74-.36*np.clip((x-.62)/.24,0,1),0); c.OB[k][0].data.attributes.new('bld','FLOAT','POINT').data.foreach_set('value',v.astype(f4)); print('hand',s_,h.round(2),'x',x.max().round(2),flush=True)
     n=w.g['N']('drop'); n.b.inputs['Base Color'].default_value=(.16,.006,.005,1); w.g['setp'](n.b,Roughness=.12); global DR; DR=[]
@@ -76,10 +80,10 @@ def blood_init():
     global CF; sd=s_; ii=np.where((x>.655)&(x<.72))[0]; q=R[ii]; cy,cz=q[:,1].mean(),q[:,2].mean(); ry,rz=np.ptp(q[:,1])/2,np.ptp(q[:,2])/2; VV=[];nn=40; prof=[(.600,1.42),(.640,1.36),(.668,1.27),(.6835,1.24),(.6865,1.17),(.683,1.11),(.660,1.10)]
     for a,kk in prof:
         for j in range(nn): t_=j/nn*math.tau; wv=1+.045*math.sin(t_*3+a*60)+.03*math.sin(t_*7+a*25); VV.append((sd*a,cy+math.cos(t_)*(ry+.004)*kk*wv,cz+math.sin(t_)*(rz+.004)*kk*wv))
-    me=bpy.data.meshes.new('cuff'); me.from_pydata(VV,[],[(i*nn+j,i*nn+(j+1)%nn,(i+1)*nn+(j+1)%nn,(i+1)*nn+j) for i in range(len(prof)-1) for j in range(nn)]); me.shade_smooth(); n=c.N('cuffm'); cc,cn=w.g['cloth'](n,c.camo(n,(.08,.09,.05))); n.k(n.mixc(cc,(.055,.006,.004),n.ramp(n.noise(25,5),[(.40,0),(.62,.9)])),n.b.inputs['Base Color']); n.k(cn,n.b.inputs['Normal']); me.materials.append(n.m); me.attributes.new('rest','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.array(VV,f4).ravel()); me.attributes.new('green','FLOAT','POINT').data.foreach_set('value',np.ones(len(VV),f4)); o=bpy.data.objects.new('cuff',me); w.col.objects.link(o); so=o.modifiers.new('s','SUBSURF'); so.render_levels=2; so.levels=0; CF=(o,np.array(VV),np.where((x>.65)&(x<.76))[0],R)
+    me=bpy.data.meshes.new('cuff'); me.from_pydata(VV,[],[(i*nn+j,i*nn+(j+1)%nn,(i+1)*nn+(j+1)%nn,(i+1)*nn+j) for i in range(len(prof)-1) for j in range(nn)]); me.shade_smooth(); n=c.N('cuffm'); cc,cn=w.g['cloth'](n,c.camo(n,(.08,.09,.05))); n.k(n.mixc(cc,(.055,.006,.004),n.ramp(n.noise(25,5),[(.40,0),(.62,.9)])),n.b.inputs['Base Color']); n.k(cn,n.b.inputs['Normal']); me.materials.append(n.m); hand_init(k,s_); me.attributes.new('rest','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.array(VV,f4).ravel()); me.attributes.new('green','FLOAT','POINT').data.foreach_set('value',np.ones(len(VV),f4)); o=bpy.data.objects.new('cuff',me); w.col.objects.link(o); so=o.modifiers.new('s','SUBSURF'); so.render_levels=2; so.levels=0; CF=(o,np.array(VV),np.where((x>.65)&(x<.76))[0],R)
 def blood_each(t,f):
-    P=vertsat(ol(),pose(t)); o,Vr,ii,R0=CF; a,b=R0[ii],P[ii]; ca,cb=a.mean(0),b.mean(0); U,_s,Vt=np.linalg.svd((a-ca).T@(b-cb)); d=np.sign(np.linalg.det(Vt.T@U.T)); H=Vt.T@np.diag([1,1,d])@U.T; o.data.vertices.foreach_set('co',((Vr-ca)@H.T+cb).astype(f4).ravel()); o.data.update()
-    _,s_,h,R=handside(P); ii=np.where(R[:,0]*s_>.70)[0]; tip=P[ii[np.argmin(P[ii][:,2])]]
+    P=vertsat(ol(),pose(t)); o,Vr,ii,R0=CF; a,b=R0[ii],P[ii]; ca,cb=a.mean(0),b.mean(0); U,_s,Vt=np.linalg.svd((a-ca).T@(b-cb)); d=np.sign(np.linalg.det(Vt.T@U.T)); H=Vt.T@np.diag([1,1,d])@U.T; A_=M(H.tolist()).to_4x4(); A_.translation=V((cb-H@ca).tolist()); H3[0].matrix_world=A_; HW=H3[1][::7]@H.T+(cb-H@ca); o.data.vertices.foreach_set('co',((Vr-ca)@H.T+cb).astype(f4).ravel()); o.data.update()
+    _,s_,h,R=handside(P); ii=np.where(R[:,0]*s_>.70)[0]; tip=HW[np.argmin(HW[:,2])]
     for q,o in enumerate(DR): a=(t+q*.41)%1.0; o.hide_render=a<.45 and False; z=.5*9.8*max(0,a-.45)**2; o.location=(tip[0],tip[1],tip[2]-.004-z); s__=min(1,a/.45); o.scale=(s__*.9,s__*.9,s__*(1.15 if a<.45 else 1.5)); o.hide_render=z>1.3
 def hc(t): P=vertsat(ol(),pose(t)); return V(handside(P)[2].tolist())
 CUTS['blood']=dict(grass=70000,g=5,d=4.6,zr=(6,52),xr=(4,34),hand=.007,stop=2.8,crater=CR,hide=['Старший','Боєць'],init=blood_init,each=blood_each,cam=lambda t:(tuple(hc(t)+V((.42-.06*t/4.6,-.46+.04*t/4.6,.20))),tuple(hc(t)+V((0,0,-.02))),34,tuple(hc(t))))
@@ -98,11 +102,17 @@ def trunk():
     me.attributes.new('bld','FLOAT','POINT').data.foreach_set('value',a.astype(f4).ravel()); me.attributes.new('fu','FLOAT','POINT').data.foreach_set('value',fu.astype(f4).ravel())
     n=w.g['N']('bark2'); mt=w.math; fa=w.attr(n,'fu'); no=n.noise(24,7,.65); fi=n.noise(160,5,.6); base=n.mixc((.020,.016,.012),(.150,.122,.098),n.ramp(mt(n,'ADD',fa,mt(n,'MULTIPLY',mt(n,'SUBTRACT',no,.5),.9)),[(.30,0),(.78,1)])); base=n.mixc(base,(.235,.215,.180),n.ramp(n.noise(7,5),[(.56,0),(.74,.45)])); base=n.mixc(base,(.070,.085,.030),n.ramp(n.noise(4.5,6),[(.55,0),(.72,.50)])); b_=mt(n,'ADD',w.attr(n,'bld'),mt(n,'MULTIPLY',mt(n,'SUBTRACT',fi,.5),.55)); bm=n.ramp(b_,[(.34,0),(.58,1)]); n.k(n.mixc(base,(.085,.005,.004),bm),n.b.inputs['Base Color']); n.k(n.ramp(bm,[(0,.90),(1,.30)]),n.b.inputs['Roughness']); n.k(n.bump(fi,.6,.004,n.bump(no,.8,.010)),n.b.inputs['Normal']); me.materials.append(n.m); o=bpy.data.objects.new('trunk',me); w.col.objects.link(o); TK.append(o)
 TK=[]
-def fall_init(): trunk(); a=TK[0].data.attributes['bld'].data; q=np.empty(len(a),f4); a.foreach_get('value',q); TK.append(q); blood_init()
-def fall_each(t,f): TK[0].data.attributes['bld'].data.foreach_set('value',TK[1]*(t>1.86)); TK[0].data.update(); blood_each(t,f)
+def fall_init(): trunk(); a=TK[0].data.attributes['bld'].data; q=np.empty(len(a),f4); a.foreach_get('value',q); TK.append(q); lap_init(); blood_init()
+def lap_init():
+    """the lap under the short jacket: without it one looked up into an empty coat"""
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=20); o=bpy.context.object; me=o.data; me.shade_smooth(); n=c.N('lap'); V_=np.array([v.co for v in me.vertices]); V_=np.stack([V_[:,0]*.172,.945+V_[:,2]*.125,-.03+V_[:,1]*.118],1).astype(f4)
+    n.b.inputs['Base Color'].default_value=(.030,.034,.022,1); n.b.inputs['Roughness'].default_value=.95; me.materials.append(n.m); global LAP; LAP=(o,V_)
+def lap_each(t):
+    B=ACT[0].world(t)[0]; P=LAP[1]@B[:3,:3].T+B[:3,3]; LAP[0].data.vertices.foreach_set('co',np.stack([P[:,0],-P[:,2],P[:,1]],1).astype(f4).ravel()); LAP[0].data.update()
+def fall_each(t,f): lap_each(t); TK[0].data.attributes['bld'].data.foreach_set('value',TK[1]*(t>1.86)); TK[0].data.update(); blood_each(t,f)
 def T3_(f,s,h): 
     from slump import TR,F_,S_
     return (TR[0]+F_[0]*f+S_[0]*s,-(TR[1]+F_[2]*f+S_[2]*s),bh(TR[0],TR[1])+h)
-CUTS['fall']=dict(slump=True,bside=1,lids=lambda t:.10+.55*math.exp(-((t-1.92)/.16)**2)+.30*ss(2.6,4.0,t)+.60*ss(4.55,5.35,t)-.12*math.exp(-((t-4.3)/.2)**2),faces=['Олесь'],g=6,d=6.4,zr=(0,76),xr=(-6,40),grass=70000,hand=.010,stop=4,crater=CR,hide=['Старший','Боєць'],init=fall_init,each=fall_each,smile=lambda t:.0024*(1-ss(.5,1.0,t)),squint=.0034,say=[('Олесь',[(.35,.10,.004),(1.05,.12,.006),(1.86,.13,.013),(2.35,.20,.006),(3.1,.25,.007),(4.0,.22,.006),(4.9,.35,.006),(5.7,.6,.006),(6.6,.8,.006)])],
+CUTS['fall']=dict(slump=True,clear=[(18.02+.6*q,26.55+.8*q,.42) for q in(.35,.7,1.05,1.4)]+[(18.02+.6*.55+.35,26.55+.8*.55-.26,.3)],bside=1,lids=lambda t:.10+.55*math.exp(-((t-1.92)/.16)**2)+.30*ss(2.6,4.0,t)+.60*ss(4.55,5.35,t)-.12*math.exp(-((t-4.3)/.2)**2),faces=['Олесь'],g=6,d=6.4,zr=(0,76),xr=(-6,40),grass=70000,hand=.010,stop=4,crater=CR,hide=['Старший','Боєць'],init=fall_init,each=fall_each,smile=lambda t:.0024*(1-ss(.5,1.0,t)),squint=.0034,say=[('Олесь',[(.35,.10,.004),(1.05,.12,.006),(1.86,.13,.013),(2.35,.20,.006),(3.1,.25,.007),(4.0,.22,.006),(4.9,.35,.006),(5.7,.6,.006),(6.6,.8,.006)])],
   cam=lambda t:(tuple(T3_(3.05-.10*t/6.4-.25*ss(2.4,4.4,t),1.18,1.30-.52*ss(2.3,4.2,t))),tuple(T3_(.80-.36*ss(1.0,1.9,t)+.12*ss(3.4,4.6,t),.06+.10*ss(3.4,4.6,t),1.49-.27*ss(.8,1.9,t)-.60*ss(2.35,4.05,t)+.03*ss(4.5,5.4,t))),44-3*ss(4.2,6.2,t),tuple(headpos(t))))
 def headpos(t): H,o_,_r=headM(ol(),vertsat(ol(),pose(t))); return V((H@np.array([0,-.09,1.66])+o_).tolist())

@@ -51,7 +51,8 @@ function updateFreeHorse(dt){
   animHorse(P.H,dt,HS.speed,!HS.called&&HS.speed<0.3);
 }
 const horseDist=()=>Math.hypot(HS.pos.x-P.pos.x,HS.pos.z-P.pos.z);
-const canRide=()=>!['camp','talk'].includes(G.phase)||(G.race&&G.race.state!=='none');
+/* the day begins in the saddle, so the horse may be called at once; only the talk with the father itself is heard out on foot */
+const canRide=()=>G.phase!=='talk'||(G.race&&G.race.state!=='none');
 const contestBusy=()=>['offer','ready','count','round','between'].includes(G.arch.state);
 function mountHorse(){
   if(P.mounted||P.dead) return;
@@ -77,7 +78,7 @@ function toggleHorse(){
   if(G.duelOn){ toast('Двобій триває: тільки пішки'); return; }
   if(NET.on){ toast('На арені б\'ються пішки'); return; }
   if(P.mounted){ dismountHorse(); if(!P.mounted&&FEAT.dismountAnim) FEAT.dismountAnim(); return; }
-  if(!canRide()){ toast('Спершу поговори з батьком'); return; }
+  if(!canRide()){ toast('Спершу дослухай батька'); return; }
   if(contestBusy()){ toast('Змагаються пішки. Кінь почекає.'); return; }
   if(horseDist()<3.6){ if(FEAT.mountAnim) FEAT.mountAnim(); else mountHorse(); }
   else { HS.called=true; tone('sine',1400,2100,0.18,0.12); tone('sine',2100,1500,0.22,0.1,0.2); toast('Аргіс свистом кличе коня'); }
