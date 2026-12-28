@@ -14,7 +14,7 @@ const PEOPLE=HERO&&MODELS.people&&MODELS.people.scene&&T3.SkeletonUtils?(()=>{ c
 const PERSON_K=1.05, WOMAN_K=1.02, PERSON_CACHE=new Map();
 let _pclips=null;
 function peopleClips(){ if(_pclips) return _pclips; _pclips={}; const have=new Set(); PEOPLE.root.m.traverse(o=>have.add(nmz(o.name)));
-  const all=Object.assign({},clipsOf(HERO),MODELS.moves?clipsOf(MODELS.moves):{}); for(const n in all){ const c=all[n]; _pclips[n]=new T3.AnimationClip(c.name,c.duration,c.tracks.filter(t=>have.has(nmz(t.name.slice(0,t.name.lastIndexOf('.')))))); } return _pclips; }
+  const all=Object.assign({},clipsOf(HERO),MODELS.moves?clipsOf(MODELS.moves):{},MODELS.fight?clipsOf(MODELS.fight):{}); for(const n in all){ const c=all[n]; _pclips[n]=new T3.AnimationClip(c.name,c.duration,c.tracks.filter(t=>have.has(nmz(t.name.slice(0,t.name.lastIndexOf('.')))))); } return _pclips; }
 /* from fair steppe skin to the dark tan of the herdsmen */
 const SKINS=[[1,1,1],[1.06,1.1,1.16],[0.94,0.9,0.86],[0.84,0.79,0.74],[1.0,0.94,0.92],[0.74,0.67,0.61],[1.04,1.06,1.06]];
 const WOMAN_RE=/Жінка|мати|Мати|Баба|Стара |Дівчинка|Учениця|Танцівниц|Дружина|Віщунка|Доярка|Аміта/;

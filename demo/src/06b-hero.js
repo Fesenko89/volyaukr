@@ -9,12 +9,15 @@ const HEAD_UP=-0.24;   // the library's stance looks at the ground; people at pe
 const HERO_GRIP={R:null,L:null};   // how the fists hold things, measured on Argis's fingers and used for everybody
 function makeHero(){ return rigBody(T3.SkeletonUtils.clone(HERO.scene),HERO_K,null); }
 // one builder for Argis and for all the others; o = the look of an ordinary person (null for Argis)
+// the staged blow for a weapon and a direction; a move may name its own. With a shield on the arm the two-handed blows of the axe are struck with one hand
+const STAGE={akinak:{r:'S_a_r',l:'S_a_l',u:'S_a_u',o:'S_a_o',H:'S_a_H',t:'S_a_t',J:'S_a_J'}, sagaris:{r:'S_g_r',l:'S_a_u',u:'S_a_u',o:'S_g_o',H:'S_g_H',t:'S_a_t',J:'S_g_J'}, spear:{r:'S_p_r',l:'S_p_k',u:'S_p_k',o:'S_a_o',H:'S_p_H',t:'S_p_t',k:'S_p_k',J:'S_a_J'}};
+function stageOf(w,dir,st,shield){ const T=STAGE[w==='wood'?'akinak':w]; let n=st||(T&&T[dir])||'S_'+dir; if(shield){ if(n==='S_g_r') n='S_a_r'; else if(n==='S_g_H') n='S_a_H'; } return n; }
 function rigBody(model,K,o){ const me=!o;
   const mats=[], root=new T3.Group(), body=new T3.Group(); root.add(body);
   model.scale.setScalar(K); body.add(model);
   model.traverse(o=>{ if(!o.isMesh) return; o.material=o.material.clone(); mats.push(o.material); o.castShadow=!/eyes/.test(o.name); o.receiveShadow=false; o.frustumCulled=!me; });
   { let sk=null; model.traverse(o=>{ if(!o.isSkinnedMesh) return; if(!sk) sk=o.skeleton; else if(o.skeleton!==sk) o.bind(sk,o.bindMatrix); }); }   // one skeleton for the whole outfit: its bones are computed once a frame
-  const B=n=>findBone(model,n), clips=me?Object.assign(MODELS.moves&&PEOPLE?{C_SitWarm:peopleClips().C_SitWarm}:{},clipsOf(HERO)):peopleClips(), hold={}, drive=[];
+  const B=n=>findBone(model,n), clips=me?Object.assign(MODELS.moves&&PEOPLE?{C_SitWarm:peopleClips().C_SitWarm}:{},clipsOf(HERO),MODELS.fight?clipsOf(MODELS.fight):{}):peopleClips(), hold={}, drive=[];
   const rest=new Map(); model.traverse(o=>{ if(o.isBone) rest.set(o,o.quaternion.clone()); });
   const LIMB=[['upper','Torso'],['armL','UpperArm.L'],['armR','UpperArm.R'],['legL','UpperLeg.L'],['legR','UpperLeg.R'],['kneeL','LowerLeg.L'],['kneeR','LowerLeg.R'],['headD','Head'],['elbowL','LowerArm.L'],['elbowR','LowerArm.R']];
   model.updateMatrixWorld(true); const Wrest=LIMB.map(q=>B(q[1]).getWorldQuaternion(new T3.Quaternion()));   // legs hang straight here: the base of the riding seat
@@ -38,11 +41,17 @@ function rigBody(model,K,o){ const me=!o;
   const goV=dt=>{ if(me) return P.speed||0; const p=root.position, d=Math.hypot(p.x-gx,p.z-gz); gx=p.x; gz=p.z; if(first||d>2){ first=false; return gv; } if(dt>0.001){ const q=Math.min(9,d/dt/(root.scale.x||1)); gv=lerp(gv,q,q<0.05||gv<0.3?Math.min(1,dt*8):Math.min(0.12,dt*3.5)); } return gv; };
   // a gait is kept until the speed is clearly another one: a body that moves right at the border would start its step anew every frame and never finish it
   let gi=-1, gAge=0; const gaitOf=(v,dt)=>{ gAge+=dt; const n=HERO_GAIT.findIndex(q=>v<q[2]); if(gi<0||Math.abs(n-gi)>1) { gi=n; gAge=0; } else if(n!==gi&&gAge>0.5){ const edge=HERO_GAIT[Math.min(n,gi)][2]; if(n>gi?v>edge*1.12:v<edge*0.88){ gi=n; gAge=0; } } return HERO_GAIT[gi]; };
+  // sideways and backward steps with the weapon ready: the way the body really moves against the way it looks
+  let sx=0, sz=0, wx=0, wz=0; const stepOf=dt=>{ const p=root.position, x=p.x-sx, z=p.z-sz; sx=p.x; sz=p.z; if(dt>0.001&&Math.hypot(x,z)<1.5){ const a=root.rotation.y, c=Math.cos(a), s=Math.sin(a), k=Math.min(1,dt*9); wx=lerp(wx,(x*c-z*s)/dt,k); wz=lerp(wz,(x*s+z*c)/dt,k); } };
+  const armOf=()=>me?curWeapKey():h.arm||(handR.children.some(o=>o.userData.shaft&&o.visible)?'spear':handR.children.some(o=>o.userData.axe&&o.visible)?'sagaris':'akinak');
   // the clip the game asks for -> the one this body plays and where in it
-  const pick=dt=>{ const n=h.anim, C=h.clip, v0=goV(dt), dir=me?P.sDir:h.sDir;
-    if(n==='Walk'||n==='Run'){ const v=v0; if(v<0.3) return {n:me?n:'Idle',ts:h.ts*(h.walkDir||1)}; const g=gaitOf(v,dt); return {n:g[0],ts:clamp(v/g[1]*HERO_K/K,0.55,1.5)*(h.walkDir||1)}; }
+  const pick=dt=>{ const n=h.anim, C=h.clip, v0=goV(dt); let dir=me?P.sDir:h.sDir; stepOf(dt);
+    if(n==='Walk'||n==='Run'){ const v=v0; if(v<0.3) return {n:me?n:'Idle',ts:h.ts*(h.walkDir||1)}; if(h.stance&&clips.W_l&&!h.riding&&v<4.2&&(Math.abs(wx)>Math.abs(wz)*1.15||wz<-0.4)){ const side=Math.abs(wx)>Math.abs(wz)*1.15; return {n:side?(wx>0?'W_l':'W_r'):'W_b',ts:clamp((side?Math.abs(wx)/0.85:-wz/1.0)*HERO_K/K,0.6,2.3)}; } const g=gaitOf(v,dt); return {n:g[0],ts:clamp(v/g[1]*HERO_K/K,0.55,1.5)*(h.walkDir||1)}; }
     const od=SK.charClips[n]?SK.charClips[n].duration:1;
-    if(C&&(me?C.hs:/^Dagger/.test(n)&&dir)&&C.name===n&&clips['S_'+dir]){ const hf=HITF[n]||0.45, f=clamp((h.clipTime!=null?h.clipTime:me?0:C.t*C.ts)/od,0,1); return {n:'S_'+dir,f:f<hf?f/hf*HERO_HIT:HERO_HIT+(f-hf)/(1-hf)*(1-HERO_HIT)}; }
+    if(!me&&!dir&&C&&!C.camp&&clips.S_a_r&&/^Dagger/.test(n)&&handR.children.some(o=>o.visible&&(o.userData.sword||o.userData.shaft==='z'||o.userData.axe))) dir=C.sd||(C.sd=armOf()==='spear'?'t':['r','l','o','u'][(Math.random()*4)|0]);
+    if(C&&(me?C.hs||C.st:/^Dagger/.test(n)&&dir)&&C.name===n&&(clips['S_'+dir]||clips.S_a_r)){ const sn=stageOf(armOf(),dir,C.st||(me?P.move&&P.move.st:h.mst),me&&PSHIELD.visible); const hf=HITF[n]||0.45, f=clamp((h.clipTime!=null?h.clipTime:me&&!C.st?0:C.t*C.ts)/od,0,1); return {n:clips[sn]?sn:'S_'+dir,f:f<hf?f/hf*HERO_HIT:HERO_HIT+(f-hf)/(1-hf)*(1-HERO_HIT)}; }
+    if(n==='Attacking_Idle'&&clips.G_a&&!(me&&FIST.on)&&!h.bare){ const g=armOf(); if(g!=='fists') return {n:g==='spear'?'G_p':'G_a',ts:1}; }
+    if(n==='Death'&&clips.Death_b&&!me){ if(!h.deathN) h.deathN=['Death','Death_b','Death_c'][(Math.random()*3)|0]; return h.clipTime!=null?{n:h.deathN,f:h.clipTime/od}:{n:h.deathN,ts:h.clip?h.ts*clips[h.deathN].duration/od:h.ts}; }
     if(!clips[n]) return {n:'Idle',ts:1}; const nd=clips[n].duration;
     return h.clipTime!=null?{n,f:h.clipTime/od}:{n,ts:h.clip?h.ts*nd/od:h.ts}; };
   h.sync=function(dt){

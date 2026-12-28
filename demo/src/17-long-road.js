@@ -288,20 +288,19 @@ buildRefugees(); buildDozor(); buildTarpans(); buildSaigas(); buildLostKid(); bu
 /* quest markers over people who have something to ask */
 const qMarks=new Map();
 function questOpen(e){ if(e===G.cook) return G.q.saiga==='none'||G.q.saiga==='ret'; if(e===G.seer) return G.q.seer==='none'; if(e===G.mother) return G.q.kid==='none'||G.q.kid==='found'; if(G.racers&&e===G.racers[0]) return G.phase==='camp'&&G.q.race!=='done'&&G.race.state==='none'; return false; }
-const beam2=new T3.Mesh(beam.geometry,new T3.MeshBasicMaterial({color:'#9fd4ff',map:beamTex,transparent:true,opacity:0.13,blending:T3.AdditiveBlending,depthWrite:false,side:T3.DoubleSide,fog:false})); beam2.visible=false; scene.add(beam2);
 function updateQuestHUD(){
   for(const e of campNPC){ if(!e.quest) continue; let m=qMarks.get(e); if(!m){ m=document.createElement('div'); m.className='qmark'; m.textContent='!'; fxLayer.appendChild(m); qMarks.set(e,m); }
     const on=G.state==='play'&&questOpen(e)&&!G.talk&&dP(e.pos)<70; if(!on){ m.hidden=true; continue; }
     const s=toScreen(e.pos.x,e.pos.y+(e.kind==='scy'?3.9:(e.h.root.scale.y||1)*2.5+0.3),e.pos.z); m.hidden=!(s.z<1&&s.nx>-1&&s.nx<1&&s.ny>-1&&s.ny<1); if(!m.hidden){ m.style.left=s.x+'px'; m.style.top=s.y+'px'; } }
-  // side quests get their own pale-blue beams, on-screen markers with distance, and edge arrows when off-screen
+  // side quests get their own on-screen markers with distance, and edge arrows when off-screen
   const ST=G.state==='play'&&!G.cine?sideTargets():[];
   for(let i=0;i<Math.max(ST.length,sideUI.length);i++){
     if(!sideUI[i]){ const mk=document.createElement('div'); mk.className='sidemk'; mk.innerHTML='<i>◆</i><span></span>'; fxLayer.appendChild(mk);
       const ar=document.createElement('div'); ar.className='ind side'; fxLayer.appendChild(ar);
-      const bm=new T3.Mesh(beam.geometry,beam2.material); scene.add(bm); sideUI.push({mk,ar,bm}); }
+      sideUI.push({mk,ar}); }
     const u=sideUI[i], t=ST[i];
-    if(!t){ u.mk.hidden=true; u.ar.hidden=true; u.bm.visible=false; continue; }
-    const d=dP(t), gy=groundH(t.x,t.z); u.bm.visible=d>8; const k=Math.max(1,d/70); u.bm.scale.set(k,1,k); u.bm.position.set(t.x,gy+30,t.z);
+    if(!t){ u.mk.hidden=true; u.ar.hidden=true; continue; }
+    const d=dP(t), gy=groundH(t.x,t.z);
     const sc=toScreen(t.x,gy+(t.h||3),t.z), on=sc.z<1&&sc.nx>-0.95&&sc.nx<0.95&&sc.ny>-0.95&&sc.ny<0.95;
     if(on){ u.ar.hidden=true; u.mk.hidden=d<5; u.mk.style.left=sc.x+'px'; u.mk.style.top=sc.y+'px'; u.mk.lastChild.textContent=t.label+' · '+Math.round(d)+' м'; }
     else { u.mk.hidden=true; const q=edgePoint(sc); u.ar.hidden=false; u.ar.style.left=q.x+'px'; u.ar.style.top=q.y+'px'; u.ar.style.transform='rotate('+q.rot+'rad)'; u.ar.title=t.label; }

@@ -34,9 +34,7 @@ function curWeapKey(){ if(D.on&&D.cfg.weapon!=='akinak') return D.cfg.weapon; re
 function curWeap(){ return WEAP[curWeapKey()]; }
 function parryWin(){ return (G.trained?0.3:0.22)*STANCE[P.stance].pw; }
 // weapon meshes in the right hand
-P.axe=(function(){ const g=new T3.Group(); const h=new T3.Mesh(new T3.CylinderGeometry(0.025,0.03,0.85,6),mat('#5a3e26')); h.position.y=-0.3; g.add(h);
-  const b=new T3.Mesh(new T3.BoxGeometry(0.26,0.14,0.04),new T3.MeshStandardMaterial({color:'#8a8a90',metalness:0.7,roughness:0.35})); b.position.set(0.12,-0.66,0); g.add(b);
-  const k=new T3.Mesh(new T3.ConeGeometry(0.05,0.18,4),mat('#6a6a70')); k.rotation.z=Math.PI/2; k.position.set(-0.1,-0.66,0); g.add(k); g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); P.h.handR.add(g); g.visible=false; return g; })();
+P.axe=(function(){ const g=weaponSagaris(); P.h.handR.add(g); g.visible=false; return g; })();
 P.spear=(function(){ const g=weaponSpear(2.3,'#b9bec2'); P.h.handR.add(g); g.visible=false; return g; })();
 function netShield(){ return (G.duelOn&&curWeapKey()!=='fists')||(NET.on&&NET.lo!=='bow'&&NET.lo!=='fist'&&!P.archer); }
 function showWeapon(){ const k=curWeapKey(); P.sword.visible=k==='akinak'; P.wood.visible=k==='wood'; P.axe.visible=k==='sagaris'; P.spear.visible=k==='spear'; }

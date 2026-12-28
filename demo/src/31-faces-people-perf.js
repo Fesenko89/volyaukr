@@ -135,6 +135,50 @@ const CHAINS={akinak:['a1','a2','a3','a4'],wood:['a1','a2','a3','a4'],sagaris:['
 const SCHAINS={akinak:[CHAINS.akinak,['ao1','ao2','ao3','ao4'],['ad1','ad2','ad3']],wood:[CHAINS.wood,['ao1','ao2','ao3','ao4'],['ad1','ad2','ad3']],
   sagaris:[CHAINS.sagaris,['so1','so2','so3'],['sd1','sd2','sd3']],spear:[CHAINS.spear,['po1','po2','po3','po4'],['pd1','pd2','pd3']]};
 const chainFor=w=>{ const S=SCHAINS[w]; return S?S[P.stance|0]||S[0]:CHAINS[w]; };
+/* ---- the flow of a series: which blow comes next is decided by the feet. The step that goes with the press (towards the foe, away from him, to either side),
+   the stance and the weapon choose it, and three steps in a certain order open a master blow. In an arena a series runs to seven blows, in the field to four. */
+const FLOW={};
+{ const F=(w,k,list)=>{ FLOW[w]=FLOW[w]||{}; FLOW[w][k]=list.map(([dir,st,dmg,dur,o],i)=>{ const id='f_'+w.slice(0,2)+'_'+k+i; MOVES[id]=Object.assign({id,dir,st,clip:dir==='t'||dir==='l'?'Dagger_Attack':'Dagger_Attack2',dmg,dur},o); return id; }); };
+  const go={lunge:4,lk:0.38}, L={side:-8,lk:0.4}, R={side:8,lk:0.4}, bk={hop:-9,lk:0.4,ifr:0.18};
+  // akinak. s: standing, by stance (0 balance, 1 onslaught, 2 guard); f, l, r, b: the way of the step
+  F('akinak','s0',[['r','S_a_r',1,1],['l','S_a_l',1,1],['u','S_a_u',1.1,1.05],['o','S_a_o',1.1,1.05]]);
+  F('akinak','s1',[['t','S_a_t',0.85,0.75,{lunge:2.5,lk:0.35}],['t','S_a_t2',0.95,0.95,{lunge:2.5,lk:0.35}],['r','S_a_r',0.9,0.8],['l','S_a_l',0.9,0.8]]);
+  F('akinak','s2',[['l','S_a_u',0.85,0.9,{reach:0.95,gd:1}],['t','S_a_t',0.8,0.8,{gd:1}],['r','S_a_o',0.95,1,{gd:1}],['B','S_B2',0.5,0.85,{gb:1,stag:1,gd:1}]]);
+  F('akinak','f',[['t','S_a_t',1,0.95,Object.assign({reach:1.1},go)],['o','S_a_o',1.05,1,go],['t','S_a_t2',1.1,1.1,go],['r','S_a_r',1,0.95,go]]);
+  F('akinak','l',[['l','S_a_u',1,0.95,L],['r','S_a_r',1,0.95,L],['l','S_a_l',1,0.95,L]]);
+  F('akinak','r',[['r','S_a_r',1,0.95,R],['l','S_a_l',1,0.95,R],['o','S_a_o',1.05,1,R]]);
+  F('akinak','b',[['u','S_a_u',0.85,0.95,bk],['t','S_a_t',0.9,0.9,Object.assign({},bk,{hop:-6,reach:1.15})]]);
+  F('sagaris','s0',[['o','S_g_o',1,1],['r','S_g_r',1,1,{arc:1.8}],['l','S_a_u',0.95,0.95],['H','S_g_H',1.2,1.1]]);
+  F('sagaris','s1',[['o','S_g_o',1.1,0.95],['H','S_g_H',1.15,1,{lunge:3.5,lk:0.4}],['r','S_g_r',1.05,0.9,{arc:1.8}],['o','S_g_o',1.1,0.9]]);
+  F('sagaris','s2',[['t','S_a_t',0.6,0.7,{reach:0.8,stag:1,gd:1}],['r','S_g_r',0.8,1,{gb:1,gd:1}],['l','S_a_u',0.8,0.95,{gd:1}],['B','S_B2',0.6,0.9,{stag:1,gb:1,gd:1}]]);
+  F('sagaris','f',[['o','S_g_o',1.05,1,go],['H','S_g_H',1.2,1.1,go],['r','S_g_r',1,1,go]]);
+  F('sagaris','l',[['r','S_g_r',1,1,Object.assign({arc:1.7},L)],['o','S_g_o',1.05,1,L]]);
+  F('sagaris','r',[['l','S_a_u',0.95,0.95,R],['r','S_g_r',1,1,Object.assign({arc:1.7},R)],['o','S_g_o',1.05,1,R]]);
+  F('sagaris','b',[['r','S_g_r',0.85,1,bk],['l','S_a_u',0.8,0.95,bk]]);
+  F('spear','s0',[['t','S_p_t',1,1],['t','S_p_H',1.05,0.95,{reach:1.1}],['r','S_p_r',0.9,1,{arc:1.7}],['k','S_p_k',0.8,1.05,{arc:1.6,low:1,stag:1}]]);
+  F('spear','s1',[['t','S_p_t',0.8,0.7],['t','S_p_t',0.8,0.7],['t','S_p_H',0.9,0.75],['r','S_p_r',0.9,0.8,{arc:1.7}]]);
+  F('spear','s2',[['t','S_p_t',0.8,0.95,{reach:1.3,arc:0.5,gd:1}],['t','S_p_t',0.8,0.95,{reach:1.3,arc:0.5,gd:1}],['B','S_B2',0.5,0.85,{gb:1,stag:1,gd:1}],['k','S_p_k',0.85,1,{arc:1.6,low:1,stag:1,gd:1}]]);
+  F('spear','f',[['t','S_p_t',1,0.95,Object.assign({reach:1.2},go)],['t','S_p_H',1.1,1,Object.assign({reach:1.25},go)],['k','S_p_k',0.8,1,Object.assign({arc:1.5,low:1},go)]]);
+  F('spear','l',[['r','S_p_r',0.9,0.95,Object.assign({arc:1.7},L)],['t','S_p_t',1,0.95,L]]);
+  F('spear','r',[['k','S_p_k',0.85,1,Object.assign({arc:1.6,low:1},R)],['t','S_p_t',1,0.95,R]]);
+  F('spear','b',[['t','S_p_t',0.85,0.95,Object.assign({},bk,{reach:1.25})],['r','S_p_r',0.8,0.95,bk]]);
+  // the last blow of a series, by the last step
+  F('akinak','end',[['H','S_a_c',1.6,1.35,{arc:9,stag:1,fin:1,lunge:3,name:'Повний оберт'}]]); F('sagaris','end',[['H','S_g_H',1.55,1.25,{gb:1,stag:1,fin:1,lunge:3,name:'Нищівний удар'}]]); F('spear','end',[['t','S_p_t',1.6,1.2,{reach:1.35,arc:0.6,lunge:8,lk:0.4,gb:1,fin:1,name:'Пробій'}]]);
+  // master blows: the three last steps
+  F('akinak','x',[['t','S_a_t2',1.7,1.2,{reach:1.25,lunge:9,lk:0.45,gb:1,fin:1,name:'Клин'}],['J','S_a_J',1.8,1.3,{leap:5,lunge:9,lk:0.5,gb:1,stag:1,fin:1,name:'Удаваний відступ'}],['r','S_a_c',1.6,1.3,{arc:9,stag:1,fin:1,name:'Вихор'}],['r','S_a_r',1.4,1.05,{arc:9,spin:1,side:12,lk:0.5,stag:1,fin:1,name:'Скіфське коло'}]]);
+  F('sagaris','x',[['H','S_g_H',1.7,1.2,{lunge:9,lk:0.45,gb:1,stag:1,fin:1,name:'Клин'}],['J','S_g_J',1.8,1.3,{leap:5,lunge:9,lk:0.5,gb:1,stag:1,fin:1,name:'Удаваний відступ'}],['r','S_g_r',1.55,1.25,{arc:9,spin:1,stag:1,fin:1,name:'Вихор'}],['r','S_g_r',1.45,1.15,{arc:9,spin:1,side:12,lk:0.5,stag:1,fin:1,name:'Скіфське коло'}]]);
+  F('spear','x',[['t','S_p_H',1.75,1.15,{reach:1.4,arc:0.6,lunge:11,lk:0.45,gb:1,fin:1,name:'Клин'}],['J','S_p_t',1.75,1.25,{reach:1.3,leap:4.5,lunge:9,lk:0.5,gb:1,stag:1,fin:1,name:'Удаваний відступ'}],['r','S_p_r',1.4,1.1,{arc:9,spin:1,stag:1,fin:1,name:'Вихор'}],['k','S_p_k',1.35,1.1,{arc:9,spin:1,side:12,lk:0.5,low:1,stag:1,fin:1,name:'Скіфське коло'}]]); FLOW.wood=FLOW.akinak; }
+const FLOWX=[/ffff$/,/bbf$/,/(lrl|rlr)$/,/(lll|rrr)$/];
+// the step against the nearest foe: f towards him, b away, l and r round him, s when standing
+function stepKey(){ const m=readMove(); if(m.len<0.3) return 's'; let t=P.lock&&!P.lock.dead?P.lock:null, bd=9; if(!t) for(const e of ents){ if(!e.hostile||e.dead) continue; const d=dist2(e.pos,P.pos); if(d<bd){ bd=d; t=e; } }
+  const a=angDiff(t?Math.atan2(t.pos.x-P.pos.x,t.pos.z-P.pos.z):CAM.yaw,Math.atan2(m.x,m.z)), q=Math.abs(a); return q<0.75?'f':q>2.35?'b':a>0?'l':'r'; }
+const flowLen=()=>D.on||NET.on?7:4;
+function flowMove(w){ const T=FLOW[w]; if(!T||!MODELS.fight) return null; const n=P.cmb||0, k=stepKey(), len=flowLen(); if(n%len===0) P.steps=''; P.steps=((P.steps||'')+k).slice(-6);
+  const x=n%len>=2?FLOWX.findIndex(r=>r.test(P.steps)):-1; if(x>=0){ P.cmb=-1; P.cmbLen=len; return MOVES[T.x[x]]; }
+  P.cmbLen=len; if(n%len===len-1) return MOVES[T.end[0]]; const L=T[k==='s'?'s'+(P.stance|0):k], u=P.fk===k?(P.fi||0)+1:n===0?0:(n*2+1); P.fk=k; P.fi=u; let M=MOVES[L[u%L.length]];
+  if(M===P.lastMv&&L.length>1) M=MOVES[L[(++P.fi)%L.length]]; P.lastMv=M;
+  // the stance colours a blow struck on the move
+  if(k==='s') return M; const st=P.stance|0; if(!st) return M; const id=M.id+'_'+st; if(!MOVES[id]) MOVES[id]=Object.assign({},M,{id},st===1?{dur:M.dur*0.86,dmg:M.dmg*0.94,lunge:(M.lunge||0)+1.5}:{dur:M.dur*1.04,dmg:M.dmg*0.9,gd:1}); return MOVES[id]; }
 const HEAVY_FULL=[null,'leap','shove'];
 const nearFoe=r=>ents.some(e=>e.hostile&&!e.dead&&Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z)<r);
 function aimAssist(){ if(P.lock&&!P.lock.dead&&P.lock.pos){ P.heading=Math.atan2(P.lock.pos.x-P.pos.x,P.lock.pos.z-P.pos.z); return; } if(fpMode()) return;
@@ -161,20 +205,20 @@ function startMove(M,heavy){ const W=curWeap(); P.move=M; aimAssist();
     if(!(wasCh&&P.strikeT===0&&!P.mounted)){ if(saved&&P.strikeT!==0){ P.dodgeT=saved[0]; P.qsT=saved[1]; } return; }
     if(P.runAtk||P.jumpAtk||inAir) return;
     const w=curWeapKey(); if(!CHAINS[w]) return;
-    const heavy=cT>=0.45, back=keys.KeyS&&!keys.KeyW, sd=(keys.KeyD?1:0)-(keys.KeyA?1:0); let M=null;
+    const FL=FLOW[w]&&MODELS.fight, heavy=cT>=0.45, back=keys.KeyS&&!keys.KeyW, sd=(keys.KeyD?1:0)-(keys.KeyA?1:0); let M=null, series=false;
     if(heavy){ P.cmb=0; if(cT>=1.05) M=MOVES[HEAVY_FULL[P.stance|0]||'crush']||MOVES.crush; }
     else if(since<0.55) M=MOVES.roll;
-    else if(back&&nearFoe(7)) M=MOVES.back;
-    else if(sd&&!keys.KeyW&&!keys.KeyS&&nearFoe(7)) M=sd>0?MOVES.sideR:MOVES.sideL;
+    else if(!FL&&back&&nearFoe(7)) M=MOVES.back;
+    else if(!FL&&sd&&!keys.KeyW&&!keys.KeyS&&nearFoe(7)) M=sd>0?MOVES.sideR:MOVES.sideL;
     else { if(G.clock-(P.lastStrikeEnd||-9)>0.6||P.rhythmBroken){ P.cmb=0; P.rhythmBroken=false; } const ch=chainFor(w);
       // changing stance in the middle of a series carries it on in the new stance, and the switch itself is a skill
       if(P.cmb>0&&P.cmbSt!==undefined&&P.cmbSt!==(P.stance|0)) P.stSwitch=true;
-      M=MOVES[ch[(P.cmb||0)%ch.length]]; P.cmb=(P.cmb||0)+1; P.cmbSt=P.stance|0; P.cmbLen=ch.length; }
+      if(FL) M=flowMove(w); else { M=MOVES[ch[(P.cmb||0)%ch.length]]; P.cmbLen=ch.length; } P.cmb=(P.cmb||0)+1; P.cmbSt=P.stance|0; series=true; }
     if(M&&M.st&&!dSpend(M.st)) M=heavy?null:MOVES[chainFor(w)[0]];
     if(M){ startMove(M,heavy);
       // the series made visible: its step over the hero, and a beat bonus for a press after the previous blow landed
-      if(!heavy&&P.cmb>1&&M===MOVES[chainFor(w)[(P.cmb-1)%chainFor(w).length]]){ const n=((P.cmb-1)%P.cmbLen)+1;
-        if(P.onBeat){ P.chainMul*=1.15; netSpirit(2); } if(!M.name) floatText(P.pos.x,P.pos.y+3.3,P.pos.z,(P.onBeat?'В ритм · ':'')+'Серія '+n+'/'+P.cmbLen,P.onBeat?'heavy':'info'); }
+      if(!heavy&&P.cmb>1&&series){ const n=((P.cmb-1)%P.cmbLen)+1;
+        if(P.onBeat){ P.chainMul*=1.15; netSpirit(2); if(flowLen()>4) P.fst=Math.min(100,P.fst+4); } if(!M.name) floatText(P.pos.x,P.pos.y+3.3,P.pos.z,(P.onBeat?'В ритм · ':'')+'Серія '+n+'/'+P.cmbLen,P.onBeat?'heavy':'info'); }
       P.onBeat=false;
       if(P.stSwitch){ P.stSwitch=false; P.chainMul*=1.15; floatText(P.pos.x,P.pos.y+3.5,P.pos.z,'Зміна стійки!','info'); netSpirit(4); } } }; }
 // a quick cut from behind the raised shield; the guard comes back up while the button is still held
@@ -225,7 +269,8 @@ function netSpirit(n){ if(!NET.on||P.art||P.dead||!(n>0)) return; const was=P.sp
     const rows=[['V · 1 / 2 / 3','стійка (1, 2, 3 — на арені): рівновага, натиск (швидкі удари, частина шкоди крізь щит), оборона (удари з-за щита, шире парирування); у кожної стійки своя серія'],
       ['Ритм','наступний удар серії тисни, коли попередній уже влучив; поспіх зриває серію. Зміна стійки посеред серії: +15% шкоди'],
       ['Затисни ЛКМ, тоді ПКМ','фінт: скасувати важкий удар'],
-      ['ЛКМ ×3–4','серія ударів зі своїм фінішем: акінак — подвійний випад, сагаріс — оберт, спис — підсічка й пробій'],['S + ЛКМ','відскок з ударом'],['A / D + ЛКМ','обхід збоку з ударом'],['C, тоді ЛКМ','удар з перекату по ногах (від нього рятує стрибок)'],['Затисни ЛКМ довше','нищівний удар: пробиває блок, валить з ніг']];
+      ['W / S / A / D + ЛКМ','кожен удар серії залежить від кроку: до ворога — випад, назад — відскок з ударом, убік — обхід; стоячи на місці — удари твоєї стійки. На арені серія довга, до семи ударів, у полі — чотири'],
+      ['Майстерні удари','S, S, W — «Удаваний відступ»; W ×4 — «Клин»; A, D, A — «Вихор»; A ×3 або D ×3 — «Скіфське коло». Щоразу з ЛКМ у ритм'],['C, тоді ЛКМ','удар з перекату по ногах (від нього рятує стрибок)'],['Затисни ЛКМ довше','нищівний удар: пробиває блок, валить з ніг']];
     for(const r of rows){ const d=document.createElement('div'); const k=document.createElement('kbd'); k.textContent=r[0]; const sp=document.createElement('span'); sp.textContent=r[1]; d.append(k,sp); box.appendChild(d); } } }
 
 // two mouse buttons at once: browsers send no second pointerdown/pointerup for a chord, so listen to the mouse events for the second button

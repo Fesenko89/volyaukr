@@ -75,7 +75,7 @@ function akinakGeo(){ if(AKINAK_GEO) return AKINAK_GEO; const P0=[], I=[], rows=
   for(const [y,w,t] of rows) P0.push(w,y,0, 0,y,t, -w,y,0, 0,y,-t); for(let r=0;r<rows.length-1;r++) for(let k=0;k<4;k++){ const a=r*4+k,b=r*4+(k+1)%4; I.push(a,b,b+4,a,b+4,a+4); }
   let g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setIndex(I); g=g.toNonIndexed(); g.computeVertexNormals(); return AKINAK_GEO=g; }
 function weaponSword(color,guard){
-  const g=new T3.Group(), gold=new T3.MeshStandardMaterial({color:guard,metalness:0.55,roughness:0.35}), lea=mat('#3a2616');
+  const g=new T3.Group(); g.userData.sword=true; const gold=new T3.MeshStandardMaterial({color:guard,metalness:0.55,roughness:0.35}), lea=mat('#3a2616');
   const grip=new T3.Mesh(new T3.CylinderGeometry(0.019,0.022,0.13,8),lea); grip.scale.z=0.8; grip.position.y=0.0; g.add(grip);
   for(const y of [-0.035,0,0.035]){ const r=new T3.Mesh(new T3.TorusGeometry(0.021,0.004,4,8).rotateX(Math.PI/2),gold); r.position.y=y; g.add(r); }
   for(const s of [-1,1]){ const b=new T3.Mesh(new T3.SphereGeometry(0.036,8,6),gold); b.scale.set(1.15,0.75,0.5); b.position.set(s*0.026,-0.075,0); b.rotation.z=s*0.5; g.add(b); }
@@ -83,6 +83,14 @@ function weaponSword(color,guard){
   const bl=new T3.Mesh(akinakGeo(),new T3.MeshStandardMaterial({color,metalness:0.45,roughness:0.28,flatShading:true})); g.add(bl);
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); return g;
 }
+// the sagaris: a long thin haft and a small head of iron, a narrow blade on one side and a pick on the other, bound on with rawhide
+function weaponSagaris(col){ const g=new T3.Group(); g.userData.axe=true; const wood=mat('#6b4a2c'), iron=new T3.MeshStandardMaterial({color:col||'#8d9094',metalness:0.72,roughness:0.36}), lea=mat('#4a2c1a'), add=(geo,m,x,y,z)=>{ const o=new T3.Mesh(geo,m); o.position.set(x||0,y||0,z||0); o.castShadow=true; g.add(o); return o; };
+  add(new T3.CylinderGeometry(0.0155,0.0135,0.86,8),wood,0,-0.27); add(new T3.SphereGeometry(0.02,8,6),wood,0,0.165); for(let i=0;i<9;i++) add(new T3.TorusGeometry(0.0165,0.0035,4,9).rotateX(Math.PI/2),lea,0,0.05-i*0.0125);
+  // the eye round the haft
+  add(new T3.CylinderGeometry(0.024,0.024,0.07,10),iron,0,-0.64); for(const y of [-0.598,-0.682]) add(new T3.TorusGeometry(0.0175,0.0045,4,9).rotateX(Math.PI/2),lea,0,y);
+  const S=new T3.Shape(); S.moveTo(0.015,0.022); S.quadraticCurveTo(0.075,0.014,0.118,0.036); S.quadraticCurveTo(0.132,-0.002,0.112,-0.046); S.quadraticCurveTo(0.07,-0.018,0.015,-0.022); S.closePath();
+  const bg=new T3.ExtrudeGeometry(S,{depth:0.02,bevelEnabled:false,curveSegments:10}).translate(0,0,-0.01), A=bg.attributes.position; for(let i=0;i<A.count;i++) A.setZ(i,A.getZ(i)*Math.max(0.05,1-Math.max(0,A.getX(i)-0.03)/0.095)); bg.computeVertexNormals(); add(bg,iron,0,-0.64);
+  add(new T3.ConeGeometry(0.0145,0.135,6),iron,-0.085,-0.645).rotation.z=Math.PI/2+0.12; return g; }
 // a light spear about as long as a man is tall: an ash shaft a thumb thick, a slim leaf of iron on a socket, a spike (or a Persian apple) at the butt
 const SPEAR_K=0.80;
 const spearLeaf=(()=>{ let g=null; return ()=>{ if(g) return g; const R=[[0,0.0125,0.0125],[0.09,0.0115,0.0115],[0.125,0.024,0.007],[0.165,0.030,0.008],[0.23,0.020,0.007],[0.30,0.001,0.001]], P0=[], I=[]; for(const [z,w,t] of R) for(let a=0;a<8;a++){ const f=a/8*TAU; P0.push(Math.cos(f)*w*(z>0.1&&a%4===0?1.12:1),Math.sin(f)*t,z); }

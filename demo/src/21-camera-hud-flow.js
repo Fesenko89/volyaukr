@@ -101,10 +101,10 @@ function updateHUD(){
   }
   if(objTarget){
     const d=Math.hypot(objTarget.x-P.pos.x,objTarget.z-P.pos.z); setT(ui.objDist,Math.round(d)+' м');
-    beam.visible=d>6; { const k=Math.max(1,d/60); beam.scale.set(k,1,k); } beam.position.set(objTarget.x,groundH(objTarget.x,objTarget.z)+30,objTarget.z);
+    
     const s=toScreen(objTarget.x,groundH(objTarget.x,objTarget.z)+3,objTarget.z); const on=s.z<1&&s.nx>-1&&s.nx<1&&s.ny>-1&&s.ny<1;
     if(!on){ const q=edgePoint(s); goalInd.hidden=false; goalInd.style.left=q.x+'px'; goalInd.style.top=q.y+'px'; goalInd.style.transform='rotate('+q.rot+'rad)'; } else goalInd.hidden=true;
-  } else { setT(ui.objDist,''); beam.visible=false; goalInd.hidden=true; }
+  } else { setT(ui.objDist,''); goalInd.hidden=true; }
   const showRet=(!isTouch||fpMode())&&G.state==='play'&&!G.talk&&!G.cine; ui.reticle.hidden=!showRet;
   if(showRet){ const k=P.drawing?clamp(P.drawT/drawFull(),0,1):0; const sz=36-20*k; ui.reticle.style.width=sz+'px'; ui.reticle.style.height=sz+'px'; ui.reticle.style.margin=(-sz/2)+'px 0 0 '+(-sz/2)+'px';
     ui.reticle.style.transform='translate('+(W/2)+'px,'+(fpMode()?H*0.5:H*0.42)+'px)'; ui.reticle.classList.toggle('draw',P.drawing); }
@@ -128,7 +128,7 @@ function respawn(){
 }
 function showWin(){
   if(FEAT.beforeWin&&FEAT.beforeWin()) return;
-  G.state='win'; unlockMouse(); showOnly('win'); hud.hidden=true; $('#touch').hidden=true; ui.prompt.hidden=true; ui.reticle.hidden=true; beam.visible=false;
+  G.state='win'; unlockMouse(); showOnly('win'); hud.hidden=true; $('#touch').hidden=true; ui.prompt.hidden=true; ui.reticle.hidden=true;
   const w=Math.round(P.will);
   const q=w<40?'«Я вмію воювати. Чи вмію я ще жити?»':w<70?'«Ми не тікаємо від них. Ми ведемо їх туди, де їм немає життя.»':'«Ми воюємо, щоб наші діти орали цю землю. Коли перси підуть, я повернуся додому.»';
   $('#endQuote').textContent='Аргіс: '+q;

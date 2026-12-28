@@ -18,7 +18,7 @@ function sceneSkip(){ if(SCN.on&&G.state==='play'&&performance.now()-SCN.at>700)
 window.addEventListener('keydown',e=>{ if(SCN.on&&G.state==='play'&&!e.repeat&&['Space','Enter','KeyE'].includes(e.code)){ e.stopImmediatePropagation(); e.preventDefault(); sceneSkip(); } },true);
 window.addEventListener('pointerdown',e=>{ if(SCN.on&&G.state==='play'&&!(e.target.closest&&e.target.closest('button'))){ e.stopImmediatePropagation(); if(!isTouch&&!CAM.locked){ lockMouse(); } sceneSkip(); } },true);
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); const S=SCN.on; if(!S||G.state!=='play') return; if(G.cine!==SCN.cine){ sceneDrop(); return; } /* somebody else took the camera */
-    beam.visible=false; for(const q of sideUI) if(q.bm) q.bm.visible=false; P.iframes=Math.max(P.iframes,0.3); P.speed=0; const s=S.shots[SCN.i]; SCN.t+=real; const k=clamp(SCN.t/s.d,0,1); if(s.each) s.each(real,k); camPt(s.p,k,G.cine.pos); camPt(s.l,k,G.cine.look); const g=floorAt(G.cine.pos.x,G.cine.pos.z)+0.4; if(G.cine.pos.y<g) G.cine.pos.y=g;
+    P.iframes=Math.max(P.iframes,0.3); P.speed=0; const s=S.shots[SCN.i]; SCN.t+=real; const k=clamp(SCN.t/s.d,0,1); if(s.each) s.each(real,k); camPt(s.p,k,G.cine.pos); camPt(s.l,k,G.cine.look); const g=floorAt(G.cine.pos.x,G.cine.pos.z)+0.4; if(G.cine.pos.y<g) G.cine.pos.y=g;
     if(SCN.t>=s.d&&(sayTimer<=0&&!sayQ.length||SCN.t>s.d+6)) nextShot(); }; }
 
 /* ---------- the opening: a new game only (a loaded one drops it) ---------- */
