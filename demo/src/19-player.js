@@ -35,6 +35,7 @@ function updatePlayer(dt){
     let crowd=0, cx=0, cz=0; for(const e of combatants()){ if(dist2(e.pos,P.pos)<8){ crowd++; cx+=e.pos.x; cz+=e.pos.z; } }
     if(crowd>=3){ gain+=(crowd-2)*10; if(best===0) P.fearSrc={x:cx/crowd,z:cz/crowd}; }
     gain*=(1-P.will/150)*P.ride.f; if(G.blessed) gain*=0.75; if(G.amulet) gain*=0.85;
+    if(DNK.length){ const f=donkeyFear(P.pos); if(f>0){ gain+=f*34; if(best===0&&crowd<3){ const q=DNK[0]; P.fearSrc={x:q.x,z:q.z}; } } }   // Herodotus IV.129
     if(P.fearCalm>0){ P.fearCalm-=dt; gain=0; }
     if(gain>0) P.fear=Math.min(100,P.fear+gain*dt); else P.fear=Math.max(0,P.fear-(P.fearCalm>0?30:14)*(1+P.will/60)*dt);
     if(P.fear>=100&&P.rearT<=0&&P.boltT<=0){ P.rearT=1.0; P.fear=60; P.speed*=0.15; sfx.neigh(); toast('Кінь стає дибки!',true); if(P.drawing){P.drawing=false;aimLine.visible=false;}

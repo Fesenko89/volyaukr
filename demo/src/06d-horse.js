@@ -17,7 +17,7 @@ const horseShine=(k,pw)=>`#include <lights_fragment_end>
 /* no hair is paper-white in the sun of the steppe: pale coats are held at a dusty cream, pale manes at a warm grey */
 const hairTone=(hex,top)=>{ const c=new T3.Color(hex), l=c.r*0.3+c.g*0.59+c.b*0.11; if(l>top*0.6){ const t=top*(1-0.4*Math.exp(-(l-top*0.6)/(top*0.4))); c.multiplyScalar(t/l); c.g*=0.965; c.b*=0.86; } return c; };
 function horseCoat(coat,mane){ const c=hairTone(coat,0.27), g=c.r*0.3+c.g*0.59+c.b*0.11, hsl=c.getHSL({h:0,s:0,l:0},T3.SRGBColorSpace), pale=smooth(0.45,0.7,hsl.l); c.lerp(new T3.Color(g,g,g),0.12).multiplyScalar(0.82);
-  const m=new T3.MeshStandardMaterial({color:c,roughness:0.95,name:'coat'}), U={uFur:FUR,uMane:{value:hairTone(mane,0.13)},uPts:{value:pale>0.5&&hsl.s<0.3?0.25:0.88},uDap:{value:hsl.s<0.3&&hsl.l>0.3?0.55:0.22}}; m.userData.mane=U.uMane;
+  const m=new T3.MeshStandardMaterial({color:c,roughness:0.95,name:'coat'}), U={uFur:FUR,uMane:{value:hairTone(mane,0.13)},uPts:{value:pale>0.5&&hsl.s<0.3?0.25:0.88},uDap:{value:hsl.s<0.3&&hsl.l>0.3?0.55:0.22}}; m.userData.mane=U.uMane; m.userData.dap=U.uDap;
   m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); sh.uniforms.uHL=HORSE_LIFT; sh.vertexShader=HORSE_VS+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vZ=_zone; vHU=uv;');
     sh.fragmentShader='uniform float uHL; uniform sampler2D uFur; uniform vec3 uMane; uniform float uPts,uDap; varying vec4 vZ; varying vec2 vHU; float hSh=0.0;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       { float id=floor(vZ.a*8.0+0.5); vec3 f=texture2D(uFur,vHU*vec2(1.5,2.2)).rgb, c=diffuseColor.rgb; float dap=texture2D(uFur,vHU*0.6).b-0.5;

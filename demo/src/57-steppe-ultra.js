@@ -26,8 +26,8 @@ if(GROUND_MESH){ const gm=GROUND_MESH.material, prev=gm.onBeforeCompile;
         vec3 soil=vec3(0.335,0.262,0.182)*(0.30+2.9*L), dry=vec3(0.44,0.375,0.225)*(0.28+2.9*L), grn=mix(vec3(dot(s,vec3(0.33))),s,0.55)*vec3(0.80,0.86,0.86);
         vec3 turf=mix(dry,grn,clamp(gr*(0.25+wet*0.75),0.0,1.0)*0.85); float bare=clamp(mk.b+(n3-0.5)*0.55*step(0.02,mk.b)+(0.5-rl.b)*0.5*mk.b,0.0,1.0); vec3 g=mix(turf,soil,smoothstep(0.25,0.8,bare));
         /* far away the eye sees the tops of the grass rather than the soil under it */
-        float far=length(vViewPosition), cv=mk.g*smoothstep(14.0,80.0,far); g=mix(g,mix(vec3(0.34,0.29,0.17),vec3(0.21,0.225,0.11),wet)*(0.95+0.6*n2),cv*0.8);
-        g*=(0.74+0.52*mix(n1,n2,0.5))*vec3(0.335,0.285,0.205)*(1.0-0.42*mk.g*(1.0-smoothstep(40.0,130.0,far))); float q=dot(vColor.rgb,vec3(0.3,0.59,0.11))/0.235; diffuseColor.rgb=g*clamp(q,0.06,1.12)/max(vColor.rgb,vec3(0.02)); sodN=(rl.rg-0.5)*2.0*(1.0-smoothstep(18.0,60.0,far))*1.15; }
+        float far=length(vViewPosition), cv=mk.g*smoothstep(9.0,52.0,far); g=mix(g,mix(vec3(0.34,0.29,0.17),vec3(0.21,0.225,0.11),wet)*(0.95+0.6*n2)*(1.0+0.32*cv),cv*0.84);
+        g*=(0.74+0.52*mix(n1,n2,0.5))*vec3(0.335,0.285,0.205)*(1.0-0.40*mk.g*(1.0-smoothstep(12.0,56.0,far))); float q=dot(vColor.rgb,vec3(0.3,0.59,0.11))/0.235; diffuseColor.rgb=g*clamp(q,0.06,1.12)/max(vColor.rgb,vec3(0.02)); sodN=(rl.rg-0.5)*2.0*(1.0-smoothstep(18.0,60.0,far))*1.15; }
       diffuseColor.rgb*=1.0-cloudShade(vCloudP);`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n if(uReal>0.5) normal=normalize(normal+(viewMatrix*vec4(sodN.x,0.0,-sodN.y,0.0)).xyz);'); };
   gm.onBeforeCompile=patch; gm.customProgramCacheKey=()=>'ground|sod'+STEP.on+!!SOD_LITE.tex; gm.needsUpdate=true; STEP.patch=patch; }
 
@@ -87,8 +87,8 @@ function steppeBuild(){
     const m=new T3.MeshLambertMaterial({map:bake.texture,side:T3.DoubleSide,alphaTest:0.38}); m.alphaToCoverage=true;
     return make(g,m,L,`${place(L,cam,`float on=smoothstep(aOff.z*0.8,aOff.z*0.8+0.15,gd.g*(0.30+0.70*patchy))*edge*smoothstep(${lo[0].toFixed(1)},${lo[1].toFixed(1)},de)*(1.0-smoothstep(${hi[0].toFixed(1)},${hi[1].toFixed(1)},de));`)} ${WIND}
       float sz=(0.66+0.40*aOff.w)*on*${big.toFixed(2)}, hh=position.y; vec3 q=vec3(position.x*ca-position.z*sa,position.y/${Math.sqrt(big).toFixed(3)},position.x*sa+position.z*ca); vec2 lean=vec2(0.86,0.5)*(bend-0.2)*hh*hh*0.9;
-      vec3 transformed=vec3(wp.x+(q.x+lean.x)*sz,gd.r-0.03+(q.y-dot(lean,lean)*0.4)*sz,wp.y+(q.z+lean.y)*sz); vG=mix(vec3(1.0),vec3(0.60,0.83,0.55),clamp(wetV*0.9-0.1,0.0,1.0))*(0.86+0.26*aOff.z)*(1.0+0.26*max(roll,0.0)*hh)*mix(1.45,1.85,smoothstep(16.0,60.0,de)); vTip=smoothstep(0.1,0.8,hh);`,
-      ` vec4 ft=texture2D(map,vMapUv); diffuseColor=vec4(ft.rgb*vG,min(1.0,ft.a*1.5));\n #include <alphatest_fragment>\n`,key); };
+      vec3 transformed=vec3(wp.x+(q.x+lean.x)*sz,gd.r-0.03+(q.y-dot(lean,lean)*0.4)*sz,wp.y+(q.z+lean.y)*sz); vG=mix(vec3(1.0),vec3(0.60,0.83,0.55),clamp(wetV*0.9-0.1,0.0,1.0))*(0.86+0.26*aOff.z)*(1.0+0.26*max(roll,0.0)*hh)*mix(1.80,1.98,smoothstep(16.0,60.0,de)); vTip=smoothstep(0.1,0.8,hh);`,
+      ` vec4 ft=texture2D(map,vMapUv); diffuseColor=vec4(ft.rgb*vG,min(1.0,ft.a*1.5)); /* with distance the single plants melt into the colour of the whole meadow, the same the ground takes there: no dots on the hills */ { float fd=length(vViewPosition); vec3 mw=mix(vec3(0.34,0.29,0.17),vec3(0.21,0.225,0.11),wetV)*vec3(0.335,0.285,0.205)*(1.24+0.24*vTip); diffuseColor.rgb=mix(diffuseColor.rgb,mw,0.35*smoothstep(12.0,30.0,fd)+0.42*smoothstep(35.0,110.0,fd)); }\n #include <alphatest_fragment>\n`,key); };
   card(120,172,1.0,[15,24],[44,58],'uCam','mid'); card(330,255,1.75,[42,56],[128,162],'uCamF','far');
 
   // ---- short grass between the plants, thicker than on the lighter levels

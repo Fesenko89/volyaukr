@@ -9,7 +9,7 @@ class B:
     def __init__(s,x,z,k,t,v='a',rot=0): s.x,s.z,s.k,s.t,s.v,s.rot=x,z,k,t,v,rot
 CUTS={}
 exec(open(RD+'/cuts.py').read()); K=CUTS[CUT]
-w=World(RD+'/g%d'%K['g'],WW,SPP,K.get('zr',(-45,75))); w.crater=K.get('crater',[]); w.road(.032*FINE); w.water(); w.ground(.075*FINE,*K.get('xr',(-15,26))); w.sky(K.get('sky',2.2),K.get('light',1.0)); w.grass(int(K.get('grass',26000))); w.stones(K.get('stones',8000)); w.trees()
+w=World(RD+'/g%d'%K['g'],WW,SPP,K.get('zr',(-45,75))); w.crater=K.get('crater',[]); w.clear=K.get('clear',[]); w.road(.032*FINE); w.water(); w.ground(.075*FINE,*K.get('xr',(-15,26))); w.sky(K.get('sky',2.2),K.get('light',1.0)); w.grass(int(K.get('grass',26000))); w.stones(K.get('stones',8000)); w.trees()
 c=Cast(w); c.gaze=K.get('gaze',(0,0)); m=w.J['meta']; on=set().union(*[set(f['L']) for f in c.F]); cs=[k for k in m if m[k]['who']=='car']; c.car(cs); burnt=['m9','m10','m11','m12','m13','m14','m15','m16','m17']; c.car(burnt,True); men=[k for k in m if '#' in m[k]['who'] and not any(q in m[k]['who'] for q in K.get('hide',[]))]; c.man(men)
 for k in('m7','m8'): o,R,T=c.load(k); n=c.N(k); x=n.col().outputs['Color']; n.k(n.mixc(x,(.04,.035,.03),n.ramp(n.noise(5,6),[(.45,0),(.8,.7)])),n.b.inputs['Base Color']); n.b.inputs['Roughness'].default_value=.85; n.k(n.bump(n.noise(40,6),.5,.01),n.b.inputs['Normal']); o.data.materials.append(n.m); o.data.set_sharp_from_angle(angle=.6)
 import lbuild

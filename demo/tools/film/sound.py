@@ -1,7 +1,7 @@
 # sound.py SND BANKDIR OUT.wav : the sound of the prologue film, laid under its cuts. Only recordings, no oscillators (sources: CREDITS.txt)
 # SND holds e/ (ESC-50 clips marked CC0) and l/ (free-sfx-library, CC0); BANKDIR is demo/sfx
 import numpy as np, subprocess, sys, glob, json, wave
-SND,BK,OUT=sys.argv[1:4]; SR=44100; DUR=85.6; N=int(DUR*SR)+SR; rng=np.random.default_rng(7); C={}
+SND,BK,OUT=sys.argv[1:4]; SR=44100; DUR=92.2; N=int(DUR*SR)+SR; rng=np.random.default_rng(7); C={}
 def load(f):
     if f not in C:
         p=(glob.glob(SND+'/e/'+f+'-*.wav')+glob.glob(SND+'/l/*__'+f+'.*')+glob.glob(BK+'/'+f+'.mp3'))[0]
@@ -31,7 +31,8 @@ def bed(B,x,pts,wide=0.02):
     e=env(pts); d=int(wide*SR); y=np.tile(x,1) if len(x)>=N+d else loop(x,N+d); s=np.sqrt((y**2).mean())+1e-9; B[0]+=y[:N]/s*e; B[1]+=y[d:N+d]/s*e
 
 # ---- outside ----
-bed(out_,band(load('loop-wind'),60,3500),[(0,.016),(8,.02),(17,.03),(24,.034),(33,.03),(34.8,0),(DUR+1,0)],.9)
+# only the dull weight of the air, no whistle in the grass: this is a road of our days, not the steppe of the game
+bed(out_,band(load('loop-wind'),50,650),[(0,.006),(8,.008),(17,.012),(24,.013),(33,.012),(34.8,0),(DUR+1,0)],.9)
 eng=band(load('5-243773-B'),45,2600); bed(out_,rate(eng,1.12),[(0,.035),(1.2,.075),(3,.085),(3.02,.10),(5.2,.10),(6.2,.07),(8.55,.055),(8.62,.012),(11.5,.006),(15,0),(DUR+1,0)],.013)
 roll=norm(np.concatenate([load('Chair_Roll_2')[SR//3:-SR//2],load('Chair_Roll_1')[SR//4:-SR//2]]))
 bed(out_,rate(band(roll,60,1800),.8),[(0,.03),(1.2,.075),(3,.085),(5.2,.085),(6.6,.05),(8.4,.02),(8.6,0),(DUR+1,0)],.03)      # tyres on broken road
@@ -87,11 +88,13 @@ breath(near,'4-207116-A',0,4.9,50.0,.035,.95,1800); breath(near,'4-207116-A',0,4
 t=73.6; k=0
 while t<82.2:
     v=.30*np.interp(t,[73.6,76,80,82.2],[.35,1,1,.3]); put(near,clip('impactSoft_heavy_000',0,None,.7,25,260),t,v); put(near,clip('impactSoft_heavy_002',0,None,.8,25,260),t+.30,v*.62); t+=1.02
-bed(out_,band(load('loop-wind'),50,2600),[(0,0),(76.5,0),(80,.03),(84,.055),(DUR,.045),(DUR+1,.045)],1.7)
+bed(out_,band(load('loop-wind'),50,2600),[(0,0),(85.6,0),(88.6,.024),(DUR,.030),(DUR+1,.030)],1.7)
 H=json.load(open(BK+'/bank.json'))['clips']['hoof']; bank=load('bank'); t=80.2; i=0
-while t<DUR+.6:
-    a,d=H[rng.integers(len(H))]; v=np.interp(t,[80.2,83.5,85.6],[.02,.22,.30]); put(out_,band(norm(bank[int((a+.03)*SR):int((a+d+.03)*SR)]),40,np.interp(t,[80,84.5],[500,5000])),t+[0,.12,.24][i%3],v*[.8,.9,1.1][i%3],np.interp(t,[80,85.6],[-.5,0])); i+=1
-    if i%3==0: t+=.50
+while t<86.3:   # the horse is reined in: the gallop breaks, a few steps, and it stands
+    a,d=H[rng.integers(len(H))]; v=np.interp(t,[80.2,83.2,84.4,86.3],[.05,.42,.44,.18]); put(out_,band(norm(bank[int((a+.03)*SR):int((a+d+.03)*SR)]),40,np.interp(t,[80,84.5],[500,5000])),t+[0,.12,.24][i%3],v*[.8,.9,1.1][i%3],np.interp(t,[80,85.6],[-.5,0])); i+=1
+    if i%3==0: t+=.50 if t<83.9 else .72
+K=json.load(open(BK+'/bank.json'))['clips']; one=lambda n,i: bank[int((K[n][i][0]+.02)*SR):int((K[n][i][0]+K[n][i][1]+.02)*SR)]
+put(out_,norm(one('snort',0)),87.7,.13,.2,.02,.2); put(out_,band(norm(one('leather',0)),80,4000),86.7,.07,-.1,.02,.1)
 
 # after the close blast the ears close for a while and open slowly
 def muffle(B,a,b,lo=420):
