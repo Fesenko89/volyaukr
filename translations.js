@@ -208,8 +208,8 @@ const translations = {
  "playTip2": "Парирування ризиковане, але після нього рипост завдає майже подвійної шкоди.",
  "playTip3": "Програли — це нормально. Демо задумане складним: кожна спроба вчить читати суперника.",
  "playOnlineHeading": "Онлайн-арена",
- "playOnlineText": "На цьому сайті арена працює з наставником-ботом. Бої з живими гравцями доступні у версії гри на claude.ai — для цього потрібен вхід в акаунт Claude.",
- "playOnlineButton": "Відкрити онлайн-версію",
+ "playOnlineText": "Бийтеся з живими гравцями просто тут, без реєстрації. Оберіть зброю: акінак, сагаріс, спис, довгий меч, дротики, лук або кулаки. Якщо суперника поки немає, вас потренує наставник.",
+ "playOnlineNote": "Гравці з'єднуються напряму, тому браузер суперника бачить вашу IP-адресу. У деяких мережах з'єднання може не встановитися.",
  "playFeedback": "Знайшли баг чи маєте ідею? Напишіть нам: <a href=\"mailto:ukrvolley@gmail.com\">ukrvolley@gmail.com</a>."
 },
   en: {
@@ -420,8 +420,8 @@ const translations = {
  "playTip2": "Parrying is risky, but the riposte that follows deals almost double damage.",
  "playTip3": "Lost? That's normal. The demo is meant to be hard: every attempt teaches you to read your opponent.",
  "playOnlineHeading": "Online arena",
- "playOnlineText": "On this site the arena runs with a mentor bot. Fights against live players are available in the version of the game hosted on claude.ai — you need to be signed in to a Claude account.",
- "playOnlineButton": "Open the online version",
+ "playOnlineText": "Fight live players right here, no sign-up needed. Choose your weapon: akinakes, sagaris, spear, long sword, javelins, bow or fists. If there is no opponent yet, the mentor will train you.",
+ "playOnlineNote": "Players connect directly, so your opponent's browser can see your IP address. On some networks the connection may fail.",
  "playFeedback": "Found a bug or have an idea? Write to us: <a href=\"mailto:ukrvolley@gmail.com\">ukrvolley@gmail.com</a>."
 }
 };
