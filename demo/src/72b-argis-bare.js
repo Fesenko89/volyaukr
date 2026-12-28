@@ -31,18 +31,22 @@ function abMove(g,from,to){ const q=g.clone(), j=g.attributes.skinIndex, J=new U
 const AB_SKIN=new T3.Color().setRGB(0.77,0.69,0.61); /* brought to the tan of his face and hands */
 function heroBare(h,on){ if(!ABARE||!h||!h.root) return; let S=h.abare; if(!S){ if(!on) return; const M={}; h.root.traverse(o=>{ if(o.isSkinnedMesh&&/^hero_/.test(o.name)) M[o.name.slice(5)]=o; }); if(!M.caftan||!M.face) return; const sk=M.caftan, G=bareGeo({_v:1,brawn:1}); if(!ABARE.g) ABARE.g=abMove(G,PEOPLE.m.caftan.skeleton,sk.skeleton);
     const m=HEADS.bare.mat.clone(); m.color.copy(AB_SKIN); const b=new T3.SkinnedMesh(ABARE.g,m); b.name='hero_bare'; b.bind(sk.skeleton,sk.bindMatrix); b.boundingSphere=sk.boundingSphere; b.castShadow=true; b.receiveShadow=true; b.layers.mask=sk.layers.mask; b.userData.dyn=true; b.visible=false; sk.parent.add(b);
-    const crown=abCrown(M.locks.material,sk,sk.skeleton); crown.visible=false; sk.parent.add(crown);
+    const crown=M.mane?new T3.Object3D():abCrown(M.locks.material,sk,sk.skeleton); crown.visible=false; sk.parent.add(crown);
     S=h.abare={on:false,M,b,crown,geo:{caftan:[M.caftan.geometry,abLow(M.caftan.geometry,1.045)],trim:[M.trim.geometry,abLow(M.trim.geometry,1.045,0.004)],face:[M.face.geometry,abFace()],leather:[M.leather.geometry,abLow(M.leather.geometry,9,0.012)],skin:[M.skin.geometry,abHands(M.skin.geometry)]}}; if(h.mats) h.mats.push(m); }
-  on=!!on; if(S.on===on) return; S.on=on; S.b.visible=S.crown.visible=on; for(const k in S.geo) S.M[k].geometry=S.geo[k][on?1:0]; for(const k of ['gold','felt']) if(S.M[k]) S.M[k].visible=!on; if(P.h===h&&P.gorytos) P.gorytos.visible=!on; }
-/* the hair on the crown, which the cap hid: from the common store of hair, in his colour, falling into his own locks */
+  on=!!on; if(S.on===on) return; S.on=on; S.b.visible=S.crown.visible=on; if(on) hairMode(S.M,false); for(const k in S.geo) S.M[k].geometry=S.geo[k][on?1:0]; for(const k of ['gold','felt']) if(S.M[k]) S.M[k].visible=!on; if(P.h===h&&P.gorytos) P.gorytos.visible=!on; }
+/* his hair: thrown back over the whole head, or only what hangs from under a cap */
+function hairMode(M,hat){ for(const k of ['mane','mane2']) if(M[k]) M[k].visible=!hat; for(const k of ['nape','nape2']) if(M[k]) M[k].visible=!!hat; }
+/* the hair on the crown, which the cap hid (only where the model has none of its own): from the common store of hair, in his colour, falling into his own locks */
 FACE_OF.push([/^Аргіс-крона$/,{old:0,brow:0,wide:0,steppe:0}]);
 function abCrown(mat,sk,from){ const g=ABARE.crown||(ABARE.crown=headGeo({_v:3,who:'Аргіс-крона'},false,{parts:['top'],cap:0}).hair), m=new T3.SkinnedMesh(from?abMove(g,PEOPLE.m.caftan.skeleton,from):g,mat.clone()); bothSides(m.material); m.material.vertexColors=true; m.material.alphaTest=0.1; m.name='argis_crown'; m.bind(sk.skeleton,sk.bindMatrix); m.boundingSphere=sk.boundingSphere; m.receiveShadow=true; m.layers.mask=sk.layers.mask; m.userData.dyn=true; return m; }
 /* before the fist fight he lets the caftan down, after it he puts it on */
 { const _s=fistStart; fistStart=function(mode){ const r=_s(mode); heroBare(P.h,true); return r; }; const _e=fistStop; fistStop=function(){ const was=FIST.on, r=_e(); if(was) heroBare(P.h,false); return r; }; }
 /* his own head on the shoulders of the man who sits for him */
-function argisOn(h){ if(!ABARE||h.argis||!headKeep(h)) return; h.argis=true; const sk=h.mesh, M={}; HERO.scene.traverse(o=>{ if(o.isSkinnedMesh&&/^hero_(face|eyes|locks|wisps)$/.test(o.name)) M[o.name.slice(5)]=o; }); for(const c of h.hd.g.children) if(/^head_(face|eyes|hair)$/.test(c.name)) c.visible=false;
+function argisOn(h){ if(!ABARE||h.argis||!headKeep(h)) return; h.argis=true; const sk=h.mesh, M={}; HERO.scene.traverse(o=>{ if(o.isSkinnedMesh&&/^hero_(face|eyes|locks|wisps|mane2?|beard2?)$/.test(o.name)) M[o.name.slice(5)]=o; }); for(const c of h.hd.g.children) if(/^head_(face|eyes|hair)$/.test(c.name)) c.visible=false;
   for(const k in M){ const o=M[k], m=new T3.SkinnedMesh(abMove(k==='face'?abFace():o.geometry,o.skeleton,sk.skeleton),o.material); m.name='argis_'+k; m.renderOrder=o.renderOrder; m.bind(sk.skeleton,sk.bindMatrix); m.boundingSphere=sk.boundingSphere; m.castShadow=k==='face'; m.receiveShadow=true; m.layers.mask=sk.layers.mask; m.userData.dyn=true; if(o.morphTargetDictionary){ m.morphTargetDictionary=Object.assign({},o.morphTargetDictionary); m.morphTargetInfluences=o.morphTargetInfluences.map(()=>0); } h.hd.g.add(m); }
-  h.hd.g.add(abCrown(M.locks.material,sk));
+  if(!M.mane) h.hd.g.add(abCrown(M.locks.material,sk));
   const b=h.hd.g.children.find(c=>c.name==='head_bare'); if(b){ b.material.color.copy(AB_SKIN); b.geometry=bareGeo({_v:1,brawn:1}); } h.faceM=undefined; }
 /* nobody chats with a woodcutter in the middle of a fight */
 { const _i=FEAT.inter; FEAT.inter=function(list){ _i(list); if(D.on||FIST.on) for(let i=list.length-1;i>=0;i--) if(/^Говорити/.test(list[i].label)) list.splice(i,1); }; }
+/* on a weak computer the soft second layer of his long hair and beard is not drawn: the cut-out one under it is whole by itself */
+{ const _da=dietApply; dietApply=function(){ _da(); if(P.h) P.h.root.traverse(o=>{ if(o.isMesh&&/^hero_(mane2|beard2)$/.test(o.name)) o.material.visible=!DIET.weak; }); }; }

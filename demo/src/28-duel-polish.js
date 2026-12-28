@@ -277,7 +277,7 @@ startAtk=function(e,type,windMul){ const c=e.dcfg;
   if(!c.train&&(e.fat||0)>0.95&&e.cstate!=='atk'){ e.cstate='recover'; e.t=0; e.atk=null; e.tired=true; e.rec=1.8; e.fat=0.5; if(e.ring) e.ring.visible=false; return; }
   _sa17(e,type,windMul); const a=e.atk; if(!a) return;
   if(!c.train){ e.fat=Math.min(1,(e.fat||0)+0.16+0.06*Math.max(0,(a.n||1)-1)); }
-  const T=D.tf; if(T&&D.foe===e){ a.wind*=T.wind; if(a.real) a.real*=T.wind; if(a.type==='combo') a.n+=T.comboAdd; } };
+  const T=D.tf; if(T&&D.foe===e){ a.wind*=T.wind; if(a.real) a.real*=T.wind; if(a.type==='combo') a.n+=T.comboAdd; } if(a.type==='combo'&&!c.train&&D.foe===e&&(D.phase||1)>=2&&Math.random()<0.5) a.n+=1; };
 const _lh17=landHit;
 landHit=function(e,A,type){ const r=_lh17(e,A,type); if(r==='evade') stAdd('dodge'); else if(r==='miss'&&!e.dcfg.train&&!A.unb) e.missed=true; return r; };
 const _ch17=critHit; critHit=function(e,kind,heavy){ stAdd('crit'); _ch17(e,kind,heavy); };
@@ -322,8 +322,7 @@ function propPush(pos,rad){ for(const q of PROPS){ const dx=pos.x-q.x, dz=pos.z-
 
 // ---------- transformations in the last phase ----------
 const TF_CFG={persian:{ph:3,kind:'dual',txt:'Аршама вихоплює другий акінак!'},spar:{ph:3,kind:'dual',txt:'Наставник бере другий меч!'},fist:{ph:3,kind:'strip',txt:'Тавр зриває сорочку!'},amazon:{ph:3,kind:'paint',txt:'Аміта малює бойові знаки!'},veteran:{ph:3,kind:'axe',txt:'Савмак береться за сокиру!'}};
-function foeAxe(){ const g=new T3.Group(); const h=new T3.Mesh(new T3.CylinderGeometry(0.03,0.035,0.95,6),mat('#4a3020')); h.position.y=-0.32; g.add(h);
-  const b=new T3.Mesh(new T3.BoxGeometry(0.3,0.17,0.045),new T3.MeshStandardMaterial({color:'#8a8a90',metalness:0.75,roughness:0.32})); b.position.set(0.14,-0.72,0); g.add(b); g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); return g; }
+function foeAxe(){ return weaponSagaris('#85888c'); }
 function doTransform(e){ const c=e.dcfg, T=TF_CFG[c.key]; if(!T||e.tf) return; e.tf=T.kind; e.tfPending=false; const h=e.h;
   D.tf={wind:1,comboAdd:0};
   if(T.kind==='dual'){ const cl=c.weapon==='wood'?woodSword():weaponSword('#cfd3d6','#e0b04a'); h.handL.add(cl); e._tfObj=cl; D.tf.comboAdd=1; D.tf.wind=0.9; }
@@ -474,7 +473,7 @@ FEAT.foeAnim=function(e,p){ _fa17(e,p); if(!D.on||D.foe!==e) return; const c=e.d
   if(p.walk===1) p.walk=clamp((e._sp||0)/3.0,0.45,1.12);
   // direction of the blow: combo blows alternate right, left, overhead; thrusts lunge
   if(st==='atk'&&a&&a.stage==='wind'){ const W=a.wind+(a.delay||0), f=clamp(e.t/W,0,1), v=f<0.85?-Math.sin(f/0.85*Math.PI/2):-1+2*(f-0.85)/0.15;
-    const dir=a.type==='combo'?['r','l','o'][a.i%3]:a.type==='thrust'||a.type==='feint'?'t':null; e.h.sDir=dir; if(dir&&!e.h.real) applyDir(p,dir,v,0.8); e._lastDir=dir; }
+    const dir=a.type==='combo'?['r','l','u','o'][a.i%4]:a.type==='sweep'?'k':a.type==='thrust'||a.type==='feint'?'t':null; e.h.sDir=dir; if(dir&&!e.h.real) applyDir(p,dir,v,0.8); e._lastDir=dir; }
   else if((st==='recover'||(st==='atk'&&a&&a.stage==='hit'))&&e.t<0.3&&e._lastDir&&!e.h.real){ applyDir(p,e._lastDir,1-e.t/0.3,0.8); }
   // a missed blow drags him forward off balance
   if(st==='recover'&&e.missed&&e.t<0.5){ const r=1-e.t/0.5; AD(p,'ux',0.4*r); AD(p,'bz',0.2*r); AD(p,'aRx',0.4*r); if(e.t<0.05&&!e._mt){ e._mt=true; dustAt(e.pos.x,e.pos.z,5,1); } } else e._mt=false;

@@ -41,3 +41,12 @@
 
 - `textures/sod.webp`, `textures/sod-relief.webp`: **ambientCG**, Ground037, https://ambientcg.com/view?id=Ground037, CC0 1.0. Узято через https://github.com/TokisanGames/Terrain3D і перекодовано.
 - `textures/sod-lite.webp`: те саме фото, зменшене й перефарбоване для легших рівнів, CC0 1.0.
+
+# Рухи бою та ноги
+
+- `models/fight.glb`: рухи з **Mesh2Motion** (https://github.com/Mesh2Motion/mesh2motion-app), файли рухів під CC0 1.0. Перекладено на скелет героя, перерізано й сповільнено чи пришвидшено до ваги зброї.
+- `models/legs.glb`: ноги з базового тіла **MakeHuman** (CC0 1.0), полотняна спідня зроблена для гри.
+
+# Онлайн-арена
+
+- `lib/trystero.js`: **Trystero** 0.27.0 (Dan Motzenbecker, https://github.com/dmotz/trystero), ліцензія MIT, текст у `lib/trystero-LICENSE.txt`.
