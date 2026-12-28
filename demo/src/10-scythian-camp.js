@@ -31,7 +31,6 @@ function mkEnt(kind,x,z,facing,o){
   ents.push(e); return e;
 }
 function removeEnt(e){ scene.remove(e.root); if(e.ring) scene.remove(e.ring); if(e.bar) e.bar.remove(); if(e.ind) e.ind.remove(); const i=ents.indexOf(e); if(i>=0) ents.splice(i,1); }
-const hostiles=()=>ents.filter(e=>e.hostile&&!e.dead);
 const combatants=()=>ents.filter(e=>e.hostile&&!e.dead&&(e.kind==='rider'||e.kind==='spear'||e.kind==='archer'||e.kind==='officer'));
 
 /* --- Scythian camp --- */
@@ -267,15 +266,6 @@ function furnish(g,kind){
 /* ---- historical wagon-houses (kibitkas): felt over a lattice frame, conical roof with a smoke hole, solid plank wheels ---- */
 const TEXC={};
 function feltTex(){ return clothTex(); }
-function wheelTex(){ if(TEXC.wheel) return TEXC.wheel; TEXC.wheel=canvasTex(256,256,(x,w,h)=>{ const c=w/2;
-    x.fillStyle='#5a3c22'; x.fillRect(0,0,w,h);
-    const pl=['#6e4a2a','#634226','#76502e']; for(let i=0;i<3;i++){ x.fillStyle=pl[i]; x.fillRect(i*w/3,0,w/3,h); }
-    x.strokeStyle='rgba(30,18,10,0.8)'; x.lineWidth=4; for(const xx of [w/3,2*w/3]){ x.beginPath(); x.moveTo(xx,0); x.lineTo(xx,h); x.stroke(); }
-    x.strokeStyle='rgba(40,25,14,0.35)'; x.lineWidth=1; for(let i=0;i<40;i++){ const xx=Math.random()*w; x.beginPath(); x.moveTo(xx,0); x.bezierCurveTo(xx+6,h*0.3,xx-6,h*0.6,xx+3,h); x.stroke(); }
-    x.fillStyle='#3e2a18'; for(const yy of [c-62,c+50]) x.fillRect(18,yy,w-36,14);
-    x.fillStyle='#2a1c10'; for(const yy of [c-55,c+57]) for(let k=30;k<w-20;k+=36){ x.beginPath(); x.arc(k,yy,3,0,TAU); x.fill(); }
-    x.strokeStyle='#2e1e12'; x.lineWidth=14; x.beginPath(); x.arc(c,c,c-8,0,TAU); x.stroke();
-    x.fillStyle='#3a2616'; x.beginPath(); x.arc(c,c,30,0,TAU); x.fill(); x.fillStyle='#1e140c'; x.beginPath(); x.arc(c,c,12,0,TAU); x.fill(); }); return TEXC.wheel; }
 function deckTex(){ if(TEXC.deck) return TEXC.deck; const t=canvasTex(256,256,(x,w,h)=>{ for(let i=0;i<8;i++){ const v=[ '#6a4a2c','#634428','#70502f','#5e4126'][i%4]; x.fillStyle=v; x.fillRect(0,i*32,w,32); x.fillStyle='rgba(20,12,6,0.7)'; x.fillRect(0,i*32,w,2); }
     x.strokeStyle='rgba(30,18,8,0.3)'; for(let i=0;i<50;i++){ const yy=Math.random()*h; x.beginPath(); x.moveTo(0,yy); x.lineTo(w,yy+Math.random()*4-2); x.stroke(); } });
   t.wrapS=t.wrapT=T3.RepeatWrapping; TEXC.deck=t; return t; }
@@ -406,13 +396,6 @@ function buildWagenburg(R,gaps){
   BRUSH_GEO=brushGeo;
   if(brush.length){ const im=new T3.InstancedMesh(brushGeo,new T3.MeshStandardMaterial({color:'#8a6c48',roughness:1,flatShading:true}),brush.length); brush.forEach((p,i)=>{ im.setMatrixAt(i,p.m); im.setColorAt(i,p.c); }); im.castShadow=true; im.receiveShadow=true; chunkStatic(im); } }
 let BRUSH_GEO=null;
-/* light tents on poles for the warriors and the youth */
-function poleTent(x,z,face,col){
-  const g=new T3.Group(); const c=new T3.Mesh(new T3.ConeGeometry(1.75,2.5,9,1,true),new T3.MeshStandardMaterial({color:col,roughness:1,side:T3.DoubleSide,flatShading:true})); c.position.y=1.25; g.add(c);
-  const pm=mat('#5a3e26'); for(let i=0;i<5;i++){ const a=i/5*TAU; const p=new T3.Mesh(new T3.CylinderGeometry(0.03,0.04,3.3,4),pm); p.position.set(Math.sin(a)*0.45,1.6,Math.cos(a)*0.45); p.rotation.set(Math.cos(a)*0.33,0,-Math.sin(a)*0.33); g.add(p); }
-  const d=new T3.Mesh(new T3.PlaneGeometry(0.7,1.05).translate(0,0.52,0),mat('#2a1d14')); d.position.set(0,0.02,1.79); d.rotation.x=-0.61; g.add(d);
-  g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); g.scale.setScalar(2.2); g.position.set(x,groundH(x,z),z); g.rotation.y=face; scene.add(g); obstacles.push({x,z,r:3.8}); return g;
-}
 /* a big Scythian bronze cauldron on a tall conical foot, with two upright handles */
 function bronzeCauldron(x,z,sc){
   const g=new T3.Group(), br=new T3.MeshStandardMaterial({color:'#8f6336',metalness:0.7,roughness:0.42,side:T3.DoubleSide});

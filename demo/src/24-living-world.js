@@ -316,16 +316,7 @@ FEAT.legendUpdate=function(dt){ if(!LEG.busy) return; LEG.t+=dt; const L=LEG.kin
   if(Math.random()<dt*10) sparks.emit(CAMP.x+rand(-0.5,0.5),fy+0.9,CAMP.z+rand(-0.5,0.5),rand(-0.4,0.4),rand(1.5,3.5),rand(-0.4,0.4),rand(0.6,1.1),1,0.6,0.25,-0.5); };
 (function storyteller(){ const sp=CC(3.4,-2.2); G.storyteller=mkEnt('npc',sp.x,sp.z,Math.atan2(CAMP.x-sp.x,CAMP.z-sp.z),{look:{tunic:'#6a5a4a',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#4a3a2a',belt:'#6a4426',beard:'#e8e0d0'},job:'sit',who:'Старий Ойор',line:'Підійди, Аргісе. Старі легенди дають сили в дорогу.'}); campNPC.push(G.storyteller); })();
 // the blood oath with Ortag at the altar (Herodotus IV.70)
-const OATH={busy:false,cup:null};
-function bloodOath(){ if(OATH.busy||G.oath) return; OATH.busy=true; P.speed=0; const al=CC(-2,11), y=groundH(al.x,al.z);
-  OATH.cup=goldProp('cup'); OATH.cup.scale.setScalar(1.3); OATH.cup.position.set(al.x,y+1.15,al.z);
-  G.cine={t:0,dur:99,pos:new V(al.x+3.4,y+2.4,al.z-3.2),look:new V(al.x,y+1.1,al.z)}; G.talk={e:G.squad[0]||G.storyteller};
-  lines([['Табіт',LINE('living-world.tabit.01'),3.8],
-    ['Табіт',LINE('living-world.tabit.02'),3.2],
-    ['Табіт',LINE('living-world.tabit.03'),4.4],
-    ['Аргіс',LINE('living-world.arhis.03'),3.4],
-    ['Табіт',LINE('living-world.tabit.04'),3.2]],()=>{ OATH.busy=false; G.oath=true; G.cine=null; G.talk=null; if(OATH.cup){ scene.remove(OATH.cup); OATH.cup=null; } addWill(8,'побратався з Табітом'); setOpt('oath','done'); toast('Побратимство: страх приходить повільніше'); }); }
-FEAT.oathUpdate=function(dt){ if(!OATH.busy||!OATH.cup) return; const c=OATH.cup.position; if(Math.random()<dt*12) sparks.emit(c.x+rand(-0.2,0.2),c.y+0.4,c.z+rand(-0.2,0.2),rand(-0.3,0.3),rand(0.6,1.4),rand(-0.3,0.3),rand(0.5,0.9),0.9,0.12,0.08,-0.4); OATH.cup.rotation.y+=dt*0.4; };
+const OATH={busy:false};
 FEAT.inter=function(list){
   const st=G.storyteller; if(st&&!LEG.busy&&LEG.n<LEGENDS.length&&!G.talk&&!G.cine&&['camp','mount','free'].includes(G.phase)&&G.race.state==='none') list.push({x:st.pos.x,z:st.pos.z,r:4.2,label:'Послухати легенду: '+LEGENDS[LEG.n].title.toLowerCase(),go:tellLegend});
   if(G.phase==='mount'&&!G.oath&&!OATH.busy&&G.squad.length&&!P.mounted){ const al=CC(-2,11); if(!G.oathOpt){ G.oathOpt=true; addOpt('oath','Поклянися на крові з Табітом біля жертовника'); bark('Табіт',LINE('living-world.tabit.05'),3.6); }

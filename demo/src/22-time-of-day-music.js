@@ -59,9 +59,7 @@ function updateTOD(dt){
   if(!G.night&&['scout','reveal','raid','retreat','ambush'].includes(G.phase)){ TOD.dust=(TOD.dust||0)+dt*3; while(TOD.dust>1){ TOD.dust--; const x=rand(-40,110), z=rand(-200,-175); smoke.emit(x,groundH(x,z)+1,z,WIND_DIR.x*2,rand(1.5,3),WIND_DIR.z*2,rand(6,9),0.72,0.6,0.46,0); } }
 }
 
-/* ===== the old title theme is gone: the title, the yurts and the shrine have the sounds of the place and nothing else.
-   MUSIC stays as an empty name for the parts that ask whether a theme is playing ===== */
-const MUSIC={gain:null,level:0};
+/* ===== the old title theme is gone: the title, the yurts and the shrine have the sounds of the place and nothing else ===== */
 /* the prologue has only the sounds of its film: no score until it is over */
 const filmQuiet=()=>!!(FEAT.oles&&(FEAT.oles.on||FEAT.oles.pend));
 function musicWanted(){ return 0; }

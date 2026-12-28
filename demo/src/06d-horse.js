@@ -51,7 +51,7 @@ function horseTack(cloth){ const key=cloth||'#7a2c20'; if(HORSE_CLOTHS.has(key))
 if(HORSE2&&SK.horseClips.Gallop_Jump){ const c=SK.horseClips.Gallop_Jump, T=c.tracks.filter(t=>/position$/.test(t.name)), B=T.find(t=>/(^|[.\/])Body\.position$/.test(t.name)); if(B&&!c._low){ c._low=true; const bt=B.times.slice(), bz=Array.from(bt,(_,i)=>B.values[i*3+2]), z0=bz[0];
     const up=x=>{ let i=0; while(i<bt.length-2&&bt[i+1]<x) i++; const k=clamp((x-bt[i])/(bt[i+1]-bt[i]),0,1); return Math.max(0,lerp(bz[i],bz[i+1],k)-z0); };
     for(const t of T) if(t===B||/(^|[.\/])(IK|PoleTarget)/.test(t.name)) for(let i=0;i<t.times.length;i++) t.values[i*3+2]-=0.6*up(t.times[i]); } }
-if(HORSE2) makeHorseSK=function(coat,mane,cloth){
+function makeHorseSK(coat,mane,cloth){
   const root=new T3.Group(), rig=new T3.Group(), body=new T3.Group(); root.add(rig); rig.position.z=-0.8; rig.add(body); body.position.z=0.8;
   const model=T3.SkeletonUtils.clone(SK.horse); model.scale.setScalar(H_SCALE); body.add(model); const Q={}; model.traverse(o=>{ if(o.isSkinnedMesh) Q[o.name]=o; });
   for(const k of ['hair','tack']) Q[k].bind(Q.body.skeleton,Q[k].bindMatrix); Q.bodyLo.parent.remove(Q.bodyLo);   // one skeleton, computed once a frame

@@ -19,7 +19,7 @@ async function rtcRoom(){ const L=await import(new URL('lib/trystero.js',documen
     presence:async st=>{ if(st&&st.m!=='arena') said('title'); }, onPeers:f=>{ RTC.cb.add(f); },
     join:async name=>{ said(name); return {peers:()=>{ const now=performance.now(), r=[{sameTab:true,kind:'viewer',peer:RTC.self}]; for(const [k,p] of RTC.peers) if(p.m===name&&p.st&&now-p.at<20000&&r.length<12) r.push({sameTab:false,kind:'viewer',peer:k,presence:p.st}); return r; },
       presence:async st=>{ RTC.st=st; if(RTC.peers.size) await A.send({m:name,s:JSON.parse(JSON.stringify(st))}); }, connected:up, onConnection:f=>{ let last=null; RTC.cb.add(()=>{ const u=up(); if(u!==last) f(last=u); }); }, onPeers:()=>{}}; }}; }
-netConnect=function(){ if(NET.status!=='idle') return; const C=window.claude, own=C&&typeof C.use==='function'; if(!own&&arenaScr.hidden) return; NET.status='connecting'; lobbyRender();
+function netConnect(){ if(NET.status!=='idle') return; const C=window.claude, own=C&&typeof C.use==='function'; if(!own&&arenaScr.hidden) return; NET.status='connecting'; lobbyRender();
   const none=()=>{ NET.status='none'; lobbyRender(); };
   Promise.resolve().then(()=>own?C.use('room'):typeof RTCPeerConnection==='undefined'?null:rtcRoom()).then(r=>{ if(!r) return none(); NET.room=r; NET.status='ready'; r.onPeers(()=>{ if(!arenaScr.hidden||G.state==='title') lobbyRender(); },none); r.presence({m:NET.on?'arena':'title'}).catch(()=>{}); lobbyRender(); }).catch(e=>{ console.warn('arena',e); none(); }); };
 { const _so=showOnly; showOnly=function(n){ _so(n); if(n==='arena'){ netConnect(); lobbyRender(); } }; }

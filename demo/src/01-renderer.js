@@ -63,29 +63,17 @@ function setupBloom(){
     composer=rt?new T3.EffectComposer(renderer,rt):new T3.EffectComposer(renderer);
     composer.addPass(new T3.RenderPass(scene,camera));
     bloomPass=new T3.UnrealBloomPass(new T3.Vector2(W,H),0.55,0.55,rt&&rt.texture.type===T3.HalfFloatType?2.1:1.35); composer.addPass(bloomPass);
-    const fin=new T3.ShaderPass({uniforms:{tDiffuse:{value:null},uExp:{value:1.05},uShadow:{value:new T3.Vector3(0.94,0.98,1.06)},uHigh:{value:new T3.Vector3(1.05,1.0,0.94)},uSat:{value:1.06},uRes:{value:new T3.Vector2(1280,720)},uPaint:{value:1},uSharp:{value:0.12}},
+    const fin=new T3.ShaderPass({uniforms:{tDiffuse:{value:null},uExp:{value:1.05},uShadow:{value:new T3.Vector3(0.94,0.98,1.06)},uHigh:{value:new T3.Vector3(1.05,1.0,0.94)},uSat:{value:1.06},uRes:{value:new T3.Vector2(1280,720)},uSharp:{value:0.12}},
       vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-      fragmentShader:`uniform sampler2D tDiffuse; uniform float uExp; uniform vec3 uShadow; uniform vec3 uHigh; uniform float uSat; uniform vec2 uRes; uniform float uPaint; uniform float uSharp; varying vec2 vUv;
-        vec3 tex(vec2 o){ vec3 c=texture2D(tDiffuse,vUv+o/uRes).rgb; return c/(1.0+c*0.25); }
-        vec3 kuwahara(){ vec3 m0=vec3(0.),m1=vec3(0.),m2=vec3(0.),m3=vec3(0.),s0=vec3(0.),s1=vec3(0.),s2=vec3(0.),s3=vec3(0.);
-          for(int j=0;j<=1;j++){ for(int i=0;i<=1;i++){ float x=float(i), y=float(j);
-            vec3 a=tex(vec2(-x,-y)); m0+=a; s0+=a*a; vec3 b=tex(vec2(x,-y)); m1+=b; s1+=b*b; vec3 c=tex(vec2(-x,y)); m2+=c; s2+=c*c; vec3 d=tex(vec2(x,y)); m3+=d; s3+=d*d; } }
-          m0/=4.; m1/=4.; m2/=4.; m3/=4.; float v0=dot(s0/4.-m0*m0,vec3(1.)), v1=dot(s1/4.-m1*m1,vec3(1.)), v2=dot(s2/4.-m2*m2,vec3(1.)), v3=dot(s3/4.-m3*m3,vec3(1.));
-          vec3 r=m0; float v=v0; if(v1<v){v=v1;r=m1;} if(v2<v){v=v2;r=m2;} if(v3<v){v=v3;r=m3;} return r/(1.0-min(r*0.25,vec3(0.95))); }
-        float lumA(vec2 o){ vec3 c=texture2D(tDiffuse,vUv+o/uRes).rgb; return log(1.0+dot(c,vec3(0.299,0.587,0.114))*4.0); }
-        float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+      fragmentShader:`uniform sampler2D tDiffuse; uniform float uExp; uniform vec3 uShadow; uniform vec3 uHigh; uniform float uSat; uniform vec2 uRes; uniform float uSharp; varying vec2 vUv;
         vec3 RRT(vec3 v){ vec3 a=v*(v+0.0245786)-0.000090537; vec3 b=v*(0.983729*v+0.4329510)+0.238081; return a/b; }
         vec3 aces(vec3 c){ const mat3 I=mat3(vec3(0.59719,0.07600,0.02840),vec3(0.35458,0.90834,0.13383),vec3(0.04823,0.01566,0.83777));
           const mat3 O=mat3(vec3(1.60475,-0.10208,-0.00327),vec3(-0.53108,1.10813,-0.07276),vec3(-0.07367,-0.00605,1.07602));
           c*=uExp/0.6; c=I*c; c=RRT(c); c=O*c; return clamp(c,0.,1.); }
         vec3 srgb(vec3 c){ return mix(c*12.92, pow(c,vec3(1./2.4))*1.055-0.055, step(vec3(0.0031308),c)); }
-        void main(){ vec3 raw=texture2D(tDiffuse,vUv).rgb; if(uSharp>0.01){ vec3 nb=texture2D(tDiffuse,vUv+vec2(1.,0.)/uRes).rgb+texture2D(tDiffuse,vUv-vec2(1.,0.)/uRes).rgb+texture2D(tDiffuse,vUv+vec2(0.,1.)/uRes).rgb+texture2D(tDiffuse,vUv-vec2(0.,1.)/uRes).rgb; raw=max(raw+(raw-nb*0.25)*uSharp,vec3(0.)); } vec3 base=raw; if(uPaint>0.01) base=mix(raw,kuwahara(),0.65*uPaint); vec2 d=vUv-0.5; float vig=1.-dot(d,d)*0.32;
-          vec3 c=aces(base); float l=dot(c,vec3(0.299,0.587,0.114)); c=mix(c*uShadow,c*uHigh,smoothstep(0.05,0.8,l)); c=mix(vec3(l),c,uSat); c=clamp((c-0.5)*1.03+0.5,0.,1.); c=c+(0.012-c*0.012)*(1.-smoothstep(0.,0.35,l));
-          float edge=0.; if(uPaint>0.01){ float gx=lumA(vec2(1.,0.))-lumA(vec2(-1.,0.)), gy=lumA(vec2(0.,1.))-lumA(vec2(0.,-1.)); edge=smoothstep(0.16,0.42,length(vec2(gx,gy)))*uPaint; }
-          c=mix(c,c*vec3(0.42,0.32,0.26),edge*0.32);
-          vec3 q=floor(c*12.0+0.5)/12.0; c=mix(c,q,0.1*uPaint); c=pow(c,vec3(0.94))*1.04;
-          vec2 pp=vUv*uRes; float paper=hash(floor(pp/2.0))*0.5+0.5*sin(pp.x*0.9+sin(pp.y*0.21)*3.0)*sin(pp.y*0.85); c*=1.0+(paper-0.25)*0.045*uPaint;
-          c=mix(c,c*vec3(1.03,1.0,0.94),0.5*uPaint);
+        void main(){ vec3 raw=texture2D(tDiffuse,vUv).rgb; if(uSharp>0.01){ vec3 nb=texture2D(tDiffuse,vUv+vec2(1.,0.)/uRes).rgb+texture2D(tDiffuse,vUv-vec2(1.,0.)/uRes).rgb+texture2D(tDiffuse,vUv+vec2(0.,1.)/uRes).rgb+texture2D(tDiffuse,vUv-vec2(0.,1.)/uRes).rgb; raw=max(raw+(raw-nb*0.25)*uSharp,vec3(0.)); } vec2 d=vUv-0.5; float vig=1.-dot(d,d)*0.32;
+          vec3 c=aces(raw); float l=dot(c,vec3(0.299,0.587,0.114)); c=mix(c*uShadow,c*uHigh,smoothstep(0.05,0.8,l)); c=mix(vec3(l),c,uSat); c=clamp((c-0.5)*1.03+0.5,0.,1.); c=c+(0.012-c*0.012)*(1.-smoothstep(0.,0.35,l));
+          c=pow(c,vec3(0.94))*1.04;
           gl_FragColor=vec4(srgb(clamp(c,0.,1.))*vig,1.); }`});
     composer.addPass(fin); FIN=fin;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5)); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(W,H);
@@ -121,7 +109,7 @@ function applyQuality(level){ level=clamp(level,0,4); const prev=QUAL.level; QUA
   if(TOP()) pr=Math.max(Math.min(pr,0.85),pr*TOPK.k);
   TOPK.pr=pr; renderer.setPixelRatio(pr); if(composer){ composer.setPixelRatio(pr); composer.setSize(W,H); }
   setMSAA(level>=2?0:level===1||TOP()&&TOPK.k<0.99?2:4);
-  if(bloomPass) bloomPass.enabled=level<3; if(FIN){ FIN.uniforms.uPaint.value=0;   /* the painted filter hid the new models and cost 20 texture reads a pixel */ if(FIN.uniforms.uSharp) FIN.uniforms.uSharp.value=[0.12,0.22,0.38,0.5,0.6][level]; }
+  if(bloomPass) bloomPass.enabled=level<3; if(FIN){ if(FIN.uniforms.uSharp) FIN.uniforms.uSharp.value=[0.12,0.22,0.38,0.5,0.6][level]; }
   const ms=level>=2?1024:2048; if(sun.shadow.mapSize.x!==ms){ sun.shadow.mapSize.set(ms,ms); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } }
   // geometry follows the quality too: the levels used to change only pixels, post and shadows, so a weak laptop drew
   // the same ~1.5 M triangles even at the lowest level. Feather grass thins out (alpha cards cost the most fill on

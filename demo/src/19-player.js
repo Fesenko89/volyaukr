@@ -1,5 +1,4 @@
 /* ================= Player update ================= */
-const ARENA_R=165;
 function updatePlayer(dt){
   const inp=readMove(), p=basePose();
   P.iframes-=dt; P.flash=Math.max(0,P.flash-dt*5); P.strikeCd-=dt;
