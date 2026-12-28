@@ -133,7 +133,7 @@ for(const K of KEEPERS){ const p=K.place(), face=Math.atan2(CAMP.x-p.x,CAMP.z-p.
 const loreFound=()=>KEEPERS.filter(K=>K.secret&&LORE.seen[K.id]).length, loreSecrets=KEEPERS.filter(K=>K.secret).length;
 
 // ---------- finding the answer ----------
-const loreWords=s=>String(s||'').toLowerCase().replace(/[’`ʼ]/g,'\'').replace(/ё/g,'е').replace(/[^a-zа-яіїєґ0-9'\s]+/gi,' ').split(/\s+/).map(w=>w.replace(/^'+|'+$/g,'')).filter(Boolean);
+let loreWords=s=>String(s||'').toLowerCase().replace(/[’`ʼ]/g,'\'').replace(/ё/g,'е').replace(/[^a-zа-яіїєґ0-9'\s]+/gi,' ').split(/\s+/).map(w=>w.replace(/^'+|'+$/g,'')).filter(Boolean);
 // a key is a word stem («скіф» finds «скіфів»), a whole word after = («=дід»), or a phrase of stems in a row («земл і вод»)
 function keyHit(words,k){
   if(k[0]==='=') return words.includes(k.slice(1));
