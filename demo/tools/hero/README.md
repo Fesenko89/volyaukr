@@ -48,3 +48,8 @@ over them. These too are used only near the camera; farther off people keep the 
 
 `python bare.py` writes `bare.glb`: the bare trunk and arms of a man, one trained and one ordinary, which the game mixes for each person. It shares its
 neck with `head_m.glb` (`heads.py` leaves the points in `faceX_m.npz`; `NECK_ONLY=1` stops there) and its wrists with the hands of `people.glb`.
+
+`M2M=path/mesh2motion-app UAL=path/UAL1_Standard.glb node fight.mjs fight.glb` lays the combat clips named in `fight-list.mjs` (Mesh2Motion, CC0) on the hero's
+bones: the feet are held to the ground, every blow lasts one second and lands at 0.42.
+
+`python legs.py` writes `legs.glb`: bare legs from the MakeHuman body and short linen drawers, used by the page of clothes in the bag.

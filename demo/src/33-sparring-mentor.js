@@ -139,7 +139,7 @@ function botTick(e,dt){ const B=e.bs, N=e.net;
       if(free&&pSwing&&d<3.2&&B.guardT<=0&&Math.random()<(B.fist?0.3:0.35)) B.guardT=B.fist?0.7:0.9;
       if((mode==='attack'||mode==='gb'||free)&&B.cd<=0&&d<want+0.7){ botStartAtk(e,mode); B.guardT=0; } }
     B.block=B.stun<=0&&B.st==='idle'&&(mode==='block'||(free&&B.guardT>0));
-    if(B.st==='wind'){ face=Math.atan2(dx,dz); if(B.t>=B.atk.W){ const A=B.atk; B.st='strike'; B.t=0; clipOn(e.h,A.M.clip,{ts:cd(A.M.clip)/A.dur,dur:A.dur}); N.mv={M:A.M,t:0,dur:A.dur}; sfx.swing(); if(A.gb&&B.fist===false){ mx=ux; mz=uz; sp=5; } } }
+    if(B.st==='wind'){ face=Math.atan2(dx,dz); if(B.t>=B.atk.W){ const A=B.atk; B.st='strike'; B.t=0; e.h.sDir=A.M.dir||'r'; e.h.mst=A.M.st||null; clipOn(e.h,A.M.clip,{ts:cd(A.M.clip)/A.dur,dur:A.dur}); N.mv={M:A.M,t:0,dur:A.dur}; sfx.swing(); if(A.gb&&B.fist===false){ mx=ux; mz=uz; sp=5; } } }
     else if(B.st==='strike'){ const A=B.atk, hk=B.fist?A.hk:(A.M.hk||HITF[A.M.clip]||0.42);
       if(!B.fist&&B.t<A.dur*hk&&A.gb){ mx=ux; mz=uz; sp=4; }
       if(B.fist&&B.t<A.dur*hk&&d>1.05){ mx=ux; mz=uz; sp=1.6; }   // a boxer's step into the punch — you can still step out

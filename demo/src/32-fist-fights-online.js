@@ -257,9 +257,11 @@ function fistHudTick(dt){ if(!FIST.on){ return; } FIST.hudT-=dt; if(FIST.hudT>0)
 FEAT.FIST=FIST; FIST.FM=FMOVES;
 
 const NET_LO={
-  akinak:{w:'akinak',shield:true,name:'Акінак і щит',sub:'Швидкий клинок: серія з 4 ударів, фініш — подвійний випад'},
-  sagaris:{w:'sagaris',shield:true,name:'Сагаріс і щит',sub:'Повільна сокира: фініш — оберт, важкий удар пробиває блок'},
-  spear:{w:'spear',shield:true,name:'Спис і щит',sub:'Найдовший удар: 3-й — підсічка, фініш — пробій щита'},
+  akinak:{w:'akinak',shield:true,name:'Акінак і щит',sub:'Швидкий клинок: серія до семи ударів, її веде твій крок'},
+  sagaris:{w:'sagaris',shield:true,name:'Сагаріс і щит',sub:'Повільна сокира: важкий удар пробиває блок'},
+  spear:{w:'spear',shield:true,name:'Спис і щит',sub:'Найдовший удар: випади, підсічка, пробій щита'},
+  sword:{w:'akinak',shield:false,long:true,name:'Довгий меч',sub:'Без щита: дістає далі й рубає важче, зате повільніший',mod:{reach:1.16,dur:1.14,hdur:1.1,dmg:1.3,st:1.15}},
+  javelin:{w:'spear',shield:true,jav:true,name:'Дротики і щит',sub:'Q: кидок, їх три; один завжди лишається для ближнього бою',mod:{reach:0.86,dur:0.9,hdur:0.92,dmg:0.85,st:0.9}},
   bow:{w:'akinak',shield:false,bow:true,name:'Лук і акінак',sub:'Стріли здалеку; Q: акінак із тією ж серією'},
   fist:{w:'fists',shield:false,fist:true,name:'Без зброї',sub:'Окремий режим: кулачний бій, близький до боксу, нокаут перемагає'}};
 const NET_COLS=['#8e3b24','#2f5f8f','#5e6e3a','#7a2a5a','#c9a227','#3a3a3a'];
@@ -558,7 +560,7 @@ function netConnect(){ if(NET.status!=='idle') return; NET.status='connecting';
   C.use('room').then(r=>{ if(!r){ NET.status='none'; lobbyRender(); return; } NET.room=r; NET.status='ready';
     try{ r.onPeers(()=>{ if(!arenaScr.hidden||G.state==='title') lobbyRender(); },()=>{ NET.status='none'; lobbyRender(); }); }catch(err){}
     r.presence({m:G.state==='title'?'title':NET.on?'arena':'story'}).catch(()=>{}); lobbyRender(); }).catch(()=>{ NET.status='none'; lobbyRender(); }); }
-setTimeout(netConnect,1500);
+setTimeout(()=>netConnect(),1500);
 try{ if(sessionStorage.getItem('volya_rejoin')){ sessionStorage.removeItem('volya_rejoin'); setTimeout(()=>{ if(G.state==='title'){ netConnect(); showOnly('arena'); lobbyRender(); } },600); } }catch(err){}
 { const sb=document.querySelector('#startBtn'); if(sb) sb.addEventListener('click',()=>{ if(NET.room&&!NET.on) NET.room.presence({m:'story'}).catch(()=>{}); }); }
 const netClean=t=>String(t||'').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ue000-\uf8ff]/g,'').slice(0,18);

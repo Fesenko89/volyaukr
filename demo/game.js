@@ -813,7 +813,7 @@ function setFlash(h,f,red){
 function seatRiderProc(h,Hs){ Hs.body.add(h.root); h.root.position.set(0,0.83,-0.05); h.legL.rotation.z=0.5; h.legR.rotation.z=-0.5; }
 // an akinak: a double-edged blade with a ridge, narrowing to a sharp point, a butterfly guard and a crossbar pommel
 let AKINAK_GEO=null;
-function akinakGeo(){ if(AKINAK_GEO) return AKINAK_GEO; const P0=[], I=[], rows=[[-0.075,0.036,0.011],[-0.2,0.038,0.011],[-0.42,0.034,0.0095],[-0.6,0.027,0.008],[-0.72,0.016,0.006],[-0.8,0.0008,0.0008]];
+function akinakGeo(){ if(AKINAK_GEO) return AKINAK_GEO; const P0=[], I=[], rows=[[-0.075,0.036,0.011],[-0.2,0.038,0.011],[-0.36,0.034,0.0095],[-0.5,0.027,0.008],[-0.59,0.016,0.006],[-0.65,0.0008,0.0008]];
   for(const [y,w,t] of rows) P0.push(w,y,0, 0,y,t, -w,y,0, 0,y,-t); for(let r=0;r<rows.length-1;r++) for(let k=0;k<4;k++){ const a=r*4+k,b=r*4+(k+1)%4; I.push(a,b,b+4,a,b+4,a+4); }
   let g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setIndex(I); g=g.toNonIndexed(); g.computeVertexNormals(); return AKINAK_GEO=g; }
 function weaponSword(color,guard){
@@ -7689,9 +7689,11 @@ function fistHudTick(dt){ if(!FIST.on){ return; } FIST.hudT-=dt; if(FIST.hudT>0)
 FEAT.FIST=FIST; FIST.FM=FMOVES;
 
 const NET_LO={
-  akinak:{w:'akinak',shield:true,name:'Акінак і щит',sub:'Швидкий клинок: серія з 4 ударів, фініш — подвійний випад'},
-  sagaris:{w:'sagaris',shield:true,name:'Сагаріс і щит',sub:'Повільна сокира: фініш — оберт, важкий удар пробиває блок'},
-  spear:{w:'spear',shield:true,name:'Спис і щит',sub:'Найдовший удар: 3-й — підсічка, фініш — пробій щита'},
+  akinak:{w:'akinak',shield:true,name:'Акінак і щит',sub:'Швидкий клинок: серія до семи ударів, її веде твій крок'},
+  sagaris:{w:'sagaris',shield:true,name:'Сагаріс і щит',sub:'Повільна сокира: важкий удар пробиває блок'},
+  spear:{w:'spear',shield:true,name:'Спис і щит',sub:'Найдовший удар: випади, підсічка, пробій щита'},
+  sword:{w:'akinak',shield:false,long:true,name:'Довгий меч',sub:'Без щита: дістає далі й рубає важче, зате повільніший',mod:{reach:1.16,dur:1.14,hdur:1.1,dmg:1.3,st:1.15}},
+  javelin:{w:'spear',shield:true,jav:true,name:'Дротики і щит',sub:'Q: кидок, їх три; один завжди лишається для ближнього бою',mod:{reach:0.86,dur:0.9,hdur:0.92,dmg:0.85,st:0.9}},
   bow:{w:'akinak',shield:false,bow:true,name:'Лук і акінак',sub:'Стріли здалеку; Q: акінак із тією ж серією'},
   fist:{w:'fists',shield:false,fist:true,name:'Без зброї',sub:'Окремий режим: кулачний бій, близький до боксу, нокаут перемагає'}};
 const NET_COLS=['#8e3b24','#2f5f8f','#5e6e3a','#7a2a5a','#c9a227','#3a3a3a'];
@@ -7990,7 +7992,7 @@ function netConnect(){ if(NET.status!=='idle') return; NET.status='connecting';
   C.use('room').then(r=>{ if(!r){ NET.status='none'; lobbyRender(); return; } NET.room=r; NET.status='ready';
     try{ r.onPeers(()=>{ if(!arenaScr.hidden||G.state==='title') lobbyRender(); },()=>{ NET.status='none'; lobbyRender(); }); }catch(err){}
     r.presence({m:G.state==='title'?'title':NET.on?'arena':'story'}).catch(()=>{}); lobbyRender(); }).catch(()=>{ NET.status='none'; lobbyRender(); }); }
-setTimeout(netConnect,1500);
+setTimeout(()=>netConnect(),1500);
 try{ if(sessionStorage.getItem('volya_rejoin')){ sessionStorage.removeItem('volya_rejoin'); setTimeout(()=>{ if(G.state==='title'){ netConnect(); showOnly('arena'); lobbyRender(); } },600); } }catch(err){}
 { const sb=document.querySelector('#startBtn'); if(sb) sb.addEventListener('click',()=>{ if(NET.room&&!NET.on) NET.room.presence({m:'story'}).catch(()=>{}); }); }
 const netClean=t=>String(t||'').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ue000-\uf8ff]/g,'').slice(0,18);
@@ -8208,7 +8210,7 @@ function botTick(e,dt){ const B=e.bs, N=e.net;
       if(free&&pSwing&&d<3.2&&B.guardT<=0&&Math.random()<(B.fist?0.3:0.35)) B.guardT=B.fist?0.7:0.9;
       if((mode==='attack'||mode==='gb'||free)&&B.cd<=0&&d<want+0.7){ botStartAtk(e,mode); B.guardT=0; } }
     B.block=B.stun<=0&&B.st==='idle'&&(mode==='block'||(free&&B.guardT>0));
-    if(B.st==='wind'){ face=Math.atan2(dx,dz); if(B.t>=B.atk.W){ const A=B.atk; B.st='strike'; B.t=0; clipOn(e.h,A.M.clip,{ts:cd(A.M.clip)/A.dur,dur:A.dur}); N.mv={M:A.M,t:0,dur:A.dur}; sfx.swing(); if(A.gb&&B.fist===false){ mx=ux; mz=uz; sp=5; } } }
+    if(B.st==='wind'){ face=Math.atan2(dx,dz); if(B.t>=B.atk.W){ const A=B.atk; B.st='strike'; B.t=0; e.h.sDir=A.M.dir||'r'; e.h.mst=A.M.st||null; clipOn(e.h,A.M.clip,{ts:cd(A.M.clip)/A.dur,dur:A.dur}); N.mv={M:A.M,t:0,dur:A.dur}; sfx.swing(); if(A.gb&&B.fist===false){ mx=ux; mz=uz; sp=5; } } }
     else if(B.st==='strike'){ const A=B.atk, hk=B.fist?A.hk:(A.M.hk||HITF[A.M.clip]||0.42);
       if(!B.fist&&B.t<A.dur*hk&&A.gb){ mx=ux; mz=uz; sp=4; }
       if(B.fist&&B.t<A.dur*hk&&d>1.05){ mx=ux; mz=uz; sp=1.6; }   // a boxer's step into the punch — you can still step out
@@ -13626,6 +13628,139 @@ const flowEl=(()=>{ const d=document.createElement('div'); d.id='flowHud'; d.sty
 function flowTick(){ const on=(D.on||NET.on)&&G.state==='play'&&!P.dead&&!FIST.on, live=on&&(G.clock-(P.lastStrikeEnd||-9)<0.8||P.strikeT>=0)&&P.steps&&(P.cmb||0)>0; flowEl.style.opacity=live?'0.95':'0'; if(!live) return;
   const len=P.cmbLen||7, n=((P.cmb-1)%len)+1, st=P.steps.slice(-Math.min(n,6)), t=[...st].map(c=>FLOW_SIGN[c]).join('')+'·'.repeat(Math.max(0,Math.min(7,len)-n)); if(flowEl._t!==t){ flowEl._t=t; flowEl.textContent=t; } }
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); flowTick(); }; }
+/* ======================================================================
+   77. THE CLOTHES OF ARGIS: every piece can be changed or taken off, down to the linen drawers.
+   His own things stay as they were made (hero.glb, wear.glb); the rest is cut from the clothes of the people of the camp and laid on his bones.
+   Dyes are those of the steppe: madder, woad, weld, walnut, undyed wool. The choice is kept between games.
+   ====================================================================== */
+const WDYE={madder:['Марена','#8a2f26'],woad:['Вайда','#3b5470'],weld:['Жовтило','#b08a3c'],walnut:['Горіх','#5c4028'],olive:['Полин','#6b6a3e'],wool:['Небілена вовна','#c9b48c'],black:['Чорна вовна','#2b2622']};
+const WPAT=[['Гладка',0],['Смуги',2],['Ромби',3],['Ялинка',4],['Кайма',5],['Клітинка',6],['Нашивні бляшки',1]];
+const WSLOT={
+  head:['Голова',{own:'Гостроверха повстяна шапка',low:'Низький башлик',round:'Кругла шапка з хутряним краєм',none:'Без шапки'}],
+  body:['Каптан',{own:'Свій, вишитий',short:'Короткий',mid:'До колін',long:'Довгий',none:'Без каптана'}],
+  over:['Поверх',{none:'Нічого',fur:'Хутряна безрукавка',cape:'Накидка на плечі',cloak:'Плащ'}],
+  legs:['Штани',{own:'Свої, візерункові',plain:'Інші',none:'Без штанів'}],
+  feet:['Взуття',{own:'Чоботи',none:'Босоніж'}]};
+const WEAR0={head:'own',body:'own',over:'none',legs:'own',feet:'own',bd:'woad',bp:5,ld:'walnut',lp:0,od:'walnut'};
+const WEAR=Object.assign({},WEAR0,(()=>{ try{ const q=JSON.parse(localStorage.getItem('volya_wear')||'{}')||{}; for(const k in q){ if(WSLOT[k]?!WSLOT[k][1][q[k]]:/^(bd|ld|od)$/.test(k)?!WDYE[q[k]]:/^(bp|lp)$/.test(k)?!(q[k]>=0&&q[k]<8):true) delete q[k]; } return q; }catch(e){ return {}; } })());
+const WR={on:false,a:0.35,d:3.3,mats:{},pieces:new Map(),tab:'bag'};
+const wearOk=()=>!!(ABARE&&PEOPLE&&P.h.hero);
+function wParts(){ if(WR.M) return WR.M; const h=P.h, M={}; h.root.traverse(o=>{ if(o.isSkinnedMesh&&/^hero_/.test(o.name)) M[o.name.slice(5)]=o; }); WR.M=M; WR.g0={}; for(const k in M) WR.g0[k]=M[k].geometry; return M; }
+/* the triangles of a piece between two heights */
+function wCut(g,y0,y1){ const k='cut'+y0+'|'+y1, C=g.userData.wcut||(g.userData.wcut={}); if(C[k]) return C[k]; const p=g.attributes.position, ix=g.index, L=[], q=new T3.BufferGeometry(); for(const n in g.attributes) q.setAttribute(n,g.attributes[n]); for(let t=0;t<ix.count;t+=3){ const a=ix.getX(t),b=ix.getX(t+1),c=ix.getX(t+2), y=(p.getY(a)+p.getY(b)+p.getY(c))/3; if(y>=y0&&y<y1) L.push(a,b,c); } q.setIndex(L); q.boundingSphere=g.boundingSphere||new T3.Sphere(new V(0,0.95,0),1.7); return C[k]=q; }
+function wAdd(name,g,mt){ const s=WR.M.caftan, m=new T3.SkinnedMesh(g,mt); m.name=name; m.bind(s.skeleton,s.bindMatrix); m.boundingSphere=new T3.Sphere(new V(0,0.95,0),1.7); m.castShadow=true; m.receiveShadow=true; m.frustumCulled=false; m.layers.mask=s.layers.mask; m.userData.dyn=true; s.parent.add(m); if(P.h.mats&&!P.h.mats.includes(mt)) P.h.mats.push(mt); return m; }
+function wMat(kind){ if(WR.mats[kind]) return WR.mats[kind]; const c=(kind==='cloth'?PEOPLE.cloth:PEOPLE.atlas).clone(); c.vertexColors=true; c.side=T3.DoubleSide; if(kind==='cloth'){ c.onBeforeCompile=weave; grainify(c,3,2.5); c.customProgramCacheKey=()=>'weave'; } return WR.mats[kind]=c; }
+/* a piece from the chest of the camp in a colour and a pattern; under a long skirt the leg is drawn thin, as on everybody */
+function wPiece(name,col,pat,thin){ const src=PEOPLE.m[name+'__nr']||PEOPLE.m[name]; if(!src) return null; const key=name+col+pat+(thin?'t':''); let g=WR.pieces.get(key); if(!g){ g=abMove(src.geometry,src.skeleton,WR.M.caftan.skeleton); const a=src.geometry.attributes, n=a.position.count, C=new Uint8Array(n*4), c=new T3.Color(col||'#ffffff').multiplyScalar(col?0.62:1), Q=new Float32Array(n*3); for(let i=0;i<n;i++){ const s=a.color?a.color.getX(i):1; C[i*4]=Math.min(1,c.r*s)*255; C[i*4+1]=Math.min(1,c.g*s)*255; C[i*4+2]=Math.min(1,c.b*s)*255; C[i*4+3]=255-pat*10; let x=a.position.getX(i), y=a.position.getY(i), z=a.position.getZ(i); if(thin){ const hem=thin===2?0.3:0.46, t=1-0.24*smooth(hem,hem+0.07,y), ax=x>0?0.112:-0.112; x=ax+(x-ax)*t; z=-0.052+(z+0.052)*t; if(thin===2&&y>=0.15&&y<=0.62){ const bx=x>0?0.111:-0.111, az=lerp(-0.075,-0.03,clamp((y-0.07)/0.46,0,1)); if(Math.hypot(x-bx,z-az)<0.13){ const u=1-0.62*smooth(0.15,0.31,y); x=bx+(x-bx)*u; z=az+(z-az)*u; } } } Q[i*3]=x; Q[i*3+1]=y; Q[i*3+2]=z; } g.setAttribute('color',new T3.BufferAttribute(C,4,true)); g.setAttribute('position',new T3.BufferAttribute(Q,3)); WR.pieces.set(key,g); if(WR.pieces.size>60) WR.pieces.delete(WR.pieces.keys().next().value); }
+  return wAdd('wear_'+name,g,wMat(src.material===PEOPLE.cloth?'cloth':'atlas')); }
+function wLegs(){ if(WR.legs!==undefined) return WR.legs; WR.legs=null; if(!MODELS.legs) return null; const L={}, sk=WR.M.caftan.skeleton; MODELS.legs.scene.traverse(o=>{ if(!o.isMesh) return; const B=(o.userData.bones||(o.parent&&o.parent.userData.bones)||[]).map(n=>Math.max(0,sk.bones.findIndex(b=>nmz(b.name)===nmz(n)))), j=o.geometry.attributes.skinIndex; for(let i=0;i<j.count;i++) j.setXYZW(i,B[j.getX(i)],B[j.getY(i)],B[j.getZ(i)],B[j.getW(i)]); L[/linen/.test(o.name)?'linen':'skin']=o.geometry; }); if(!L.skin||!L.linen) return null;
+  L.ms=new T3.MeshStandardMaterial({color:new T3.Color().setRGB(0.40,0.215,0.135),roughness:0.62,vertexColors:true}); L.ml=new T3.MeshStandardMaterial({color:'#cfc0a0',roughness:0.95,vertexColors:true,side:T3.DoubleSide,map:PEOPLE.cloth.map}); grainify(L.ml,3,2.5); return WR.legs=L; }
+/* everything back on the pegs: his own pieces whole, the borrowed ones gone */
+function wLow(g){ if(g.userData.low) return g.userData.low; const q=g.clone(), p=q.attributes.position; for(let i=0;i<p.count;i++){ const y=p.getY(i), t=Math.max(0,y-1.775); if(t>0&&Math.hypot(p.getX(i),p.getZ(i))<0.2){ const u=t/0.215; p.setY(i,1.775+0.075*(1-Math.exp(-u*2.6))); p.setZ(i,p.getZ(i)-0.035*u*u); } } q.computeVertexNormals(); q.boundingSphere=g.boundingSphere; return g.userData.low=q; }
+/* the upper part of his patterned trousers, which the caftan always hid: the pattern runs on from the thigh */
+function wTop(g){ if(WR.top) return WR.top; const T=WR.g0.trousers.attributes, q=g.clone(), p=q.attributes.position, uv=new Float32Array(p.count*2), ring=[], low=[]; const an=(x,z)=>Math.atan2(z+0.055,Math.abs(x)-0.112); for(let i=0;i<T.position.count;i++){ const y=T.position.getY(i); if(y>0.60&&y<0.76) (y>0.70?ring:low).push(i); } const X=i=>T.position.getX(i), Z=i=>T.position.getZ(i); let sy=0,sv=0,n=0; for(const i of ring){ let b=-1,bd=9; for(const j of low) if(X(i)*X(j)>0){ const d=Math.abs(an(X(i),Z(i))-an(X(j),Z(j))); if(d<bd){ bd=d; b=j; } } if(b>=0&&bd<0.12&&Math.abs(T.uv.getX(i)-T.uv.getX(b))<0.1){ sy+=T.position.getY(i)-T.position.getY(b); sv+=T.uv.getY(i)-T.uv.getY(b); n++; } } const k=n?sv/sy:2; WR.topK=[k,n];
+  for(let i=0;i<p.count;i++){ const x=p.getX(i), a=an(x,p.getZ(i)); let b=ring[0],bd=99; for(const j of ring) if(X(j)*x>=0){ let d=Math.abs(an(X(j),Z(j))-a); d=Math.min(d,6.2832-d); if(d<bd){ bd=d; b=j; } } uv[i*2]=T.uv.getX(b); uv[i*2+1]=T.uv.getY(b)+(p.getY(i)-T.position.getY(b))*k; } q.setAttribute('uv',new T3.BufferAttribute(uv,2)); return WR.top=q; }
+function wearStrip(){ if(!WR.M) return; if(WR.bare){ WR.bare=false; _heroBare77(P.h,false); } for(const o of WR.added||[]) o.parent&&o.parent.remove(o); WR.added=[]; for(const k in WR.g0) if(WR.M[k]){ WR.M[k].geometry=WR.g0[k]; WR.M[k].visible=true; } if(WR.crown) WR.crown.visible=false; }
+function wearApply(){ if(!wearOk()) return; const M=wParts(); wearStrip(); if(FIST.on) return; const w=WEAR, add=(n,c,p,t)=>{ const o=wPiece(n,c,p||0,t); if(o) WR.added.push(o); return o; }, B=WR.added, dye=k=>(WDYE[k]||WDYE.woad)[1], legs=wLegs();
+  if(Object.keys(WEAR0).every(k=>/^(bd|bp|ld|lp|od)$/.test(k)||w[k]===WEAR0[k])) return;
+  /* the trunk */
+  const bare=w.body==='none', own=w.body==='own', cut=w.body==='mid'?'_mid':w.body==='long'?'_long':'', thin=own||bare||!cut?0:cut==='_long'?2:1;
+  if(bare){ _heroBare77(P.h,true); WR.bare=true; M.caftan.visible=false; M.trim.visible=false; if(P.gorytos) P.gorytos.visible=true; }
+  else if(!own){ M.caftan.visible=false; add('caftan'+cut,dye(w.bd),w.bp); const t=add('trim'+cut); if(t) t.geometry=wCut(t.geometry,w.legs==='none'&&cut!=='_long'?0.38:-1,1.565); }
+  /* the head: the band of the cap belongs to the braid of the caftan, so that piece is cut at the collar */
+  const hat=w.head==='own'||w.head==='low'; if(M.felt){ M.felt.visible=hat; if(w.head==='low') M.felt.geometry=wLow(WR.g0.felt); } if(M.trim&&own) M.trim.geometry=wCut(M.trim.geometry,w.legs==='none'?0.38:-1,hat?9:1.565); else if(M.trim&&hat){ M.trim.visible=true; M.trim.geometry=wCut(WR.g0.trim,1.565,9); } else if(M.trim) M.trim.visible=false;
+  if(!hat){ if(!WR.crown){ WR.crown=abCrown(M.locks.material,M.caftan,M.caftan.skeleton); M.caftan.parent.add(WR.crown); } WR.crown.visible=!bare; if(w.head!=='none'){ add('felt_'+w.head,w.head==='round'?'#5a4630':'#7a5a38',0); add('captrim_'+w.head,w.head==='round'?'#3a2c20':null); } }
+  else if(bare&&P.h.abare) P.h.abare.crown.visible=false;
+  /* over it */
+  if(!bare||w.over!=='fur'){ if(w.over==='fur') add('fur','#6a4a34',7); if(w.over==='cape') add('cape',dye(w.od),0); if(w.over==='cloak'){ add('cloak',dye(w.od),5); add('cloaktrim'); } } else add('fur','#6a4a34',7);
+  /* the legs */
+  const lb=w.legs==='none', bf=w.feet==='none'; if(w.legs!=='own'&&M.trousers) M.trousers.visible=false; if(w.legs==='plain') add('trousers',dye(w.ld),w.lp,thin); else if(w.legs==='own'&&thin&&M.trousers){ const p0=WR.g0.trousers; if(!WR['tr'+thin]){ const g=new T3.BufferGeometry(); for(const n in p0.attributes) g.setAttribute(n,p0.attributes[n]); g.setIndex(p0.index); const a=p0.attributes.position, Q=new Float32Array(a.count*3); for(let i=0;i<a.count;i++){ let x=a.getX(i), y=a.getY(i), z=a.getZ(i); const hem=thin===2?0.3:0.46, t=1-0.3*smooth(hem-0.05,hem+0.07,y), ax=x>0?0.112:-0.112; Q[i*3]=ax+(x-ax)*t; Q[i*3+1]=y; Q[i*3+2]=-0.052+(z+0.052)*t; } g.setAttribute('position',new T3.BufferAttribute(Q,3)); g.boundingSphere=p0.boundingSphere; WR['tr'+thin]=g; } M.trousers.geometry=WR['tr'+thin]; }
+  if(legs){ if(lb||bf) B.push(wAdd('wear_legs',wCut(legs.skin,bf?-1:0.30,lb?0.70:0.36),legs.ms));
+    if(bare&&lb) B.push(wAdd('wear_linen',legs.linen,legs.ml)); else if(bare&&w.legs==='own') B.push(wAdd('wear_top',wTop(legs.linen),M.trousers.material)); else if(bare){ const m=WR.tm||(WR.tm=legs.ml.clone()); m.color.set(dye(w.ld)).multiplyScalar(0.8); B.push(wAdd('wear_linen',legs.linen,m)); } }
+  if(bf&&M.leather) M.leather.geometry=wCut(M.leather.geometry,0.80,9);
+}
+const _heroBare77=heroBare; heroBare=function(h,on){ if(h!==P.h||!WR.M) return _heroBare77(h,on); if(on) wearStrip(); _heroBare77(h,on); if(!on) wearApply(); };
+function wearSet(k,v){ WEAR[k]=v; try{ localStorage.setItem('volya_wear',JSON.stringify(WEAR)); }catch(e){} wearApply(); }
+wearApply();
+
+// ---------- the page of clothes: the hero stands on the left, the things hang on the right ----------
+{ const st=document.createElement('style'); st.textContent='#bag .tabs{display:flex;gap:6px;margin:0 0 12px}#bag .tabs button{background:none;border:0;border-bottom:2px solid transparent;color:#d9c8a0;font:700 19px Georgia,serif;padding:2px 10px 6px;cursor:pointer}#bag .tabs button.s{color:#f6d890;border-color:#c98a3c}#bag.wear{background:linear-gradient(90deg,rgba(10,7,4,0) 45%,rgba(10,7,4,.55));justify-content:flex-end;cursor:grab}#bag.wear .w{width:min(430px,60vw);margin-right:min(4vw,40px);cursor:default}#bag .slot{margin:0 0 12px}#bag .slot h4{margin:0 0 6px;font:600 13px/1.2 var(--body,system-ui),sans-serif;color:#d9b877}#bag .ch{display:flex;flex-wrap:wrap;gap:6px}#bag .ch button{background:rgba(240,200,120,.06);border:1px solid rgba(230,189,98,.25);border-radius:5px;color:#f2e6cc;font:500 13px/1.25 var(--body,system-ui),sans-serif;padding:7px 10px;cursor:pointer}#bag .ch button:hover,#bag .ch button.s{border-color:#f0c868;background:rgba(240,200,120,.18)}#bag .ch button.dy{width:30px;height:30px;padding:0;border-radius:50%}#bag .ch button.dy.s{outline:2px solid #f0c868;outline-offset:2px}#bag .ch+.ch{margin-top:8px}@media(max-width:640px){#bag.wear{align-items:flex-end}#bag.wear .w{width:100vw;margin:0;max-height:52vh;border-radius:8px 8px 0 0}}'; document.head.appendChild(st);
+  const w=bagEl.querySelector('.w'), h3=w.querySelector('h3'), tabs=document.createElement('div'); tabs.className='tabs'; h3.replaceWith(tabs); const pg=document.createElement('div'); pg.className='wp'; pg.style.display='none'; w.appendChild(pg);
+  const T=[['bag','Торба'],['wear','Одяг']].map(([k,n])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=n; b.addEventListener('click',()=>{ WR.tab=k; show(); }); tabs.appendChild(b); return [k,b]; });
+  const chip=(row,t,on,f,col)=>{ const b=document.createElement('button'); b.type='button'; if(col){ b.className='dy'; b.style.background=col; b.title=t; b.setAttribute('aria-label',t); } else b.textContent=t; if(on) b.classList.add('s'); b.addEventListener('click',()=>{ f(); draw(); }); row.appendChild(b); }, row=p=>{ const d=document.createElement('div'); d.className='ch'; p.appendChild(d); return d; };
+  const draw=()=>{ const y=w.scrollTop; pg.innerHTML=''; for(const k in WSLOT){ const s=document.createElement('div'); s.className='slot'; const h=document.createElement('h4'); h.textContent=WSLOT[k][0]; s.appendChild(h); const r=row(s); for(const v in WSLOT[k][1]) chip(r,WSLOT[k][1][v],WEAR[k]===v,()=>wearSet(k,v)); const dy=(key)=>{ const q=row(s); for(const d in WDYE) chip(q,WDYE[d][0],WEAR[key]===d,()=>wearSet(key,d),WDYE[d][1]); }, pt=key=>{ const q=row(s); for(const [n,v] of WPAT) chip(q,n,WEAR[key]===v,()=>wearSet(key,v)); };
+      if(k==='body'&&!/own|none/.test(WEAR.body)){ dy('bd'); pt('bp'); } if(k==='legs'&&WEAR.legs==='plain'){ dy('ld'); pt('lp'); } if(k==='over'&&/cape|cloak/.test(WEAR.over)) dy('od'); pg.appendChild(s); }
+    const r=row(pg); chip(r,'Одягти своє',false,()=>{ for(const k in WEAR0) WEAR[k]=WEAR0[k]; wearSet('head','own'); }); chip(r,'Закрити',false,bagClose); w.scrollTop=y; };
+  const show=()=>{ const on=WR.tab==='wear'&&wearOk(); T[1][1].style.display=wearOk()?'':'none'; for(const [k,b] of T) b.classList.toggle('s',k===(on?'wear':'bag')); bagEl.classList.toggle('wear',on); pg.style.display=on?'':'none'; for(const q of ['.g','.d','.a']) w.querySelector(q).style.display=on?'none':''; WR.on=on; if(on) draw(); };
+  const _o=bagOpen; bagOpen=function(){ _o(); if(bagEl.classList.contains('on')) show(); }; const _c=bagClose; bagClose=function(){ WR.on=false; _c(); };
+  let dr=null; bagEl.addEventListener('pointerdown',e=>{ if(WR.on&&!w.contains(e.target)) dr=e.clientX; }); window.addEventListener('pointermove',e=>{ if(dr!==null){ WR.a-=(e.clientX-dr)*0.01; dr=e.clientX; } }); window.addEventListener('pointerup',()=>{ dr=null; });
+  bagEl.addEventListener('click',e=>{ if(WR.on&&e.target===bagEl) e.stopImmediatePropagation(); },true); bagEl.addEventListener('wheel',e=>{ if(WR.on&&!w.contains(e.target)) WR.d=clamp(WR.d+Math.sign(e.deltaY)*0.25,1.4,4.6); },{passive:true});
+  const _u=updateCamera; updateCamera=function(real){ if(!WR.on||G.state!=='paused') return _u(real); const m=P.mounted, b=P.h.root; b.updateMatrixWorld(true); const c=b.getWorldPosition(new V()), y=m?1.0:WR.d<2.2?1.45:1.02, a=(m?HS.heading:P.heading)+WR.a, d=WR.d*(m?1.35:1); c.y+=y; const s=innerWidth>640?d*0.24:0; camera.position.set(c.x+Math.sin(a)*d,c.y+0.18,c.z+Math.cos(a)*d); camera.up.set(0,1,0); const lx=c.x+Math.cos(a)*s, lz=c.z-Math.sin(a)*s; camera.lookAt(lx,c.y-(innerWidth>640?0:0.35),lz); camera.updateMatrixWorld(true); b.visible=true; }; }
+/* ======================================================================
+   78. THE ARENA FOR EVERYBODY. The ring used to live only inside claude.ai; on the open site the players never met.
+   Here is the same "room" over WebRTC: browsers find each other through public Nostr relays (Trystero, MIT) and then talk directly.
+   Nothing is joined until the player opens the arena himself, because the opponents' browsers see each other's network address.
+   Also: two more weapons, and a mentor who knows every weapon.
+   ====================================================================== */
+const RTC={room:null,act:null,peers:new Map(),me:null,want:'title',st:null,cb:new Set(),self:null,open:0};
+const rtcTell=()=>{ for(const f of RTC.cb) try{ f(); }catch(e){} };
+const RTC_ARENA=/^volya-(arena|fist)$/;
+function rtcClean(st){ if(!st||typeof st!=='object'||Array.isArray(st)) return null; if(!Object.prototype.hasOwnProperty.call(NET_LO,st.w)) st.w='akinak'; for(const k of ['hs','rs','ar']) if(!Array.isArray(st[k])) st[k]=[]; else st[k]=st[k].slice(0,8); return st; }
+async function rtcRoom(){ const L=await import(new URL('lib/trystero.js',document.baseURI).href), cfg={appId:'volya-steppe-arena',identity:'none',maxReceiveBytes:16384}; if(window.VOLYA_RELAYS) cfg.relayConfig={urls:window.VOLYA_RELAYS};
+  const R=RTC.room=L.joinRoom(cfg,'kolo-1'), A=RTC.act=R.makeAction('st');
+  A.onMessage((d,c)=>{ if(!d||typeof d!=='object') return; let p=RTC.peers.get(c.peerId); if(!p){ if(RTC.peers.size>40) return; RTC.peers.set(c.peerId,p={}); } const was=p.m; p.m=RTC_ARENA.test(d.m)?d.m:'title'; p.at=performance.now(); if(d.s) p.st=rtcClean(d.s); if(p.m==='title') p.st=null; if(was!==p.m) rtcTell(); });
+  R.onPeerJoin(c=>{ if(!RTC.peers.has(c.peerId)) RTC.peers.set(c.peerId,{m:'title',at:performance.now()}); A.send({m:RTC.want,s:RTC.st||null},{target:c.peerId}).catch(()=>{}); rtcTell(); }); R.onPeerLeave(c=>{ RTC.peers.delete(c.peerId); rtcTell(); });
+  R.getSelf().then(s=>{ RTC.self=s.peerId; }).catch(()=>{});
+  setInterval(()=>{ let n=0; try{ for(const s of Object.values(L.getRelaySockets())) if(s&&s.readyState===1) n++; }catch(e){} if(n!==RTC.open){ RTC.open=n; rtcTell(); } },1000);
+  const said=m=>{ RTC.want=m; A.send({m,s:RTC.st||null}).catch(()=>{}); }, up=()=>RTC.open>0||RTC.peers.size>0;
+  return {rtc:true,peers:()=>[{sameTab:true,kind:'viewer',peer:RTC.self},...[...RTC.peers].map(([k,p])=>({sameTab:false,kind:'viewer',peer:k,presence:{m:RTC_ARENA.test(p.m)?'arena':'title'}}))],
+    presence:async st=>{ if(st&&st.m!=='arena') said('title'); }, onPeers:f=>{ RTC.cb.add(f); },
+    join:async name=>{ said(name); return {peers:()=>{ const now=performance.now(), r=[{sameTab:true,kind:'viewer',peer:RTC.self}]; for(const [k,p] of RTC.peers) if(p.m===name&&p.st&&now-p.at<20000&&r.length<12) r.push({sameTab:false,kind:'viewer',peer:k,presence:p.st}); return r; },
+      presence:async st=>{ RTC.st=st; if(RTC.peers.size) await A.send({m:name,s:JSON.parse(JSON.stringify(st))}); }, connected:up, onConnection:f=>{ let last=null; RTC.cb.add(()=>{ const u=up(); if(u!==last) f(last=u); }); }, onPeers:()=>{}}; }}; }
+netConnect=function(){ if(NET.status!=='idle') return; const C=window.claude, own=C&&typeof C.use==='function'; if(!own&&arenaScr.hidden) return; NET.status='connecting'; lobbyRender();
+  const none=()=>{ NET.status='none'; lobbyRender(); };
+  Promise.resolve().then(()=>own?C.use('room'):typeof RTCPeerConnection==='undefined'?null:rtcRoom()).then(r=>{ if(!r) return none(); NET.room=r; NET.status='ready'; r.onPeers(()=>{ if(!arenaScr.hidden||G.state==='title') lobbyRender(); },none); r.presence({m:NET.on?'arena':'title'}).catch(()=>{}); lobbyRender(); }).catch(e=>{ console.warn('arena',e); none(); }); };
+{ const _so=showOnly; showOnly=function(n){ _so(n); if(n==='arena'){ netConnect(); lobbyRender(); } }; }
+{ const _l=lobbyRender; lobbyRender=function(){ _l(); const st=arenaScr.querySelector('[data-st]'), c=arenaCount(), go=arenaScr.querySelector('[data-go]'), rtc=NET.room&&NET.room.rtc; if(NET.status==='none') st.textContent='Зв\'язку з іншими гравцями зараз немає. У колі чекає наставник, він б\'ється будь-якою зброєю.';
+    else if(NET.status==='ready'&&rtc) st.textContent=(!RTC.open&&!c.all?'Шукаємо гравців… ':c.arena?'У колі зараз: '+c.arena+'. ':c.all?'Інші обирають зброю: '+c.all+'. ':'У колі поки нікого. ')+'Поклич друга за посиланням, а доти бийся з наставником. Гравці з\'єднуються напряму, тож браузер суперника бачить твою мережеву адресу.';
+    if(go) go.textContent=c.arena?'До бою':'У коло'; for(const b of arenaScr.querySelectorAll('[data-foe] button')) b.setAttribute('aria-pressed',String(b.dataset.f===NET.foe)); }; }
+/* a move coloured by the stance is made when it is first struck, so a stranger's browser may not know it yet */
+{ const _ns=netState; netState=function(e,st){ const s=st.s; if(Array.isArray(s)&&typeof s[4]==='string'&&!Object.prototype.hasOwnProperty.call(MOVES,s[4])){ const m=/^(f_.+)_[12]$/.exec(s[4]); if(m&&Object.prototype.hasOwnProperty.call(MOVES,m[1])) s[4]=m[1]; } _ns(e,st); }; }
+
+// ---------- two more weapons (listed with the others in NET_LO) ----------
+function weaponLong(){ const g=weaponSword('#cfd3d6','#e0b04a'); g.children[g.children.length-1].scale.set(1.08,1.5,1.05); return g; }
+function weaponJavelin(){ return weaponSpear(1.35,'#b9bec2'); }
+{ const _cw=curWeap, M={}; curWeap=function(){ const w=_cw(), L=NET.on&&NET_LO[NET.lo]; if(!L||!L.mod||D.on) return w; if(M[NET.lo]) return M[NET.lo]; const q=Object.assign({},w,{name:L.name}); for(const k in L.mod) q[k]=w[k]*L.mod[k]; return M[NET.lo]=q; }; }
+{ const _sw=showWeapon; let lg=null,jv=null; showWeapon=function(){ _sw(); const L=NET.on&&!D.on&&NET_LO[NET.lo]; if(L&&L.long&&!lg){ lg=weaponLong(); P.h.handR.add(lg); } if(L&&L.jav&&!jv){ jv=weaponJavelin(); P.h.handR.add(jv); }
+    if(lg){ lg.visible=!!(L&&L.long&&P.sword.visible); if(lg.visible) P.sword.visible=false; } if(jv){ jv.visible=!!(L&&L.jav&&P.spear.visible); if(jv.visible) P.spear.visible=false; } }; }
+{ const _sa=setAvWeapon; setAvWeapon=function(e,lo){ const N=e.net; if(N.lo===lo) return; _sa(e,lo); const L=NET_LO[lo]; if(!L||!(L.long||L.jav)) return; if(N.wR) N.wR.parent.remove(N.wR); N.wR=L.long?weaponLong():weaponJavelin(); e.h.handR.add(N.wR); }; }
+/* the throw: Q, three javelins, one comes back to the hand every nine seconds */
+const JAV={n:3,t:0,cd:0,seen:[]};
+function javFly(p,life){ const g=weaponJavelin(); g.rotation.x=-Math.PI/2; const b=new T3.Group(); b.add(g); scene.add(b); JAV.seen.push({b,p,life}); return b; }
+function javThrow(){ if(G.state!=='play'||P.dead||P.block||P.strikeT>=0||JAV.cd>0||NET.respawnT>0) return; if(JAV.n<1){ toast('Дротики скінчилися: зажди',true); return; } if(!dSpend(14)) return; JAV.n--; JAV.cd=0.95; aimAssist(); const f=P.lock&&!P.lock.dead?P.lock:null;
+  clipOn(P.h,'Dagger_Attack',{ts:cd('Dagger_Attack')/0.62,dur:0.62,st:MODELS.fight?'S_p_H':undefined}); NET.strike=[++NET.strikeSeq,0,0.62,0,'f_sp_f1']; NET.dirty=true;
+  const go=G.clock+0.26; JAV.go={at:go}; }
+window.addEventListener('keydown',e=>{ if(e.code!=='KeyQ'||e.repeat||!NET.on||G.state!=='play'||!NET_LO[NET.lo].jav) return; e.stopImmediatePropagation(); e.preventDefault(); javThrow(); },true);
+{ const _u=FEAT.update; FEAT.update=function(dt,real){ _u(dt,real); if(JAV.cd>0) JAV.cd-=dt; if(JAV.n<3){ JAV.t+=dt; if(JAV.t>9){ JAV.t=0; JAV.n++; } }
+    if(JAV.go&&G.clock>=JAV.go.at){ JAV.go=null; if(!P.dead&&NET.on){ const f=P.lock&&!P.lock.dead?P.lock:null, a=f?Math.atan2(f.pos.x-P.pos.x,f.pos.z-P.pos.z):P.heading, d=f?Math.hypot(f.pos.x-P.pos.x,f.pos.z-P.pos.z):14, sp=21, s=Math.sin(a), c=Math.cos(a); spawnArrow('player',P.pos.x+s*0.7,P.pos.y+1.65,P.pos.z+c*0.7,s,c,sp,27,{v3:true,vy:clamp(4.9*d/sp-0.3,0,4),grav:9.8,jav:true}); const q=projectiles[projectiles.length-1]; if(q&&q.g){ for(const o of q.g.children) o.visible=false; const j=weaponJavelin(); j.rotation.x=-Math.PI/2; q.g.add(j); } sfx.swing(); } } }; }
+const javEl=document.createElement('div'); javEl.style.cssText='position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:6;pointer-events:none;font:700 15px "Alegreya Sans",system-ui;color:#f6e2b0;text-shadow:0 1px 3px #000'; javEl.hidden=true; document.body.appendChild(javEl);
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); const on=NET.on&&G.state==='play'&&!!NET_LO[NET.lo].jav; if(javEl.hidden===on) javEl.hidden=!on; if(on){ const t='Дротики: '+JAV.n+' · Q кинути'; if(javEl.textContent!==t) javEl.textContent=t; } }; }
+
+// ---------- the mentor knows every weapon ----------
+NET.foe=['same','any','akinak','sagaris','spear','sword','javelin','bow'].includes(NET_SAVE.f)?NET_SAVE.f:'any';
+{ const w=arenaScr.querySelector('[data-weaps]'), d=document.createElement('div'); d.className='row'; d.dataset.foe=''; d.innerHTML='<span class="dim">Наставник б\'ється:</span>'; for(const [k,n] of [['any','щоразу іншою'],['same','такою ж'],['akinak','акінаком'],['sagaris','сагарісом'],['spear','списом'],['sword','довгим мечем'],['javelin','дротиками'],['bow','луком']]){ const b=document.createElement('button'); b.type='button'; b.dataset.f=k; b.textContent=n; b.addEventListener('click',()=>{ NET.foe=k; lobbyRender(); }); d.appendChild(b); } w.after(d);
+  const s=document.createElement('style'); s.textContent='#arena [data-foe]{gap:8px}#arena [data-foe] button{background:rgba(20,15,22,.6);border:1px solid rgba(242,198,92,.3);padding:6px 11px;font-size:14px}#arena [data-foe] button[aria-pressed=true]{border-color:#f2c65c;background:rgba(90,60,14,.55)}'; document.head.appendChild(s); }
+{ const _g=netGo; netGo=function(){ _g(); try{ const q=JSON.parse(localStorage.getItem('volya_net')||'{}'); q.f=NET.foe; localStorage.setItem('volya_net',JSON.stringify(q)); }catch(e){} }; }
+const BOT_ALL=['akinak','sagaris','spear','sword','javelin','bow'];
+function botArm(e,say){ const B=e.bs; if(B.fist) return; const now=e.net.lo, free=TUT.mode()==='free', L=BOT_ALL.filter(k=>k!==now), lo=!free||NET.foe==='same'?NET.lo:NET.foe==='any'?L[Math.random()*L.length|0]:NET.foe; setAvWeapon(e,lo); const Q=NET_LO[lo], w=Q.w, T=FLOW[w]||{}; B.lo=lo; B.shoot=!!(Q.bow||Q.jav); B.reach=(w==='spear'?2.7:w==='sagaris'?2.25:2.1)*(Q.long?1.12:Q.jav?0.9:1); B.k=(Q.mod&&Q.mod.dmg)||1; B.arr=Q.jav?3:9;
+  if(MODELS.fight&&T.s0) B.ids=[...T.s0,...(T.l||[]),...(T.r||[]),...(T.f||[])]; if(say&&lo!==now) toast('Наставник бере іншу зброю: '+Q.name); }
+{ const _nd=netDummy; netDummy=function(){ const had=NET.dummy; _nd(); if(!had&&NET.dummy&&NET.dummy.bs) botArm(NET.dummy); }; const _bd=botReset; botReset=function(e){ _bd(e); botArm(e,true); }; const _tn=TUT.next; TUT.next=function(){ _tn.call(this); if(this.mode()==='free'&&NET.dummy&&NET.dummy.bs) botArm(NET.dummy,true); }; }
+{ const _sa=botStartAtk; botStartAtk=function(e,mode){ const B=e.bs; _sa(e,mode); if(B.fist||!B.atk) return; const A=B.atk, id=B.ids[Math.random()*B.ids.length|0]; if(A.gb&&B.ids.length>2){ const H=(FLOW[NET_LO[B.lo].w]||{}).end; A.id=H?H[0]:id; } else A.id=id; A.M=MOVES[A.id]||A.M; A.dur=0.62*Math.min(1.35,A.M.dur||1); A.dmg*=B.k; };
+  /* a fighter with a bow or javelins opens from afar; a man who keeps moving is missed */
+  const _bt=botTick; botTick=function(e,dt){ const B=e.bs; const x0=B.x, z0=B.z; _bt(e,dt); if(B.fist||!B.lo) return; const N=e.net, Q=NET_LO[B.lo]; if(B.shoot&&B.arr>0&&!B.paused&&TUT.mode()==='free'&&B.st==='idle'){ const dx=P.pos.x-x0, dz=P.pos.z-z0, d=Math.hypot(dx,dz)||1; if(d>4.2&&d<13){ const v=B.sh?0:0.7*B.strafe*dt; B.x=x0+dz/d*v; B.z=z0-dx/d*v; N.tx=B.x; N.tz=B.z; } } if(B.sh){ const S=B.sh; S.t+=dt; N.f|=Q.bow?4|64:2; B.st='idle'; B.cd=Math.max(B.cd,0.8); if(B.stun>0||B.paused){ B.sh=null; return; } if(S.t>=S.w){ B.sh=null; B.arr--; const dx=P.pos.x-B.x, dz=P.pos.z-B.z, d=Math.hypot(dx,dz)||1, sp=Q.bow?34:20, y=e.pos.y+1.55; if(!Q.bow){ const b=javFly({x:B.x,y,z:B.z,vx:dx/d*sp,vz:dz/d*sp,vy:4.9*d/sp},1.6); clipOn(e.h,'Dagger_Attack',{ts:cd('Dagger_Attack')/0.6,dur:0.6,st:MODELS.fight?'S_p_H':undefined}); } else netVisArrow(B.x+dx/d*0.7,y,B.z+dz/d*0.7,dx/d*sp,0,dz/d*sp,0); B.fly={t:d/sp,x:P.pos.x,z:P.pos.z,bow:Q.bow}; } }
+    else if(B.shoot&&TUT.mode()==='free'&&!B.paused&&B.st==='idle'&&B.stun<=0&&B.arr>0&&!B.fly&&B.cd<=0.7){ const d=Math.hypot(P.pos.x-B.x,P.pos.z-B.z); if(d>4.2&&Math.random()<dt*(Q.bow?1.6:0.7)){ B.sh={t:0,w:Q.bow?0.95:0.6}; floatText(e.pos.x,e.pos.y+2.7,e.pos.z,'!','info'); } }
+    if(B.fly&&(B.fly.t-=dt)<=0){ const F=B.fly; B.fly=null; const off=Math.hypot(P.pos.x-F.x,P.pos.z-F.z); if(!P.dead&&off<0.75){ const n0=NET.rs.length, dmg=Math.round(Math.min(F.bow?11:16,Math.max(0,(P.hp-10)/1.45))); netTakeHit(e,[++B.seq,NET.me,dmg,1,r2(e.pos.x),r2(e.pos.z)]); if(NET.rs.length>n0){ NET.rs.pop(); NET.rsId--; } } else floatText(P.pos.x,P.pos.y+2.8,P.pos.z,'Повз','block'); } }; }
+{ const _u=FEAT.update; FEAT.update=function(dt,real){ _u(dt,real); for(let i=JAV.seen.length-1;i>=0;i--){ const q=JAV.seen[i], p=q.p; q.life-=dt; if(q.life<0){ scene.remove(q.b); JAV.seen.splice(i,1); continue; } if(p.y>groundH(p.x,p.z)+0.1){ p.vy-=9.8*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.z+=p.vz*dt; q.b.position.set(p.x,p.y,p.z); q.b.lookAt(p.x+p.vx,p.y+p.vy,p.z+p.vz); } } }; }
 requestAnimationFrame(frame);
 
 }
@@ -13643,7 +13778,7 @@ window.VOLYA_BOOT=function boot(){
   let lang='uk'; try{ const q=new URLSearchParams(location.search).get('lang'); if(q&&/^[a-z]{2,3}$/.test(q)){ lang=q; localStorage.setItem('volya_lang',q); } else lang=localStorage.getItem('volya_lang')||'uk'; }catch(err){}
   const getDlg=l=>fetch('dialogue/'+l+'.json').then(r=>r.ok?r.json():Promise.reject(new Error('dialogue/'+l+'.json: '+r.status)));
   const dlg=getDlg(lang).catch(err=>{ if(lang==='uk') throw err; console.warn(err); return getDlg('uk'); }).then(d=>{ window.VOLYA_DLG=d; if(d.lang) document.documentElement.lang=d.lang; });
-  const keys=['char','hero','argis','wear','people','head_m','head_f','dress','bare','horse','fauna','wild','dog','sheep','rock','cow','grassS','grassT','path','archeryTarget','stoneHammer','hazel','gooseberry','moves','fight'];
+  const keys=['char','hero','argis','wear','people','head_m','head_f','dress','bare','horse','fauna','wild','dog','sheep','rock','cow','grassS','grassT','path','archeryTarget','stoneHammer','hazel','gooseberry','moves','fight','legs'];
   const prog=new Array(keys.length).fill(0);
   const done=()=>{ if(++n<keys.length||started) return; started=true; dlg.then(()=>start(out.char&&out.horse?out:null),failed); };
   keys.forEach((k,i)=>{ L.load('models/'+k+'.glb',
