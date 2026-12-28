@@ -1074,7 +1074,7 @@ function stageOf(w,dir,st,shield){ const T=STAGE[w==='wood'?'akinak':w]; let n=s
 function rigBody(model,K,o){ const me=!o;
   const mats=[], root=new T3.Group(), body=new T3.Group(); root.add(body);
   model.scale.setScalar(K); body.add(model);
-  model.traverse(o=>{ if(!o.isMesh) return; o.material=o.material.clone(); mats.push(o.material); o.castShadow=!/eyes/.test(o.name); o.receiveShadow=false; o.frustumCulled=!me; });
+  model.traverse(o=>{ if(!o.isMesh) return; o.material=o.material.clone(); if(/^(Hair|Mane)$/.test(o.material.name)){ hairLight(o.material); o.material.userData.rim=true; } mats.push(o.material); o.castShadow=!/eyes/.test(o.name); o.receiveShadow=false; o.frustumCulled=!me; });
   { let sk=null; model.traverse(o=>{ if(!o.isSkinnedMesh) return; if(!sk) sk=o.skeleton; else if(o.skeleton!==sk) o.bind(sk,o.bindMatrix); }); }   // one skeleton for the whole outfit: its bones are computed once a frame
   const B=n=>findBone(model,n), clips=me?Object.assign(MODELS.moves&&PEOPLE?{C_SitWarm:peopleClips().C_SitWarm}:{},clipsOf(HERO),MODELS.fight?clipsOf(MODELS.fight):{}):peopleClips(), hold={}, drive=[];
   const rest=new Map(); model.traverse(o=>{ if(o.isBone) rest.set(o,o.quaternion.clone()); });
@@ -1195,9 +1195,9 @@ if(HERO&&!(MODELS.argis&&MODELS.argis.scene)){ HERO.scene.updateMatrixWorld(true
       g.setAttribute('position',new T3.BufferAttribute(P,3)); if(k==='skin'){ const nn=g.attributes.normal, old=nn.clone(); g.computeVertexNormals(); const q=g.attributes.normal, d0=new V(), d1=new V(); for(let i=0;i<a.count;i++){ d0.fromBufferAttribute(old,i); d1.fromBufferAttribute(q,i); d0.lerp(d1,0.35).normalize(); q.setXYZ(i,d0.x,d0.y,d0.z); } } } } }
 /* the anatomical head (models/argis.glb, made by tools/hero/argis.py): takes the place of the old one on the same bones. blink, frown, open, pain are morphs, FACE_LIVE drives them */
 if(HERO&&MODELS.argis&&MODELS.argis.scene){ HERO.scene.updateMatrixWorld(true); const M={}, N={}; HERO.scene.traverse(o=>{ if(o.isSkinnedMesh) M[o.name.replace('hero_','')]=o; }); MODELS.argis.scene.traverse(o=>{ if(o.isMesh) N[o.name.replace('argis_','')]=o; });
-  { const g=M.skin.geometry, p=g.attributes.position, ix=g.index, out=[]; for(let t=0;t<ix.count;t+=3){ const a=[ix.getX(t),ix.getX(t+1),ix.getX(t+2)]; if(a.every(i=>p.getY(i)>1.475&&Math.abs(p.getX(i))<0.14)) continue; out.push(...a); } g.setIndex(out); }
+  { const g=M.skin.geometry, p=g.attributes.position, ix=g.index, out=[]; for(let t=0;t<ix.count;t+=3){ const a=[ix.getX(t),ix.getX(t+1),ix.getX(t+2)]; if(a.every(i=>p.getY(i)>1.475&&Math.abs(p.getX(i))<0.14)||a.every(i=>Math.abs(p.getX(i))>0.15&&Math.abs(p.getX(i))<0.56)) continue; /* the arm in the sleeve came through the cloth on the shoulder */ out.push(...a); } g.setIndex(out); }
   const sk=M.caftan.skeleton, bi=['Head','Neck','Chest'].map(n=>sk.bones.findIndex(b=>nmz(b.name)===nmz(n)));
-  for(const k of ['face','eyes','hair']){ const o=N[k], g=o.geometry, j=g.attributes.skinIndex; for(let i=0;i<j.count;i++) j.setXYZW(i,bi[j.getX(i)],bi[j.getY(i)],bi[j.getZ(i)],0); const m=new T3.SkinnedMesh(g,o.material); m.name='hero_'+(k==='hair'?'locks':k); m.bind(sk,M.caftan.bindMatrix); if(k==='eyes') m.castShadow=false; M.caftan.parent.add(m); if(k==='hair'){ /* the thin ends of the hairs: a second, soft layer over the cut-out one */ const f=new T3.SkinnedMesh(g,o.material.clone()); f.name='hero_wisps'; f.material.transparent=true; f.material.alphaTest=0.03; f.material.depthWrite=false; f.renderOrder=2; f.castShadow=false; f.bind(sk,M.caftan.bindMatrix); M.caftan.parent.add(f); } }
+  for(const k of ['face','eyes','hair','nape','mane','beard']){ const o=N[k]; if(!o) continue; const hr=/hair|nape|mane|beard/.test(k), g=o.geometry, j=g.attributes.skinIndex; for(let i=0;i<j.count;i++) j.setXYZW(i,bi[j.getX(i)],bi[j.getY(i)],bi[j.getZ(i)],0); const m=new T3.SkinnedMesh(g,o.material); m.name='hero_'+(k==='hair'?'locks':k); if(k==='nape') m.visible=false; m.bind(sk,M.caftan.bindMatrix); if(k==='eyes') m.castShadow=false; M.caftan.parent.add(m); if(hr){ /* the thin ends of the hairs: a second, soft layer over the cut-out one */ const f=new T3.SkinnedMesh(g,o.material.clone()); f.name=k==='hair'?'hero_wisps':'hero_'+k+'2'; if(k==='nape') f.visible=false; f.material.transparent=true; f.material.alphaTest=0.03; f.material.depthWrite=false; f.renderOrder=2; f.castShadow=false; f.bind(sk,M.caftan.bindMatrix); M.caftan.parent.add(f); } }
   for(const k of ['eyes','hair']) M[k].parent.remove(M[k]); }
 /* the caftan with real folds (models/wear.glb, cloth laid on the body by tools/hero/wear.py): only the shape is new, the wool, the braid and the bones stay */
 if(HERO&&MODELS.wear&&MODELS.wear.scene){ const M={}; HERO.scene.traverse(o=>{ if(o.isSkinnedMesh) M[o.name.replace('hero_','')]=o; }); MODELS.wear.scene.traverse(o=>{ const m=o.isMesh&&M[o.name.replace('wear_','')]; if(!m) return; const g=o.geometry, j=g.attributes.skinIndex, B=(o.userData.bones||[]).map(n=>m.skeleton.bones.findIndex(b=>nmz(b.name)===nmz(n))); for(let i=0;i<j.count;i++) j.setXYZW(i,B[j.getX(i)],B[j.getY(i)],B[j.getZ(i)],B[j.getW(i)]); g.boundingSphere=m.geometry.boundingSphere; m.geometry=g; }); }
@@ -1366,7 +1366,18 @@ const saysNow=who=>!!who&&sayTimer>0.25&&SAYING===who;
 function mouthAt(t){ return Math.max(0,0.17+0.15*Math.sin(t*13.1)+0.15*Math.sin(t*8.3+1)+0.09*Math.sin(t*21.7)); }   // the lips follow the syllables of a quiet talk
 /* a card of hair is lit the same from both sides: turned away from us it must not go black */
 function bothSides(m){ m.onBeforeCompile=sh=>{ sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal); if(normal.z<0.0) normal.z*=-0.5; normal=normalize(normal);'); }; m.customProgramCacheKey=()=>'haircard'; }
-if(HERO) HERO.scene.traverse(o=>{ if(o.isMesh&&/^hero_(locks|wisps)$/.test(o.name)&&MODELS.argis) bothSides(o.material); });
+/* his own hair: diffuse light from the smooth shape of the whole head, and a glint that runs across the strands (Kajiya-Kay): the direction of the
+   hair comes from the sheet, every strand shifts the glint a little, so that single strands are seen and not the cards they are drawn on */
+function hairLight(m){ m.onBeforeCompile=sh=>{ sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal); if(normal.z<0.0) normal.z*=-0.5; normal=normalize(normal);').replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+ { float hl=sampledDiffuseColor.g; vec3 e0=dFdx(-vViewPosition), e1=dFdy(-vViewPosition); vec2 s0=dFdx(vMapUv), s1=dFdy(vMapUv); vec3 ht=e1*s0.x-e0*s1.x; float hn=dot(ht,ht); ht=hn>1e-20?ht/sqrt(hn):vec3(0.0,1.0,0.0);
+   reflectedLight.directSpecular*=0.0; reflectedLight.indirectSpecular*=hl*hl*0.12;
+   #if NUM_DIR_LIGHTS > 0
+   vec3 hv=normalize(vViewPosition), hh=normalize(directionalLights[0].direction+hv), irr=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(0.002));
+   vec3 t1=normalize(ht+normal*(hl-0.55)*0.55), t2=normalize(ht+normal*((hl-0.5)*0.7-0.22)); float a1=dot(t1,hh), a2=dot(t2,hh);
+   reflectedLight.directSpecular+=irr*diffuseColor.rgb*(0.20*pow(max(0.0,1.0-a1*a1),40.0)+0.40*pow(max(0.0,1.0-a2*a2),12.0))*hl;
+   #endif
+ }`); }; m.customProgramCacheKey=()=>'herohair7'; }
+if(HERO) HERO.scene.traverse(o=>{ if(o.isMesh&&/^hero_(locks|wisps|nape2?|mane2?|beard2?)$/.test(o.name)&&MODELS.argis) hairLight(o.material); });
 // one man and one woman get their faces while the game loads, so that the shaders are ready before the first meeting
 function headsWarm(){ if(HEADS) for(const f of [false,true]){ const h=CROWD.find(q=>q.woman===f&&headFit(q)&&q.root.parent&&!q.hd); if(h){ headMake(h); h.hd.on=false; h.hd.g.visible=false; } } }
 /* ================= The horse: models/horse.glb as rebuilt by tools/look/horse.py =================
@@ -7410,7 +7421,8 @@ function rimTick(){ const S=todSample(TOD.cur); _rc.copy(S.sun).lerp(_rc2.set('#
 if(FIN){ FIN.uniforms.uLift={value:new T3.Vector3(0.01,0.012,0.02)}; FIN.uniforms.uMid={value:new T3.Vector3(1,1,1)}; FIN.uniforms.uCon={value:1.04};
   FIN.material.uniforms=FIN.uniforms;
   FIN.material.fragmentShader=FIN.material.fragmentShader.replace('uniform float uSharp;','uniform float uSharp; uniform vec3 uLift; uniform vec3 uMid; uniform float uCon;')
-    .replace('c=clamp((c-0.5)*1.03+0.5,0.,1.);','c=clamp((c-0.5)*uCon+0.5,0.,1.); { float m=4.0*l*(1.0-l); c*=mix(vec3(1.0),uMid,m); c=uLift+c*(1.0-uLift); }');
+    /* the contrast bends in the middle and leaves the ends alone: a straight line about 0.5 cut everything darker than a quarter to one flat black */
+    .replace('c=clamp((c-0.5)*1.03+0.5,0.,1.);','{ vec3 g=sqrt(clamp(c,0.,1.)); g+=(uCon-1.0)*4.5*g*(1.0-g)*(2.0*g-1.0)*(0.35+0.65*g); c=g*g; } { float m=4.0*l*(1.0-l); c*=mix(vec3(1.0),uMid,m); c=uLift+c*(1.0-uLift); }');
   FIN.material.needsUpdate=true; }
 const GRADE=[{t:0.0,lift:[0.002,0.003,0.008],mid:[0.9,0.96,1.1],con:1.06},{t:0.14,lift:[0.01,0.011,0.02],mid:[1.05,0.99,0.95],con:1.07},{t:0.36,lift:[0.004,0.005,0.008],mid:[1.03,1.01,0.97],con:1.1},
   {t:0.6,lift:[0.006,0.006,0.009],mid:[1.04,1.0,0.94],con:1.1},{t:0.8,lift:[0.007,0.008,0.013],mid:[1.03,0.99,0.95],con:1.09},{t:1.0,lift:[0.002,0.003,0.008],mid:[0.9,0.96,1.1],con:1.06}];
@@ -10594,7 +10606,7 @@ if(TOP()>0){ ULTRA.on?ultraSwitch(true):0; }
 { const _s=ultraSwitch; ultraSwitch=function(on){ _s(on); steppeDens(); }; }
 /* ================= Materials: Argis, his weapons, the people and the things around ================= */
 // Argis's clothes: wool, leather and felt over the pictures of his own model; dyes from madder and woad, not paint
-for(const m of P.h.mats||[]){ const k={Shirt:[3,3],Pants:[3,3],Boots:[2,1.6],Felt:[3,2]}[m.name]; if(k&&m.map) grainify(m,k[0],k[1]); if(m.name==='Shirt') m.color.setRGB(m.color.r*0.6,m.color.g*0.42,m.color.b*0.40); if(m.name==='Pants') m.color.multiplyScalar(0.8); if(m.name==='Felt') m.color.multiplyScalar(0.85); if(m.name==='Gold') m.color.set('#e0a844'); }
+for(const m of P.h.mats||[]){ const k={Shirt:[3,3],Pants:[3,3],Boots:[2,1.6],Felt:[3,2]}[m.name]; if(k&&m.map) grainify(m,k[0],k[1]); if(m.name==='Shirt') m.side=T3.DoubleSide; if(m.name==='Shirt') m.color.setRGB(m.color.r*0.6,m.color.g*0.42,m.color.b*0.40); if(m.name==='Pants') m.color.multiplyScalar(0.8); if(m.name==='Felt') m.color.multiplyScalar(0.85); if(m.name==='Gold') m.color.set('#e0a844'); }
 // metals are metals: nearly all of what they show is the sky and the ground around them
 const METAL_SEEN=new WeakSet();
 function metalOne(m){ if(!m||!m.isMeshStandardMaterial||m.transparent||METAL_SEEN.has(m)||!(m.metalness>=0.4||m.name==='Gold')) return; METAL_SEEN.add(m); if(m.name==='beaten'){ if(ENV17){ m.envMap=ENV17; m.envMapIntensity=1.7; m.needsUpdate=true; } return; }
@@ -13565,21 +13577,25 @@ function abMove(g,from,to){ const q=g.clone(), j=g.attributes.skinIndex, J=new U
 const AB_SKIN=new T3.Color().setRGB(0.77,0.69,0.61); /* brought to the tan of his face and hands */
 function heroBare(h,on){ if(!ABARE||!h||!h.root) return; let S=h.abare; if(!S){ if(!on) return; const M={}; h.root.traverse(o=>{ if(o.isSkinnedMesh&&/^hero_/.test(o.name)) M[o.name.slice(5)]=o; }); if(!M.caftan||!M.face) return; const sk=M.caftan, G=bareGeo({_v:1,brawn:1}); if(!ABARE.g) ABARE.g=abMove(G,PEOPLE.m.caftan.skeleton,sk.skeleton);
     const m=HEADS.bare.mat.clone(); m.color.copy(AB_SKIN); const b=new T3.SkinnedMesh(ABARE.g,m); b.name='hero_bare'; b.bind(sk.skeleton,sk.bindMatrix); b.boundingSphere=sk.boundingSphere; b.castShadow=true; b.receiveShadow=true; b.layers.mask=sk.layers.mask; b.userData.dyn=true; b.visible=false; sk.parent.add(b);
-    const crown=abCrown(M.locks.material,sk,sk.skeleton); crown.visible=false; sk.parent.add(crown);
+    const crown=M.mane?new T3.Object3D():abCrown(M.locks.material,sk,sk.skeleton); crown.visible=false; sk.parent.add(crown);
     S=h.abare={on:false,M,b,crown,geo:{caftan:[M.caftan.geometry,abLow(M.caftan.geometry,1.045)],trim:[M.trim.geometry,abLow(M.trim.geometry,1.045,0.004)],face:[M.face.geometry,abFace()],leather:[M.leather.geometry,abLow(M.leather.geometry,9,0.012)],skin:[M.skin.geometry,abHands(M.skin.geometry)]}}; if(h.mats) h.mats.push(m); }
-  on=!!on; if(S.on===on) return; S.on=on; S.b.visible=S.crown.visible=on; for(const k in S.geo) S.M[k].geometry=S.geo[k][on?1:0]; for(const k of ['gold','felt']) if(S.M[k]) S.M[k].visible=!on; if(P.h===h&&P.gorytos) P.gorytos.visible=!on; }
-/* the hair on the crown, which the cap hid: from the common store of hair, in his colour, falling into his own locks */
+  on=!!on; if(S.on===on) return; S.on=on; S.b.visible=S.crown.visible=on; if(on) hairMode(S.M,false); for(const k in S.geo) S.M[k].geometry=S.geo[k][on?1:0]; for(const k of ['gold','felt']) if(S.M[k]) S.M[k].visible=!on; if(P.h===h&&P.gorytos) P.gorytos.visible=!on; }
+/* his hair: thrown back over the whole head, or only what hangs from under a cap */
+function hairMode(M,hat){ for(const k of ['mane','mane2']) if(M[k]) M[k].visible=!hat; for(const k of ['nape','nape2']) if(M[k]) M[k].visible=!!hat; }
+/* the hair on the crown, which the cap hid (only where the model has none of its own): from the common store of hair, in his colour, falling into his own locks */
 FACE_OF.push([/^Аргіс-крона$/,{old:0,brow:0,wide:0,steppe:0}]);
 function abCrown(mat,sk,from){ const g=ABARE.crown||(ABARE.crown=headGeo({_v:3,who:'Аргіс-крона'},false,{parts:['top'],cap:0}).hair), m=new T3.SkinnedMesh(from?abMove(g,PEOPLE.m.caftan.skeleton,from):g,mat.clone()); bothSides(m.material); m.material.vertexColors=true; m.material.alphaTest=0.1; m.name='argis_crown'; m.bind(sk.skeleton,sk.bindMatrix); m.boundingSphere=sk.boundingSphere; m.receiveShadow=true; m.layers.mask=sk.layers.mask; m.userData.dyn=true; return m; }
 /* before the fist fight he lets the caftan down, after it he puts it on */
 { const _s=fistStart; fistStart=function(mode){ const r=_s(mode); heroBare(P.h,true); return r; }; const _e=fistStop; fistStop=function(){ const was=FIST.on, r=_e(); if(was) heroBare(P.h,false); return r; }; }
 /* his own head on the shoulders of the man who sits for him */
-function argisOn(h){ if(!ABARE||h.argis||!headKeep(h)) return; h.argis=true; const sk=h.mesh, M={}; HERO.scene.traverse(o=>{ if(o.isSkinnedMesh&&/^hero_(face|eyes|locks|wisps)$/.test(o.name)) M[o.name.slice(5)]=o; }); for(const c of h.hd.g.children) if(/^head_(face|eyes|hair)$/.test(c.name)) c.visible=false;
+function argisOn(h){ if(!ABARE||h.argis||!headKeep(h)) return; h.argis=true; const sk=h.mesh, M={}; HERO.scene.traverse(o=>{ if(o.isSkinnedMesh&&/^hero_(face|eyes|locks|wisps|mane2?|beard2?)$/.test(o.name)) M[o.name.slice(5)]=o; }); for(const c of h.hd.g.children) if(/^head_(face|eyes|hair)$/.test(c.name)) c.visible=false;
   for(const k in M){ const o=M[k], m=new T3.SkinnedMesh(abMove(k==='face'?abFace():o.geometry,o.skeleton,sk.skeleton),o.material); m.name='argis_'+k; m.renderOrder=o.renderOrder; m.bind(sk.skeleton,sk.bindMatrix); m.boundingSphere=sk.boundingSphere; m.castShadow=k==='face'; m.receiveShadow=true; m.layers.mask=sk.layers.mask; m.userData.dyn=true; if(o.morphTargetDictionary){ m.morphTargetDictionary=Object.assign({},o.morphTargetDictionary); m.morphTargetInfluences=o.morphTargetInfluences.map(()=>0); } h.hd.g.add(m); }
-  h.hd.g.add(abCrown(M.locks.material,sk));
+  if(!M.mane) h.hd.g.add(abCrown(M.locks.material,sk));
   const b=h.hd.g.children.find(c=>c.name==='head_bare'); if(b){ b.material.color.copy(AB_SKIN); b.geometry=bareGeo({_v:1,brawn:1}); } h.faceM=undefined; }
 /* nobody chats with a woodcutter in the middle of a fight */
 { const _i=FEAT.inter; FEAT.inter=function(list){ _i(list); if(D.on||FIST.on) for(let i=list.length-1;i>=0;i--) if(/^Говорити/.test(list[i].label)) list.splice(i,1); }; }
+/* on a weak computer the soft second layer of his long hair and beard is not drawn: the cut-out one under it is whole by itself */
+{ const _da=dietApply; dietApply=function(){ _da(); if(P.h) P.h.root.traverse(o=>{ if(o.isMesh&&/^hero_(mane2|beard2)$/.test(o.name)) o.material.visible=!DIET.weak; }); }; }
 /* ================= The donkeys of the Persian camp =================
    Herodotus IV.129: there were neither donkeys nor mules in Scythia, and the Scythian horses shied at their smell and voices, so that the
    riders often turned back in the middle of an attack. The body of the horse, a smaller frame, a big head and long ears. */
@@ -13658,13 +13674,18 @@ const WSLOT={
   over:['Поверх',{none:'Нічого',fur:'Хутряна безрукавка',cape:'Накидка на плечі',cloak:'Плащ'}],
   legs:['Штани',{own:'Свої, візерункові',plain:'Інші',none:'Без штанів'}],
   feet:['Взуття',{own:'Чоботи',none:'Босоніж'}]};
-const WEAR0={head:'own',body:'own',over:'none',legs:'own',feet:'own',bd:'woad',bp:5,ld:'walnut',lp:0,od:'walnut'};
+const WEAR0={head:'none',body:'own',over:'none',legs:'own',feet:'own',bd:'woad',bp:5,ld:'walnut',lp:0,od:'walnut'};
+/* his things as they were made; bareheaded is how he goes unless a cap is chosen. A cap kept from the time when it was the rule is not a choice */
+const WOWN=Object.assign({},WEAR0,{head:'own'}); try{ if(!localStorage.getItem('volya_wear2')){ const q=JSON.parse(localStorage.getItem('volya_wear')||'null'); if(q&&q.head==='own'){ delete q.head; localStorage.setItem('volya_wear',JSON.stringify(q)); } localStorage.setItem('volya_wear2','1'); } }catch(e){}
 const WEAR=Object.assign({},WEAR0,(()=>{ try{ const q=JSON.parse(localStorage.getItem('volya_wear')||'{}')||{}; for(const k in q){ if(WSLOT[k]?!WSLOT[k][1][q[k]]:/^(bd|ld|od)$/.test(k)?!WDYE[q[k]]:/^(bp|lp)$/.test(k)?!(q[k]>=0&&q[k]<8):true) delete q[k]; } return q; }catch(e){ return {}; } })());
 const WR={on:false,a:0.35,d:3.3,mats:{},pieces:new Map(),tab:'bag'};
 const wearOk=()=>!!(ABARE&&PEOPLE&&P.h.hero);
 function wParts(){ if(WR.M) return WR.M; const h=P.h, M={}; h.root.traverse(o=>{ if(o.isSkinnedMesh&&/^hero_/.test(o.name)) M[o.name.slice(5)]=o; }); WR.M=M; WR.g0={}; for(const k in M) WR.g0[k]=M[k].geometry; return M; }
 /* the triangles of a piece between two heights */
 function wCut(g,y0,y1){ const k='cut'+y0+'|'+y1, C=g.userData.wcut||(g.userData.wcut={}); if(C[k]) return C[k]; const p=g.attributes.position, ix=g.index, L=[], q=new T3.BufferGeometry(); for(const n in g.attributes) q.setAttribute(n,g.attributes[n]); for(let t=0;t<ix.count;t+=3){ const a=ix.getX(t),b=ix.getX(t+1),c=ix.getX(t+2), y=(p.getY(a)+p.getY(b)+p.getY(c))/3; if(y>=y0&&y<y1) L.push(a,b,c); } q.setIndex(L); q.boundingSphere=g.boundingSphere||new T3.Sphere(new V(0,0.95,0),1.7); return C[k]=q; }
+/* the band of the cap is sewn into the same mesh as the braid of the caftan: told apart by the pieces that reach above the ears */
+function wBand(g,cap){ const C=g.userData.wband||(g.userData.wband={}); if(!C.t){ const p=g.attributes.position, ix=g.index, W=new Map(), id=new Int32Array(p.count), par=[], top=[]; const fd=a=>{ while(par[a]!==a) a=par[a]=par[par[a]]; return a; }; for(let i=0;i<p.count;i++){ const k=Math.round(p.getX(i)*4e3)+'|'+Math.round(p.getY(i)*4e3)+'|'+Math.round(p.getZ(i)*4e3); if(!W.has(k)){ W.set(k,par.length); par.push(par.length); } id[i]=W.get(k); } for(let t=0;t<ix.count;t+=3){ const a=fd(id[ix.getX(t)]); par[fd(id[ix.getX(t+1)])]=a; par[fd(id[ix.getX(t+2)])]=a; } for(let i=0;i<p.count;i++){ const a=fd(id[i]); top[a]=Math.max(top[a]||0,p.getY(i)); }
+    const L=[[],[]]; for(let t=0;t<ix.count;t+=3) L[top[fd(id[ix.getX(t)])]>1.62?1:0].push(ix.getX(t),ix.getX(t+1),ix.getX(t+2)); C.t=L.map(l=>{ const q=new T3.BufferGeometry(); for(const n in g.attributes) q.setAttribute(n,g.attributes[n]); q.setIndex(l); q.boundingSphere=g.boundingSphere||new T3.Sphere(new V(0,0.95,0),1.7); return q; }); } return C.t[cap?1:0]; }
 function wAdd(name,g,mt){ const s=WR.M.caftan, m=new T3.SkinnedMesh(g,mt); m.name=name; m.bind(s.skeleton,s.bindMatrix); m.boundingSphere=new T3.Sphere(new V(0,0.95,0),1.7); m.castShadow=true; m.receiveShadow=true; m.frustumCulled=false; m.layers.mask=s.layers.mask; m.userData.dyn=true; s.parent.add(m); if(P.h.mats&&!P.h.mats.includes(mt)) P.h.mats.push(mt); return m; }
 function wMat(kind){ if(WR.mats[kind]) return WR.mats[kind]; const c=(kind==='cloth'?PEOPLE.cloth:PEOPLE.atlas).clone(); c.vertexColors=true; c.side=T3.DoubleSide; if(kind==='cloth'){ c.onBeforeCompile=weave; grainify(c,3,2.5); c.customProgramCacheKey=()=>'weave'; } return WR.mats[kind]=c; }
 /* a piece from the chest of the camp in a colour and a pattern; under a long skirt the leg is drawn thin, as on everybody */
@@ -13677,16 +13698,16 @@ function wLow(g){ if(g.userData.low) return g.userData.low; const q=g.clone(), p
 /* the upper part of his patterned trousers, which the caftan always hid: the pattern runs on from the thigh */
 function wTop(g){ if(WR.top) return WR.top; const T=WR.g0.trousers.attributes, q=g.clone(), p=q.attributes.position, uv=new Float32Array(p.count*2), ring=[], low=[]; const an=(x,z)=>Math.atan2(z+0.055,Math.abs(x)-0.112); for(let i=0;i<T.position.count;i++){ const y=T.position.getY(i); if(y>0.60&&y<0.76) (y>0.70?ring:low).push(i); } const X=i=>T.position.getX(i), Z=i=>T.position.getZ(i); let sy=0,sv=0,n=0; for(const i of ring){ let b=-1,bd=9; for(const j of low) if(X(i)*X(j)>0){ const d=Math.abs(an(X(i),Z(i))-an(X(j),Z(j))); if(d<bd){ bd=d; b=j; } } if(b>=0&&bd<0.12&&Math.abs(T.uv.getX(i)-T.uv.getX(b))<0.1){ sy+=T.position.getY(i)-T.position.getY(b); sv+=T.uv.getY(i)-T.uv.getY(b); n++; } } const k=n?sv/sy:2; WR.topK=[k,n];
   for(let i=0;i<p.count;i++){ const x=p.getX(i), a=an(x,p.getZ(i)); let b=ring[0],bd=99; for(const j of ring) if(X(j)*x>=0){ let d=Math.abs(an(X(j),Z(j))-a); d=Math.min(d,6.2832-d); if(d<bd){ bd=d; b=j; } } uv[i*2]=T.uv.getX(b); uv[i*2+1]=T.uv.getY(b)+(p.getY(i)-T.position.getY(b))*k; } q.setAttribute('uv',new T3.BufferAttribute(uv,2)); return WR.top=q; }
-function wearStrip(){ if(!WR.M) return; if(WR.bare){ WR.bare=false; _heroBare77(P.h,false); } for(const o of WR.added||[]) o.parent&&o.parent.remove(o); WR.added=[]; for(const k in WR.g0) if(WR.M[k]){ WR.M[k].geometry=WR.g0[k]; WR.M[k].visible=true; } if(WR.crown) WR.crown.visible=false; }
+function wearStrip(){ if(!WR.M) return; if(WR.bare){ WR.bare=false; _heroBare77(P.h,false); } for(const o of WR.added||[]) o.parent&&o.parent.remove(o); WR.added=[]; for(const k in WR.g0) if(WR.M[k]){ WR.M[k].geometry=WR.g0[k]; WR.M[k].visible=true; } if(WR.crown) WR.crown.visible=false; hairMode(WR.M,true); }
 function wearApply(){ if(!wearOk()) return; const M=wParts(); wearStrip(); if(FIST.on) return; const w=WEAR, add=(n,c,p,t)=>{ const o=wPiece(n,c,p||0,t); if(o) WR.added.push(o); return o; }, B=WR.added, dye=k=>(WDYE[k]||WDYE.woad)[1], legs=wLegs();
-  if(Object.keys(WEAR0).every(k=>/^(bd|bp|ld|lp|od)$/.test(k)||w[k]===WEAR0[k])) return;
+  if(Object.keys(WEAR0).every(k=>/^(bd|bp|ld|lp|od)$/.test(k)||w[k]===WOWN[k])) return;
   /* the trunk */
   const bare=w.body==='none', own=w.body==='own', cut=w.body==='mid'?'_mid':w.body==='long'?'_long':'', thin=own||bare||!cut?0:cut==='_long'?2:1;
   if(bare){ _heroBare77(P.h,true); WR.bare=true; M.caftan.visible=false; M.trim.visible=false; if(P.gorytos) P.gorytos.visible=true; }
   else if(!own){ M.caftan.visible=false; add('caftan'+cut,dye(w.bd),w.bp); const t=add('trim'+cut); if(t) t.geometry=wCut(t.geometry,w.legs==='none'&&cut!=='_long'?0.38:-1,1.565); }
   /* the head: the band of the cap belongs to the braid of the caftan, so that piece is cut at the collar */
-  const hat=w.head==='own'||w.head==='low'; if(M.felt){ M.felt.visible=hat; if(w.head==='low') M.felt.geometry=wLow(WR.g0.felt); } if(M.trim&&own) M.trim.geometry=wCut(M.trim.geometry,w.legs==='none'?0.38:-1,hat?9:1.565); else if(M.trim&&hat){ M.trim.visible=true; M.trim.geometry=wCut(WR.g0.trim,1.565,9); } else if(M.trim) M.trim.visible=false;
-  if(!hat){ if(!WR.crown){ WR.crown=abCrown(M.locks.material,M.caftan,M.caftan.skeleton); M.caftan.parent.add(WR.crown); } WR.crown.visible=!bare; if(w.head!=='none'){ add('felt_'+w.head,w.head==='round'?'#5a4630':'#7a5a38',0); add('captrim_'+w.head,w.head==='round'?'#3a2c20':null); } }
+  const hat=w.head==='own'||w.head==='low'; if(M.felt){ M.felt.visible=hat; if(w.head==='low') M.felt.geometry=wLow(WR.g0.felt); } if(M.trim&&own) { const g=hat?M.trim.geometry:wBand(M.trim.geometry,false); M.trim.geometry=w.legs==='none'?wCut(g,0.38,9):g; } else if(M.trim&&hat){ M.trim.visible=true; M.trim.geometry=wBand(WR.g0.trim,true); } else if(M.trim) M.trim.visible=false;
+  hairMode(M,w.head!=='none'); if(!hat){ if(!M.mane&&!WR.crown){ WR.crown=abCrown(M.locks.material,M.caftan,M.caftan.skeleton); M.caftan.parent.add(WR.crown); } if(WR.crown) WR.crown.visible=!bare; if(w.head!=='none'){ add('felt_'+w.head,w.head==='round'?'#5a4630':'#7a5a38',0); add('captrim_'+w.head,w.head==='round'?'#3a2c20':null); } }
   else if(bare&&P.h.abare) P.h.abare.crown.visible=false;
   /* over it */
   if(!bare||w.over!=='fur'){ if(w.over==='fur') add('fur','#6a4a34',7); if(w.over==='cape') add('cape',dye(w.od),0); if(w.over==='cloak'){ add('cloak',dye(w.od),5); add('cloaktrim'); } } else add('fur','#6a4a34',7);

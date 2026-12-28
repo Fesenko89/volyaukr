@@ -15,7 +15,7 @@ function stageOf(w,dir,st,shield){ const T=STAGE[w==='wood'?'akinak':w]; let n=s
 function rigBody(model,K,o){ const me=!o;
   const mats=[], root=new T3.Group(), body=new T3.Group(); root.add(body);
   model.scale.setScalar(K); body.add(model);
-  model.traverse(o=>{ if(!o.isMesh) return; o.material=o.material.clone(); mats.push(o.material); o.castShadow=!/eyes/.test(o.name); o.receiveShadow=false; o.frustumCulled=!me; });
+  model.traverse(o=>{ if(!o.isMesh) return; o.material=o.material.clone(); if(/^(Hair|Mane)$/.test(o.material.name)){ hairLight(o.material); o.material.userData.rim=true; } mats.push(o.material); o.castShadow=!/eyes/.test(o.name); o.receiveShadow=false; o.frustumCulled=!me; });
   { let sk=null; model.traverse(o=>{ if(!o.isSkinnedMesh) return; if(!sk) sk=o.skeleton; else if(o.skeleton!==sk) o.bind(sk,o.bindMatrix); }); }   // one skeleton for the whole outfit: its bones are computed once a frame
   const B=n=>findBone(model,n), clips=me?Object.assign(MODELS.moves&&PEOPLE?{C_SitWarm:peopleClips().C_SitWarm}:{},clipsOf(HERO),MODELS.fight?clipsOf(MODELS.fight):{}):peopleClips(), hold={}, drive=[];
   const rest=new Map(); model.traverse(o=>{ if(o.isBone) rest.set(o,o.quaternion.clone()); });

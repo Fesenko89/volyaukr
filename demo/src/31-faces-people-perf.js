@@ -410,7 +410,8 @@ function rimTick(){ const S=todSample(TOD.cur); _rc.copy(S.sun).lerp(_rc2.set('#
 if(FIN){ FIN.uniforms.uLift={value:new T3.Vector3(0.01,0.012,0.02)}; FIN.uniforms.uMid={value:new T3.Vector3(1,1,1)}; FIN.uniforms.uCon={value:1.04};
   FIN.material.uniforms=FIN.uniforms;
   FIN.material.fragmentShader=FIN.material.fragmentShader.replace('uniform float uSharp;','uniform float uSharp; uniform vec3 uLift; uniform vec3 uMid; uniform float uCon;')
-    .replace('c=clamp((c-0.5)*1.03+0.5,0.,1.);','c=clamp((c-0.5)*uCon+0.5,0.,1.); { float m=4.0*l*(1.0-l); c*=mix(vec3(1.0),uMid,m); c=uLift+c*(1.0-uLift); }');
+    /* the contrast bends in the middle and leaves the ends alone: a straight line about 0.5 cut everything darker than a quarter to one flat black */
+    .replace('c=clamp((c-0.5)*1.03+0.5,0.,1.);','{ vec3 g=sqrt(clamp(c,0.,1.)); g+=(uCon-1.0)*4.5*g*(1.0-g)*(2.0*g-1.0)*(0.35+0.65*g); c=g*g; } { float m=4.0*l*(1.0-l); c*=mix(vec3(1.0),uMid,m); c=uLift+c*(1.0-uLift); }');
   FIN.material.needsUpdate=true; }
 const GRADE=[{t:0.0,lift:[0.002,0.003,0.008],mid:[0.9,0.96,1.1],con:1.06},{t:0.14,lift:[0.01,0.011,0.02],mid:[1.05,0.99,0.95],con:1.07},{t:0.36,lift:[0.004,0.005,0.008],mid:[1.03,1.01,0.97],con:1.1},
   {t:0.6,lift:[0.006,0.006,0.009],mid:[1.04,1.0,0.94],con:1.1},{t:0.8,lift:[0.007,0.008,0.013],mid:[1.03,0.99,0.95],con:1.09},{t:1.0,lift:[0.002,0.003,0.008],mid:[0.9,0.96,1.1],con:1.06}];

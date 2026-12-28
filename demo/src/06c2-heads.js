@@ -59,6 +59,17 @@ const saysNow=who=>!!who&&sayTimer>0.25&&SAYING===who;
 function mouthAt(t){ return Math.max(0,0.17+0.15*Math.sin(t*13.1)+0.15*Math.sin(t*8.3+1)+0.09*Math.sin(t*21.7)); }   // the lips follow the syllables of a quiet talk
 /* a card of hair is lit the same from both sides: turned away from us it must not go black */
 function bothSides(m){ m.onBeforeCompile=sh=>{ sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal); if(normal.z<0.0) normal.z*=-0.5; normal=normalize(normal);'); }; m.customProgramCacheKey=()=>'haircard'; }
-if(HERO) HERO.scene.traverse(o=>{ if(o.isMesh&&/^hero_(locks|wisps)$/.test(o.name)&&MODELS.argis) bothSides(o.material); });
+/* his own hair: diffuse light from the smooth shape of the whole head, and a glint that runs across the strands (Kajiya-Kay): the direction of the
+   hair comes from the sheet, every strand shifts the glint a little, so that single strands are seen and not the cards they are drawn on */
+function hairLight(m){ m.onBeforeCompile=sh=>{ sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal); if(normal.z<0.0) normal.z*=-0.5; normal=normalize(normal);').replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+ { float hl=sampledDiffuseColor.g; vec3 e0=dFdx(-vViewPosition), e1=dFdy(-vViewPosition); vec2 s0=dFdx(vMapUv), s1=dFdy(vMapUv); vec3 ht=e1*s0.x-e0*s1.x; float hn=dot(ht,ht); ht=hn>1e-20?ht/sqrt(hn):vec3(0.0,1.0,0.0);
+   reflectedLight.directSpecular*=0.0; reflectedLight.indirectSpecular*=hl*hl*0.12;
+   #if NUM_DIR_LIGHTS > 0
+   vec3 hv=normalize(vViewPosition), hh=normalize(directionalLights[0].direction+hv), irr=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(0.002));
+   vec3 t1=normalize(ht+normal*(hl-0.55)*0.55), t2=normalize(ht+normal*((hl-0.5)*0.7-0.22)); float a1=dot(t1,hh), a2=dot(t2,hh);
+   reflectedLight.directSpecular+=irr*diffuseColor.rgb*(0.20*pow(max(0.0,1.0-a1*a1),40.0)+0.40*pow(max(0.0,1.0-a2*a2),12.0))*hl;
+   #endif
+ }`); }; m.customProgramCacheKey=()=>'herohair7'; }
+if(HERO) HERO.scene.traverse(o=>{ if(o.isMesh&&/^hero_(locks|wisps|nape2?|mane2?|beard2?)$/.test(o.name)&&MODELS.argis) hairLight(o.material); });
 // one man and one woman get their faces while the game loads, so that the shaders are ready before the first meeting
 function headsWarm(){ if(HEADS) for(const f of [false,true]){ const h=CROWD.find(q=>q.woman===f&&headFit(q)&&q.root.parent&&!q.hd); if(h){ headMake(h); h.hd.on=false; h.hd.g.visible=false; } } }

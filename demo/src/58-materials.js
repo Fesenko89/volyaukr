@@ -1,6 +1,6 @@
 /* ================= Materials: Argis, his weapons, the people and the things around ================= */
 // Argis's clothes: wool, leather and felt over the pictures of his own model; dyes from madder and woad, not paint
-for(const m of P.h.mats||[]){ const k={Shirt:[3,3],Pants:[3,3],Boots:[2,1.6],Felt:[3,2]}[m.name]; if(k&&m.map) grainify(m,k[0],k[1]); if(m.name==='Shirt') m.color.setRGB(m.color.r*0.6,m.color.g*0.42,m.color.b*0.40); if(m.name==='Pants') m.color.multiplyScalar(0.8); if(m.name==='Felt') m.color.multiplyScalar(0.85); if(m.name==='Gold') m.color.set('#e0a844'); }
+for(const m of P.h.mats||[]){ const k={Shirt:[3,3],Pants:[3,3],Boots:[2,1.6],Felt:[3,2]}[m.name]; if(k&&m.map) grainify(m,k[0],k[1]); if(m.name==='Shirt') m.side=T3.DoubleSide; if(m.name==='Shirt') m.color.setRGB(m.color.r*0.6,m.color.g*0.42,m.color.b*0.40); if(m.name==='Pants') m.color.multiplyScalar(0.8); if(m.name==='Felt') m.color.multiplyScalar(0.85); if(m.name==='Gold') m.color.set('#e0a844'); }
 // metals are metals: nearly all of what they show is the sky and the ground around them
 const METAL_SEEN=new WeakSet();
 function metalOne(m){ if(!m||!m.isMeshStandardMaterial||m.transparent||METAL_SEEN.has(m)||!(m.metalness>=0.4||m.name==='Gold')) return; METAL_SEEN.add(m); if(m.name==='beaten'){ if(ENV17){ m.envMap=ENV17; m.envMapIntensity=1.7; m.needsUpdate=true; } return; }
