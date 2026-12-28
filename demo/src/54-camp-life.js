@@ -11,7 +11,6 @@ const LEFT_Q=(()=>{ try{ const h=P.h, b=findBone(h.root,'Fist.L')||h.ikB.L[2], w
 function handTool(e,side,parts){ const g=new T3.Group(); for(const [geo,m,x,y,z,rx,ry,rz] of parts){ const o=new T3.Mesh(geo,m); o.position.set(x||0,y||0,z||0); o.rotation.set(rx||0,ry||0,rz||0); o.castShadow=true; g.add(o); } if(side==='L') g.quaternion.copy(LEFT_Q); (side==='L'?e.h.handL:e.h.handR).add(g); return g; }
 const TM={wood:mat('#7a5530'),dark:mat('#4a3220'),iron:new T3.MeshStandardMaterial({color:'#54565c',metalness:0.7,roughness:0.4}),hot:new T3.MeshBasicMaterial({color:new T3.Color(1.25,0.34,0.05)}),bone:mat('#cfc0a0'),clay:mat('#8a5236')};
 const bowlGeo=()=>new T3.LatheGeometry([[0,0],[0.05,0.002],[0.085,0.03],[0.1,0.07],[0.093,0.07],[0.078,0.035],[0,0.015]].map(q=>new T3.Vector2(q[0],q[1])),14);
-const nearWho=(dx,dz,r)=>{ const x=CAMP.x+dx, z=CAMP.z+dz; let b=null, bd=r||0.6; for(const e of campNPC){ if(!e||!e.root||!e.pos) continue; const d=Math.hypot(e.pos.x-x,e.pos.z-z); if(d<bd){ bd=d; b=e; } } return b; };
 
 /* ---------- which movement goes with which job ---------- */
 const sway=(e,name,k)=>{ const c=CMOVES['C_'+name]; return ((G.clock*(k||1)+e.phase0*3)/(c?c.duration:3))%1; };

@@ -195,7 +195,6 @@ function finale(){ G.dayT=0.8; TOD.cur=0.8; TOD.target=0.8; const x=DN.x, z=DN.z
     if(STP.stage==='wagons') for(const w of STP.wag) if(w.stuck===1&&!w.dead) list.push({x:w.pos.x,z:w.pos.z,r:6.5,label:'Виштовхати воза',hold:1.6,go:()=>pushWagon(w)});
     if(STP.stage==='danube'&&!STP.asked) list.push({x:BRG.at.x,z:BRG.at.z,r:9,label:'Говорити з іонійцями',go:bridgeTalk}); }; }
 { const _sm=FEAT.sideMarks; FEAT.sideMarks=function(list){ if(STP.on) list.length=0; else { _sm(list); return; } if(STP.stage==='burn') for(const s of FSPOT) if(!s.lit) list.push({x:s.x,z:s.z,label:'Суха трава',h:2}); const k=STP.man; if(STP.stage==='flee'&&k&&!k.riding) list.push({x:k.pos.x,z:k.pos.z,label:'Крик про допомогу',h:3}); if(STP.stage==='wagons') for(const w of STP.wag) if(!w.dead&&!w.home&&(w.stuck===1||w.hp<70)) list.push({x:w.pos.x,z:w.pos.z,label:w.stuck===1?'Віз загруз':'Віз під ударом '+Math.round(w.hp)+'%',h:4}); }; }
-let stSaveT=0;
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(G.state!=='play'&&G.state!=='choice') return; burnTick(SCN.on&&STP.stage==='flee'?real*0.35:real); flamesDraw(real); if(G.state!=='play'||!STP.on) return; const dt=real*(G.slow>0?0.4:1); if(!SCN.on) fireHurts(dt);
     if(STP.stage==='burn'){ STP.t+=dt; vanTick(dt); if(STP.t>75&&STP.lit>=2&&STP.lit<5){ setOpt('van','fail'); wallUp(); } }
     else if(STP.stage==='flee'&&!SCN.on) fleeTick(dt); else if(STP.stage==='wagons') wagonsTick(SCN.on?dt*0.6:dt); cutTick(dt); }; }

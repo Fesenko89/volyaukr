@@ -36,7 +36,6 @@ const WKEEP=[]; for(const g of [...GAME_B.map(w=>w.g),...saigas.map(q=>q.g)]) g.
 
 /* how far off it knows of a man: low in the grass he is nearly gone, on a horse he is seen from everywhere */
 const wildSee=(far)=>far*(P.mounted?1.55:P.sneak?0.42:P.speed>4?1.2:0.85);
-const WDIR=new V();
 function wildFly(w,ang){ w.st='up'; w.t=0; w.f=ang; w.b.gr.visible=false; w.b.air.visible=true; w.fa=ang; w.len=w.kind==='bustard'?rand(15,20):rand(4.4,6.2); noise(0.3,300,900,1,0.1); if(Math.hypot(w.pos.x-camera.position.x,w.pos.z-camera.position.z)<40) dustAt(w.pos.x,w.pos.z,w.kind==='bustard'?5:1,1); }
 function wildDie(w){ w.dead=true; w.dt=0; w.vy=0; w.st='dead'; sfx.kill(); if(POL.blood!==false) for(let i=0;i<6;i++) sparks.emit(w.pos.x,w.g.position.y+0.3,w.pos.z,rand(-1,1),rand(0.4,1.6),rand(-1,1),0.35,0.45,0.05,0.03,6); floatText(w.pos.x,w.g.position.y+1.2,w.pos.z,w.kind==='boar'?'Вепра взято':w.kind==='bustard'?'Дрохва впала':'Куріпка впала','info'); DEEDS.hunt=(DEEDS.hunt|0)+1; if(w.b.air&&w.b.air.visible) w.fall=true; else w.fall=false; for(const o of GAME_B) if(o!==w&&!o.dead&&Math.hypot(o.pos.x-w.pos.x,o.pos.z-w.pos.z)<26&&o.st==='calm') wildAlarm(o); }
 function wildAlarm(w){ const a=Math.atan2(w.pos.x-P.pos.x,w.pos.z-P.pos.z); if(w.kind==='boar'){ w.st='run'; w.t=0; w.f2=a; } else wildFly(w,a+rand(-0.5,0.5)); }

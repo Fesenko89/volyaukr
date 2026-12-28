@@ -199,7 +199,7 @@ FEAT.gifts=giftsScene; FEAT.stay=stayInWorld;
    ====================================================================== */
 // ---------- cloud shadows follow the daylight; flowers in the grass ----------
 { const _p37=FEAT.post; FEAT.post=function(real){ _p37(real); try{ const S=todSample(TOD.cur); CLOUD_K.value=0.34*(1-S.night)*(1-0.55*(STORM_U.value||0))*clamp(S.si/1.2,0,1); }catch(err){} }; }
-const FLOWERS=(function(){ try{ return (function(){ const kinds=[['#c8281e',0.07],['#7a5ab8',0.05],['#3a64c8',0.05],['#f2e6a0',0.045]], per=[], dummy=new T3.Object3D(), list=[];
+(function(){ try{ return (function(){ const kinds=[['#c8281e',0.07],['#7a5ab8',0.05],['#3a64c8',0.05],['#f2e6a0',0.045]], per=[], dummy=new T3.Object3D(), list=[];
   const ok=(x,z)=>{ if(Math.hypot(x-CAMP.x,z-CAMP.z)<74||Math.abs(z-riverZ(x))<13||Math.hypot(x-PCAMP.x,z-PCAMP.z)<26||trailDist(x,z)<2.2||inArena(x,z)||scorchAt(x,z)>0.2) return false; return true; };
   let tries=0; while(list.length<70&&tries<600){ tries++; const x=rand(-220,220), z=rand(-140,470); if(!ok(x,z)) continue; const k=(Math.random()*kinds.length)|0, n=14+((Math.random()*22)|0);
     for(let i=0;i<n;i++){ const a=rand(0,TAU), r=Math.sqrt(Math.random())*rand(2,6), fx=x+Math.cos(a)*r, fz=z+Math.sin(a)*r; if(!ok(fx,fz)) continue; list.push({x:fx,z:fz,k,s:rand(0.8,1.25)}); } }

@@ -5,7 +5,7 @@ FEAT.update=function(dt,real){
   if(P.charging) P.chargeT+=dt;
   if(G.phase==='raid'&&!G.champ) spawnChampion();
   if(G.champ&&!G.champ.dead&&G.champ.cstate==='wait'&&['retreat','ambush','prisoner','dusk','night','end'].includes(G.phase)){ removeEnt(G.champ); G.champ=null; if(G.duelRing){ scene.remove(G.duelRing); G.duelRing=null; } G.champGone=true; }
-  FEAT.vetUpdate(); FEAT.legendUpdate(dt); FEAT.oathUpdate(dt); FEAT.fxUpdate(dt); FEAT.crowdUpdate(dt); FEAT.heroAnim(); if(D.beat&&D.beat.t>0) D.beat.t-=real; FEAT.duelUpdate(dt,real); FEAT.coreUpdate(dt,real);
+  FEAT.vetUpdate(); FEAT.legendUpdate(dt); FEAT.fxUpdate(dt); FEAT.crowdUpdate(dt); FEAT.heroAnim(); if(D.beat&&D.beat.t>0) D.beat.t-=real; FEAT.duelUpdate(dt,real); FEAT.coreUpdate(dt,real);
   if(P.mounted){ P.block=false; P.dodgeT=0; }
 };
 FEAT.post=function(real){ FEAT.coreHud(); if(FEAT.polish) FEAT.polish(G.state==='play'?real*(G.slow>0?0.4:1):0,real); FEAT.weather(real); FEAT.sound(real); FEAT.flowers(camera.position.x,camera.position.z); if(G.state!=='play'){ focusEl.hidden=true; focusVeil.style.opacity=0; } };

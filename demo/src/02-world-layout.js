@@ -82,7 +82,6 @@ function groundH0(x,z){ if(inDan(x)) return danH(DN.x-x,DN.z-z); if(inFor(x)) re
 }
 const WATER_Y=-0.55; let RIVER=null;
 function waterDepth(x,z){ return riverVd(x,z)<11?WATER_Y-groundH(x,z):-1; }
-const inField=(x,z)=>x>-40&&x<-14&&z>60&&z<92;
 function scorchAt(x,z){ if(inLand(x)||inDan(x)) return 0; let b=0; for(const f of SCORCH){const dd=Math.hypot(x-f[0],z-f[1]); b=Math.max(b,1-smooth(6,22,dd));} return b;}
 
 

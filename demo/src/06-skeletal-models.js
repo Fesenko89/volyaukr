@@ -92,27 +92,8 @@ function makeHumanoidSK(cfg){
   };
   return h;
 }
-function makeHorseSK(coat,mane,cloth){
-  const mats=[];
-  const root=new T3.Group(), rig=new T3.Group(), body=new T3.Group();
-  root.add(rig); rig.position.z=-0.8; rig.add(body); body.position.z=0.8;
-  const model=T3.SkeletonUtils.clone(SK.horse); model.scale.setScalar(H_SCALE); body.add(model);
-  const c=new T3.Color(coat);
-  recolor(model,mats,{Main:c,Main_Dark:c.clone().multiplyScalar(0.62),Main_Light:c.clone().multiplyScalar(1.35),Hair:mane,Muzzle:c.clone().multiplyScalar(0.35)});
-  model.updateMatrixWorld(true);
-  const torso=findBone(model,'Torso2')||findBone(model,'Torso');
-  const saddle=new T3.Group(); body.add(saddle);
-  let restY=0; if(torso){ torso.getWorldPosition(_wp); restY=_wp.y; }
-  if(false&&cloth){ const cm=matU(cloth); mats.push(cm); const cl=new T3.Mesh(new T3.BoxGeometry(0.86,0.07,0.95),cm); cl.position.set(0,3.42*H_SCALE+0.02,0.02); cl.castShadow=true; saddle.add(cl);
-    const fr=new T3.Mesh(new T3.BoxGeometry(0.9,0.04,0.12),matU('#e0b04a')); fr.position.set(0,3.42*H_SCALE+0.03,0.5); saddle.add(fr); }
-  const mixer=new T3.AnimationMixer(model), play=makePlayer(mixer,SK.horseClips);
-  play('Idle',0);
-  const dummy=new T3.Object3D();
-  return {root,rig,body,saddle,model,torso,restY,mixer,play,mats,flashC:new T3.Color(),phase:rand(0,6),skel:true,dead:false,cur:'Idle',
-    neck:dummy,head:dummy,tail:dummy,legs:[],knees:[]};
-}
 function makeHumanoid(cfg){ return cfg.hero&&HERO?makeHero():PEOPLE&&HERO_GRIP.R?makePerson(cfg):SKEL?makeHumanoidSK(cfg):makeHumanoidProc(cfg); }
-function makeHorse(coat,mane,cloth){ return SKEL?makeHorseSK(coat,mane,cloth):makeHorseProc(coat,mane,cloth); }
+function makeHorse(coat,mane,cloth){ return HORSE2?makeHorseSK(coat,mane,cloth):makeHorseProc(coat,mane,cloth); }
 function animHorse(Hs,dt,speed,grazing){
   if(!Hs.skel) return animHorseProc(Hs,dt,speed,grazing);
   if(Hs.actT>0) Hs.actT-=dt;

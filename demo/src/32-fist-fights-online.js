@@ -408,12 +408,6 @@ function updNArrows(dt){ for(let i=NARROWS.length-1;i>=0;i--){ const a=NARROWS[i
     a.life-=dt; if(a.grav) a.vy-=3.2*dt; p.x+=a.vx*dt; p.y+=a.vy*dt; p.z+=a.vz*dt; a.g.lookAt(p.x+a.vx,p.y+a.vy,p.z+a.vz);
     const gy=groundH(p.x,p.z)+0.05; if(p.y<gy||a.life<=0){ p.y=Math.max(p.y,gy); a.stuck=0; } } }
 
-// ---------- the practice dummy, for when nobody else is in the ring ----------
-function netDummy(){ if(NET.dummy) return; const x=NETA.x+NETA.R*0.62, z=NETA.z;
-  const e=mkEnt('net',x,z,-Math.PI/2,{hostile:true,hp:150,look:{tunic:'#c9b07a',pants:'#a8905a',skin:'#c9b07a',hat:'wrap',hatC:'#b89a5a',belt:'#6a4426',noAkinak:true}});
-  e.dummy=true; e.net={peer:'dummy',n:'Опудало'}; e.who='Опудало'; e.hurtShown=false; e.radius=0.6;
-  const post=new T3.Mesh(new T3.CylinderGeometry(0.06,0.07,1.2,6),mat('#5a3e26')); post.position.set(x,groundH(x,z)+0.6,z); scene.add(post);
-  const tag=document.createElement('div'); tag.className='netTag dummy'; tag.innerHTML='<b>Опудало</b><i><u></u></i>'; fxLayer.appendChild(tag); e.tag=tag; NET.dummy=e; }
 
 // per-frame update of a remote figure (called from updateEnt)
 NET.updAvatar=function(e,dt){ const h=e.h, p=basePose(); e.flash=Math.max(0,(e.flash||0)-dt*6);
@@ -555,11 +549,6 @@ let titleBtn=null;
 { const box=document.querySelector('#title .actions'); if(box){ titleBtn=document.createElement('button'); titleBtn.className='btn'; titleBtn.type='button'; titleBtn.textContent='Онлайн-арена'; titleBtn.style.background='#7a5410';
     titleBtn.addEventListener('click',()=>{ netConnect(); showOnly('arena'); lobbyRender(); }); const sb=document.querySelector('#startBtn'); box.insertBefore(titleBtn,sb&&sb.nextSibling); } }
 function updateTitleBtn(){ if(!titleBtn) return; const c=arenaCount(); titleBtn.textContent='Онлайн-арена'+(c.arena?' · '+c.arena+' в бою':''); }
-function netConnect(){ if(NET.status!=='idle') return; NET.status='connecting';
-  const C=window.claude; if(!C||typeof C.use!=='function'){ NET.status='none'; lobbyRender(); return; }
-  C.use('room').then(r=>{ if(!r){ NET.status='none'; lobbyRender(); return; } NET.room=r; NET.status='ready';
-    try{ r.onPeers(()=>{ if(!arenaScr.hidden||G.state==='title') lobbyRender(); },()=>{ NET.status='none'; lobbyRender(); }); }catch(err){}
-    r.presence({m:G.state==='title'?'title':NET.on?'arena':'story'}).catch(()=>{}); lobbyRender(); }).catch(()=>{ NET.status='none'; lobbyRender(); }); }
 setTimeout(()=>netConnect(),1500);
 try{ if(sessionStorage.getItem('volya_rejoin')){ sessionStorage.removeItem('volya_rejoin'); setTimeout(()=>{ if(G.state==='title'){ netConnect(); showOnly('arena'); lobbyRender(); } },600); } }catch(err){}
 { const sb=document.querySelector('#startBtn'); if(sb) sb.addEventListener('click',()=>{ if(NET.room&&!NET.on) NET.room.presence({m:'story'}).catch(()=>{}); }); }

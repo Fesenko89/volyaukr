@@ -2,7 +2,6 @@
    Body and movement: Quaternius, Universal Base Characters + Universal Animation Library (CC0).
    Same handles as makeHumanoidSK (arms, legs, holders, clip names), so poses, riding, IK and weapons work unchanged. */
 const HERO=SKEL&&MODELS.hero&&MODELS.hero.scene?MODELS.hero:null, HERO_K=1.1, HERO_HIT=0.42;
-const HERO_SEAT=SEAT_Y+0.99*C_SCALE-0.975*HERO_K+0.03;
 // ground speed of each gait at time scale 1, metres per second
 const HERO_GAIT=[['Stroll',0.92*HERO_K,1.7],['Walk',3.4*HERO_K,4.7],['Run',5.86*HERO_K,8],['Sprint',9.1*HERO_K,99]];
 const HEAD_UP=-0.24;   // the library's stance looks at the ground; people at peace look ahead

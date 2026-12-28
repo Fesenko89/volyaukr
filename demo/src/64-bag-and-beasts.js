@@ -75,7 +75,7 @@ const PLACES=[];
       const g=new T3.LatheGeometry([[0.001,0],[0.026,0.005],[0.03,0.05],[0.09,0.16],[0.15,0.32],[0.165,0.44],[0.14,0.55],[0.065,0.61],[0.075,0.68],[0.062,0.76],[0.07,0.79],[0.052,0.80],[0.045,0.74]].map(q=>new T3.Vector2(q[0],q[1])),18); for(let i=0;i<5;i++){ const x=-0.68+i*0.34, c=['#a8714a','#b58258','#9a6440','#ad7a52','#a06a46'][i], q=-0.30; t.add(g,c,x,0.02,0.12,q,0,0); for(const s of [-1,1]){ const H=[[0.066,0.755],[0.12,0.75],[0.135,0.70],[0.125,0.62],[0.115,0.565]].map(h=>new V(x+s*h[0],0.02+h[1]*Math.cos(q),0.12+h[1]*Math.sin(q))); for(let k=0;k<4;k++) t.rod(H[k],H[k+1],0.014,c); } } },[],0.8);
   if(falc) place('perch',propSpot(falc.x,falc.z,0.5,2,8),0.5,(w,f)=>{ w.rod(new V(0,-0.2,0),new V(0,0.95,0),0.045,'#6a523c'); w.rod(new V(-0.32,0.97,0),new V(0.32,0.97,0),0.036,'#54402f'); f.add(new T3.CylinderGeometry(0.044,0.044,0.4,9).rotateZ(Math.PI/2),'#7e2e1e',0,0.97,0); w.rod(new V(0.1,0.93,0.02),new V(0.16,0.62,0.05),0.006,'#3a2618'); },[['feather',0.35,0.01,0.3,0.6,1],['feather',-0.4,0.01,0.22,2.4,1]],0.2);
   // spent points: by the butts of the shooting ground
-  const tg=(typeof TARGETS!=='undefined'?TARGETS:[]).slice(0,2); const ar=G.archer&&G.archer.pos; if(ar) for(let i=0;i<3;i++){ const s=propSpot(ar.x+[3,-3,1][i],ar.z+[7,8,11][i],0.2,0.5,8); if(s) put('point',s.x,s.z,'p'+i,false); }
+  const ar=G.archer&&G.archer.pos; if(ar) for(let i=0;i<3;i++){ const s=propSpot(ar.x+[3,-3,1][i],ar.z+[7,8,11][i],0.2,0.5,8); if(s) put('point',s.x,s.z,'p'+i,false); }
   // wild apple trees in the steppe, low and crooked, with windfalls under them
   const free=(x,z,m)=>!(Math.abs(z-riverZ(x))<16||inArena(x,z)||trailDist(x,z)<(m||3)||obstacles.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+0.9)||Math.hypot(x-PCAMP.x,z-PCAMP.z)<34), any=()=>({x:WB.x0+22+r()*(WB.x1-WB.x0-44),z:WB.z0+22+r()*(WB.z1-WB.z0-44)});
   const AT=[]; for(let i=0;i<400&&AT.length<7;i++){ const p=i<60?{x:CAMP.x+(r()-0.5)*220,z:CAMP.z+(r()-0.5)*200}:any(); if(!free(p.x,p.z,7)||Math.hypot(p.x-CAMP.x,p.z-CAMP.z)<82||AT.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<55)||i<60&&AT.length>1) continue; AT.push({x:p.x,y:groundH(p.x,p.z)-0.08,z:p.z,ry:r()*TAU,s:0.40+r()*0.10}); obstacles.push({x:p.x,z:p.z,r:0.35}); }
@@ -94,7 +94,6 @@ function takeFind(f){ BAG.taken[f.id]=1; f.g.visible=false; findNear=null; P.hea
 const DOG_NAMES=['Бурко','Смолян','Сарм','Білан'], PET={t:0,a:null,kind:'',y:0.5,done:null};
 const heroHead={pos:P.pos,get facing(){ return P.heading; }};
 const COMB=(()=>{ const g=new T3.Group(), m=mat('#cdbb94'), b=new T3.Mesh(new T3.BoxGeometry(0.012,0.035,0.11),m); g.add(b); for(let i=0;i<9;i++){ const t=new T3.Mesh(new T3.BoxGeometry(0.007,0.05,0.006),m); t.position.set(0,-0.04,-0.049+i*0.0122); g.add(t); } g.visible=false; P.h.handR.add(g); return g; })();
-const _pt=new V(), _pt2=new V();
 const dogOf=d=>dogs.indexOf(d);
 function dogMenu(d){ const i=dogOf(d), nm=DOG_NAMES[i%4], key='d'+i, b=BAG.bond[key]|0, mine=d.follow===heroHead, near=()=>{ d.stay0=d.stay0===undefined?d.stay||null:d.stay0; d.lie=false; }; const o=[];
   o.push({t:'Погладити',s:b>2?'Він сам підставляє голову':'',go:()=>{ near(); d.stay={x:d.pos.x,z:d.pos.z}; d.petT=3; petStart(d.pos,'pet',0.55,()=>{ BAG.bond[key]=b+1; bagSave(); floatText(d.pos.x,d.g.position.y+1.2,d.pos.z,b?nm+' махає хвостом':nm+' обнюхав руку','info'); if(!mine) d.stay=d.stay0; },d); }});

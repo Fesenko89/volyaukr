@@ -115,7 +115,6 @@ function xStep(dt){ const c=Math.cos(XR.h), s=Math.sin(XR.h); XR.ph+=dt*(1.4+XR.
 /* hands on the oar and on Bort's pole: after everybody has taken his pose */
 function xHands(){ if(!P.h.ikB) return; XR.g.updateMatrixWorld(true); const o=(z,y)=>XR.oar.localToWorld(new V(0,y||0.02,z)); try{ osHand(P.h,'R',o(1.32),{out:0.4}); osHand(P.h,'L',o(0.86),{out:0.4}); } catch(e){ XR.noHands=true; }
   const B=XF('Борт'); if(!B.h.ikB||!B.root.visible) return; const k=(XR.ph*0.22)%1, dn=k<0.55, u=dn?k/0.55:1-(k-0.55)/0.45, z=lerp(2.95,1.7,dn?u:u), y=dn?lerp(0.55,0.25,u):lerp(0.9,0.55,Math.abs(2*u-1)); XR.pole.position.set(-1.95,y,z); XR.pole.rotation.set(lerp(0.12,-0.34,u),0,0.1); XR.pole.updateMatrixWorld(true); const t=v=>XR.pole.localToWorld(new V(0,v,0)); try{ osHand(B.h,'L',t(1.2-y*0.4),{out:0.4}); osHand(B.h,'R',t(1.62-y*0.4),{out:0.3}); }catch(e){} }
-const xOut=(dx,dz)=>Math.hypot(dx,dz);
 function xHit(w,sh){ XR.wet=Math.min(100,XR.wet+w); XR.rock=Math.min(1,XR.rock+0.45); XR.v*=0.55; XR.hits++; G.shake=sh; splash({x:XR.x+rand(-1.5,1.5),z:XR.z+rand(-1.5,1.5)},14); if(!playSample('thud',0.7,0.8)) noise(0.2,120,500,1,0.3); }
 function xTick(dt){ if(G.cine!==XR.cine){ if(G.cine||SCN.on) return; G.cine=XR.cine; } P.iframes=1; XR.t+=dt;
   const push=clamp((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stick.y,-1,1), st=steerIn(), s0=XR.s; XR.s=lerp(XR.s,st,Math.min(1,dt*1.7)); XR.v=lerp(XR.v,2.3+(push>0?1.3:1.1)*push,Math.min(1,dt*0.9)); XR.h=lerp(XR.h,XHP-XR.s*0.85,Math.min(1,dt*1.5));

@@ -50,7 +50,7 @@ const tutEl=(()=>{ const d=document.createElement('div'); d.id='tutPanel'; d.hid
   document.head.appendChild(st); return d; })();
 
 // the mentor himself: built like any remote fighter, but his "network state" is written here, every frame
-netDummy=function(){ if(NET.dummy) return; const x=NETA.x+NETA.R*0.55, z=NETA.z, fist=NET.lo==='fist', lo=NET_LO[NET.lo]&&NET_LO[NET.lo].bow?'akinak':NET.lo;
+function netDummy(){ if(NET.dummy) return; const x=NETA.x+NETA.R*0.55, z=NETA.z, fist=NET.lo==='fist', lo=NET_LO[NET.lo]&&NET_LO[NET.lo].bow?'akinak':NET.lo;
   const e=mkAvatar('bot',{p:[x,0,z,-Math.PI/2],c:'#5e6e3a',w:lo});
   e.dummy=true; e.bot=true; e.net.n='Наставник'; e.who='Наставник'; e.tag.classList.add('dummy'); e.tag.querySelector('b').textContent='Наставник'; e.tag.querySelector('s').textContent='';
   e.maxHp=fist?100:150; e.hp=e.maxHp; if(fist) e.net.fm=1;

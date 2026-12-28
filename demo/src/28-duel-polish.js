@@ -28,7 +28,6 @@ FEAT.impact=function(x,y,z,kind,dir){ const n=kind==='crit'?26:kind==='heavy'?16
   else for(let i=0;i<6;i++) chips.emit(x,y,z,rand(-1.5,1.5),rand(0.5,2),rand(-1.5,1.5),rand(0.3,0.6),0.85,0.78,0.62,6); };
 // ---------- hit reactions: direction and strength ----------
 FEAT.react=function(e,fromX,fromZ,str){ const a=Math.atan2(fromX-e.pos.x,fromZ-e.pos.z), side=Math.sign(angDiff(e===P?P.heading:e.facing,a))||1; e.react={t:0.45,str,side}; };
-function reactPose(o,p){ const R=o.react; if(!R) return; R.t-=1/60; if(R.t<=0){ o.react=null; return; } const r=Math.sin(R.t/0.45*Math.PI*0.5); p.ux-=0.5*R.str*r; p.bry=(p.bry||0)-R.side*0.55*R.str*r; p.by-=0.1*R.str*r; p.bz-=0.12*R.str*r; }
 // ---------- footprints and dust on the sand ----------
 const FP_N=200, fpMesh=new T3.InstancedMesh(new T3.CircleGeometry(0.1,8).rotateX(-Math.PI/2),new T3.MeshBasicMaterial({color:'#6a5236',transparent:true,opacity:0.32,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),FP_N);
 fpMesh.frustumCulled=false; fpMesh.renderOrder=-3; scene.add(fpMesh); const FP=[]; let fpI=0; const _fo=new T3.Object3D();
@@ -234,7 +233,7 @@ FEAT.react=function(o,fromX,fromZ,str){ const a=Math.atan2(fromX-o.pos.x,fromZ-o
   let kind=Math.abs(d)>2.2?'back':str>=1?'heavy':'side';
   if(o!==P&&o.dcfg&&o.dcfg.shield&&!o.noShield&&Math.abs(d)<1.2&&str>=1) kind='guard';
   const T=kind==='heavy'?0.75:kind==='guard'?0.6:0.45; o.react={t:T,T,str,side,kind}; };
-reactPose=function(o,p){ const R=o.react; if(!R) return; R.t-=1/60; if(R.t<=0){ o.react=null; return; } const T=R.T||0.45, r=Math.sin(R.t/T*Math.PI*0.5), s=R.str;
+function reactPose(o,p){ const R=o.react; if(!R) return; R.t-=1/60; if(R.t<=0){ o.react=null; return; } const T=R.T||0.45, r=Math.sin(R.t/T*Math.PI*0.5), s=R.str;
   if(R.kind==='back'){ AD(p,'ux',0.45*s*r); AD(p,'bz',0.14*s*r); AD(p,'aLx',0.4*r); AD(p,'aRx',0.4*r); }
   else if(R.kind==='heavy'){ const kn=Math.min(1,r*1.6); AD(p,'by',-0.36*kn); AD(p,'lL',-0.95*kn); AD(p,'lR',0.3*kn); AD(p,'ux',0.32*kn); AD(p,'bry',-R.side*0.3*r); AD(p,'aLz',0.4*r); }
   else if(R.kind==='guard'){ AD(p,'ux',-0.42*r); AD(p,'aLz',1.15*r); AD(p,'aLx',0.5*r); AD(p,'bry',-R.side*0.42*r); AD(p,'bz',-0.16*r); AD(p,'aRz',-0.5*r); }
@@ -521,7 +520,7 @@ FEAT.animLod=function(h,dt){ if(!h||h===P.h||!h.root) return dt; const p=h.root.
    new tricks, two against one, rematch and best scores
    ====================================================================== */
 // ---------- where people look ----------
-const _lk=new V(); let heroLookT=0, heroLook=null;
+let heroLookT=0, heroLook=null;
 FEAT.lookPose=function(h,p){ if(!h.root||h.riding) return; const rp=h.root.position; if(Math.hypot(rp.x-camera.position.x,rp.z-camera.position.z)>45) return;
   let tx=null,ty=0,tz=0;
   if(h===P.h){ if(P.mounted) return;

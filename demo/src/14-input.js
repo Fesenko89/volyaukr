@@ -56,9 +56,6 @@ function readMove(){
   const fx=Math.sin(CAM.yaw), fz=Math.cos(CAM.yaw), rx=-Math.cos(CAM.yaw), rz=Math.sin(CAM.yaw);
   return {x:fx*(-z)+rx*x, z:fz*(-z)+rz*x, len:l};
 }
-const raycaster=new T3.Raycaster(), groundPlane=new T3.Plane(new V(0,1,0),0), _hit=new V();
-function mouseGround(){ groundPlane.constant=-(P.pos.y+1.5); raycaster.setFromCamera({x:(mouse.x/W)*2-1,y:-(mouse.y/H)*2+1},camera); return raycaster.ray.intersectPlane(groundPlane,_hit); }
-const mouseActive=()=>!isTouch&&performance.now()-mouse.t<4000;
 function autoTarget(maxD){ let best=null,bd=maxD; for(const e of ents){ if(!e.hostile||e.dead) continue; const d=dist2(e.pos,P.pos); if(d<bd){bd=d;best=e;} } return best; }
 function leadAngle(t){ const d=dist2(t.pos,P.pos), tt=d/40, sp=t.kind==='rider'?(t.speed||0):0; const tx=t.pos.x+Math.sin(t.facing)*sp*tt, tz=t.pos.z+Math.cos(t.facing)*sp*tt; return Math.atan2(tx-P.pos.x,tz-P.pos.z); }
 function aimAngle(){
