@@ -18,11 +18,11 @@ const RIVERX={hintT:0, said:0, markT:0};
       P.speed=Math.min(P.speed,P.mounted?3:2);
     } else {
       // spawned or knocked into the channel: carry back to the nearest bank
-      if(inLand(P.pos.x)) P.pos.x+=Math.max(4,dt*8); else { const s=P.pos.z>riverZ(P.pos.x)?1:-1; P.pos.z+=s*Math.max(4,dt*8); }
+      if(inDan(P.pos.x)) P.pos.z+=Math.max(4,dt*8); else if(inLand(P.pos.x)) P.pos.x+=Math.max(4,dt*8); else { const s=P.pos.z>riverZ(P.pos.x)?1:-1; P.pos.z+=s*Math.max(4,dt*8); }
     }
     if(P.mounted&&Math.random()<dt*2) splash(P.pos,3);
     if(RIVERX.hintT<=0){
-      RIVERX.hintT=6; if(inLand(P.pos.x)){ toast('Борисфен не має броду. Його переходять на плотах'); return; } RIVERX.markT=12;
+      RIVERX.hintT=6; if(inDan(P.pos.x)){ toast('Істр глибокий. Перейти його можна лише мостом'); return; } if(inLand(P.pos.x)){ toast('Борисфен не має броду. Його переходять на плотах'); return; } RIVERX.markT=12;
       const d=Math.round(Math.abs(P.pos.x-FORD.x)), side=FORD.x<P.pos.x?'на схід':'на захід';
       toast(P.mounted?`Кінь хропе й не йде у вир. Брід ${side}, кроків ${d}.`:`Тут глибоко, течія зіб'є з ніг. Брід ${side}, кроків ${d}.`);
       if(!RIVERX.said++ && G.squad&&G.squad.length) bark('Табіт','Не лізь у вир! Переходимо бродом, там по коліна.',3.6);

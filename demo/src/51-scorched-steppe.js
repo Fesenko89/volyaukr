@@ -147,24 +147,13 @@ function clearFord(){ for(const w of STP.wag){ scene.remove(w.g); scene.remove(w
 function toGifts(){ if(STP.stage!=='after') return; STP.stage='gifts'; fade(()=>{ clearFord(); objOnly(); const go=()=>{ codexOpen('gifts'); codexOpen('danube'); startBridge(); }; const nx=()=>{ if(GIFTS.done) go(); else try{ giftsScene(go); }catch(err){ console.error(err); GIFTS.done=true; G.cine=null; go(); } }; if(NET.on) nx(); else startField(nx); }); }
 
 /* ---------- 4. the bridge over the Danube ---------- */
-const BRG={x:150,built:false,span:[],men:{}};
-function buildBridge(){ if(BRG.built) return; BRG.built=true; const x=BRG.x, zc=riverZ(x), g=new T3.Group(), wood=mat('#6a4a2c'), dark=mat('#3e2a1a'), plank=mat('#8a6a42'); BRG.g=g; BRG.z=zc; const box=(w,h,d,m,px,py,pz,par)=>{ const o=new T3.Mesh(new T3.BoxGeometry(w,h,d),m); o.position.set(px,py,pz); o.castShadow=o.receiveShadow=true; (par||g).add(o); return o; };
-  const hull=new T3.SphereGeometry(1,12,8,0,TAU,Math.PI/2,Math.PI/2); hull.scale(4.6,1.15,1.15);
-  for(let i=0;i<6;i++){ const s=new T3.Group(), z=zc-11+i*4.2; s.position.set(x,0,z); const b=new T3.Mesh(hull,dark.clone()); b.material.side=T3.DoubleSide; b.position.y=WATER_Y+0.75; b.castShadow=true; s.add(b); for(const e of [-1,1]) box(0.16,1.5,0.16,wood,e*4.4,WATER_Y+1.3,0,s); box(9.1,0.12,0.2,wood,0,WATER_Y+0.78,1.05,s); box(9.1,0.12,0.2,wood,0,WATER_Y+0.78,-1.05,s);
-    for(let k=0;k<7;k++) box(4.4+(k%3)*0.14,0.09,0.54,k%2?plank:wood,0,WATER_Y+1.02,-1.8+k*0.6,s); for(const e of [-1,1]){ box(0.09,0.09,4.2,dark,e*2.2,WATER_Y+1.95,0,s); box(0.1,1,0.1,wood,e*2.2,WATER_Y+1.5,0,s); } g.add(s); BRG.span.push(s); }
-  for(const e of [-1,1]){ const px=x+e*3.1, pz=zc-14, y=groundH(px,pz); box(0.45,5.2,0.45,wood,px,y+2.4,pz); box(0.05,1.7,0.95,mat(e<0?'#30508f':'#e8dcc0'),px,y+4.1,pz+0.6); }
-  box(7.2,0.4,0.4,wood,x,groundH(x,zc-14)+4.7,zc-14); box(4.6,0.12,3.2,plank,x,groundH(x,zc-13)+0.12,zc-12.6);
-  for(let i=-3;i<=3;i++) for(let j=-4;j<=1;j++){ const k=bIdx(x+i*4,zc-16+j*4); if(k>=0&&k<BURN.nx*(BURN.nz-1)&&Math.hypot(i,j+1)<3.6) BURN.data[k*4+2]=255; } BURN.tex.needsUpdate=true;
-  scene.add(g); for(const e of [-1,1]) obstacles.push({x:x+e*3.1,z:zc-14,r:0.6}); obstacles.push({x,z:zc-11,r:2.6,brg:true});
-  tent(x-13,zc-19,'#e8dcc0','#30508f'); tent(x+13,zc-20,'#e8dcc0','#8a3a2a'); addFire(x+6.5,zc-19,0.4,{small:true,light:true}); BRG.at={x,z:zc-17};
-  const man=(k,dx,dz,look,who,o)=>{ const e=mkEnt('npc',x+dx,zc+dz,Math.PI,Object.assign({look,who},o||{})); BRG.men[k]=e; return e; };
-  man('milt',-1.4,-16.8,{tunic:'#e8e0cc',pants:'#8a6a4a',skin:'#d9a27a',hat:'wrap',hatC:'#8a3a2a',belt:'#c9a227',beard:'#3a2414'},'Мілтіад'); man('hist',1.5,-16.6,{tunic:'#5a3a6a',pants:'#4a3d30',skin:'#d0a07c',hat:'wrap',hatC:'#e0c060',belt:'#e0b04a',beard:'#8a8478'},'Гістіей');
-  for(const s of [-1,1]){ const e=man('g'+s,s*4.6,-15.6,{greek:true,tunic:'#8a4a36',pants:'#8a7a5a',skin:'#d9a27a',hat:'wrap',hatC:'#9a8a5a',belt:'#6a4426',beard:'#3a2414'},null); e.h.handR.add(weaponSpear(2.2,'#b9bec2')); } }
-function startBridge(){ STP.stage='danube'; G.phase='danube'; fadeEl.style.opacity=1; buildBridge(); G.dayT=0.68; TOD.cur=0.68; TOD.target=0.68; const x=BRG.x, z=BRG.z-46; P.hp=100; P.fear=0; P.speed=0; P.dead=false; if(!P.mounted){ P.pos.set(x,0,z); HS.pos.set(x+2,0,z); mountHorse(); } P.pos.set(x,groundH(x,z),z); HS.pos.copy(P.pos); P.heading=0; CAM.yaw=0; G.checkpoint={x,z}; squadFollow(); G.squad.forEach((e,i)=>{ e.pos.set(x-6+i*4,groundH(x-6+i*4,z-6),z-6); e.facing=0; });
-  if(DEEDS.fire==='saved'){ const e=mkEnt('npc',x-3.4,BRG.z-20.5,0.4,{look:{tunic:'#d8c7a3',pants:'#7a6a4a',skin:'#d9a27a',hat:'wrap',hatC:'#8a9ab0',belt:'#30508f',beard:'#4a3020'},who:'Лісій'}); BRG.men.lis=e; }
+/* the place itself, the ships and the road over them are in 51b: here x and z of the story are turned to the south, X(a,h,b): a to the east, b towards the water */
+const BRG={x:DN.x,z:DN.z,built:false,men:{}}, dX=(a,h,b)=>[DN.x-a,h,DN.z-b];
+function startBridge(){ STP.stage='danube'; G.phase='danube'; fadeEl.style.opacity=1; G.dayT=0.68; TOD.cur=0.68; TOD.target=0.68; const x=DN.x, z=DN.z+46; P.hp=100; P.fear=0; P.speed=0; P.dead=false; dnBuild(); dnShow(true); if(!P.mounted){ P.pos.set(x,0,z); HS.pos.set(x+2,0,z); mountHorse(); } P.pos.set(x,groundH(x,z),z); HS.pos.copy(P.pos); P.heading=Math.PI; CAM.yaw=Math.PI; CAM.init=false; G.checkpoint={x,z}; squadFollow(); G.squad.forEach((e,i)=>{ e.pos.set(x+6-i*4,groundH(x+6-i*4,z+6),z+6); e.facing=Math.PI; });
+  if(DEEDS.fire==='saved'){ const e=mkEnt('npc',x+3.4,DN.z+20.5,Math.PI+0.4,{look:{tunic:'#d8c7a3',pants:'#7a6a4a',skin:'#d9a27a',hat:'wrap',hatC:'#8a9ab0',belt:'#30508f',beard:'#4a3020'},who:'Лісій'}); BRG.men.lis=e; }
   setTimeout(()=>{ fadeEl.style.opacity=0; },500); setObjective('Говори з іонійцями біля мосту',BRG.at); writeSave();
-  const z0=BRG.z; playScene([{d:5.4,p:[[x-34,13,z0-16],[x-24,8,z0-22]],l:[[x,1,z0],[x,1,z0-6]],say:[['Літопис',LINE('steppe.litopys.02'),5.2]]},
-    {d:4.2,p:[[x+5,1.8,z0-24],[x+3,1.8,z0-22]],l:[[x-1,1.5,z0-16.7],[x,1.5,z0-16.7]],say:[['Табіт',LINE('steppe.tabit.02'),4]].filter(l=>sqHas(l[0]))}],
+  playScene([{d:7.4,p:[dX(-52,9,-44),dX(-40,17,-30)],l:[dX(6,1,16),dX(20,1,90)],say:[['Літопис',LINE('steppe.litopys.02'),6.4]]},
+    {d:4.2,p:[dX(5.5,1.9,-25),dX(3.4,1.8,-22.4)],l:[dX(-1.2,1.6,-16.2),dX(-0.4,1.6,-16.2)],say:[['Табіт',LINE('steppe.tabit.02'),4]].filter(l=>sqHas(l[0]))}],
     ()=>{ banner('Дунай','Міст, який Дарій лишив іонійцям',4.2); }); }
 function bridgeTalk(){ const M=BRG.men, kn=DEEDS.asked==='king', lis=!!M.lis; if(STP.asked) return; STP.asked=true; if(P.mounted&&P.speed>2) P.speed=0;
   speak(M.hist,[['Гістіей',LINE('steppe.histiei.01'),4.2],['Мілтіад',LINE('steppe.miltiad.01'),3.6]],()=>{
@@ -176,8 +165,8 @@ function bridgeTalk(){ const M=BRG.men, kn=DEEDS.asked==='king', lis=!!M.lis; if
         :kn?{t:LINE('steppe.arhis.06'),s:'Ти знаєш про шістдесят вузлів від полоненого',go:go('knots',[['Мілтіад',LINE('steppe.miltiad.05'),4]])}
         :{t:LINE('steppe.arhis.07'),s:'Говорити просто',go:go('peace',[['Мілтіад',LINE('steppe.miltiad.06'),3.2]])}]}); }); }
 function council(){ const M=BRG.men; speak(M.hist,[['Мілтіад',LINE('steppe.miltiad.07'),4.4],['Гістіей',LINE('steppe.histiei.02'),5],['Гістіей',LINE('steppe.histiei.03'),4.6]],()=>{ STP.cutT=0.01; setObjective('Іонійці розбирають міст',BRG.at); }); }
-function cutTick(dt){ if(!STP.cutT) return; const was=STP.cutT; STP.cutT+=dt; const n=STP.watch==='cut'?3:1; BRG.span.forEach((s,i)=>{ if(i<n){ const k=clamp((STP.cutT-i*1.2)/3,0,1); s.position.x=BRG.x-k*k*16; s.rotation.y=k*0.5; } }); if(was<3.4&&STP.cutT>=3.4&&!STP.second){ STP.second=true; askTrust(); } }
-function askTrust(){ const M=BRG.men, fin=(k,arr)=>()=>{ deed('watch',k); STP.watch=k; if(k==='cut') STP.cutT=0.01; speak(M.milt,arr,endSteppe); };
+function cutTick(dt){ if(!STP.cutT) return; const was=STP.cutT; STP.cutT+=dt; dnCut(STP.watch==='cut'?28:14); if(was<9&&STP.cutT>=9&&!STP.second){ STP.second=true; askTrust(); } }
+function askTrust(){ const M=BRG.men, fin=(k,arr)=>()=>{ deed('watch',k); STP.watch=k; speak(M.milt,arr,endSteppe); };
   sayAll([['Борт',LINE('steppe.bort.03'),3.4]],()=>ask({e:M.hist,who:'Гістіей',text:LINE('steppe.histiei.04'),opts:[
     {t:LINE('steppe.arhis.08'),s:'Повірити й вести загін назустріч Дарієві',go:fin('believed',[['Мілтіад',LINE('steppe.miltiad.08'),4.4]])},
     {t:LINE('steppe.arhis.09'),s:'Лишити дозорного біля мосту',go:fin('watched',[['Гістіей',LINE('steppe.histiei.05'),3.2]])},
@@ -185,16 +174,17 @@ function askTrust(){ const M=BRG.men, fin=(k,arr)=>()=>{ deed('watch',k); STP.wa
 function endSteppe(){ if(STP.stage==='end') return; STP.stage='end'; addWill(8,'говорив за весь степ'); hitRes('morale',6); setObjective('Степ зробив своє',null);
   sayAll([['Аргіс',LINE('steppe.arhis.11'),3.6]],()=>fade(finale)); }
 /* the last scene: the king's host crosses back at night, and the Scythians watch it go */
-function finale(){ G.dayT=0.8; TOD.cur=0.8; TOD.target=0.8; const x=BRG.x, z=BRG.z, cut=STP.watch==='cut'; STP.cutT=0; BRG.span.forEach(s=>{ s.position.x=BRG.x; s.rotation.y=0; }); if(cut) BRG.span[2].position.x-=5; for(const k in BRG.men) if(k!=='milt'&&ents.includes(BRG.men[k])) removeEnt(BRG.men[k]);
-  const host=[]; for(let i=0;i<9;i++){ const s=i%2?0.8:-0.8, z1=z-1-i*2.2, e=mkEnt('npc',x+s,z1,0,{look:Object.assign({},PERS_LOOK,{tunic:['#7a1f2a','#30508f','#5a4a2a'][i%3]}),job:'walk',path:[{x:x+s,z:z+40}],spd:1.5}); if(i%3===0) e.h.handL.add(torch()); host.push(e); }
-  if(P.mounted) dismountHorse(); P.pos.set(x-25,groundH(x-25,z-33),z-33); HS.pos.set(x-28,groundH(x-28,z-36),z-36); P.heading=1.05; G.squad.forEach((e,i)=>{ e.mode='hold'; e.ord='wait'; e.hold={x:x-29-i*3,z:z-30-i*1.5}; e.holdFace=1.05; e.pos.set(e.hold.x,0,e.hold.z); e.facing=1.05; });
+function finale(){ G.dayT=0.8; TOD.cur=0.8; TOD.target=0.8; const x=DN.x, z=DN.z; STP.cutT=0; dnWhole(); for(const k in BRG.men) if(k!=='milt'&&ents.includes(BRG.men[k])) removeEnt(BRG.men[k]);
+  /* the king's own people walk near, the endless column behind and before them is drawn from afar */
+  const host=[]; for(let i=0;i<12;i++){ const s=i%2?0.95:-0.95, z1=z+4+i*2.1, e=mkEnt('npc',x+s,z1,Math.PI,{look:Object.assign({},PERS_LOOK,{tunic:['#7a1f2a','#30508f','#5a4a2a'][i%3]}),job:'walk',path:[{x:x+s,z:z-160}],spd:1.35}); if(i%4===0) e.h.handL.add(torch()); host.push(e); } dnHost(true);
+  if(P.mounted) dismountHorse(); { const q=dX(-25,0,-33), h=dX(-28,0,-36); P.pos.set(q[0],groundH(q[0],q[2]),q[2]); HS.pos.set(h[0],groundH(h[0],h[2]),h[2]); P.heading=1.05+Math.PI; } G.squad.forEach((e,i)=>{ const q=dX(-29-i*3,0,-30-i*1.5); e.mode='hold'; e.ord='wait'; e.hold={x:q[0],z:q[2]}; e.holdFace=1.05+Math.PI; e.pos.set(q[0],0,q[2]); e.facing=1.05+Math.PI; });
   const T={believed:LINE('steppe.litopys.03'),watched:LINE('steppe.litopys.04'),cut:LINE('steppe.litopys.05')};
-  const step=()=>{ for(const e of host){ e.pos.x=x+(e.pos.x>x?0.8:-0.8); e.pos.y=e.root.position.y=Math.max(groundH(e.pos.x,e.pos.z),Math.abs(e.pos.z-z)<13.5?WATER_Y+1.07:-9); e.root.position.x=e.pos.x; } };
+  const step=()=>{ for(const e of host){ e.pos.x=x+(e.pos.x>x?0.95:-0.95); e.pos.y=e.root.position.y=floorAt(e.pos.x,e.pos.z); e.root.position.x=e.pos.x; } };
   for(let i=obstacles.length-1;i>=0;i--) if(obstacles[i].brg) obstacles.splice(i,1);
-  playScene([{d:7.5,each:step,p:[[x+17,3.6,z-15],[x+13,2.4,z-6]],l:[[x,1.2,z-6],[x,1.4,z+1]],say:[['Літопис',T[STP.watch]||T.believed,7]]}],()=>remBridge(()=>playScene([
-    {d:5.4,each:step,p:[[x-22.2,1.85,z-31.6],[x-22.7,1.8,z-31.9]],l:[[x-25,1.55,z-33],[x-25,1.55,z-33]],say:[['Аргіс',LINE('steppe.arhis.12'),5.4]]},
-    {d:5,each:step,p:[[x-30,4,z-37],[x-34,9,z-42]],l:[[x-10,1.6,z-16],[x-4,1.2,z-8]]}],
-    ()=>{ for(const e of host) if(ents.includes(e)) removeEnt(e); STP.done=true; STP.on=false; G.phase='end'; showWin(); }))); }
+  playScene([{d:8.5,each:step,p:[dX(26,4.2,-15),dX(20,6.5,-12)],l:[dX(0,2,8),dX(2,1,46)],say:[['Літопис',T[STP.watch]||T.believed,7.6]]}],()=>remBridge(()=>playScene([
+    {d:5.4,each:step,p:[dX(-22.2,1.85,-31.6),dX(-22.7,1.8,-31.9)],l:[dX(-25,1.55,-33),dX(-25,1.55,-33)],say:[['Аргіс',LINE('steppe.arhis.12'),5.4]]},
+    {d:6.4,each:step,p:[dX(-30,4,-38),dX(-38,13,-50)],l:[dX(-6,2,0),dX(10,1,70)]}],
+    ()=>{ for(const e of host) if(ents.includes(e)) removeEnt(e); dnHost(false); dnLeave(); STP.done=true; STP.on=false; G.phase='end'; showWin(); }))); }
 
 /* ---------- joints with the rest of the game ---------- */
 { const _bw=FEAT.beforeWin; FEAT.beforeWin=function(){ if(G.freeRoam||NET.on||STP.done) return _bw(); if(STP.on) return true; startSteppe(); return true; }; }
@@ -214,11 +204,10 @@ let stSaveT=0;
 { const _as=applySave; applySave=function(s){ if(s.ch!=='steppe'){ _as(s); return; } _as(Object.assign({},s,{ch:'kurgan'})); const o=DEEDS.o||{}; G.choice={killed:0,freed:1,message:2}[DEEDS.prisoner]??G.choice; if(DEEDS.arshama){ G.duel='won'; G.champBlade=true; } if(o.herd) G.herd=o.herd; if(o.ref) J.ref=o.ref; if(o.well) G.well=true; if(o.plan!=null) PLAN.k=o.plan; if(o.night){ G.nightDone=true; G.nightHorses=o.night; NIGHT.alarmed=!o.quiet; } if(o.res) [R.food,R.water,R.horses,R.morale]=o.res; J.dozorDone=J.tarpDone=true; G.hunters=G.hunters||3; for(const e of ents.slice()) if(e.kind==='rider'&&e.hostile&&!e.camp) removeEnt(e); startSteppe(); }; }
 /* the chapter comes by itself after the night raid; ?chapter=steppe is only a short cut for testing */
 if(/[?&]chapter=steppe/.test(location.search)){ const box=document.querySelector('#title .actions'), sb=document.querySelector('#startBtn'), b=document.createElement('button'); b.className='btn ghost'; b.type='button'; b.textContent='Перевірка: Випалений степ'; box.appendChild(b); b.addEventListener('click',()=>{ sb.click(); setTimeout(()=>{ try{ applySave(Object.assign({will:55,won:{}},LOADED||{},{ch:'steppe'})); }catch(err){ console.error(err); } },60); }); }
-CODEX.push({id:'danube',t:'Міст на Дунаї',s:'Геродот, IV.97–98, 133–142',x:'Дарій перейшов Істр, тобто Дунай, мостом із човнів і лишив стерегти його іонійців. Він дав їм ремінь із шістдесятьма вузлами: щодня розв\'язувати один, а коли вузли скінчаться, пливти додому. Скіфи приїхали до мосту раніше за нього й просили розібрати переправу. Мілтіад радив послухати їх і звільнити Іонію, але Гістіей з Мілета нагадав, що тирани тримаються при владі лише завдяки Дарієві. Іонійці розібрали міст на відстань польоту стріли, щоб скіфи повірили, а коли Дарій повернувся, навели його знову. Скіфи потім казали, що іонійці найгірші з вільних людей і найвірніші з рабів.'});
+CODEX.push({id:'danube',t:'Міст на Дунаї',s:'Геродот, IV.97–98, 133–142',x:'Дарій перейшов Істр, тобто Дунай, мостом із кораблів там, де ріка ще не ділиться на гирла, і лишив стерегти його іонійців. Він дав їм ремінь із шістдесятьма вузлами: щодня розв\'язувати один, а коли вузли скінчаться, пливти додому. Скіфи приїхали до мосту раніше за нього й просили розібрати переправу. Мілтіад радив послухати їх і звільнити Іонію, але Гістіей з Мілета нагадав, що тирани тримаються при владі лише завдяки Дарієві. Іонійці розібрали міст на відстань польоту стріли, щоб скіфи повірили, а коли Дарій повернувся, навели його знову. Скіфи потім казали, що іонійці найгірші з вільних людей і найвірніші з рабів.'});
 { const _lg=FEAT.legacy; FEAT.legacy=function(L){ _lg(L); if(!STP.done) return; const o=DEEDS.o||{}, d=DEEDS; L.push('Степ від кургану до ріки став попелом, і персам не було чим годувати коней.'); if(o.wagons!=null) L.push(o.wagons===4?'Усі чотири вози роду перейшли брід.':o.wagons?'Через брід перейшло возів: '+o.wagons+' з 4.':'Вози роду лишилися за рікою, але люди врятувалися.');
     L.push(d.fire==='saved'?'Іонієць Лісій, якого Аргіс вивіз із вогню, більше не служив персам.':'У вогні лишився чужинець, чийого імені Аргіс так і не дізнався.');
     if(d.watch) L.push(d.watch==='believed'?'Аргіс повірив іонійцям. Вони навели міст знову, і Дарій утік за Дунай.':d.watch==='watched'?'Дозорний бачив, як іонійці вночі навели міст. Дарій утік, але скіфи знали ціну їхнього слова.':'Скіфи розібрали ще два прольоти. Дарієві довелося чекати на переправу цілу ніч, під стрілами.'); }; }
-{ const _fa=floorAt; floorAt=function(x,z){ const h=_fa(x,z); return BRG.built&&Math.abs(x-BRG.x)<2.5&&Math.abs(z-BRG.z)<13?Math.max(h,WATER_Y+1.07):h; }; }
 Object.assign(RECALL,{
   'Коваль':()=>did().wagons===4?[LINE('steppe.koval.01'),LINE('steppe.arhis.13')]:did().wagons!=null?[LINE('steppe.koval.02'),LINE('steppe.arhis.14')]:null,
   'Молода мати':()=>did().wagons!=null?[LINE('steppe.moloda-maty.01'),LINE('steppe.arhis.15')]:null,

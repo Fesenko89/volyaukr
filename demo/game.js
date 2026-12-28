@@ -247,8 +247,16 @@ const WPOST={x:163,z:401};
 const FC={x:LND.x+2400,z:160,R:59}, inFor=x=>x>LND.x+1500;
 function forH(x,z){ const q=Math.hypot(x,z-9); return 12+(Math.sin(x*0.07)*Math.cos(z*0.06)*0.9+Math.sin(x*0.21+z*0.17)*0.16)*smooth(13,30,q)+2.2*smooth(38,90,q); }
 const inWheat=(x,z,m)=>x>SELO.field.x0-m&&x<SELO.field.x1+m&&z>SELO.field.z0-m&&z<SELO.field.z1+m;
+/* THE ISTROS (51b): the low left bank, 780 m of water to the south, the high right bank. Local measure: a goes west to east, b to the south, towards the water;
+   the edge of the water at the bridge is b = -10 */
+const DN={x:-8192,z:0,W:780}, inDan=x=>x<-4000;
+function danE(a,b){ return b+10-(5*Math.sin(a*0.011+0.7)+2.5*Math.sin(a*0.037+1))*smooth(16,70,Math.abs(a)); }   /* how far out into the water */
+const danW=a=>DN.W+22*Math.sin(a*0.0061)+9*Math.sin(a*0.023+2);
+function danH(a,b){ const e=danE(a,b), n=Math.sin(a*0.043+1)*Math.cos(b*0.037)*0.5+Math.sin(a*0.11+b*0.08)*0.22;
+  if(e<=0){ const s=-e, q=smooth(9,44,Math.hypot(a,(b+18)*1.2)); return WATER_Y+Math.min(s*0.13,1.15)+smooth(8,60,s)*(0.45+n*q)+n*0.5*q*smooth(5,14,s)+7*smooth(260,1100,s)*(0.7+0.3*Math.sin(a*0.004)); }
+  const f=e-danW(a); if(f>0) return WATER_Y+Math.min(f*0.25,3)+(52+16*Math.sin(a*0.0052+1)+9*Math.sin(a*0.017)+n*5)*smooth(14,170,f)+55*smooth(170,900,f)*(0.6+0.4*Math.sin(a*0.0031+2)); return WATER_Y-Math.min(7.5,Math.min(e*0.125,-f*0.2)); }
 /* how far a point is from the axis of the water: under 9 it is the bed, about 9 to 12 the edge, more is the bank */
-function riverVd(x,z){ return inLand(x)?Math.max(0,9.5+x-LND.x-shoreX(z)):Math.abs(z-riverZ(x)); }
+function riverVd(x,z){ return inDan(x)?Math.max(0,9.5-danE(DN.x-x,DN.z-z)):inLand(x)?Math.max(0,9.5+x-LND.x-shoreX(z)):Math.abs(z-riverZ(x)); }
 /* 0 in a gate, 1 where the palisade stands */
 function seloShut(x,z){ const a=Math.atan2(x-SELO.x,z-SELO.z); let k=1; for(const g of SELO.gates){ const e=Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))*SELO.wall; k=Math.min(k,smooth(2.2,4.4,e)); } return k; }
 function seloBank(x,z,d){ const k=seloShut(x,z), a=(d-33.9)/2.6, b=(d-40.1)/2.2; return k*(1.45*Math.exp(-a*a)-0.95*Math.exp(-b*b)); }
@@ -272,14 +280,14 @@ const KURGANS=[[LOOK.x,LOOK.z,16,8],[62,42,10,3.5],[-72,72,12,4],[100,-118,14,5]
 const SCORCH=[[-125,-15],[118,18],[-40,-150],[148,-92],[60,120],[-150,40],[160,470]];   // the last is a bare patch in the grass until the raid of act II: then uAshK blackens it (67h-ash.js)
 const ASH_U={value:0};
 const WB={x0:-215,x1:215,z0:-210,z1:548};
-function clampWorld(p){ if(inFor(p.x)){ const dx=p.x-FC.x, dz=p.z-FC.z, d=Math.hypot(dx,dz); if(d>FC.R){ p.x=FC.x+dx/d*FC.R; p.z=FC.z+dz/d*FC.R; } return; } if(inLand(p.x)){ p.z=clamp(p.z,-214,542); p.x=clamp(p.x,LND.x+shoreX(p.z)-16,LND.x+214); return; } p.x=clamp(p.x,WB.x0,WB.x1); p.z=clamp(p.z,WB.z0,WB.z1); }
+function clampWorld(p){ if(inDan(p.x)){ p.x=clamp(p.x,DN.x-150,DN.x+150); p.z=clamp(p.z,DN.z-800,DN.z+120); return; } if(inFor(p.x)){ const dx=p.x-FC.x, dz=p.z-FC.z, d=Math.hypot(dx,dz); if(d>FC.R){ p.x=FC.x+dx/d*FC.R; p.z=FC.z+dz/d*FC.R; } return; } if(inLand(p.x)){ p.z=clamp(p.z,-214,542); p.x=clamp(p.x,LND.x+shoreX(p.z)-16,LND.x+214); return; } p.x=clamp(p.x,WB.x0,WB.x1); p.z=clamp(p.z,WB.z0,WB.z1); }
 const roadD=(L,x,z,d)=>{ for(let i=0;i<L.length-1;i++){ const a=L[i], b=L[i+1]; if(Math.abs(z-(a.z+b.z)/2)>Math.abs(a.z-b.z)/2+10) continue; d=Math.min(d,segDist(x,z,a,b)); } return d; };
 function trailDist(x,z){ if(inLand(x)) return roadD(LROAD,x-LND.x,z,roadD(LDOWN,x-LND.x,z,1e9)); let d=x>30&&z>370?roadD(WROAD,x,z,1e9):1e9; for(let i=0;i<TRAIL.length-1;i++){ const a=TRAIL[i], b=TRAIL[i+1]; if(Math.abs(z-(a.z+b.z)/2)>Math.abs(a.z-b.z)/2+10) continue; d=Math.min(d,segDist(x,z,a,b)); } return d; }
 function segDist(x,z,a,b){const vx=b.x-a.x,vz=b.z-a.z,wx=x-a.x,wz=z-a.z;const t=clamp((wx*vx+wz*vz)/(vx*vx+vz*vz),0,1);return Math.hypot(wx-vx*t,wz-vz*t);}
 function groundH(x,z){ let h=groundH0(x,z);
   for(const a of ARENA_EXCL){ if(a.soft) continue; const d=Math.hypot(x-a.x,z-a.z); if(d<a.R+16){ if(a.h0===undefined) a.h0=groundH0(a.x,a.z); h=lerp(a.h0,h,smooth(a.R+1.8,a.R+16,d)); if(a===SELO&&d>28&&d<44) h+=seloBank(x,z,d); } }
   return h; }
-function groundH0(x,z){ if(inFor(x)) return forH(x-FC.x,z-FC.z); if(inLand(x)) return landH(x-LND.x,z);
+function groundH0(x,z){ if(inDan(x)) return danH(DN.x-x,DN.z-z); if(inFor(x)) return forH(x-FC.x,z-FC.z); if(inLand(x)) return landH(x-LND.x,z);
   let h=Math.sin(x*0.045)*Math.cos(z*0.04)*2.2+Math.sin(x*0.13+z*0.09)*0.7+Math.cos(z*0.17-x*0.07)*0.45;
   h+=Math.sin(x*0.011+1.3)*Math.cos(z*0.009)*3.2;
   const flat=Math.min(smooth(66,112,Math.hypot(x-CAMP.x,z-CAMP.z)),smooth(12,34,Math.hypot(x-PCAMP.x,z-PCAMP.z)));
@@ -296,7 +304,7 @@ function groundH0(x,z){ if(inFor(x)) return forH(x-FC.x,z-FC.z); if(inLand(x)) r
 const WATER_Y=-0.55; let RIVER=null;
 function waterDepth(x,z){ return riverVd(x,z)<11?WATER_Y-groundH(x,z):-1; }
 const inField=(x,z)=>x>-40&&x<-14&&z>60&&z<92;
-function scorchAt(x,z){ if(inLand(x)) return 0; let b=0; for(const f of SCORCH){const dd=Math.hypot(x-f[0],z-f[1]); b=Math.max(b,1-smooth(6,22,dd));} return b;}
+function scorchAt(x,z){ if(inLand(x)||inDan(x)) return 0; let b=0; for(const f of SCORCH){const dd=Math.hypot(x-f[0],z-f[1]); b=Math.max(b,1-smooth(6,22,dd));} return b;}
 
 
 function canvasTex(w,h,draw,srgb){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new T3.CanvasTexture(c); if(srgb!==false) t.colorSpace=T3.SRGBColorSpace; t.anisotropy=4; return t; }
@@ -6817,7 +6825,7 @@ function waterTick(dt){ if(RIVER){ RIVER.tex.offset.x-=dt*0.045; RIVER.tex.offse
   const walkers=[{o:P,pos:P.mounted?HS.pos:P.pos,sp:P.speed,big:P.mounted}]; if(!P.mounted) walkers.push({o:HS,pos:HS.pos,sp:HS.speed||0,big:true}); for(const e of (G.squad||[])) if(e&&e.pos) walkers.push({o:e,pos:e.pos,sp:e.speed||(e.H&&e.H.speed)||3,big:true});
   for(const w of walkers){ const dep=waterDepth(w.pos.x,w.pos.z); if(dep<=0.02) continue; if(Math.hypot(w.pos.x-camera.position.x,w.pos.z-camera.position.z)>70) continue; let a=(_wadeAcc.get(w.o)||0)+dt*(0.8+Math.min(w.sp,12)*0.35); if(a>1){ a=0; ripple(w.pos.x+rand(-0.3,0.3),w.pos.z+rand(-0.3,0.3),w.big?1.2:0.6,w.big?4.2:2.4,w.big?1.6:1.2,Math.min(0.6,0.25+dep*0.4)); if(w.sp>6&&Math.random()<0.6) splash(w.pos,w.big?5:2); } _wadeAcc.set(w.o,a); }
   // still water rings where a fish rose
-  if(Math.random()<dt*0.5){ const x=camera.position.x+rand(-35,35), z=inLand(x)?camera.position.z+rand(-35,35):riverZ(x)+rand(-7,7); if(waterDepth(x,z)>0.3) ripple(x,z,0.2,1.6,1.8,0.35); } }
+  if(Math.random()<dt*0.5){ const x=camera.position.x+rand(-35,35), z=inLand(x)||inDan(x)?camera.position.z+rand(-35,35):riverZ(x)+rand(-7,7); if(waterDepth(x,z)>0.3) ripple(x,z,0.2,1.6,1.8,0.35); } }
 
 // ---------- feet on the ground: knees bend so both feet meet a slope; the body sinks to the lower foot ----------
 const _ipIK=FEAT.idlePose;
@@ -9060,11 +9068,11 @@ const RIVERX={hintT:0, said:0, markT:0};
       P.speed=Math.min(P.speed,P.mounted?3:2);
     } else {
       // spawned or knocked into the channel: carry back to the nearest bank
-      if(inLand(P.pos.x)) P.pos.x+=Math.max(4,dt*8); else { const s=P.pos.z>riverZ(P.pos.x)?1:-1; P.pos.z+=s*Math.max(4,dt*8); }
+      if(inDan(P.pos.x)) P.pos.z+=Math.max(4,dt*8); else if(inLand(P.pos.x)) P.pos.x+=Math.max(4,dt*8); else { const s=P.pos.z>riverZ(P.pos.x)?1:-1; P.pos.z+=s*Math.max(4,dt*8); }
     }
     if(P.mounted&&Math.random()<dt*2) splash(P.pos,3);
     if(RIVERX.hintT<=0){
-      RIVERX.hintT=6; if(inLand(P.pos.x)){ toast('Борисфен не має броду. Його переходять на плотах'); return; } RIVERX.markT=12;
+      RIVERX.hintT=6; if(inDan(P.pos.x)){ toast('Істр глибокий. Перейти його можна лише мостом'); return; } if(inLand(P.pos.x)){ toast('Борисфен не має броду. Його переходять на плотах'); return; } RIVERX.markT=12;
       const d=Math.round(Math.abs(P.pos.x-FORD.x)), side=FORD.x<P.pos.x?'на схід':'на захід';
       toast(P.mounted?`Кінь хропе й не йде у вир. Брід ${side}, кроків ${d}.`:`Тут глибоко, течія зіб'є з ніг. Брід ${side}, кроків ${d}.`);
       if(!RIVERX.said++ && G.squad&&G.squad.length) bark('Табіт','Не лізь у вир! Переходимо бродом, там по коліна.',3.6);
@@ -9178,7 +9186,7 @@ setTimeout(texPass,50); setInterval(()=>{ if(!document.hidden&&!CTX_LOST) texPas
 /* ================= The look of the steppe: short grass underfoot and a real sky ================= */
 // ---------- short grass: one draw call that follows the camera; height, colour and density come from textures baked from the ground ----------
 /* the place of a point of either land in a texture baked from the ground */
-const LAND_UV=(nx,nz)=>p=>`((clamp(${p}.x>4000.0?${p}-vec2(${LND.x.toFixed(1)},0.0):${p},vec2(-240.0),vec2(240.0,560.0))+240.0)/2.0+0.5+vec2(0.0,${p}.x>4000.0?${nz/2}.0:0.0))/vec2(${nx}.0,${nz}.0)`;
+const LAND_UV=(nx,nz)=>p=>`((clamp(${p}.x>4000.0?${p}-vec2(${LND.x.toFixed(1)},0.0):${p}.x<-4000.0?${p}-vec2(${DN.x.toFixed(1)},0.0):${p},vec2(-240.0),vec2(240.0,560.0))+240.0)/2.0+0.5+vec2(0.0,${p}.x>4000.0?${nz/2}.0:0.0))/vec2(${nx}.0,${nz}.0)`;
 const TURF={mesh:null,N:0};
 if(GROUND_MESH&&!isTouch) try{ (function(){
   const pr=GROUND_MESH.geometry.parameters, nx=pr.widthSegments+1, nz=pr.heightSegments+1, pos=GROUND_MESH.geometry.attributes.position, col=GROUND_MESH.geometry.attributes.color, H=new Uint16Array(nx*nz*4), hf=T3.DataUtils.toHalfFloat;
@@ -9649,7 +9657,7 @@ function bedTick(){ const on=(G.state==='play'||G.state==='choice'||G.state==='t
   bed('wind',(0.3+0.5*st+(P.mounted?0.45*clamp(P.speed/17,0,1):0))*roof,0,muf||(P.mounted?900+clamp(P.speed/17,0,1)*5000:2600));
   bed('birds',S.night<0.6&&G.state!=='title'?0.42*(1-S.night/0.6)*(1-clamp(st*2,0,1))*(SCORE.now==='battle'?0.3:1)*roof:0,0,muf);
   bed('rain',clamp(SOUNDBED.rain,0,1)*0.85*(Y?0.6:1),0,Y?1500:0);
-  { const L=inLand(p.x), sx=LND.x+shoreX(p.z), rz=L?p.z:riverZ(p.x), d=L?Math.max(0,p.x-sx):Math.abs(p.z-rz); bed('river',d<75?0.75*Math.pow(1-d/75,2)*roof:0,d>4?panTo(L?sx:p.x,rz)*0.7:0,muf||1200+14000*Math.exp(-d/16)); }
+  { const L=inLand(p.x), sx=LND.x+shoreX(p.z), rz=L?p.z:riverZ(p.x), dn=inDan(p.x), d=dn?Math.max(0,riverVd(p.x,p.z)-9.5):L?Math.max(0,p.x-sx):Math.abs(p.z-rz); bed('river',d<75?0.75*Math.pow(1-d/75,2)*roof:0,d>4?panTo(L?sx:p.x,dn?DN.z-10:rz)*0.7:0,muf||1200+14000*Math.exp(-d/16)); }
   /* a camp fire only snaps now and then and is heard from close by; the roar belongs to what burns down: tents, wagons, the steppe */
   { let b=null, bd=9, big=null, gd=26; for(const f of fires){ const d=Math.hypot(f.x-p.x,f.z-p.z); if(f.fear){ if(d<gd){ gd=d; big=f; } } else if(d<bd){ bd=d; b=f; } } bed('hearth',b?0.34*Math.pow(1-bd/9,1.5)*(G.talk||G.cine?0.5:1):0,b&&bd>1.5?panTo(b.x,b.z)*0.6:0,3200+5000*Math.exp(-bd/3)); let v=big?0.6*Math.pow(1-gd/26,2):0, at=big;
     for(const w of pWagons){ if(!(w.burned||w.heatT>0)) continue; const d=Math.hypot(w.x-p.x,w.z-p.z), q=d<70?1.1*Math.pow(1-d/70,2):0; if(q>v){ v=q; at=w; } }
@@ -10011,24 +10019,13 @@ function clearFord(){ for(const w of STP.wag){ scene.remove(w.g); scene.remove(w
 function toGifts(){ if(STP.stage!=='after') return; STP.stage='gifts'; fade(()=>{ clearFord(); objOnly(); const go=()=>{ codexOpen('gifts'); codexOpen('danube'); startBridge(); }; const nx=()=>{ if(GIFTS.done) go(); else try{ giftsScene(go); }catch(err){ console.error(err); GIFTS.done=true; G.cine=null; go(); } }; if(NET.on) nx(); else startField(nx); }); }
 
 /* ---------- 4. the bridge over the Danube ---------- */
-const BRG={x:150,built:false,span:[],men:{}};
-function buildBridge(){ if(BRG.built) return; BRG.built=true; const x=BRG.x, zc=riverZ(x), g=new T3.Group(), wood=mat('#6a4a2c'), dark=mat('#3e2a1a'), plank=mat('#8a6a42'); BRG.g=g; BRG.z=zc; const box=(w,h,d,m,px,py,pz,par)=>{ const o=new T3.Mesh(new T3.BoxGeometry(w,h,d),m); o.position.set(px,py,pz); o.castShadow=o.receiveShadow=true; (par||g).add(o); return o; };
-  const hull=new T3.SphereGeometry(1,12,8,0,TAU,Math.PI/2,Math.PI/2); hull.scale(4.6,1.15,1.15);
-  for(let i=0;i<6;i++){ const s=new T3.Group(), z=zc-11+i*4.2; s.position.set(x,0,z); const b=new T3.Mesh(hull,dark.clone()); b.material.side=T3.DoubleSide; b.position.y=WATER_Y+0.75; b.castShadow=true; s.add(b); for(const e of [-1,1]) box(0.16,1.5,0.16,wood,e*4.4,WATER_Y+1.3,0,s); box(9.1,0.12,0.2,wood,0,WATER_Y+0.78,1.05,s); box(9.1,0.12,0.2,wood,0,WATER_Y+0.78,-1.05,s);
-    for(let k=0;k<7;k++) box(4.4+(k%3)*0.14,0.09,0.54,k%2?plank:wood,0,WATER_Y+1.02,-1.8+k*0.6,s); for(const e of [-1,1]){ box(0.09,0.09,4.2,dark,e*2.2,WATER_Y+1.95,0,s); box(0.1,1,0.1,wood,e*2.2,WATER_Y+1.5,0,s); } g.add(s); BRG.span.push(s); }
-  for(const e of [-1,1]){ const px=x+e*3.1, pz=zc-14, y=groundH(px,pz); box(0.45,5.2,0.45,wood,px,y+2.4,pz); box(0.05,1.7,0.95,mat(e<0?'#30508f':'#e8dcc0'),px,y+4.1,pz+0.6); }
-  box(7.2,0.4,0.4,wood,x,groundH(x,zc-14)+4.7,zc-14); box(4.6,0.12,3.2,plank,x,groundH(x,zc-13)+0.12,zc-12.6);
-  for(let i=-3;i<=3;i++) for(let j=-4;j<=1;j++){ const k=bIdx(x+i*4,zc-16+j*4); if(k>=0&&k<BURN.nx*(BURN.nz-1)&&Math.hypot(i,j+1)<3.6) BURN.data[k*4+2]=255; } BURN.tex.needsUpdate=true;
-  scene.add(g); for(const e of [-1,1]) obstacles.push({x:x+e*3.1,z:zc-14,r:0.6}); obstacles.push({x,z:zc-11,r:2.6,brg:true});
-  tent(x-13,zc-19,'#e8dcc0','#30508f'); tent(x+13,zc-20,'#e8dcc0','#8a3a2a'); addFire(x+6.5,zc-19,0.4,{small:true,light:true}); BRG.at={x,z:zc-17};
-  const man=(k,dx,dz,look,who,o)=>{ const e=mkEnt('npc',x+dx,zc+dz,Math.PI,Object.assign({look,who},o||{})); BRG.men[k]=e; return e; };
-  man('milt',-1.4,-16.8,{tunic:'#e8e0cc',pants:'#8a6a4a',skin:'#d9a27a',hat:'wrap',hatC:'#8a3a2a',belt:'#c9a227',beard:'#3a2414'},'Мілтіад'); man('hist',1.5,-16.6,{tunic:'#5a3a6a',pants:'#4a3d30',skin:'#d0a07c',hat:'wrap',hatC:'#e0c060',belt:'#e0b04a',beard:'#8a8478'},'Гістіей');
-  for(const s of [-1,1]){ const e=man('g'+s,s*4.6,-15.6,{greek:true,tunic:'#8a4a36',pants:'#8a7a5a',skin:'#d9a27a',hat:'wrap',hatC:'#9a8a5a',belt:'#6a4426',beard:'#3a2414'},null); e.h.handR.add(weaponSpear(2.2,'#b9bec2')); } }
-function startBridge(){ STP.stage='danube'; G.phase='danube'; fadeEl.style.opacity=1; buildBridge(); G.dayT=0.68; TOD.cur=0.68; TOD.target=0.68; const x=BRG.x, z=BRG.z-46; P.hp=100; P.fear=0; P.speed=0; P.dead=false; if(!P.mounted){ P.pos.set(x,0,z); HS.pos.set(x+2,0,z); mountHorse(); } P.pos.set(x,groundH(x,z),z); HS.pos.copy(P.pos); P.heading=0; CAM.yaw=0; G.checkpoint={x,z}; squadFollow(); G.squad.forEach((e,i)=>{ e.pos.set(x-6+i*4,groundH(x-6+i*4,z-6),z-6); e.facing=0; });
-  if(DEEDS.fire==='saved'){ const e=mkEnt('npc',x-3.4,BRG.z-20.5,0.4,{look:{tunic:'#d8c7a3',pants:'#7a6a4a',skin:'#d9a27a',hat:'wrap',hatC:'#8a9ab0',belt:'#30508f',beard:'#4a3020'},who:'Лісій'}); BRG.men.lis=e; }
+/* the place itself, the ships and the road over them are in 51b: here x and z of the story are turned to the south, X(a,h,b): a to the east, b towards the water */
+const BRG={x:DN.x,z:DN.z,built:false,men:{}}, dX=(a,h,b)=>[DN.x-a,h,DN.z-b];
+function startBridge(){ STP.stage='danube'; G.phase='danube'; fadeEl.style.opacity=1; G.dayT=0.68; TOD.cur=0.68; TOD.target=0.68; const x=DN.x, z=DN.z+46; P.hp=100; P.fear=0; P.speed=0; P.dead=false; dnBuild(); dnShow(true); if(!P.mounted){ P.pos.set(x,0,z); HS.pos.set(x+2,0,z); mountHorse(); } P.pos.set(x,groundH(x,z),z); HS.pos.copy(P.pos); P.heading=Math.PI; CAM.yaw=Math.PI; CAM.init=false; G.checkpoint={x,z}; squadFollow(); G.squad.forEach((e,i)=>{ e.pos.set(x+6-i*4,groundH(x+6-i*4,z+6),z+6); e.facing=Math.PI; });
+  if(DEEDS.fire==='saved'){ const e=mkEnt('npc',x+3.4,DN.z+20.5,Math.PI+0.4,{look:{tunic:'#d8c7a3',pants:'#7a6a4a',skin:'#d9a27a',hat:'wrap',hatC:'#8a9ab0',belt:'#30508f',beard:'#4a3020'},who:'Лісій'}); BRG.men.lis=e; }
   setTimeout(()=>{ fadeEl.style.opacity=0; },500); setObjective('Говори з іонійцями біля мосту',BRG.at); writeSave();
-  const z0=BRG.z; playScene([{d:5.4,p:[[x-34,13,z0-16],[x-24,8,z0-22]],l:[[x,1,z0],[x,1,z0-6]],say:[['Літопис',LINE('steppe.litopys.02'),5.2]]},
-    {d:4.2,p:[[x+5,1.8,z0-24],[x+3,1.8,z0-22]],l:[[x-1,1.5,z0-16.7],[x,1.5,z0-16.7]],say:[['Табіт',LINE('steppe.tabit.02'),4]].filter(l=>sqHas(l[0]))}],
+  playScene([{d:7.4,p:[dX(-52,9,-44),dX(-40,17,-30)],l:[dX(6,1,16),dX(20,1,90)],say:[['Літопис',LINE('steppe.litopys.02'),6.4]]},
+    {d:4.2,p:[dX(5.5,1.9,-25),dX(3.4,1.8,-22.4)],l:[dX(-1.2,1.6,-16.2),dX(-0.4,1.6,-16.2)],say:[['Табіт',LINE('steppe.tabit.02'),4]].filter(l=>sqHas(l[0]))}],
     ()=>{ banner('Дунай','Міст, який Дарій лишив іонійцям',4.2); }); }
 function bridgeTalk(){ const M=BRG.men, kn=DEEDS.asked==='king', lis=!!M.lis; if(STP.asked) return; STP.asked=true; if(P.mounted&&P.speed>2) P.speed=0;
   speak(M.hist,[['Гістіей',LINE('steppe.histiei.01'),4.2],['Мілтіад',LINE('steppe.miltiad.01'),3.6]],()=>{
@@ -10040,8 +10037,8 @@ function bridgeTalk(){ const M=BRG.men, kn=DEEDS.asked==='king', lis=!!M.lis; if
         :kn?{t:LINE('steppe.arhis.06'),s:'Ти знаєш про шістдесят вузлів від полоненого',go:go('knots',[['Мілтіад',LINE('steppe.miltiad.05'),4]])}
         :{t:LINE('steppe.arhis.07'),s:'Говорити просто',go:go('peace',[['Мілтіад',LINE('steppe.miltiad.06'),3.2]])}]}); }); }
 function council(){ const M=BRG.men; speak(M.hist,[['Мілтіад',LINE('steppe.miltiad.07'),4.4],['Гістіей',LINE('steppe.histiei.02'),5],['Гістіей',LINE('steppe.histiei.03'),4.6]],()=>{ STP.cutT=0.01; setObjective('Іонійці розбирають міст',BRG.at); }); }
-function cutTick(dt){ if(!STP.cutT) return; const was=STP.cutT; STP.cutT+=dt; const n=STP.watch==='cut'?3:1; BRG.span.forEach((s,i)=>{ if(i<n){ const k=clamp((STP.cutT-i*1.2)/3,0,1); s.position.x=BRG.x-k*k*16; s.rotation.y=k*0.5; } }); if(was<3.4&&STP.cutT>=3.4&&!STP.second){ STP.second=true; askTrust(); } }
-function askTrust(){ const M=BRG.men, fin=(k,arr)=>()=>{ deed('watch',k); STP.watch=k; if(k==='cut') STP.cutT=0.01; speak(M.milt,arr,endSteppe); };
+function cutTick(dt){ if(!STP.cutT) return; const was=STP.cutT; STP.cutT+=dt; dnCut(STP.watch==='cut'?28:14); if(was<9&&STP.cutT>=9&&!STP.second){ STP.second=true; askTrust(); } }
+function askTrust(){ const M=BRG.men, fin=(k,arr)=>()=>{ deed('watch',k); STP.watch=k; speak(M.milt,arr,endSteppe); };
   sayAll([['Борт',LINE('steppe.bort.03'),3.4]],()=>ask({e:M.hist,who:'Гістіей',text:LINE('steppe.histiei.04'),opts:[
     {t:LINE('steppe.arhis.08'),s:'Повірити й вести загін назустріч Дарієві',go:fin('believed',[['Мілтіад',LINE('steppe.miltiad.08'),4.4]])},
     {t:LINE('steppe.arhis.09'),s:'Лишити дозорного біля мосту',go:fin('watched',[['Гістіей',LINE('steppe.histiei.05'),3.2]])},
@@ -10049,16 +10046,17 @@ function askTrust(){ const M=BRG.men, fin=(k,arr)=>()=>{ deed('watch',k); STP.wa
 function endSteppe(){ if(STP.stage==='end') return; STP.stage='end'; addWill(8,'говорив за весь степ'); hitRes('morale',6); setObjective('Степ зробив своє',null);
   sayAll([['Аргіс',LINE('steppe.arhis.11'),3.6]],()=>fade(finale)); }
 /* the last scene: the king's host crosses back at night, and the Scythians watch it go */
-function finale(){ G.dayT=0.8; TOD.cur=0.8; TOD.target=0.8; const x=BRG.x, z=BRG.z, cut=STP.watch==='cut'; STP.cutT=0; BRG.span.forEach(s=>{ s.position.x=BRG.x; s.rotation.y=0; }); if(cut) BRG.span[2].position.x-=5; for(const k in BRG.men) if(k!=='milt'&&ents.includes(BRG.men[k])) removeEnt(BRG.men[k]);
-  const host=[]; for(let i=0;i<9;i++){ const s=i%2?0.8:-0.8, z1=z-1-i*2.2, e=mkEnt('npc',x+s,z1,0,{look:Object.assign({},PERS_LOOK,{tunic:['#7a1f2a','#30508f','#5a4a2a'][i%3]}),job:'walk',path:[{x:x+s,z:z+40}],spd:1.5}); if(i%3===0) e.h.handL.add(torch()); host.push(e); }
-  if(P.mounted) dismountHorse(); P.pos.set(x-25,groundH(x-25,z-33),z-33); HS.pos.set(x-28,groundH(x-28,z-36),z-36); P.heading=1.05; G.squad.forEach((e,i)=>{ e.mode='hold'; e.ord='wait'; e.hold={x:x-29-i*3,z:z-30-i*1.5}; e.holdFace=1.05; e.pos.set(e.hold.x,0,e.hold.z); e.facing=1.05; });
+function finale(){ G.dayT=0.8; TOD.cur=0.8; TOD.target=0.8; const x=DN.x, z=DN.z; STP.cutT=0; dnWhole(); for(const k in BRG.men) if(k!=='milt'&&ents.includes(BRG.men[k])) removeEnt(BRG.men[k]);
+  /* the king's own people walk near, the endless column behind and before them is drawn from afar */
+  const host=[]; for(let i=0;i<12;i++){ const s=i%2?0.95:-0.95, z1=z+4+i*2.1, e=mkEnt('npc',x+s,z1,Math.PI,{look:Object.assign({},PERS_LOOK,{tunic:['#7a1f2a','#30508f','#5a4a2a'][i%3]}),job:'walk',path:[{x:x+s,z:z-160}],spd:1.35}); if(i%4===0) e.h.handL.add(torch()); host.push(e); } dnHost(true);
+  if(P.mounted) dismountHorse(); { const q=dX(-25,0,-33), h=dX(-28,0,-36); P.pos.set(q[0],groundH(q[0],q[2]),q[2]); HS.pos.set(h[0],groundH(h[0],h[2]),h[2]); P.heading=1.05+Math.PI; } G.squad.forEach((e,i)=>{ const q=dX(-29-i*3,0,-30-i*1.5); e.mode='hold'; e.ord='wait'; e.hold={x:q[0],z:q[2]}; e.holdFace=1.05+Math.PI; e.pos.set(q[0],0,q[2]); e.facing=1.05+Math.PI; });
   const T={believed:LINE('steppe.litopys.03'),watched:LINE('steppe.litopys.04'),cut:LINE('steppe.litopys.05')};
-  const step=()=>{ for(const e of host){ e.pos.x=x+(e.pos.x>x?0.8:-0.8); e.pos.y=e.root.position.y=Math.max(groundH(e.pos.x,e.pos.z),Math.abs(e.pos.z-z)<13.5?WATER_Y+1.07:-9); e.root.position.x=e.pos.x; } };
+  const step=()=>{ for(const e of host){ e.pos.x=x+(e.pos.x>x?0.95:-0.95); e.pos.y=e.root.position.y=floorAt(e.pos.x,e.pos.z); e.root.position.x=e.pos.x; } };
   for(let i=obstacles.length-1;i>=0;i--) if(obstacles[i].brg) obstacles.splice(i,1);
-  playScene([{d:7.5,each:step,p:[[x+17,3.6,z-15],[x+13,2.4,z-6]],l:[[x,1.2,z-6],[x,1.4,z+1]],say:[['Літопис',T[STP.watch]||T.believed,7]]}],()=>remBridge(()=>playScene([
-    {d:5.4,each:step,p:[[x-22.2,1.85,z-31.6],[x-22.7,1.8,z-31.9]],l:[[x-25,1.55,z-33],[x-25,1.55,z-33]],say:[['Аргіс',LINE('steppe.arhis.12'),5.4]]},
-    {d:5,each:step,p:[[x-30,4,z-37],[x-34,9,z-42]],l:[[x-10,1.6,z-16],[x-4,1.2,z-8]]}],
-    ()=>{ for(const e of host) if(ents.includes(e)) removeEnt(e); STP.done=true; STP.on=false; G.phase='end'; showWin(); }))); }
+  playScene([{d:8.5,each:step,p:[dX(26,4.2,-15),dX(20,6.5,-12)],l:[dX(0,2,8),dX(2,1,46)],say:[['Літопис',T[STP.watch]||T.believed,7.6]]}],()=>remBridge(()=>playScene([
+    {d:5.4,each:step,p:[dX(-22.2,1.85,-31.6),dX(-22.7,1.8,-31.9)],l:[dX(-25,1.55,-33),dX(-25,1.55,-33)],say:[['Аргіс',LINE('steppe.arhis.12'),5.4]]},
+    {d:6.4,each:step,p:[dX(-30,4,-38),dX(-38,13,-50)],l:[dX(-6,2,0),dX(10,1,70)]}],
+    ()=>{ for(const e of host) if(ents.includes(e)) removeEnt(e); dnHost(false); dnLeave(); STP.done=true; STP.on=false; G.phase='end'; showWin(); }))); }
 
 /* ---------- joints with the rest of the game ---------- */
 { const _bw=FEAT.beforeWin; FEAT.beforeWin=function(){ if(G.freeRoam||NET.on||STP.done) return _bw(); if(STP.on) return true; startSteppe(); return true; }; }
@@ -10078,11 +10076,10 @@ let stSaveT=0;
 { const _as=applySave; applySave=function(s){ if(s.ch!=='steppe'){ _as(s); return; } _as(Object.assign({},s,{ch:'kurgan'})); const o=DEEDS.o||{}; G.choice={killed:0,freed:1,message:2}[DEEDS.prisoner]??G.choice; if(DEEDS.arshama){ G.duel='won'; G.champBlade=true; } if(o.herd) G.herd=o.herd; if(o.ref) J.ref=o.ref; if(o.well) G.well=true; if(o.plan!=null) PLAN.k=o.plan; if(o.night){ G.nightDone=true; G.nightHorses=o.night; NIGHT.alarmed=!o.quiet; } if(o.res) [R.food,R.water,R.horses,R.morale]=o.res; J.dozorDone=J.tarpDone=true; G.hunters=G.hunters||3; for(const e of ents.slice()) if(e.kind==='rider'&&e.hostile&&!e.camp) removeEnt(e); startSteppe(); }; }
 /* the chapter comes by itself after the night raid; ?chapter=steppe is only a short cut for testing */
 if(/[?&]chapter=steppe/.test(location.search)){ const box=document.querySelector('#title .actions'), sb=document.querySelector('#startBtn'), b=document.createElement('button'); b.className='btn ghost'; b.type='button'; b.textContent='Перевірка: Випалений степ'; box.appendChild(b); b.addEventListener('click',()=>{ sb.click(); setTimeout(()=>{ try{ applySave(Object.assign({will:55,won:{}},LOADED||{},{ch:'steppe'})); }catch(err){ console.error(err); } },60); }); }
-CODEX.push({id:'danube',t:'Міст на Дунаї',s:'Геродот, IV.97–98, 133–142',x:'Дарій перейшов Істр, тобто Дунай, мостом із човнів і лишив стерегти його іонійців. Він дав їм ремінь із шістдесятьма вузлами: щодня розв\'язувати один, а коли вузли скінчаться, пливти додому. Скіфи приїхали до мосту раніше за нього й просили розібрати переправу. Мілтіад радив послухати їх і звільнити Іонію, але Гістіей з Мілета нагадав, що тирани тримаються при владі лише завдяки Дарієві. Іонійці розібрали міст на відстань польоту стріли, щоб скіфи повірили, а коли Дарій повернувся, навели його знову. Скіфи потім казали, що іонійці найгірші з вільних людей і найвірніші з рабів.'});
+CODEX.push({id:'danube',t:'Міст на Дунаї',s:'Геродот, IV.97–98, 133–142',x:'Дарій перейшов Істр, тобто Дунай, мостом із кораблів там, де ріка ще не ділиться на гирла, і лишив стерегти його іонійців. Він дав їм ремінь із шістдесятьма вузлами: щодня розв\'язувати один, а коли вузли скінчаться, пливти додому. Скіфи приїхали до мосту раніше за нього й просили розібрати переправу. Мілтіад радив послухати їх і звільнити Іонію, але Гістіей з Мілета нагадав, що тирани тримаються при владі лише завдяки Дарієві. Іонійці розібрали міст на відстань польоту стріли, щоб скіфи повірили, а коли Дарій повернувся, навели його знову. Скіфи потім казали, що іонійці найгірші з вільних людей і найвірніші з рабів.'});
 { const _lg=FEAT.legacy; FEAT.legacy=function(L){ _lg(L); if(!STP.done) return; const o=DEEDS.o||{}, d=DEEDS; L.push('Степ від кургану до ріки став попелом, і персам не було чим годувати коней.'); if(o.wagons!=null) L.push(o.wagons===4?'Усі чотири вози роду перейшли брід.':o.wagons?'Через брід перейшло возів: '+o.wagons+' з 4.':'Вози роду лишилися за рікою, але люди врятувалися.');
     L.push(d.fire==='saved'?'Іонієць Лісій, якого Аргіс вивіз із вогню, більше не служив персам.':'У вогні лишився чужинець, чийого імені Аргіс так і не дізнався.');
     if(d.watch) L.push(d.watch==='believed'?'Аргіс повірив іонійцям. Вони навели міст знову, і Дарій утік за Дунай.':d.watch==='watched'?'Дозорний бачив, як іонійці вночі навели міст. Дарій утік, але скіфи знали ціну їхнього слова.':'Скіфи розібрали ще два прольоти. Дарієві довелося чекати на переправу цілу ніч, під стрілами.'); }; }
-{ const _fa=floorAt; floorAt=function(x,z){ const h=_fa(x,z); return BRG.built&&Math.abs(x-BRG.x)<2.5&&Math.abs(z-BRG.z)<13?Math.max(h,WATER_Y+1.07):h; }; }
 Object.assign(RECALL,{
   'Коваль':()=>did().wagons===4?[LINE('steppe.koval.01'),LINE('steppe.arhis.13')]:did().wagons!=null?[LINE('steppe.koval.02'),LINE('steppe.arhis.14')]:null,
   'Молода мати':()=>did().wagons!=null?[LINE('steppe.moloda-maty.01'),LINE('steppe.arhis.15')]:null,
@@ -10551,7 +10548,7 @@ function steppeBuild(){
   const COL=`vec3 stipa(vec3 k,float rn,float wet){ vec3 leaf=mix(mix(vec3(0.095,0.085,0.035),vec3(0.31,0.26,0.125),k.x),mix(vec3(0.055,0.070,0.024),vec3(0.185,0.21,0.080),k.x),clamp(wet+k.z*0.5-0.2,0.0,1.0)); vec3 pl=mix(vec3(0.16,0.125,0.05),vec3(0.70,0.60,0.41),smoothstep(0.25,0.75,k.x)); return mix(leaf,pl,k.y)*(0.80+0.36*rn)*vec3(0.47,0.40,0.29); }`;
   const U=STEP.U={uTurf:STEP.uMask,uCam:{value:new T3.Vector2()},uCamF:{value:new T3.Vector2()},uEye:{value:new V()},uWindT:WIND_T,uStorm:STORM_U,uP:{value:new T3.Vector4(0,0,0,1)},uSunV:{value:new V(0,1,0)},uGlowC:{value:new T3.Color()}};
   const place=(L,cam,hs)=>`vec2 wp=${cam}+mod(aOff.xy*${L.toFixed(1)}-${cam},${L.toFixed(1)})-${(L/2).toFixed(1)}; float ds=length(wp-${cam}), de=length(wp-uEye.xz); vec4 gd=textureLod(uTurf,${STEP_UV('wp')},0.0);
-      vec2 inw=step(abs(wp-vec2(wp.x>4000.0?${LND.x.toFixed(1)}:0.0,160.0)),vec2(238.0,398.0)); gd.g*=inw.x*inw.y; float an=aOff.w*43.0, ca=cos(an), sa=sin(an), edge=1.0-smoothstep(${(L*0.36).toFixed(1)},${(L*0.495).toFixed(1)},ds);
+      vec2 inw=step(abs(wp-vec2(wp.x>4000.0?${LND.x.toFixed(1)}:wp.x<-4000.0?${DN.x.toFixed(1)}:0.0,160.0)),vec2(238.0,398.0)); gd.g*=inw.x*inw.y; float an=aOff.w*43.0, ca=cos(an), sa=sin(an), edge=1.0-smoothstep(${(L*0.36).toFixed(1)},${(L*0.495).toFixed(1)},ds);
       vec4 bq=texture2D(uBurn,${BURN_UV('wp')}); gd.g*=1.0-smoothstep(0.2,0.8,bq.r); float patchy=smoothstep(0.30,0.62,texture2D(uCloudTex,wp*0.021+0.13).r*0.7+texture2D(uCloudTex,wp*0.077).r*0.3); wetV=clamp(gd.a*0.9+(texture2D(uCloudTex,wp*0.013).r-0.5)*0.9,0.0,1.0);
       float roll=sin(dot(wp,vec2(0.86,0.5))*0.075-uWindT*(1.25+uStorm*1.4)+sin(wp.x*0.013+wp.y*0.021)*1.9), gust=0.5+0.5*sin(uWindT*(0.42+uStorm*0.9)+wp.x*0.022-wp.y*0.017), flut=sin(uWindT*(3.1+aOff.z*1.3)+aOff.z*40.0); ${hs}`;
   const WIND=`float bend=(0.13+0.40*gust+0.30*max(roll,0.0)+0.05*flut)*(1.0+uStorm*1.2);`;
@@ -13097,6 +13094,104 @@ function olInk(h){ let sk=bareSkin(h)||h.mesh; if(!sk) h.root.traverse(o=>{ if(!
   for(let i=0;i<I.count;i+=3){ const v=[I.getX(i),I.getX(i+1),I.getX(i+2)], xs=v.map(q=>p.getX(q)), ys=v.map(q=>p.getY(q)), nz=v.map(q=>nr.getZ(q)), s=xs[0]>0?1:-1; if(xs.every(q=>q*s>X0-0.012&&q*s<X0+LEN+0.004)&&ys.every(q=>q>1.33)){ if(xs.some(q=>q*s<0.2)&&ys.some(q=>q<1.425)) continue; const u=v.map(q=>arm(q,s)), m=Math.max(u[0][0],u[1][0],u[2][0]); for(let k=0;k<3;k++) (s>0?L:R).push([v[k],m-u[k][0]>0.5?u[k][0]+1:u[k][0],u[k][1]]); } else if(xs.every(q=>Math.abs(q)<0.215)&&ys.every(q=>q>0.96&&q<1.54)&&nz.every(q=>q>-0.12)) for(const q of v){ const f=flat(q); F.push([q,f[0],f[1]]); } }
   return [inkMesh(sk,F,1640,2048,inkChest),inkMesh(sk,R,1280,2048,inkArmR),inkMesh(sk,L,1280,2048,inkArmL)]; }
 /* =====================================================================================================
+   THE ISTROS, OUR DANUBE (Herodotus IV.89, 97-98, 133-142). The bridge of Darius stood above the place where the river parts into its mouths:
+   ships of the Ionians side by side across the stream, their bows to the current, a road of logs, brushwood and earth over them.
+   Here 780 m of water, 71 ships. The left bank is low, meadow and willows; the right one is high. The place is built when the story comes to it.
+   Local measure (02): a from west to east, b to the south; the water begins at b = -10. The group is turned by half a circle: its x is a, its z is b.
+   ===================================================================================================== */
+const DNG={g:null,on:false,ships:[],n:71,pitch:11,near:18,road:0,cut:0,ct:0,host:null}; DNG.road=WATER_Y+2.02;
+/* the hull: a black pitched fifty-oar ship, 27 m, a red line under the gunwale, a ram, a stern that curls up; long side along x, the bow upstream (-x) */
+function dnShip(lo){ const k=new Kit(), L=13.5, B=q=>2.15*Math.pow(Math.max(0,1-Math.pow(Math.abs(q),q<0?2.9:2.4)),0.72), top=q=>1.45+0.35*Math.pow(Math.abs(q),3)+(q>0.62?2.1*Math.pow((q-0.62)/0.38,2):0)+(q<-0.8?0.55*Math.pow((-q-0.8)/0.2,1.4):0), keel=q=>-0.85+(q>0.62?3.95*Math.pow((q-0.62)/0.38,2.3):0)+(q<-0.86?0.75*Math.pow((-q-0.86)/0.14,2):0);
+  const f=s=>(u,v)=>{ const q=v*2-1, a=(u-0.5)*Math.PI, w=B(q)*s, t=top(q), y0=keel(q)+(s<1?0.12:0); return [q*L,lerp(y0,t,Math.pow(Math.abs(u*2-1),1.7)),Math.sin(a)*w*(0.86+0.14*Math.abs(u*2-1))]; };
+  const nu=lo?6:16, nv=lo?12:40, band=(u,v)=>{ const e=Math.abs(u*2-1); return e>0.9?1.9:0.75+0.25*Math.sin(e*46); };
+  k.skin(f(1),nu,nv,3,9,'#2a211b',band); k.skin(f(0.93),lo?4:12,lo?8:30,3,9,'#6d543a',(u,v)=>0.55+0.45*Math.abs(u*2-1),true);
+  const rail=(s,dy,r,col)=>k.tube(Array.from({length:lo?7:19},(_,i)=>{ const q=-0.985+1.97*i/(lo?6:18); return new V(q*L,top(q)+dy,s*(B(q)+0.02)); }),r,col,lo?3:5);
+  for(const s of [-1,1]){ rail(s,0,0.075,'#7a5a3a'); rail(s,-0.24,0.09,'#8c2f22'); if(!lo) rail(s,-0.75,0.055,'#3a2d22'); }
+  /* the ram, the stem and the curl of the stern */
+  k.add(new T3.CylinderGeometry(0.1,0.34,2.4,lo?4:8),'#8a6a38',-L-0.75,-0.12,0,0,0,Math.PI/2); k.tube([new V(-L+0.5,-0.3,0),new V(-L-0.05,0.7,0),new V(-L-0.1,2.0,0),new V(-L-0.55,2.75,0)],0.15,'#2a211b',lo?4:7);
+  const bent=(P,n)=>lo?P:new T3.CatmullRomCurve3(P).getPoints(n); k.tube(bent([new V(L-0.9,2.3,0),new V(L-0.1,3.1,0),new V(L+0.6,4.05,0),new V(L+0.4,5.0,0),new V(L-0.55,5.35,0),new V(L-1.3,4.9,0)],22),0.12,'#4a3524',lo?4:8);
+  /* the floor of the ship: planks over the ribs, above the water outside */ k.skin((u,v)=>{ const q=-0.9+v*1.62, y=Math.max(0.3,keel(q)+0.35), t=top(q), w=B(q)*(0.80+0.12*y/t); return [q*L,y,(u-0.5)*2*w]; },lo?1:8,lo?4:24,4,9,'#6a523a',(u,v)=>0.7+0.3*Math.abs(Math.sin(u*TAU*2)),false); if(!lo) for(const s of [-1,1]) k.tube(bent([new V(L-0.1,3.05,s*0.05),new V(L+0.45,3.95,s*0.14),new V(L+0.1,4.75,s*0.22),new V(L-0.9,4.95,s*0.26)],16),0.055,'#8c2f22',6);
+  /* decks fore and aft, benches, the mast laid along the ship, steering oars, the eyes, the anchor ropes up the stream */
+  k.box(3.4,0.07,2.5,'#8b6d4a',-L+3.4,1.32,0); k.box(3.2,0.07,2.5,'#8b6d4a',L-3.9,1.42,0); k.rod(new V(-7.6,1.95,0.55),new V(8.6,2.1,0.6),0.11,'#a08058',lo?4:7); for(const x of [-7,8]) k.box(0.12,0.75,0.9,'#5a4430',x,1.65,0.55);
+  for(const s of [-1,1]){ k.rod(new V(L-2.6,2.5,s*1.5),new V(L-0.7,-0.65,s*2.0),0.055,'#9a7a52',lo?3:6); k.box(0.9,0.9,0.05,'#9a7a52',L-0.8,-0.45,s*1.98,0,0,0.55); k.rod(new V(-L+0.4,1.9,s*0.5),new V(-L-15,-0.9,s*3.4),0.035,'#a89468',3); }
+  if(!lo){ for(let i=0;i<13;i++) if(Math.abs(-7.2+i*1.15)>2.7) k.box(0.24,0.05,3.6*B((-7.2+i*1.15)/L)/2.15,'#7d6244',-7.2+i*1.15,0.85,0);
+    for(const s of [-1,1]){ k.add(new T3.CircleGeometry(0.27,14),'#e8dcc0',-L+1.55,1.05,s*(B(-0.885)+0.045),0,s>0?-0.42:Math.PI+0.42,0); k.add(new T3.CircleGeometry(0.13,10),'#1d1712',-L+1.55,1.05,s*(B(-0.885)+0.06),0,s>0?-0.42:Math.PI+0.42,0); for(let i=0;i<7;i++) k.rod(new V(-6.8+i*0.1,1.5,s*(1.25+i*0.05)),new V(-2.9+i*0.12,1.56,s*(1.2+i*0.05)),0.03,'#b0946a',4), k.rod(new V(3.0+i*0.1,1.5,s*(1.25+i*0.05)),new V(7.4+i*0.08,1.6,s*(1.15+i*0.04)),0.03,'#b0946a',4); }
+    k.add(new T3.TorusGeometry(0.42,0.07,5,14),'#a89468',-L+4.2,1.42,0.3,Math.PI/2,0,0); k.add(new T3.TorusGeometry(0.34,0.07,5,14),'#b8a478',-L+4.2,1.54,0.32,Math.PI/2,0,0); }
+  return k.geo(); }
+/* one reach of the road: four ropes drawn tight, logs across them, brushwood and trodden earth, hurdles at the sides, so that beasts do not fear the water */
+function dnSpan(lo){ const k=new Kit(), H=DNG.pitch/2, y=DNG.road-WATER_Y, r=mulberry(lo?5:9);
+  for(const a of [-2.2,-0.8,0.8,2.2]) k.tube([new V(a,y-0.36,-H),new V(a,y-0.44,-H*0.5),new V(a,y-0.36,0),new V(a,y-0.44,H*0.5),new V(a,y-0.36,H)],0.075,'#b8a478',lo?3:5);
+  if(lo) k.box(5.5,0.18,H*2,'#6a5038',0,y-0.2,0); else for(let i=0;i<30;i++) k.add(new T3.CylinderGeometry(0.13+r()*0.03,0.13+r()*0.03,5.4+r()*0.5,6,1),['#7a5e40','#6a5038','#8a6c4a'][i%3],(r()-0.5)*0.2,y-0.2,-H+(i+0.5)*H/15,0,0,Math.PI/2);
+  k.skin((u,v)=>[(u-0.5)*4.7,y+0.05*Math.sin(u*Math.PI)-0.05-0.05*Math.cos(u*TAU*2)*(lo?0:1)+(lo?0:0.025*Math.sin(v*31+u*17)),(v-0.5)*2*H],lo?2:10,lo?1:20,2,5,'#6e5a3e',(u,v)=>0.8+0.3*Math.sin(u*9+v*23)*Math.sin(v*41)+(Math.abs(Math.abs(u-0.5)-0.17)<0.06?-0.16:0),true);
+  for(const s of [-1,1]){ const x=s*2.45; k.skin((u,v)=>[x+(lo?0:0.045*Math.sin(u*TAU*9+(v*9|0)*Math.PI)),y+0.02+v*0.92+(lo?0:0.03*Math.sin(u*40)),(u-0.5)*2*H],lo?1:54,lo?1:9,6,2,'#7d6848',(u,v)=>0.62+0.38*Math.abs(Math.sin(v*Math.PI*9))); k.skin((u,v)=>[x-s*0.03,y+0.02+v*0.92,(u-0.5)*2*H],1,1,6,2,'#6a583e',null,true); for(let i=0;i<(lo?3:7);i++) k.box(0.09,1.35,0.09,'#5a4430',x,y+0.45,-H+(i+0.5)*2*H/(lo?3:7)); }
+  return k.geo(); }
+function dnBuild(){ if(DNG.g) return; const g=DNG.g=new T3.Group(); g.position.set(DN.x,0,DN.z); g.rotation.y=Math.PI; g.visible=false; scene.add(g); BRG.built=true; BRG.at={x:DN.x,z:DN.z+17}; const M=wagonMats().wood, r=mulberry(713), t=new T3.Color(), W=(a,b)=>[DN.x-a,DN.z-b], add=(geo,m,sh)=>{ const o=new T3.Mesh(geo,m); o.castShadow=!!sh; o.receiveShadow=true; g.add(o); return o; };
+  const line=(R)=>{ const L=[]; let q=0, s=2; while(q<R){ L.push(q); s=q<110?2.2:s*1.13; q+=s; } L.push(R); return L; }, A1=line(2700), AS=A1.slice(1).reverse().map(q=>-q).concat(A1);
+  /* the ground */
+  if(GROUND_MESH){ const BS=[]; for(const q of line(900).reverse()) BS.push(-12-q); BS.push(-9,-6,-2,4,12,30,70,160,400,620,700,730,750); for(let q=760;q<1010;q+=10) BS.push(q); for(let q=1020;q<2600;q*=1.12) BS.push(q);
+    const P0=[],C0=[],U0=[],I0=[], n=AS.length, dry=new T3.Color('#a08a58'), gr=new T3.Color('#6e7a44'), sand=new T3.Color('#b09c74'), wood=new T3.Color('#4a5530');
+    BS.forEach((b,j)=>AS.forEach((a,i)=>{ P0.push(a,danH(a,b)-0.02,b); const e=danE(a,b), f=e-danW(a), q=0.5+0.5*Math.sin(a*0.031-b*0.027+Math.sin(b*0.05)*1.5); t.copy(dry).lerp(gr,0.35+q*0.55); if(f>0) t.copy(dry).lerp(wood,smooth(0.25,0.6,0.5+0.35*Math.sin(a*0.013+f*0.011)+0.3*Math.sin(a*0.037-f*0.02))).lerp(sand,smooth(26,4,f)); t.lerp(sand,smooth(-4.5,-0.5,e)*(f>0?0:0.8)); C0.push(t.r,t.g,t.b); U0.push(a/480*1.0,b/800); if(j<BS.length-1&&i<n-1){ const v=j*n+i; I0.push(v,v+n,v+1,v+1,v+n,v+n+1); } }));
+    const q=new T3.BufferGeometry(); q.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); q.setAttribute('color',new T3.Float32BufferAttribute(C0,3)); q.setAttribute('uv',new T3.Float32BufferAttribute(U0,2)); q.setIndex(I0); q.computeVertexNormals(); const m=add(q,GROUND_MESH.material); m.renderOrder=-5; m.frustumCulled=false; }
+  /* the water: the stream runs to the east */
+  if(RIVER){ const P0=[],U0=[],D0=[],C0=[],N0=[],I0=[], ES=[-3,-1,0,1,2.5,5,9,16,28,50,90,160,260,380,500,600,680,735], XS=[]; for(let a=-2700;a<=2700;a+=Math.abs(a)<240?4:Math.abs(a)<700?20:100) XS.push(a); const n=ES.length+3;
+    XS.forEach((a,i)=>{ const w=danW(a), e0=danE(a,0); ES.concat([w-12,w,w+3]).forEach((e,j)=>{ const b=e-e0; P0.push(a,WATER_Y,b); U0.push(a/9,b/9); D0.push(WATER_Y-danH(a,b)); C0.push(1,1,1); N0.push(0,1,0); if(i<XS.length-1&&j<n-1){ const v=i*n+j; I0.push(v,v+1,v+n,v+1,v+n+1,v+n); } }); });
+    const q=new T3.BufferGeometry(), at=(k,A,z)=>q.setAttribute(k,new T3.Float32BufferAttribute(A,z)); at('position',P0,3); at('uv',U0,2); at('aDep',D0,1); at('color',C0,3); at('normal',N0,3); q.setIndex(I0);
+    const m0=RIVER.mesh.material, m=m0.clone(); m.side=T3.DoubleSide; m.onBeforeCompile=function(sh,x){ m0.onBeforeCompile.call(this,sh,x);
+      sh.fragmentShader=sh.fragmentShader.replace('vec3(0.036,0.070,0.060)','vec3(0.088,0.128,0.100)').replace('sky=mix(sky,uSkM*vec3(0.17,0.19,0.10),bk*0.8);','').replace('vec3 N=normalize(vec3(n.x,1.0,n.y)), R=reflect(-v,N); R.y=abs(R.y);','float ln=texture2D(normalMap,w*0.0031+vec2(-uTm*0.0021,0.0)).r+0.5*texture2D(normalMap,w*vec2(0.0052,0.011)).g; n*=0.55+0.9*smoothstep(0.55,0.95,ln); vec3 N=normalize(vec3(-n.x,1.0,-n.y)), R=reflect(-v,N); R.y=abs(R.y);'); }; m.customProgramCacheKey=()=>'istros1';
+    const o=new T3.Mesh(q,m); o.renderOrder=1; o.frustumCulled=false; g.add(o); }
+  /* ---------- the bridge ---------- */
+  const N=DNG.n, K=DNG.near, im=(geo,n,sh)=>{ const o=new T3.InstancedMesh(geo,M,n); o.castShadow=!!sh; o.receiveShadow=true; o.frustumCulled=false; g.add(o); return o; };
+  DNG.sh=im(dnShip(false),K,true); DNG.sp=im(dnSpan(false),K,true); DNG.shl=im(dnShip(true),N-K); DNG.spl=im(dnSpan(true),N-K); for(let i=0;i<N;i++) DNG.ships.push({z:i*DNG.pitch,a:(r()-0.5)*0.7,ry:(r()-0.5)*0.035,ph:r()*TAU,x:0,dz:0,t:0,go:0});
+  /* the ways up from both banks: a sloping floor on piles */
+  { const k=new Kit(), y0=danH(0,-15)+0.05, y1=DNG.road; const n=26; for(let i=0;i<n;i++){ const q=(i+0.5)/n; k.add(new T3.CylinderGeometry(0.14,0.14,5.3,7,1),['#7a5e40','#6a5038','#8a6c4a'][i%3],(r()-0.5)*0.15,lerp(y0,y1,q)-0.13,lerp(-15,-5.4,q),0,0,Math.PI/2); } k.skin((u,v)=>[(u-0.5)*4.6,lerp(y0,y1,v)+0.03+0.02*Math.sin(v*30+u*9),lerp(-15.3,-5.4,v)],8,14,2,5,'#75604a',(u,v)=>0.85+0.2*Math.sin(u*11+v*19),true);
+    for(const b of [-12.4,-9.4,-6.6]) for(const s of [-2.2,0,2.2]){ const y=danH(s,b); k.rod(new V(s,y-0.8,b),new V(s,lerp(y0,y1,(b+15)/9.6)-0.2,b),0.13,'#5a4430',7); }
+    const e=N*DNG.pitch-DNG.pitch/2, ye=danH(0,e+16); k.box(5.2,0.22,24,'#6a5038',0,(y1+ye)/2-0.05,e+11,Math.atan2(y1-ye,24),0,0);
+    /* the gate: two masts with cloth of the king and a beam */
+    for(const s of [-1,1]){ const y=danH(s*3.1,-16); k.rod(new V(s*3.1,y-0.4,-16),new V(s*3.1,y+5.4,-16),0.17,'#6a4a2c',8); obstacles.push({x:DN.x-s*3.1,z:DN.z+16,r:0.5}); } k.box(7.4,0.26,0.26,'#5a3e26',0,danH(0,-16)+5,-16); add(k.geo(),M,true);
+    const c=new Kit(); for(const s of [-1,1]) c.skin((u,v)=>[s*3.1+(u-0.5)*0.95,danH(0,-16)+4.7-v*2.3,-16.25-0.07*Math.sin(u*7+v*4)*v],8,10,1,2,s<0?'#30508f':'#7a1f2a',(u,v)=>v>0.86||Math.abs(u-0.5)>0.42?1.9:0.85+0.2*Math.sin(u*14)); add(c.geo(),wagonMats().felt||M,true).material.side=T3.DoubleSide; }
+  obstacles.push({x:DN.x,z:DN.z+13,r:2.6,brg:true});
+  /* a ship drawn ashore and others at anchor under the high bank, their crews wait for the king */
+  { const o=add(DNG.sh.geometry,M,true); o.position.set(46,danH(46,-17)+0.72,-16.5); o.rotation.set(0.10,-0.72,0); for(let i=-3;i<=3;i++) obstacles.push({x:DN.x-46-Math.cos(0.72)*i*3.4,z:DN.z+16.5+Math.sin(-0.72)*-i*3.4*-1,r:2.1}); const L=[]; for(let i=0;i<54;i++){ const s=i%2?1:-1, a=s*(42+(i>>1)*21+r()*9); L.push([a,danW(a)-danE(a,0)-16-r()*26-(i%5===0?34:0),r()*0.5-0.25+(i%3===0?Math.PI:0)]); } const f=im(DNG.shl.geometry,L.length), X=new T3.Object3D(); L.forEach((q,i)=>{ X.position.set(q[0],WATER_Y,q[1]); X.rotation.set(0,q[2],0); X.updateMatrix(); f.setMatrixAt(i,X.matrix); }); }
+  /* the camp of the guard: tents, jars, timber for the road */
+  for(const q of [[13,-20,'#e8dcc0','#30508f'],[-14,-21,'#e8dcc0','#8a3a2a'],[21,-27,'#d8cba8','#8a3a2a'],[-23,-28,'#e0d4b4','#30508f'],[-31,-19,'#d8cba8','#6a5a3a'],[29,-34,'#e8dcc0','#6a5a3a']]) tent(...W(q[0],q[1]),q[2],q[3]); addFire(...W(-6.5,-19),0.4,{small:true,light:true}); addFire(...W(18,-22.5),0.35,{small:true});
+  { const k=new Kit(); for(let i=0;i<15;i++){ const lv=i<6?0:i<11?1:i<14?2:3, c=i-[0,6,11,14][lv], a=9.2+(c-(5-lv)/2)*0.3; k.rod(new V(a,danH(9,-17)+0.13+lv*0.25,-13.4),new V(a+0.1,danH(9,-17)+0.15+lv*0.25,-18.8),0.14,['#7a5e40','#8a6c4a','#6a5038'][i%3],7); } obstacles.push({x:DN.x-9.2,z:DN.z+16,r:1.8});
+    const jar=(a,b,rx)=>{ const p=[[0,0],[0.05,0.02],[0.16,0.25],[0.19,0.45],[0.15,0.62],[0.06,0.72],[0.055,0.85],[0.075,0.87]].map(q=>new T3.Vector2(q[0],q[1])); k.add(new T3.LatheGeometry(p,10),'#b0714a',a,danH(a,b)+(rx?0.16:-0.05),b,rx||0,r()*3,0); }; for(const q of [[-10.2,-17.4],[-9.8,-17.9],[-10.5,-18.0],[-10.0,-18.5],[-9.3,-18.6,1.5],[16,-19.4],[16.4,-19.8]]) jar(...q); add(k.geo(),M,true); }
+  /* trees: willows and poplars on the meadow and down the bank, woods on the slopes of the far side */
+  { const O=new T3.Object3D(), put=(parts,L,far)=>{ if(L.length) for(const p of parts){ let m=p.mat; if(far&&m.alphaTest>0){ m=m.clone(); m.alphaTest=0.13; m.side=T3.DoubleSide; matteOne(m); } const o=new T3.InstancedMesh(p.geo,m,L.length); L.forEach((q,i)=>{ O.position.set(q[0],danH(q[0],q[1])-0.15,q[1]); O.rotation.set(0,q[2]*TAU,0); O.scale.setScalar(q[3]); O.updateMatrix(); o.setMatrixAt(i,O.matrix); }); o.castShadow=!far; o.receiveShadow=!far; g.add(o); } }, wl=treeParts('willow',52), pl=treeParts('poplar',53), ok=treeParts('oak',51), nw=[], np=[], fw=[], fo=[];
+    for(let i=0;i<46;i++){ const s=i%2?1:-1, a=s*(64+r()*r()*190), b=-10-danE(a,-10)-(3+r()*(i<30?14:60)); (r()<0.72?nw:np).push([a,b,r(),0.8+r()*0.5]); if(Math.abs(a)<150) obstacles.push({x:DN.x-a,z:DN.z-b,r:0.6}); }
+    for(let i=0;i<26;i++){ const a=(r()-0.5)*300; np.push([a,-88-r()*70,r(),0.8+r()*0.6]); }
+    for(let i=0;i<150;i++){ const a=(r()-0.5)*1700, f=6+Math.pow(r(),1.4)*190, b=danW(a)-danE(a,0)+f; if(Math.abs(a)<22&&f<60) continue; (f<26?fw:fo).push([a,b,r(),1.0+r()*0.9]); }
+    put(wl,nw); put(pl,np); put(wl,fw,true); put(ok,fo,true); }
+  /* the guard */
+  const man=(k,a,b,look,who,o)=>{ const p=W(a,b), e=mkEnt('npc',p[0],p[1],0,Object.assign({look,who},o||{})); BRG.men[k]=e; return e; };
+  man('milt',-1.4,-17.6,{tunic:'#e8e0cc',pants:'#8a6a4a',skin:'#d9a27a',hat:'wrap',hatC:'#8a3a2a',belt:'#c9a227',beard:'#3a2414'},'Мілтіад'); man('hist',1.5,-17.4,{tunic:'#5a3a6a',pants:'#4a3d30',skin:'#d0a07c',hat:'wrap',hatC:'#e0c060',belt:'#e0b04a',beard:'#8a8478'},'Гістіей');
+  for(const s of [-1,1]){ const e=man('g'+s,s*4.6,-16.6,{greek:true,tunic:'#8a4a36',pants:'#8a7a5a',skin:'#d9a27a',hat:'wrap',hatC:'#9a8a5a',belt:'#6a4426',beard:'#3a2414'},null); e.h.handR.add(weaponSpear(2.2,'#b9bec2')); }
+  dnPose(0); }
+/* ships ride at anchor: a slow roll; those let go lie off with the stream and are rowed to their own side */
+const _dnO=new T3.Object3D();
+function dnPose(tm){ const K=DNG.near, S=DNG.ships; S.forEach((s,i)=>{ const hi=i<K, A=hi?DNG.sh:DNG.shl, B=hi?DNG.sp:DNG.spl, j=hi?i:i-K; if(!hi&&!s.go&&!s.dirty&&s.set) return; const y=0.05*Math.sin(tm*0.55+s.ph), u=s.go?Math.max(0,s.t-2.2):0;
+      _dnO.position.set(s.a+s.x,WATER_Y+y,s.z+s.dz); _dnO.rotation.set(0.018*Math.sin(tm*0.8+s.ph)*(s.go?2:1),s.ry+(s.yaw||0),0); _dnO.scale.setScalar(1); _dnO.updateMatrix(); A.setMatrixAt(j,_dnO.matrix);
+      const k=s.go?1-0.68*smooth(0,2.2,s.t):1; if(!s.go){ _dnO.position.set(0,WATER_Y+y*0.5,s.z); _dnO.rotation.set(0,0,0); } _dnO.scale.set(1,1,k); _dnO.updateMatrix(); B.setMatrixAt(j,_dnO.matrix); s.set=true; s.dirty=false; A._d=B._d=true; });
+  for(const o of [DNG.sh,DNG.sp,DNG.shl,DNG.spl]) if(o._d){ o.instanceMatrix.needsUpdate=true; o._d=false; } }
+function dnCut(n){ DNG.cut=Math.max(DNG.cut,n); }
+function dnWhole(){ DNG.cut=DNG.ct=0; for(const s of DNG.ships){ s.go=s.t=s.x=s.dz=s.yaw=0; s.dirty=true; } if(DNG.g) dnPose(0); }
+/* the grass and the ground read their place from small maps of the home land; while the story stands at the Istros, those maps hold its bank */
+function dnTurf(on){ if(!GROUND_MESH) return; const pos=GROUND_MESH.geometry.attributes.position, hf=T3.DataUtils.toHalfFloat; for(const [k,t] of [['a',TURF.tx],['b',STEP.uMask&&STEP.uMask.value]]){ if(!t||!t.image||!t.image.data||t.image.data.length<pos.count*4) continue; const D=t.image.data, K='keep_'+k; if(!on){ if(DNG[K]&&DNG[K][0]===t){ D.set(DNG[K][1]); DNG[K]=null; t.needsUpdate=true; } continue; } if(DNG[K]&&DNG[K][0]===t) continue; DNG[K]=[t,D.slice()];
+    for(let i=0;i<pos.count;i++){ const x=pos.getX(i), z=pos.getZ(i); if(Math.abs(x)>4000) continue; const a=-x, b=-z, s=-danE(a,b), n=0.5+0.5*Math.sin(x*0.19+Math.sin(z*0.13)*2.1)*Math.cos(z*0.17-x*0.05), yard=smooth(9,24,Math.hypot(a*0.7,b+20)), way=smooth(1.8,4.5,Math.abs(a+4*Math.sin(b*0.05)*smooth(-24,-60,b))), wet=1-smooth(4,40,s);
+      let g=smooth(1.6,5,s)*(0.15+0.85*yard)*way; const bare=Math.max(1-smooth(0.6,3.5,s),(1-yard)*(0.35+0.45*n),(1-way)*0.85); D[i*4]=hf(danH(a,b)); D[i*4+1]=hf(k==='a'?g:g*(0.35+0.65*n)); if(k==='a'){ D[i*4+2]=hf(0.35+0.4*wet); D[i*4+3]=hf(bare); } else { D[i*4+2]=hf(bare); D[i*4+3]=hf(0.25+0.6*wet); } } t.needsUpdate=true; } }
+function dnShow(on){ DNG.on=on; dnTurf(on); if(DNG.g) DNG.g.visible=on; if(on&&BOR.on) borShow(false); if(!on&&camera.far===1500&&!ULTRA.on){ camera.far=600; camera.updateProjectionMatrix(); } if(RIDGE) RIDGE.visible=!on&&!ULTRA.on; if(ULTRA.far) ULTRA.far.visible=!on&&ULTRA.on; if(!on) dnHost(false); }
+/* the column seen from afar: small figures in the king's colours, every ninth with a torch */
+function dnHost(on){ if(!on){ if(DNG.host) DNG.host.m.visible=DNG.host.f.visible=false; return; } if(!DNG.host){ const k=new Kit(), n=330; k.add(new T3.CylinderGeometry(0.13,0.27,0.95,7),'#ffffff',0,0.92,0); k.add(new T3.CylinderGeometry(0.17,0.2,0.5,6),'#8a7a60',0,0.25,0); k.add(new T3.SphereGeometry(0.115,7,6),'#c99070',0,1.52,0); k.add(new T3.ConeGeometry(0.12,0.26,7),'#ece3cf',0,1.70,0); k.rod(new V(0.24,0.3,0),new V(0.26,2.3,0.05),0.018,'#8a6a42',4); const m=new T3.InstancedMesh(k.geo(),wagonMats().wood,n), f=new T3.InstancedMesh(new T3.SphereGeometry(0.12,7,6),new T3.MeshBasicMaterial({color:new T3.Color(3.2,1.35,0.36)}),Math.ceil(n/9)), c=new T3.Color(); for(let i=0;i<n;i++) m.setColorAt(i,c.set(['#7a1f2a','#30508f','#5a4a2a','#8a6a3a'][i%4])); m.frustumCulled=f.frustumCulled=false; m.castShadow=true; DNG.g.add(m); DNG.g.add(f); DNG.host={m,f,n,t:0}; } DNG.host.t=0; DNG.host.m.visible=DNG.host.f.visible=true; }
+function dnTick(dt){ const G0=DNG; dnTurf(true); G0.ct+=G0.cut?dt:0; for(let i=0;i<G0.cut;i++){ const s=G0.ships[i]; if(!s.go&&G0.ct>i*0.85) s.go=1; if(s.go){ s.t+=dt; const u=Math.max(0,s.t-1.6); s.x=0.55*Math.pow(u,1.55); s.yaw=-1.15*smooth(2,16,u); s.dz=0.10*Math.pow(Math.max(0,u-5),1.6); if(s.x>520) s.x=520; } }
+  dnPose(G.clock); const H=G0.host; if(H&&H.m.visible){ H.t+=dt; let q=0; for(let i=0;i<H.n;i++){ const b=26+((i*2.24+H.t*1.35)%742), a=(i%2?1:-1)*(0.75+0.5*Math.sin(i*7.3)); _dnO.position.set(a,DNG.road+0.05*Math.abs(Math.sin(H.t*5+i)),b); _dnO.rotation.set(0,Math.sin(i)*0.2,0.03*Math.sin(H.t*5+i)); _dnO.scale.setScalar(0.94+0.1*Math.sin(i*3.1)); _dnO.updateMatrix(); H.m.setMatrixAt(i,_dnO.matrix); if(i%9===0){ _dnO.position.x+=0.35; _dnO.position.y+=2.05; _dnO.scale.setScalar(0.85+0.25*Math.sin(H.t*11+i*5)); _dnO.updateMatrix(); H.f.setMatrixAt(q++,_dnO.matrix); } } H.m.instanceMatrix.needsUpdate=H.f.instanceMatrix.needsUpdate=true; } }
+/* the story goes on at home: the hero, his horse and his men stand again by the river of the camp */
+function dnLeave(){ const x=140, z=182, y=groundH(x,z); P.pos.set(x,y,z); HS.pos.set(x+2.4,groundH(x+2.4,z),z); G.squad.forEach((e,i)=>{ const a=x-3-i*2.4; e.pos.set(a,groundH(a,z+2),z+2); if(e.hold) e.hold={x:a,z:z+2}; }); G.checkpoint={x,z}; dnShow(false); }
+/* the floor of the road */
+{ const _f=floorAt; floorAt=function(x,z){ if(!BRG.built||!inDan(x)) return _f(x,z); const a=DN.x-x, b=DN.z-z, e=DNG.n*DNG.pitch-5.5; if(Math.abs(a)<2.4&&b>-15.3&&b<e+20) return Math.max(danH(a,b),b<-5.4?lerp(danH(0,-15)+0.08,DNG.road,clamp((b+15)/9.6,0,1)):b<e?DNG.road:lerp(DNG.road,danH(0,e+16),clamp((b-e)/22,0,1))); return _f(x,z); };
+  const _d=deepAt; deepAt=function(x,z){ return BRG.built&&inDan(x)&&Math.abs(DN.x-x)<2.4?false:_d(x,z); }; }
+{ const _t=updateTOD; updateTOD=function(dt){ _t(dt); if(DNG.on&&!ULTRA.on){ scene.fog.near*=2.2; scene.fog.far*=4.2; } }; }
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); const on=inDan(P.pos.x); if(on!==DNG.on) dnShow(on); if(!on) return; if(RIDGE) RIDGE.visible=false; if(ULTRA.far) ULTRA.far.visible=false; if(!ULTRA.on&&camera.far!==1500){ camera.far=1500; camera.updateProjectionMatrix(); } if(G.state==='play'||G.state==='choice'||G.state==='cine') dnTick(Math.min(real,0.1)); }; }
+/* =====================================================================================================
    HOW A CHOICE LOOKS. No boxes: lines of speech beside the speaker. The line under the hand is lit by a stroke of gold paint and
    marked with a bronze arrowhead, and only it says what it means. Mouse, 1-3, arrows or W/S with Enter or E, or a tap.
    The same look serves the answers (49), the prisoner (index.html) and the plan of the raid (45).
@@ -13508,7 +13603,7 @@ try{ (function(){ if(isTouch||LITE) return; let s=77; const r=()=>{ s=(s*16807)%
   const mk=(P,N,U,C,I)=>{ const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P,3)); g.setAttribute('normal',new T3.Float32BufferAttribute(N,3)); g.setAttribute('uv',new T3.Float32BufferAttribute(U,2)); g.setAttribute('color',new T3.Float32BufferAttribute(C,3)); g.setIndex(I); return g; };
   const m1=new T3.MeshLambertMaterial({vertexColors:true,side:T3.DoubleSide}), m2=new T3.MeshLambertMaterial({map:plume,alphaTest:0.35,side:T3.DoubleSide,vertexColors:true}); windify(m1,7); windify(m2,7);
   const M=new T3.Matrix4(), Q=new T3.Quaternion(), E=new T3.Euler(), S=new V(), W=new V(), byCell=new Map(); /* thickets, not a hedge: clumps with gaps of open water between them */
-  for(let i=0;i<300;i++){ const cx=-290+r()*580, sd=r()<0.5?-1:1, z0=riverZ(cx); if(Math.abs(cx-FORD.x)<13||Math.abs(cx-BRG.x)<12) continue; const n=6+r()*16|0, R=0.6+r()*1.5; for(let k=0;k<n;k++){ const a=r()*TAU, d=R*Math.sqrt(r()), x=cx+Math.cos(a)*d*1.5, z=z0+sd*(8+r()*3.6)+Math.sin(a)*d*0.5, vd=riverVd(x,z); if(vd<7.2||vd>12||trailDist(x,z)<2.5) continue; const h=groundH(x,z), key=Math.floor(x/60), sc=0.72+r()*0.42; if(!byCell.has(key)) byCell.set(key,[]); byCell.get(key).push(M.compose(W.set(x,h-0.05,z),Q.setFromEuler(E.set((r()-0.5)*0.14,0.6+(r()-0.5)*1.3,(r()-0.5)*0.14)),S.set(sc,sc*(0.9+r()*0.25),sc)).clone()); } }
+  for(let i=0;i<300;i++){ const cx=-290+r()*580, sd=r()<0.5?-1:1, z0=riverZ(cx); if(Math.abs(cx-FORD.x)<13) continue; const n=6+r()*16|0, R=0.6+r()*1.5; for(let k=0;k<n;k++){ const a=r()*TAU, d=R*Math.sqrt(r()), x=cx+Math.cos(a)*d*1.5, z=z0+sd*(8+r()*3.6)+Math.sin(a)*d*0.5, vd=riverVd(x,z); if(vd<7.2||vd>12||trailDist(x,z)<2.5) continue; const h=groundH(x,z), key=Math.floor(x/60), sc=0.72+r()*0.42; if(!byCell.has(key)) byCell.set(key,[]); byCell.get(key).push(M.compose(W.set(x,h-0.05,z),Q.setFromEuler(E.set((r()-0.5)*0.14,0.6+(r()-0.5)*1.3,(r()-0.5)*0.14)),S.set(sc,sc*(0.9+r()*0.25),sc)).clone()); } }
   const g1=mk(P,N,U,C,I), g2=mk(P2,N2,U2,C2,I2); for(const L of byCell.values()) for(const [g,m] of [[g1,m1],[g2,m2]]){ const o=new T3.InstancedMesh(g,m,L.length); L.forEach((q,i)=>o.setMatrixAt(i,q)); o.computeBoundingSphere(); o.receiveShadow=true; scene.add(o); }
 })(); }catch(err){ console.warn('reeds',err); }
 /* ======================================================================

@@ -26,8 +26,16 @@ const WPOST={x:163,z:401};
 const FC={x:LND.x+2400,z:160,R:59}, inFor=x=>x>LND.x+1500;
 function forH(x,z){ const q=Math.hypot(x,z-9); return 12+(Math.sin(x*0.07)*Math.cos(z*0.06)*0.9+Math.sin(x*0.21+z*0.17)*0.16)*smooth(13,30,q)+2.2*smooth(38,90,q); }
 const inWheat=(x,z,m)=>x>SELO.field.x0-m&&x<SELO.field.x1+m&&z>SELO.field.z0-m&&z<SELO.field.z1+m;
+/* THE ISTROS (51b): the low left bank, 780 m of water to the south, the high right bank. Local measure: a goes west to east, b to the south, towards the water;
+   the edge of the water at the bridge is b = -10 */
+const DN={x:-8192,z:0,W:780}, inDan=x=>x<-4000;
+function danE(a,b){ return b+10-(5*Math.sin(a*0.011+0.7)+2.5*Math.sin(a*0.037+1))*smooth(16,70,Math.abs(a)); }   /* how far out into the water */
+const danW=a=>DN.W+22*Math.sin(a*0.0061)+9*Math.sin(a*0.023+2);
+function danH(a,b){ const e=danE(a,b), n=Math.sin(a*0.043+1)*Math.cos(b*0.037)*0.5+Math.sin(a*0.11+b*0.08)*0.22;
+  if(e<=0){ const s=-e, q=smooth(9,44,Math.hypot(a,(b+18)*1.2)); return WATER_Y+Math.min(s*0.13,1.15)+smooth(8,60,s)*(0.45+n*q)+n*0.5*q*smooth(5,14,s)+7*smooth(260,1100,s)*(0.7+0.3*Math.sin(a*0.004)); }
+  const f=e-danW(a); if(f>0) return WATER_Y+Math.min(f*0.25,3)+(52+16*Math.sin(a*0.0052+1)+9*Math.sin(a*0.017)+n*5)*smooth(14,170,f)+55*smooth(170,900,f)*(0.6+0.4*Math.sin(a*0.0031+2)); return WATER_Y-Math.min(7.5,Math.min(e*0.125,-f*0.2)); }
 /* how far a point is from the axis of the water: under 9 it is the bed, about 9 to 12 the edge, more is the bank */
-function riverVd(x,z){ return inLand(x)?Math.max(0,9.5+x-LND.x-shoreX(z)):Math.abs(z-riverZ(x)); }
+function riverVd(x,z){ return inDan(x)?Math.max(0,9.5-danE(DN.x-x,DN.z-z)):inLand(x)?Math.max(0,9.5+x-LND.x-shoreX(z)):Math.abs(z-riverZ(x)); }
 /* 0 in a gate, 1 where the palisade stands */
 function seloShut(x,z){ const a=Math.atan2(x-SELO.x,z-SELO.z); let k=1; for(const g of SELO.gates){ const e=Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))*SELO.wall; k=Math.min(k,smooth(2.2,4.4,e)); } return k; }
 function seloBank(x,z,d){ const k=seloShut(x,z), a=(d-33.9)/2.6, b=(d-40.1)/2.2; return k*(1.45*Math.exp(-a*a)-0.95*Math.exp(-b*b)); }
@@ -51,14 +59,14 @@ const KURGANS=[[LOOK.x,LOOK.z,16,8],[62,42,10,3.5],[-72,72,12,4],[100,-118,14,5]
 const SCORCH=[[-125,-15],[118,18],[-40,-150],[148,-92],[60,120],[-150,40],[160,470]];   // the last is a bare patch in the grass until the raid of act II: then uAshK blackens it (67h-ash.js)
 const ASH_U={value:0};
 const WB={x0:-215,x1:215,z0:-210,z1:548};
-function clampWorld(p){ if(inFor(p.x)){ const dx=p.x-FC.x, dz=p.z-FC.z, d=Math.hypot(dx,dz); if(d>FC.R){ p.x=FC.x+dx/d*FC.R; p.z=FC.z+dz/d*FC.R; } return; } if(inLand(p.x)){ p.z=clamp(p.z,-214,542); p.x=clamp(p.x,LND.x+shoreX(p.z)-16,LND.x+214); return; } p.x=clamp(p.x,WB.x0,WB.x1); p.z=clamp(p.z,WB.z0,WB.z1); }
+function clampWorld(p){ if(inDan(p.x)){ p.x=clamp(p.x,DN.x-150,DN.x+150); p.z=clamp(p.z,DN.z-800,DN.z+120); return; } if(inFor(p.x)){ const dx=p.x-FC.x, dz=p.z-FC.z, d=Math.hypot(dx,dz); if(d>FC.R){ p.x=FC.x+dx/d*FC.R; p.z=FC.z+dz/d*FC.R; } return; } if(inLand(p.x)){ p.z=clamp(p.z,-214,542); p.x=clamp(p.x,LND.x+shoreX(p.z)-16,LND.x+214); return; } p.x=clamp(p.x,WB.x0,WB.x1); p.z=clamp(p.z,WB.z0,WB.z1); }
 const roadD=(L,x,z,d)=>{ for(let i=0;i<L.length-1;i++){ const a=L[i], b=L[i+1]; if(Math.abs(z-(a.z+b.z)/2)>Math.abs(a.z-b.z)/2+10) continue; d=Math.min(d,segDist(x,z,a,b)); } return d; };
 function trailDist(x,z){ if(inLand(x)) return roadD(LROAD,x-LND.x,z,roadD(LDOWN,x-LND.x,z,1e9)); let d=x>30&&z>370?roadD(WROAD,x,z,1e9):1e9; for(let i=0;i<TRAIL.length-1;i++){ const a=TRAIL[i], b=TRAIL[i+1]; if(Math.abs(z-(a.z+b.z)/2)>Math.abs(a.z-b.z)/2+10) continue; d=Math.min(d,segDist(x,z,a,b)); } return d; }
 function segDist(x,z,a,b){const vx=b.x-a.x,vz=b.z-a.z,wx=x-a.x,wz=z-a.z;const t=clamp((wx*vx+wz*vz)/(vx*vx+vz*vz),0,1);return Math.hypot(wx-vx*t,wz-vz*t);}
 function groundH(x,z){ let h=groundH0(x,z);
   for(const a of ARENA_EXCL){ if(a.soft) continue; const d=Math.hypot(x-a.x,z-a.z); if(d<a.R+16){ if(a.h0===undefined) a.h0=groundH0(a.x,a.z); h=lerp(a.h0,h,smooth(a.R+1.8,a.R+16,d)); if(a===SELO&&d>28&&d<44) h+=seloBank(x,z,d); } }
   return h; }
-function groundH0(x,z){ if(inFor(x)) return forH(x-FC.x,z-FC.z); if(inLand(x)) return landH(x-LND.x,z);
+function groundH0(x,z){ if(inDan(x)) return danH(DN.x-x,DN.z-z); if(inFor(x)) return forH(x-FC.x,z-FC.z); if(inLand(x)) return landH(x-LND.x,z);
   let h=Math.sin(x*0.045)*Math.cos(z*0.04)*2.2+Math.sin(x*0.13+z*0.09)*0.7+Math.cos(z*0.17-x*0.07)*0.45;
   h+=Math.sin(x*0.011+1.3)*Math.cos(z*0.009)*3.2;
   const flat=Math.min(smooth(66,112,Math.hypot(x-CAMP.x,z-CAMP.z)),smooth(12,34,Math.hypot(x-PCAMP.x,z-PCAMP.z)));
@@ -75,7 +83,7 @@ function groundH0(x,z){ if(inFor(x)) return forH(x-FC.x,z-FC.z); if(inLand(x)) r
 const WATER_Y=-0.55; let RIVER=null;
 function waterDepth(x,z){ return riverVd(x,z)<11?WATER_Y-groundH(x,z):-1; }
 const inField=(x,z)=>x>-40&&x<-14&&z>60&&z<92;
-function scorchAt(x,z){ if(inLand(x)) return 0; let b=0; for(const f of SCORCH){const dd=Math.hypot(x-f[0],z-f[1]); b=Math.max(b,1-smooth(6,22,dd));} return b;}
+function scorchAt(x,z){ if(inLand(x)||inDan(x)) return 0; let b=0; for(const f of SCORCH){const dd=Math.hypot(x-f[0],z-f[1]); b=Math.max(b,1-smooth(6,22,dd));} return b;}
 
 
 function canvasTex(w,h,draw,srgb){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new T3.CanvasTexture(c); if(srgb!==false) t.colorSpace=T3.SRGBColorSpace; t.anisotropy=4; return t; }

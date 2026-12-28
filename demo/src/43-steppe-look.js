@@ -1,7 +1,7 @@
 /* ================= The look of the steppe: short grass underfoot and a real sky ================= */
 // ---------- short grass: one draw call that follows the camera; height, colour and density come from textures baked from the ground ----------
 /* the place of a point of either land in a texture baked from the ground */
-const LAND_UV=(nx,nz)=>p=>`((clamp(${p}.x>4000.0?${p}-vec2(${LND.x.toFixed(1)},0.0):${p},vec2(-240.0),vec2(240.0,560.0))+240.0)/2.0+0.5+vec2(0.0,${p}.x>4000.0?${nz/2}.0:0.0))/vec2(${nx}.0,${nz}.0)`;
+const LAND_UV=(nx,nz)=>p=>`((clamp(${p}.x>4000.0?${p}-vec2(${LND.x.toFixed(1)},0.0):${p}.x<-4000.0?${p}-vec2(${DN.x.toFixed(1)},0.0):${p},vec2(-240.0),vec2(240.0,560.0))+240.0)/2.0+0.5+vec2(0.0,${p}.x>4000.0?${nz/2}.0:0.0))/vec2(${nx}.0,${nz}.0)`;
 const TURF={mesh:null,N:0};
 if(GROUND_MESH&&!isTouch) try{ (function(){
   const pr=GROUND_MESH.geometry.parameters, nx=pr.widthSegments+1, nz=pr.heightSegments+1, pos=GROUND_MESH.geometry.attributes.position, col=GROUND_MESH.geometry.attributes.color, H=new Uint16Array(nx*nz*4), hf=T3.DataUtils.toHalfFloat;
