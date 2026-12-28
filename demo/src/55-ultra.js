@@ -98,14 +98,16 @@ function ultraBuild(){
       draw(aoM,aoRT); draw(airM,this.renderToScreen?null:write); }};
 
   // ---- the film: a neutral photographic curve instead of the warm painted one
-  const FF=ULTRA.FF={tDiffuse:{value:null},uExp:FIN.uniforms.uExp,uE:{value:1},uSat:{value:1},uTint:{value:new T3.Vector3(1,1,1)},uRes:FIN.uniforms.uRes,uT:{value:0}};
-  const film=new T3.ShaderPass({uniforms:FF,vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',fragmentShader:`uniform sampler2D tDiffuse; uniform float uExp,uE,uSat,uT; uniform vec3 uTint; uniform vec2 uRes; varying vec2 vUv;
+  const FF=ULTRA.FF={tDiffuse:{value:null},uExp:FIN.uniforms.uExp,uE:{value:1},uSat:{value:1},uTint:{value:new T3.Vector3(1,1,1)},uRes:FIN.uniforms.uRes,uT:{value:0},uN:{value:0}};
+  const film=new T3.ShaderPass({uniforms:FF,vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',fragmentShader:`uniform sampler2D tDiffuse; uniform float uExp,uE,uSat,uT,uN; uniform vec3 uTint; uniform vec2 uRes; varying vec2 vUv;
       vec3 agx(vec3 c){ const mat3 M=mat3(0.842479062253094,0.0423282422610123,0.0423756549057051,0.0784335999999992,0.878468636469772,0.0784336,0.0792237451477643,0.0791661274605434,0.879142973793104);
         const mat3 I=mat3(1.19687900512017,-0.0528968517574562,-0.0529716355144438,-0.0980208811401368,1.15190312990417,-0.0980434501171241,-0.0990297440797205,-0.0989611768448433,1.15107367264116);
         c=clamp((log2(max(M*c,vec3(1e-6)))+12.47393)/16.5,0.0,1.0); vec3 x2=c*c, x4=x2*x2; c=15.5*x4*x2-40.14*x4*c+31.96*x4-6.868*x2*c+0.4298*x2+0.1191*c-0.00232;
         c=pow(max(c,vec3(0.0)),vec3(1.46)); float l=dot(c,vec3(0.2126,0.7152,0.0722)); c=l+(c-l)*uSat*1.28; return clamp(I*c,0.0,1.0); }
       void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 e=1.0/uRes; vec3 n=texture2D(tDiffuse,vUv+vec2(e.x,0.0)).rgb+texture2D(tDiffuse,vUv-vec2(e.x,0.0)).rgb+texture2D(tDiffuse,vUv+vec2(0.0,e.y)).rgb+texture2D(tDiffuse,vUv-vec2(0.0,e.y)).rgb; c=max(c+clamp((c-n*0.25)*0.16,-0.12*c,0.12*c),vec3(0.0));
-        vec2 d=vUv-0.5; c*=uTint*uExp*uE*(1.0-dot(d,d)*0.26); c=agx(c); float g=fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.0,vec2(12.9898,78.233)))*43758.5453)-0.5; c+=g*0.012*(1.0-c.g*0.6); gl_FragColor=vec4(c,1.0); }`});
+        vec2 d=vUv-0.5; c*=uTint*uExp*uE*(1.0-dot(d,d)*0.26);
+        /* by night the eye sees with its rods: in the dark red goes black and all else is blue-grey, only what a fire lights keeps its colour */
+        if(uN>0.01){ float rod=dot(c,vec3(0.07,0.55,0.38)), lum=dot(c,vec3(0.2126,0.7152,0.0722)), warm=smoothstep(1.6,3.4,c.r/max(c.b,1e-4))*smoothstep(0.16,0.5,lum); c=mix(c,rod*vec3(0.74,0.93,1.24),uN*0.56*(1.0-smoothstep(0.10,0.9,lum))*(1.0-warm)); } c=agx(c); float g=fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.0,vec2(12.9898,78.233)))*43758.5453)-0.5; c+=g*0.012*(1.0-c.g*0.6); gl_FragColor=vec4(c,1.0); }`});
   film.uniforms=FF; film.material.uniforms=FF; film.enabled=false; composer.insertPass(air,1); composer.addPass(film);
 
   Object.assign(ULTRA,{ready:true,sky0:sky.material,dome,far,air,film,depthOn,depthOff,CL,SK,strip,clRT,skyM,skyRT,draw,tiles:TX*TY,i:0,a:0,first:true});
@@ -139,7 +141,7 @@ function ultraTick(real){ if(!ULTRA.on) return; const S=todSample(TOD.cur), n=S.
   U.CL.uT.value+=real*6; U.CL.uSun.value.copy(n>0.5?SUN_OFF:U.skyDir).normalize(); if(U.CL.uSun.value.y<0.05) U.CL.uSun.value.y=0.05; U.CL.uCov.value=lerp(0.5,0.95,STORM_U.value);
   if(U.first){ U.first=false; U.strip(U.clRT[0],-1); U.strip(U.clRT[1],-1); } else { U.strip(U.clRT[(U.a+2)%3],U.i++); su.uMix.value=U.i/U.tiles; if(U.i>=U.tiles){ U.i=0; U.a=(U.a+1)%3; su.uA.value=U.clRT[U.a].texture; su.uB.value=U.clRT[(U.a+1)%3].texture; su.uMix.value=0; } }
   if(n<0.02) sunSprite.visible=false; else sunSprite.visible=false; STARS.scale.setScalar(6); MOON.position.sub(camera.position).multiplyScalar(6).add(camera.position); MOON.scale.setScalar(240);
-  U.FF.uE.value=lerp(lerp(2.0,1.5,clamp((el-0.3)/0.5,0,1)),1.6,n); const low=(1-n)*clamp((0.26-el)/0.18,0,1); U.FF.uE.value*=1-0.24*low; U.FF.uTint.value.set(1+0.10*low,1-0.05*low,1-0.13*low); U.FF.uSat.value=lerp(0.86+0.42*low,0.8,n); su.uGlow.value=low; U.FF.uT.value=G.clock; if(bloomPass){ bloomPass.strength=0.22+0.2*n; } }
+  U.FF.uE.value=lerp(lerp(2.0,1.5,clamp((el-0.3)/0.5,0,1)),1.3,n); const low=(1-n)*clamp((0.26-el)/0.18,0,1); U.FF.uE.value*=1-0.24*low; U.FF.uTint.value.set(1+0.10*low,1-0.05*low,1-0.13*low); U.FF.uSat.value=lerp(0.86+0.42*low,0.8,n); su.uGlow.value=low; U.FF.uT.value=G.clock; U.FF.uN.value=n; if(bloomPass){ bloomPass.strength=0.22+0.2*n; } }
 { const _p=FEAT.post; FEAT.post=function(real){ _p(real); ultraTick(real);
     if(ULTRA.on&&!ULTRA.told&&G.state==='play'&&!G.cine){ ULTRA.slowT=Math.max(0,ULTRA.slowT+(real>1/22?real:-real)); if(ULTRA.slowT>12){ ULTRA.told=true; toast('«Ультра» заважка для цієї відеокарти. Легшу графіку можна обрати в налаштуваннях'); } } }; }
 if(TOP()>0) ultraSwitch(true);
