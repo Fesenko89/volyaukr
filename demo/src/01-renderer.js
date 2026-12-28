@@ -31,6 +31,9 @@ let renderer, RENDER_FB=0;
 let CTX_LOST=false, CTX_FLOOR=0, CTX_T=0;
 try{ CTX_FLOOR=+(sessionStorage.getItem('volya_ctxfloor')||0)||0; }catch(e){}
 if(RENDER_FB) CTX_FLOOR=Math.max(CTX_FLOOR,RENDER_FB>=2?3:2);
+// the browser fell while a new game was starting (67k leaves the mark): from now on a lighter picture; the two heaviest looks give way to «авто», and the player is told
+let START_FELL=false; try{ START_FELL=localStorage.getItem('volya_start')==='1'; if(START_FELL){ localStorage.removeItem('volya_start'); CTX_FLOOR=Math.max(CTX_FLOOR,2); const q=/max|ultra/.test(localStorage.getItem('volya_quality')||''); START_FELL=q;
+  if(q){ localStorage.setItem('volya_quality','auto'); const o=JSON.parse(localStorage.getItem('volya_settings')||'{}')||{}; o.q='auto'; localStorage.setItem('volya_settings',JSON.stringify(o)); } } }catch(e){}
 function ctxMsg(text,btn){ try{ const f=$('#fail'); f.hidden=false; let p=f.querySelector('p'); if(!p){ p=document.createElement('p'); f.appendChild(p); } p.textContent=text;
     let b=f.querySelector('button'); if(btn&&!b){ b=document.createElement('button'); b.type='button'; b.className='btn'; b.textContent='Перезапустити гру'; b.style.marginTop='14px';
       b.addEventListener('click',()=>{ try{ if(window.__volyaArena) sessionStorage.setItem('volya_rejoin','1'); }catch(e){} location.reload(); }); f.appendChild(b); }
