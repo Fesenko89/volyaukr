@@ -18,6 +18,7 @@ function nightFrom(){ const o=DEEDS.o||{}; for(const w of pWagons) if(!w.burned)
 /* the herd can always be won back: a horse the Persians took follows Argis again when he rides close by, and after a fall the free ones wait by the squad */
 { let t=0; const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(G.state!=='play'||!G.night||!NIGHT.cut||NIGHT.done||OR.on||P.dead) return; t-=real; if(t>0) return; t=0.3; const H=NIGHT.horses; let back=0;
     if(P.mounted) for(const h of H) if(h.state==='taken'&&Math.hypot(h.pos.x-P.pos.x,h.pos.z-P.pos.z)<9&&!ents.some(e=>e.kind==='rider'&&e.hostile&&!e.dead&&Math.hypot(e.pos.x-h.pos.x,e.pos.z-h.pos.z)<7)){ h.state='free'; back++; } if(back) toast('Коні знову йдуть за тобою');
+    const near=H.some(h=>h.state==='free'&&Math.hypot(h.pos.x-P.pos.x,h.pos.z-P.pos.z)<70); if(!near&&P.mounted&&H.some(h=>h.state==='free')){ if(!NIGHT.far) toast('Табун відстав: притримай коня, хай наздожене'); NIGHT.far=true; } else if(near) NIGHT.far=false;
     const lost=!H.some(h=>h.state==='free'); if(lost!==!!NIGHT.lost){ NIGHT.lost=lost; if(lost) setObjective('Перси відбили табун. Проїдь поруч із кіньми, і вони підуть за тобою',PL); else setObjective('Жени табун до кургану',RV); } }; }
 { const _r=respawn; respawn=function(){ const r=_r(); if(G.night&&NIGHT.cut&&!NIGHT.done&&!OR.on) NIGHT.horses.forEach((h,i)=>{ if(h.state==='free'){ const a=i*0.9; h.pos.set(P.pos.x+Math.sin(a)*(7+i%3*2),0,P.pos.z+8+Math.cos(a)*4); h.speed=0; } }); return r; }; }
 

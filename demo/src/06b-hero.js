@@ -34,7 +34,7 @@ const _lean=new T3.Vector3();
 const STAGE={akinak:{r:'S_a_r',l:'S_a_l',u:'S_a_u',o:'S_a_o',H:'S_a_H',t:'S_a_t',J:'S_a_J'}, sagaris:{r:'S_g_r',l:'S_a_u',u:'S_a_u',o:'S_g_o',H:'S_g_H',t:'S_a_t',J:'S_g_J'}, spear:{r:'S_p_r',l:'S_p_k',u:'S_p_k',o:'S_a_o',H:'S_p_H',t:'S_p_t',k:'S_p_k',J:'S_a_J'}};
 function stageOf(w,dir,st,shield){ const T=STAGE[w==='wood'?'akinak':w]; let n=st||(T&&T[dir])||'S_'+dir; if(shield){ if(n==='S_g_r') n='S_a_r'; else if(n==='S_g_H') n='S_a_H'; } return n; }
 /* bent low: what he plays when he creeps. CRA.on is set by the game (63-village.js); the speeds are those of the planted foot in the clip */
-const CRA={on:false,g:0}, CR_V={C_Creep:0.526,C_Prowl:1.506}, LOW_CLIPS=()=>Object.fromEntries(['C_Creep','C_Prowl','C_Lurk','C_Seize','C_Haul','C_Toss'].filter(n=>peopleClips()[n]).map(n=>[n,peopleClips()[n]]));
+const CRA={on:false,g:0}, CR_V={C_Creep:0.526,C_Prowl:1.506}, LOW_CLIPS=()=>Object.fromEntries(['C_Creep','C_Prowl','C_Lurk','C_Seize','C_Haul','C_Toss','C_Quern','C_Chop','C_Stir'].filter(n=>peopleClips()[n]).map(n=>[n,peopleClips()[n]]));
 function rigBody(model,K,o){ const me=!o;
   const mats=[], root=new T3.Group(), body=new T3.Group(); root.add(body);
   model.scale.setScalar(K); body.add(model);

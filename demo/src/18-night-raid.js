@@ -60,13 +60,13 @@ function updateNight(dt){
   const hx=Math.sin(P.heading), hz=Math.cos(P.heading);
   for(const h of NIGHT.horses){
     if(h.state==='free'){ const back=6+((h.slot/3)|0)*3.4, side=((h.slot%3)-1)*3.2; const tx=P.pos.x-hx*back+hz*side, tz=P.pos.z-hz*back-hx*side, fx=tx-h.pos.x, fz=tz-h.pos.z, fl=Math.hypot(fx,fz);
-      if(fl>70){ h.speed=lerp(h.speed,0,dt*2); } else { const sp=fl>1.5?Math.min(fl*1.3,17.5):Math.min(P.speed,17); if(fl>0.6) h.facing=turnTo(h.facing,Math.atan2(fx,fz),3*dt); h.speed=lerp(h.speed,sp,Math.min(1,dt*2.5)); }
+      if(fl>70){ /* left behind they do not stop: they come after him at a trot */ h.facing=turnTo(h.facing,Math.atan2(fx,fz),2*dt); h.speed=lerp(h.speed,8,dt*2); } else { const sp=fl>1.5?Math.min(fl*1.3,17.5):Math.min(P.speed,17); if(fl>0.6) h.facing=turnTo(h.facing,Math.atan2(fx,fz),3*dt); h.speed=lerp(h.speed,sp,Math.min(1,dt*2.5)); }
       for(const e of ents){ if(e.kind==='rider'&&!e.dead&&e.hostile&&Math.hypot(e.pos.x-h.pos.x,e.pos.z-h.pos.z)<3){ h.state='taken'; toast('Перси відбили коня',true); break; } } }
     else if(h.state==='taken'){ const fx=h.home.x-h.pos.x, fz=h.home.z-h.pos.z, fl=Math.hypot(fx,fz); if(fl>1){ h.facing=turnTo(h.facing,Math.atan2(fx,fz),3*dt); h.speed=lerp(h.speed,5,dt*2); } else h.speed=0; }
     h.pos.x+=Math.sin(h.facing)*h.speed*dt; h.pos.z+=Math.cos(h.facing)*h.speed*dt;
     h.H.root.position.set(h.pos.x,groundH(h.pos.x,h.pos.z),h.pos.z); h.H.root.rotation.y=h.facing; animHorse(h.H,dt,h.speed,h.state==='tied');
     if(h.speed>9){ h.dust=(h.dust||0)+dt*h.speed*0.3; if(h.dust>1){ h.dust=0; hoofDust(h.pos,h.facing,h.speed); } } }
-  if(NIGHT.cut&&P.mounted&&dP(RV)<24){ const n=NIGHT.horses.filter(h=>h.state==='free'&&Math.hypot(h.pos.x-P.pos.x,h.pos.z-P.pos.z)<45).length; if(n>0) finishNight(n); }
+  if(NIGHT.cut&&P.mounted&&dP(RV)<24){ const n=NIGHT.horses.filter(h=>h.state==='free'&&Math.hypot(h.pos.x-P.pos.x,h.pos.z-P.pos.z)<45).length; /* those who lag a little are waited for */ if(n>0){ NIGHT.wait=(NIGHT.wait||0)+dt; if(NIGHT.wait>12||n===NIGHT.horses.filter(h=>h.state==='free').length) finishNight(n); } }
   if(!NIGHT.cut&&P.mounted&&dP(PL)<45&&!NIGHT.mountWarn){ NIGHT.mountWarn=true; bark('Аргіс',LINE('night-raid.arhis.04'),2.6); }
 }
 function finishNight(n){
