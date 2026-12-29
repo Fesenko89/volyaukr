@@ -250,7 +250,7 @@ class Wound:
         for o,P0,sd in zip(s.o,s.P0,(1,-1)):
             P=[];C=[]
             for u,v in P0:
-                a=abs(v); hh=s.side(u,sd); d=hh+a*(s.R-hh)/s.R; rag=(.0009*NZ.noise(V((u*300,sd*9,1)))+.0005*NZ.noise(V((u*1100,sd*5,4))))*math.exp(-a/.0022)*(hh>1e-4); p=V((WC.x,WC.y,0))+s.ux*u+s.vx*(sd*(d+rag)); inn=max(0,1-(u/s.L)**2)**.5 if abs(u)<s.L else 0; sw=inn*(.0030*math.exp(-((d-hh-.0032)/.0042)**2)+.0024*math.exp(-((d-hh-.008)/.009)**2)*(1+.35*NZ.noise(V((u*120,sd*3,8))))); roll=-inn*.0046*math.exp(-a/.0010)*(1 if hh>1e-4 else .35); z=s.h(p)+.0011+sw+roll+s.lift(u,sd*(d+rag)); P.append((p.x,p.y,z)); ed=sm(0,1,min(1,(1.25*s.L-abs(u))/.0085))*sm(0,1,min(1,(s.R-a)/.016)); red=inn*((.62 if SH=='sew' else .95)*math.exp(-a/.0042)+.42*math.exp(-a/.013)*(1+.5*NZ.noise(V((u*90,v*90,6))))); dk=inn*math.exp(-a/.0008)*(.85 if hh>2e-4 else .55)
+                a=abs(v); hh=s.side(u,sd); d=hh+a*(s.R-hh)/s.R; rag=(.0009*NZ.noise(V((u*300,sd*9,1)))+.0005*NZ.noise(V((u*1100,sd*5,4))))*math.exp(-a/.0022)*(hh>1e-4); p=V((WC.x,WC.y,0))+s.ux*u+s.vx*(sd*(d+rag)); inn=max(0,1-(u/s.L)**2)**.5 if abs(u)<s.L else 0; hs,swl=(hh,inn) if SH=='sew' else (s.gap(u),inn**2.6); sw=swl*(.0030*math.exp(-((d-hs-.0032)/.0042)**2)+.0024*math.exp(-((d-hs-.008)/.009)**2)*(1+.35*NZ.noise(V((u*120,sd*3,8))))); roll=-inn*.0046*math.exp(-a/.0010)*(1 if hh>1e-4 else .35); z=s.h(p)+.0011+sw+roll+s.lift(u,sd*(d+rag)); P.append((p.x,p.y,z)); ed=sm(0,1,min(1,(1.25*s.L-abs(u))/.0085))*sm(0,1,min(1,(s.R-a)/.016)); red=inn*((.62 if SH=='sew' else .95)*math.exp(-a/.0042)+.42*math.exp(-a/.013)*(1+.5*NZ.noise(V((u*90,v*90,6))))); dk=inn*math.exp(-a/.0008)*(.85 if hh>2e-4 else .55)
                 for hu,hv,hr in s.dots: dk=max(dk,math.exp(-((u-hu)**2+(sd*d-hv)**2)/(hr*hr)))
                 C.append((min(1,red),min(1,dk),max(0,ed),1))
             setco(o,P); o.data.color_attributes['w'].data.foreach_set('color',np.array(C,np.float32).ravel())
@@ -262,6 +262,9 @@ class Wound:
                 # from the edge down: skin 2 mm, the yellow fat bulging under it, the slit in the muscle
                 w_=np.interp(a,[0,.25,.42,.60,.78,.90,1.],[0,.34,.62,.94,1.16,1.10,1.02]); dz=np.interp(a,[0,.25,.42,.60,.78,.90,1.],[.0135,.0120,.0095,.0068,.0044,.0024,.0004]); v=sd*(g_*w_+.0006+(.0007*n1+.00035*n2)*(a<.95)*k); p=V((WC.x,WC.y,0))+s.ux*u+s.vx*v; H.append((p.x,p.y,s.h(p)+.0008-.0018*(1-k)-dz*(.25+.75*k)+.0011*n1*(a<.9)*k+.0005*n2+s.lift(u,sd*(g_+.001))*a)); D.append((min(1,dz/.0135),.5+.5*n1,k,1))
         setco(s.hole,H); s.hole.data.color_attributes['d'].data.foreach_set('color',np.array(D,np.float32).ravel())
+    def skin(s,u,v):
+        """a point on the swollen skin itself"""
+        x=u*s.L; g_=s.gap(x); d=math.copysign(g_+abs(v),v); p=V((WC.x,WC.y,0))+s.ux*x+s.vx*d; inn=max(0,1-u*u)**.5; e=abs(v); p.z=s.h(p)+.0011+inn*(.0030*math.exp(-((e-.0032)/.0042)**2)+.0024*math.exp(-((e-.008)/.009)**2))-inn*.0046*math.exp(-e/.0010)*(1 if g_>1e-4 else .35)+s.lift(x,d); return p
     def at(s,u,v,up=0):
         """a point of the skin: u along (−1…1), v metres across from the edge"""
         d=math.copysign(s.gap(u*s.L)+abs(v),v); p=V((WC.x,WC.y,0))+s.ux*u*s.L+s.vx*d; p.z=s.h(p)+.0025+up+s.lift(u*s.L,d); return p

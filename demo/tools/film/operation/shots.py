@@ -30,7 +30,7 @@ SHOTS['cut']=dict(d=5.0,init=supine,at=cut_at)
 def near_init(): supine(); chestuv()
 def near_at(t):
     cutting(t,.60,-.12,.060,0,True); ka,yt,yc=snip(t,.60,-.12,.060); h=hand(2,t,.0012); shoot((-.13+h[0],yc-.40+h[1],1.53+h[2]),(.0,yc-.010,1.185),34,(0,yc-.03,1.19),stop=4)
-SHOTS['near']=dict(d=3.6,init=near_init,at=near_at)
+SHOTS['near']=dict(d=2.2,init=near_init,at=near_at)
 def open_at(t):
     o=sm(.15,2.1,t); W_=lambda y,sd:lerp(.055,.140,o)*(.90+.10*math.cos((y+.15)*5)); SHIRT.set(W_,.008); hide_all=[hide(x) for x in alltools()]
     y1=-.20; y2=-.36; e1=SHIRT.edge(y1,1,W_(y1,1)); e2=SHIRT.edge(y2,1,W_(y2,1)); off=sm(2.5,3.2,t)
@@ -113,7 +113,7 @@ def pull_at(t):
     elif t<3.25: u=sm(2.7,3.25,t); q=(lerp(-.085,.004,u),lerp(-.120,.002,u),lerp(.045,.006,u)+.02*math.sin(u*math.pi))
     P=w0+V(q); L=nur.local('R',G['hook']); r=dict(T=P+V((0,0,.012)),rot=frame((.60,.50,-.60),(.10,.10,-1),'R'),off=tuple((L['index']+L['middle'])/2),g=G['hook'],pole=(-.7,-.8,-.5)); lp=(-.115,-.12); l=restat(nur,'L',V((lp[0],lp[1],top(*lp)+.010)),(.75,-.35,-.45),(.10,.1,-1)); l['pole']=(-.6,.7,-.5); nur.pose(dict(at=(-.49,-.29),yaw=math.radians(86),lean=.50,neck=(.62,-.05,0),R=r,L=l)); fp=(loc(nur.W['index_04_leaf_r'])+loc(nur.W['middle_04_leaf_r']))/2; place(GZ.o,fp+V((.002,.002,-.007)),(1,.3,0),(0,1,0)); GZ.soak(.35+.5*sm(3.2,4.3,t))
     h=hand(5,t,.0009); f=T if t>2.2 else w0; shoot((lerp(-.055,-.035,t/4.6)+h[0],WC.y+.225+h[1],1.485+h[2]),(WC.x+.006,WC.y-.004,WD.zc+key(t,[(0,.004),(2.2,.006),(3.4,.040),(4.6,.048)])),31,tuple(f),stop=5.6)
-SHOTS['pull']=dict(d=4.6,init=pull_init,at=pull_at)
+SHOTS['pull']=dict(d=3.5,init=pull_init,at=pull_at)
 def drop_init():
     global SHD; prone(); WD.set(.0045); cleaned(); BL.push(); SHD=shard(); stand(-.02,.40,1.335); dish(.03,.40,1.342); [rodmesh([(x,.33,1.349),(x+a,.47,1.349)],.0028,'t',steel) for x,a in((-.19,.01),(-.165,-.006),(-.14,.004))]
     g['light']('AREA',(.5,.0,1.9),5,.25,(1,.95,.86),(.03,.40,1.35))
@@ -138,12 +138,16 @@ ST_U=[-.80,-.52,-.24,.06,.36,.66]; CY=3.9
 def stitch_mesh():
     n=N('silk'); n.b.inputs['Base Color'].default_value=(.007,.0065,.009,1); g['setp'](n.b,Roughness=1.,Specular_IOR_Level=.05,Sheen_Weight=0,Coat_Weight=0,Metallic=0); n.k(n.bump(n.noise(5200,2),.8,.00012),n.b.inputs['Normal']); return n.m   # braided silk: matt, a little fluffy
 def sew_init():
-    global SILK,TH,ST_O,GZ; prone(); SILK=stitch_mesh(); TH=bez('thread',SILK,.00030,12,10); GZ=Gauze('c',.026,6); ST_O=[]
-    for i,u in enumerate(ST_U): o=bez('st%d'%i,SILK,.00036,7,8); k=bez('kn%d'%i,SILK,.00034,14,8); ST_O.append((o,k))
+    global SILK,TH,ST_O,GZ; prone(); SILK=stitch_mesh(); TH=bez('thread',SILK,.00036,25,8); GZ=Gauze('c',.026,6); ST_O=[]
+    for i,u in enumerate(ST_U): o=bez('st%d'%i,SILK,.00042,13,8); k=bez('kn%d'%i,SILK,.00034,14,8); ST_O.append((o,k))
 def stitchset(i,on):
     o,k=ST_O[i]; hide(o,not on); hide(k,not on)
     if not on: return
-    u=ST_U[i]; a,b=WD.at(u,.0062),WD.at(u,-.0062); setbez(o,lambda t:a.lerp(b,t)+V((0,0,.0008*math.sin(t*math.pi)-.0022*(1 if t in(0,1) else 0)))); c=a.lerp(b,.16)+V((0,0,.0006)); r=random.Random(i); e1=V((.003,.007,.0035)); e2=V((-.005,.005,.0030)); bow=lambda q:V((.0016*math.sin(q*3+i),-.0012*math.sin(q*3.1),.0016*math.sin(q*math.pi)-.0016*q*q)); setbez(k,lambda t: c+e1*(1-t/.3)+bow(1-t/.3) if t<.3 else c+e2*((t-.7)/.3)+bow((t-.7)/.3) if t>.7 else c+V((.0011*math.cos((t-.3)*31),.0011*math.sin((t-.3)*31),.0003+.0006*math.sin((t-.3)*20))))
+    u=ST_U[i]; Pq=[WD.skin(u,.0066*(1-q/6)) for q in range(12)]+[WD.skin(u,-.0066)]; W_=.0066
+    # the thread lies on the skin and is stretched over the hollow between the two edges
+    top_=max(p.z for p in Pq); Pq=[V((p.x,p.y,max(p.z+.0005,top_-.0009-.0022*abs(q/6-1)**3) if 0<q<12 else p.z-.0018)) for q,p in enumerate(Pq)]; a,b=Pq[0],Pq[-1]
+    def along(t): x=t*12; k=min(11,int(x)); return Pq[k].lerp(Pq[k+1],x-k)
+    setbez(o,along); c=along(.2)+V((0,0,.0005)); r=random.Random(i); e1=V((.003,.007,.0035)); e2=V((-.005,.005,.0030)); bow=lambda q:V((.0016*math.sin(q*3+i),-.0012*math.sin(q*3.1),.0016*math.sin(q*math.pi)-.0016*q*q)); setbez(k,lambda t: c+e1*(1-t/.3)+bow(1-t/.3) if t<.3 else c+e2*((t-.7)/.3)+bow((t-.7)/.3) if t>.7 else c+V((.0011*math.cos((t-.3)*31),.0011*math.sin((t-.3)*31),.0003+.0006*math.sin((t-.3)*20))))
 def sew_state(t,first=3):
     c=int(t//CY); p=t-c*CY; i=min(len(ST_U)-1,first+c); return c,p,i
 def sew_core(t,first=3,stop=99):
@@ -159,13 +163,13 @@ def sew_core(t,first=3,stop=99):
     sh=key(p,[(0,42),(1.55,42),(1.95,176),(3.3,176),(CY,42)]); rel=sm(1.50,1.62,p)*(1-sm(1.85,1.97,p)); T=np_(sh)+V((-.012,-.004,.016))*math.sin(max(0,min(1,(p-1.55)/.4))*math.pi); rol=key(p,[(0,35),(.55,40),(1.55,-48),(1.95,20),(3.0,45),(CY,35)]); a=(ux*.80+V((.05,.10,-.55))).normalized(); n0=Q(a,math.radians(rol))@V((.2,.75,-.6)); a_=a; tip=T+a*.004
     h=hold2(nur,'R',rel,G['holder'],G['shearO'],.018,.112,tip,a_,n0); h['pole']=(-.7,-.8,-.45)
     ta=np_(0)
-    ent,exi=WD.at(u,.0068),WD.at(u,-.0068); far=C+V((.075,.040,.035))
+    ent,exi=WD.skin(u,.0068),WD.skin(u,-.0068); far=C+V((.075,.040,.035))
     if p<1.6: setbez(TH,lambda q: ta.lerp(far,q)+V((0,0,-.030*math.sin(q*math.pi)))+V((0,.012*math.sin(q*6.3),0)))
     elif p<3.15:
-        k=sm(1.6,2.9,p); tail=ent+V((.020,.012,.012))*(1-.5*k); mid=exi.lerp(ta,.5)+V((0,0,-.022*(1-k))); 
+        k=sm(1.6,2.9,p); tail=ent+V((.020,.012,.011))*(1-.5*k); mid=exi.lerp(ta,.5)+V((0,0,-.022*(1-k))); 
         def path(q):
             if q<.25: return tail.lerp(ent,q/.25)
-            if q<.42: e=(q-.25)/.17; return ent.lerp(exi,e)+V((0,0,-.0045*math.sin(e*math.pi)))
+            if q<.42: e=(q-.25)/.17; return ent.lerp(exi,e)+V((0,0,-.0085*math.sin(e*math.pi)))
             e=(q-.42)/.58; return exi.lerp(mid,min(1,e*2)) if e<.5 else mid.lerp(ta,e*2-1)
         setbez(TH,path)
     else: setbez(TH,lambda q: ta+V((.004*math.sin(q*5),.016*q,-.040*q)))

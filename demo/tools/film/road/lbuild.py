@@ -141,8 +141,8 @@ def cabin(N,link,body):
     for x in(-.37,.37):
         g.box((x,.52,.02),(.25,.10,.27),q=4.5); g.box((x,.90,-.27),(.24,.33,.075),q=4,tw=lambda p:np.array([p[0],p[1],p[2]-.18*(p[1]+.33)])); g.box((x,1.33,-.40),(.12,.085,.045),q=4)
     g.box((0,.44,.35),(.80,.05,.75),q=8); g.box((0,1.00,.93),(.74,.13,.22),q=5); g.box((0,.72,.86),(.16,.22,.16),q=5); g.box((.37,1.09,.76),(.17,.055,.09),q=4); g.box((0,.66,.25),(.10,.12,.35),q=5); g.box((0,.80,-.62),(.70,.34,.10),q=6)
-    c=np.array([.37,1.03,.54]); u=np.array([1.,0,0]); v=np.array([0,.90,.43]); a=np.linspace(0,2*np.pi,41); g.tube([c+.185*(math.cos(t)*u+math.sin(t)*v) for t in a],.015,10,cap=False); w=np.cross(u,v)
+    c=np.array([.37,1.03,.45]); u=np.array([1.,0,0]); v=np.array([0,.90,.43]); a=np.linspace(0,2*np.pi,41); g.tube([c+.185*(math.cos(t)*u+math.sin(t)*v) for t in a],.015,10,cap=False); w=np.cross(u,v)
     for t in(.1,math.pi-.1,-math.pi/2): g.tube([c,c+.18*(math.cos(t)*u+math.sin(t)*v)],.014,8)
-    g.box(tuple(c),(.055,.05,.03)); g.tube([c,c+np.array([0,-.10,.26])],.03,10); g.tube([(.10,.62,.42),(.09,.90,.36)],.012,8); g.box((.09,.92,.355),(.025,.03,.025))
+    g.box(tuple(c),(.055,.05,.03)); g.tube([c,c+np.array([0,-.12,.35])],.03,10); g.tube([(.10,.62,.42),(.09,.90,.36)],.012,8); g.box((.09,.92,.355),(.025,.03,.025))
     p=mk('cabin',g.P,g.F,[inside(N)],link,sharp=45); p.parent=body
 def mt_(n,a,b): return n.mt('MULTIPLY',a,b)

@@ -1,8 +1,8 @@
 /* =====================================================================
    39. A DEEP RIVER: THE FORD IS THE ONLY WAY ACROSS
-   The channel is cut ~3 m deep everywhere except the ford. Argis and
-   his horse cannot enter water deeper than DEEP_RIVER; they slide along
-   the edge instead and get a hint toward the ford. NPCs that stray into
+   The channel is cut ~3 m deep everywhere except the ford. Water deeper
+   than DEEP_RIVER is swum (85-swim.js); where swimming is not allowed they
+   slide along the edge and get a hint toward the ford. NPCs that stray into
    the channel wade at chest height instead of sinking out of sight.
    ===================================================================== */
 const DEEP_RIVER=1.3;
@@ -11,7 +11,7 @@ const RIVERX={hintT:0, said:0, markT:0};
 { const _up=updatePlayer;
   updatePlayer=function(dt){
     const ox=P.pos.x, oz=P.pos.z; _up(dt);
-    if(P.dead||!deepAt(P.pos.x,P.pos.z)) return;
+    if(P.dead||!deepAt(P.pos.x,P.pos.z)||swimMay()) return;   // the old wall stands only where the story holds him: a fight, a raft, a scene
     if(!deepAt(ox,oz)){
       // slide along the edge: keep whichever axis of the step stays shallow
       if(!deepAt(P.pos.x,oz)) P.pos.z=oz; else if(!deepAt(ox,P.pos.z)) P.pos.x=ox; else { P.pos.x=ox; P.pos.z=oz; }

@@ -53,6 +53,14 @@
 - `models/fight.glb`: рухи з **Mesh2Motion** (https://github.com/Mesh2Motion/mesh2motion-app), файли рухів під CC0 1.0. Перекладено на скелет героя, перерізано й сповільнено чи пришвидшено до ваги зброї.
 - `models/legs.glb`: ноги з базового тіла **MakeHuman** (CC0 1.0), полотняна спідня зроблена для гри.
 
+# Плавання
+
+- `models/moves.glb`, рухи `C_Swim` і `C_Tread`: **Quaternius**, Universal Animation Library (https://quaternius.com/packs/universalanimationlibrary.html), CC0 1.0. Перекладено на скелет героя.
+
+# Мапи
+
+- `textures/map/*.webp`: намальовано для гри з її ж місцевості (`tools/map`).
+
 # Онлайн-арена
 
 - `lib/trystero.js`: **Trystero** 0.27.0 (Dan Motzenbecker, https://github.com/dmotz/trystero), ліцензія MIT, текст у `lib/trystero-LICENSE.txt`.

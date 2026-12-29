@@ -77,10 +77,31 @@ def put(D,F,who,R,B,gun=True,helm=True,vest=True):
         if not on: q in F['L'] and F['L'].remove(q); continue
         n,A=R.att[k]; F['M'][q]=(B[n]@A).T.ravel().tolist(); q in F['L'] or F['L'].append(q)
 RIG={w:Rig(w) for w in MEN}
+# ---- the driver's hands close round the rim (lbuild.cabin: centre, half width, tilt)
+WC_,WU,WV,WR=np.array([.37,1.03,.45]),np.array([1.,0,0]),np.array([0,.90,.43]),.185
+def closed(P):
+    """the hand at rest is open: its fingers are laid on an arc round the rim"""
+    P=P.copy(); GX,GR=.812,.0255; ax=np.abs(P[:,0]); x,y,z=ax,P[:,1],P[:,2]; F=(x>GX-.012)&(z<-.0125)&~((z>-.034)&(x<.848)&(y<1.425)); g=np.digitize(-z,[.0375,.0635,.0885])
+    for sd in(1,-1):
+        for f in range(4):
+            i=np.where(F&(g==f)&(np.sign(P[:,0])==sd))[0]
+            if len(i)<4: continue
+            s_=(x[i]-GX)*10; q=np.linalg.lstsq(np.c_[np.ones(len(i)),s_,s_*s_],y[i]-1.45,rcond=None)[0]; yc=1.45+q[0]+q[1]*s_+q[2]*s_*s_; sl=q[1]+2*q[2]*s_; t=np.clip(y[i]-yc,-.0085,.0095); a=np.minimum(np.maximum(0,x[i]-GX)*np.sqrt(1+sl*sl)*1.04/GR,3.9); k=ss(-.012,.006,x[i]-GX); X=GX+np.minimum(0,x[i]-GX)+np.sin(a)*(GR+t); Y=1.4505-GR+np.cos(a)*(GR+t); P[i,0]=sd*(x[i]*(1-k)+X*k); P[i,1]=y[i]*(1-k)+Y*k
+    return P
+def onwheel(R,B,ang=(22,158)):
+    """B: bones in the axes of the car; both arms are led to the rim"""
+    B=B.copy(); jt=lambda n:B[n,:3,:3]@R.rest[n]+B[n,:3,3]; n_=nrm(np.cross(WU,WV))
+    for sg,(ul,ll,fl),t in((1,(7,8,9),ang[0]),(-1,(11,12,13),ang[1])):
+        t=np.radians(t); rim=WC_+WR*(np.cos(t)*WU+np.sin(t)*WV); up=nrm(-np.sin(t)*WU+np.cos(t)*WV)*sg; X=nrm(n_*.80+np.array([-.42*sg,.42,.1])); X=nrm(X-up*(X@up)); Y=np.cross(up,X)*1. if sg>0 else np.cross(X,up); H=np.stack([sg*X,Y,up],1); H=H if np.linalg.det(H)>0 else H*np.array([1,-1,1]); g=np.array([sg*.812,1.425,-.060]); W=rim-H@(g-R.rest[fl]); S=jt(ul); a=np.linalg.norm(R.rest[ll]-R.rest[ul]); b=np.linalg.norm(R.rest[fl]-R.rest[ll]); D=W-S; d=min(np.linalg.norm(D),(a+b)*.995); e=nrm(D); W=S+e*d; c=(a*a+d*d-b*b)/(2*a*d); po=np.array([.55*sg,-1.,-.25]); po=nrm(po-e*(po@e)); L_=S+e*a*c+po*a*np.sqrt(max(0,1-c*c)); r=np.array([sg,0,0.])
+        U=aim(B[ul,:3,:3]@r,L_-S).as_matrix()@B[ul,:3,:3]; f=nrm(W-L_); A=aim(U@r,f).as_matrix()@U; z=A.T@H[:,2]; tw=np.arctan2(-z[1],z[2])*.5; A=A@Ro.from_euler('x',tw).as_matrix()
+        for q,M_,J_ in((ul,U,S),(ll,A,L_),(fl,H,W)): B[q,:3,:3]=M_; B[q,:3,3]=J_-M_@R.rest[q]
+        if not hasattr(R,'told'): print('hand',sg,'reach %.3f of %.3f'%(np.linalg.norm(D),a+b),'wrist bend %.0f'%np.degrees(np.arccos(np.clip(f@X,-1,1))),'twist %.0f'%np.degrees(tw*2),'elbow',L_.round(2))
+    R.told=1; return B
 def ride():
     """gA: the driver and the one beside him"""
     D,J=fresh('gA','g0'); drv,shot=RIG['Боєць#2'],RIG['Старший#1']; P=dict()
-    sd=drv.pose(drv.run[0],hips=-12,tor=6,neck=(2,0),leg=(-72,78,6,7,-74,72,10,7),arm=((.22,-.80,.55),(-.12,.16,.98),(-.22,-.80,.55),(.12,.16,.98)))
+    import copy; drv=copy.copy(drv); drv.SK={k:(closed(p),a) for k,(p,a) in drv.SK.items()}
+    sd=drv.pose(drv.run[0],hips=-10,tor=11,neck=(2,0),leg=(-72,78,6,7,-74,72,10,7),arm=((.22,-.80,.55),(-.12,.16,.98),(-.22,-.80,.55),(.12,.16,.98)))
     sp=shot.pose(shot.run[0],hips=-14,tor=4,neck=(4,0),leg=(-74,80,8,9,-76,82,8,12),arm=((.25,-.92,.30),(-.25,-.28,.93),(-.22,-.93,.28),(.30,-.30,.90)))
     SH={'Олесь#0':(-.20,0),'Старший#1':(.20,.15),'Боєць#2':(.20,-.15)}
     for F in J['frames']:   # they sat nose to nose: each back to his own side
@@ -95,7 +116,7 @@ def ride():
         C=np.array(F['M']['m19']).reshape(4,4).T; t=F['f']/24; cy=np.arctan2(C[0,2],C[2,2])
         for who,R,L,x,ph in(('Водій#3',drv,sd,.37,1.),('Стрілець#4',shot,sp,-.37,2.3)):
             w=.7*np.sin(t*5.1+ph)*.5+.5*np.sin(t*7.7+ph*2); turn=(0 if x>0 else 34)*1.; look=(ss(.9,1.5,t)-ss(2.2,2.8,t))*(-24) if x>0 else 30*(ss(.1,.6,t)-ss(3.4,4.,t))
-            Q=list(L); Q[0]=E(w*.5,0,w*.6)*Q[0]; Q[4]=E(1,look*.45); Q[5]=E(1+w*.8,look*.55,-look*.08); h=C@np.array([x,.70+.006*w,-.02,1]); put(D,F,who,R,R.bones(Q,cy,h[:3]),gun=False)
+            Q=list(L); Q[0]=E(w*.5,0,w*.6)*Q[0]; Q[4]=E(1,look*.45); Q[5]=E(1+w*.8,look*.55,-look*.08); h=C@np.array([x,.70+.006*w,-.02,1]); put(D,F,who,R,R.bones(Q,cy,h[:3]) if x<0 else C@onwheel(R,R.bones(Q,0,[x,.70+.006*w,-.02]),(22+5*np.sin(t*1.9),158+5*np.sin(t*1.9))),gun=False)
     json.dump(J,open(D+'/scene.json','w')); print('gA',len(J['frames']))
 
 # ---- stances
