@@ -59,19 +59,19 @@ const KURGANS=[[LOOK.x,LOOK.z,16,8],[62,42,10,3.5],[-72,72,12,4],[100,-118,14,5]
 const SCORCH=[[-125,-15],[118,18],[-40,-150],[148,-92],[60,120],[-150,40],[160,470]];   // the last is a bare patch in the grass until the raid of act II: then uAshK blackens it (67h-ash.js)
 const ASH_U={value:0};
 const WB={x0:-215,x1:215,z0:-210,z1:548};
-function clampWorld(p){ if(inDan(p.x)){ p.x=clamp(p.x,DN.x-150,DN.x+150); p.z=clamp(p.z,DN.z-800,DN.z+120); return; } if(inFor(p.x)){ const dx=p.x-FC.x, dz=p.z-FC.z, d=Math.hypot(dx,dz); if(d>FC.R){ p.x=FC.x+dx/d*FC.R; p.z=FC.z+dz/d*FC.R; } return; } if(inLand(p.x)){ p.z=clamp(p.z,-214,542); p.x=clamp(p.x,LND.x+shoreX(p.z)-16,LND.x+214); return; } p.x=clamp(p.x,WB.x0,WB.x1); p.z=clamp(p.z,WB.z0,WB.z1); }
+function clampWorld(p){ if(inDan(p.x)){ p.x=clamp(p.x,DN.x-150,DN.x+150); p.z=clamp(p.z,DN.z-800,DN.z+120); return; } if(inFor(p.x)){ const dx=p.x-FC.x, dz=p.z-FC.z, d=Math.hypot(dx,dz); if(d>FC.R){ p.x=FC.x+dx/d*FC.R; p.z=FC.z+dz/d*FC.R; } return; } if(inLand(p.x)){ p.z=clamp(p.z,-214,542); p.x=clamp(p.x,LND.x+shoreX(p.z)-72,LND.x+214); return; } p.x=clamp(p.x,WB.x0,WB.x1); p.z=clamp(p.z,WB.z0,WB.z1); }
 const roadD=(L,x,z,d)=>{ for(let i=0;i<L.length-1;i++){ const a=L[i], b=L[i+1]; if(Math.abs(z-(a.z+b.z)/2)>Math.abs(a.z-b.z)/2+10) continue; d=Math.min(d,segDist(x,z,a,b)); } return d; };
 function trailDist(x,z){ if(inLand(x)) return roadD(LROAD,x-LND.x,z,roadD(LDOWN,x-LND.x,z,1e9)); let d=x>30&&z>370?roadD(WROAD,x,z,1e9):1e9; for(let i=0;i<TRAIL.length-1;i++){ const a=TRAIL[i], b=TRAIL[i+1]; if(Math.abs(z-(a.z+b.z)/2)>Math.abs(a.z-b.z)/2+10) continue; d=Math.min(d,segDist(x,z,a,b)); } return d; }
 function segDist(x,z,a,b){const vx=b.x-a.x,vz=b.z-a.z,wx=x-a.x,wz=z-a.z;const t=clamp((wx*vx+wz*vz)/(vx*vx+vz*vz),0,1);return Math.hypot(wx-vx*t,wz-vz*t);}
 function groundH(x,z){ let h=groundH0(x,z);
-  for(const a of ARENA_EXCL){ if(a.soft) continue; const d=Math.hypot(x-a.x,z-a.z); if(d<a.R+16){ if(a.h0===undefined) a.h0=groundH0(a.x,a.z); h=lerp(a.h0,h,smooth(a.R+1.8,a.R+16,d)); if(a===SELO&&d>28&&d<44) h+=seloBank(x,z,d); } }
+  for(const a of ARENA_EXCL){ if(a.soft) continue; const dx=x-a.x, R=a.R+16; if(dx>=R||dx<=-R) continue; const dz=z-a.z, d=Math.sqrt(dx*dx+dz*dz); if(d<R){ if(a.h0===undefined) a.h0=groundH0(a.x,a.z); h=lerp(a.h0,h,smooth(a.R+1.8,a.R+16,d)); if(a===SELO&&d>28&&d<44) h+=seloBank(x,z,d); } }
   return h; }
 function groundH0(x,z){ if(inDan(x)) return danH(DN.x-x,DN.z-z); if(inFor(x)) return forH(x-FC.x,z-FC.z); if(inLand(x)) return landH(x-LND.x,z);
   let h=Math.sin(x*0.045)*Math.cos(z*0.04)*2.2+Math.sin(x*0.13+z*0.09)*0.7+Math.cos(z*0.17-x*0.07)*0.45;
   h+=Math.sin(x*0.011+1.3)*Math.cos(z*0.009)*3.2;
   const flat=Math.min(smooth(66,112,Math.hypot(x-CAMP.x,z-CAMP.z)),smooth(12,34,Math.hypot(x-PCAMP.x,z-PCAMP.z)));
   h*=0.2+0.8*flat;
-  for(const q of KURGANS){const dd=Math.hypot(x-q[0],z-q[1]); if(dd<q[2]){const pl=q[4]||0; if(dd<=pl){ h=h*(pl?0.15:1)+q[3]; } else { const u=(dd-pl)/(q[2]-pl), c=Math.cos(u*Math.PI/2), s=pl?smooth(0,1,u):1; h=h*(pl?lerp(0.15,1,s):1)+q[3]*c*c; }}}
+  for(const q of KURGANS){ const qx=x-q[0], qr=q[2]; if(qx>=qr||qx<=-qr) continue; const qz=z-q[1], dd=Math.sqrt(qx*qx+qz*qz); if(dd<qr){const pl=q[4]||0; if(dd<=pl){ h=h*(pl?0.15:1)+q[3]; } else { const u=(dd-pl)/(q[2]-pl), c=Math.cos(u*Math.PI/2), s=pl?smooth(0,1,u):1; h=h*(pl?lerp(0.15,1,s):1)+q[3]*c*c; }}}
   const rd=segDist(x,z,RAV_A,RAV_B); if(rd<9){ const c=Math.cos(rd/9*Math.PI/2); h-=4.5*c*c; }
   const vd=Math.abs(z-riverZ(x));
   if(vd<26){ const near=1-smooth(8,26,vd); h=lerp(h,0.45+h*0.25,near);
@@ -210,8 +210,8 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   grass.receiveShadow=true; scene.add(grass);
   // the river: a flat sheet of water following the carved channel
   // the river: a sheet of water with depth-tinted vertex colours, light shallows at the banks, and a scrolling normal map for ripples
-  { const segs=240, L=22, pos=[], col=[], uvs=[], dep=[], idx=[], cD=new T3.Color('#17383e'), cS=new T3.Color('#6f8258'), t=new T3.Color();
-    for(let i=0;i<=segs;i++){ const x=-240+i*2, zc=riverZ(x); for(let j=0;j<=L;j++){ const z=zc-10.5+21*j/L, d=WATER_Y-groundH(x,z); pos.push(x,WATER_Y,z); uvs.push(x/9,z/9);
+  { const segs=240, L=28, pos=[], col=[], uvs=[], dep=[], idx=[], cD=new T3.Color('#17383e'), cS=new T3.Color('#6f8258'), t=new T3.Color();
+    for(let i=0;i<=segs;i++){ const x=-240+i*2, zc=riverZ(x); for(let j=0;j<=L;j++){ const z=zc-13.5+27*j/L, d=WATER_Y-groundH(x,z); pos.push(x,WATER_Y,z); uvs.push(x/9,z/9);
       dep.push(d); const k=clamp(d/1.5,0,1); t.copy(cS).lerp(cD,k); col.push(t.r,t.g,t.b); }
       if(i<segs) for(let j=0;j<L;j++){ const a=i*(L+1)+j, b2=a+L+1; idx.push(a,a+1,b2, a+1,b2+1,b2); } }
     const wg=new T3.BufferGeometry(); wg.setAttribute('position',new T3.Float32BufferAttribute(pos,3)); wg.setAttribute('color',new T3.Float32BufferAttribute(col,3)); wg.setAttribute('uv',new T3.Float32BufferAttribute(uvs,2)); wg.setAttribute('aDep',new T3.Float32BufferAttribute(dep,1)); wg.setIndex(idx); wg.computeVertexNormals();

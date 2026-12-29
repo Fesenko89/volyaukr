@@ -133,6 +133,9 @@ function shield(color,wicker){
 }
 function basePose(){return {aLx:0,aLz:0.1,aRx:-0.35,aRz:-0.1,uy:0,ux:0,bx:0,by:0,bz:0,lL:0,lR:0,bry:0};}
 function walkInto(p,phase,amt){ if(SKEL){ p.walk=amt; return; } const s=Math.sin(phase); p.lL=s*0.75*amt; p.lR=-s*0.75*amt; p.aLx+=-s*0.5*amt; p.by=Math.abs(Math.cos(phase))*0.07*amt; p.ux+=0.1*amt;}
+/* an arm asked for in one frame is raised over a fifth of a second: bowmen used to have the bow up between two pictures */
+const EASE_K=['aLx','aLz','aRx','aRz','ux','uy'];
+function poseEase(h,p,dt){ const L=h._pe; if(!L||h.anim==='Death'||!(dt<0.12)||G.clock-h._pt>0.3){ const n=h._pe=L||{}; for(const k of EASE_K) n[k]=p[k]||0; h._pt=G.clock; return; } h._pt=G.clock; const m=11*dt; for(const k of EASE_K){ const w=p[k]||0, d=w-L[k]; L[k]=p[k]=d>m?L[k]+m:d<-m?L[k]-m:w; } }
 function applyPose(h,p,dt){
   if(h.skel){
     const C=h.clip; if(C){ C.t+=dt; if(!C.hold&&C.t>=C.dur) h.clip=null; }
@@ -144,6 +147,7 @@ function applyPose(h,p,dt){
   if(FEAT.idlePose&&h.headD) FEAT.idlePose(h,p);
   if(FEAT.lookPose&&h.headD) FEAT.lookPose(h,p);
   if(p.ad){ for(const key in p.ad) p[key]=(p[key]||0)+p.ad[key]; p.ad=null; }
+  if(h.skel&&!h.hero) poseEase(h,p,dt);
   for(const key in p){ if(typeof p[key]==='number'&&!isFinite(p[key])) p[key]=0; }
   for(const o of [h.upper,h.armL,h.armR,h.legL,h.legR,h.kneeL,h.kneeR,h.headD]){ if(o&&o.rotation&&!(isFinite(o.rotation.x)&&isFinite(o.rotation.y)&&isFinite(o.rotation.z))) o.rotation.set(0,0,0); }
   if(h.body&&!(isFinite(h.body.position.y)&&isFinite(h.body.position.z)&&isFinite(h.body.rotation.x))){ h.body.position.set(0,0,0); h.body.rotation.set(0,0,0); }

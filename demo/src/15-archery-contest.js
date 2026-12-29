@@ -1,10 +1,33 @@
 /* ===== Hidden archers' contest at the camp target (never announced; starts when Argis hits the target on foot) ===== */
 const CT={ring:null,line:null,perp:null,dummy:null,dummyBase:null,bundles:[],props:false};
+/* straw: every stalk is a thin blade of its own, laid along a bundle and sticking out at its ends; ties of twine, a face of sackcloth, an old felt cap */
+const strawMat=new T3.MeshStandardMaterial({vertexColors:true,roughness:0.95,side:T3.DoubleSide});
+function strawGeo(fill){ const Ps=[], Cs=[], c=new T3.Color(), v=[new V(),new V(),new V(),new V()]; let sd=7; const R=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+  const tri=(a,b,e,h,l)=>{ c.set(h).multiplyScalar(l); for(const q of [a,b,e]){ Ps.push(q.x,q.y,q.z); Cs.push(c.r,c.g,c.b); } };
+  const K={R,tri,
+    /* a bundle about the line from A along D: r(t) its half width, 0..1; n stalks; out: how far they stick out at the ends */
+    bundle(A,D,len,r,n,out,tone){ const X=new V(D.y||D.z?1:0,0,D.y||D.z?0:1), Y=new V().crossVectors(D,X).normalize(), P_=(t,a,k,o)=>o.copy(A).addScaledVector(D,t*len).addScaledVector(X,Math.cos(a)*r(clamp(t,0,1))*k).addScaledVector(Y,Math.sin(a)*r(clamp(t,0,1))*k), S=12, L=7;
+      for(let i=0;i<L;i++) for(let j=0;j<S;j++){ const t0=i/L, t1=(i+1)/L, a0=j/S*TAU, a1=(j+1)/S*TAU, l=0.42+0.10*R(); P_(t0,a0,0.95,v[0]); P_(t0,a1,0.95,v[1]); P_(t1,a1,0.95,v[2]); P_(t1,a0,0.95,v[3]); tri(v[0],v[1],v[2],tone,l); tri(v[0],v[2],v[3],tone,l); }
+      for(const t of [0,1]) for(let j=0;j<S;j++){ P_(t,j/S*TAU,0.95,v[0]); P_(t,(j+1)/S*TAU,0.95,v[1]); v[2].copy(A).addScaledVector(D,t*len); tri(v[0],v[1],v[2],tone,0.34); }
+      for(let i=0;i<n;i++){ const a=R()*TAU, h=R(), w=0.006+0.007*R(), e=(R()-0.5)*0.35, t0=R()<0.4?-out*R():R()*0.7, t1=Math.min(1+out*R(),t0+0.35+0.5*R()), k0=1+0.05*R()+(t0<0?0.10*R():0), k1=1+0.05*R()+(t1>1?0.22*R():0), l=0.48+0.36*R(), tn=R()<0.18?'#b08a48':R()<0.3?'#efd592':tone;
+        P_(t0,a,k0,v[0]); P_(t0,a+w/0.2,k0,v[1]); P_(t1,a+e+w/0.2,k1,v[2]); P_(t1,a+e,k1+0.01,v[3]); tri(v[0],v[1],v[2],tn,l); tri(v[0],v[2],v[3],tn,l*0.92); } },
+    ring(A,D,r,h,col){ const X=new V(D.y?1:0,0,D.y?0:1), Y=new V().crossVectors(D,X), S=14; for(let j=0;j<S;j++) for(const [z0,r0,z1,r1,l] of [[-h,0.98,0,1.08,0.8],[0,1.08,h,0.98,1.05]]){ const f=(z,k,q,o)=>o.copy(A).addScaledVector(D,z).addScaledVector(X,Math.cos(q/S*TAU)*r*k).addScaledVector(Y,Math.sin(q/S*TAU)*r*k); f(z0,r0,j,v[0]); f(z0,r0,j+1,v[1]); f(z1,r1,j+1,v[2]); f(z1,r1,j,v[3]); tri(v[0],v[1],v[2],col,l); tri(v[0],v[2],v[3],col,l); } },
+    /* a skin turned about the upright line: rows of [y, half width, half depth, shift forward] */
+    skin(row,col,wr){ const S=22, f=(q,j,o)=>{ const a=j/S*TAU, k=1+wr*Math.sin(a*3+q[0]*31)+wr*0.6*Math.sin(a*7-q[0]*47); return o.set(Math.cos(a)*q[1]*k,q[0],Math.sin(a)*q[2]*k+(q[3]||0)); }; for(let i=1;i<row.length;i++) for(let j=0;j<S;j++){ f(row[i-1],j,v[0]); f(row[i-1],j+1,v[1]); f(row[i],j+1,v[2]); f(row[i],j,v[3]); const l=0.62+0.09*Math.sin(j*2.3+i*1.7); tri(v[0],v[1],v[2],col,l); tri(v[0],v[2],v[3],col,l); } } };
+  fill(K); const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(Ps,3)); g.setAttribute('color',new T3.Float32BufferAttribute(Cs,3)); g.computeVertexNormals(); { const n=g.attributes.normal, M=new Map(), ks=[]; for(let i=0;i<n.count;i++){ const k=Math.round(Ps[i*3]*2e3)+','+Math.round(Ps[i*3+1]*2e3)+','+Math.round(Ps[i*3+2]*2e3); ks.push(k); let q=M.get(k); if(!q) M.set(k,q=new V()); q.x+=n.getX(i); q.y+=n.getY(i); q.z+=n.getZ(i); } for(let i=0;i<n.count;i++){ const q=M.get(ks[i]), l=q.length()||1; n.setXYZ(i,q.x/l,q.y/l,q.z/l); } } return g; }
+const strawMan=()=>strawGeo(K=>{ const U=new V(0,1,0), X=new V(1,0,0), T='#d9b566';
+  K.bundle(new V(0,0.42,0),U,1.22,t=>t<0.45?0.33-0.34*t:0.177+0.11*Math.sin((t-0.45)/0.55*2.6),260,0.13,T); K.bundle(new V(-0.62,1.50,0),X,1.24,t=>0.075+0.05*Math.sin(t*Math.PI),120,0.10,T);
+  K.ring(new V(0,1.10,0),U,0.262,0.022,'#7a2a1e'); for(const s of [-1,1]) K.ring(new V(s*0.50,1.50,0),X,0.10,0.016,'#6d5636'); K.ring(new V(0,1.665,0),U,0.105,0.02,'#6d5636');
+  K.skin([[1.66,0.085,0.085],[1.72,0.125,0.13,0.01],[1.82,0.165,0.175,0.02],[1.93,0.170,0.180,0.02],[2.03,0.130,0.140,0.01],[2.09,0.02,0.02]],'#b9a27c',0.02);
+  /* the marks of coal: eyes and mouth */ const v=[0,1,2,3].map(()=>new V()); for(const [x,y,w,h] of [[-0.060,1.912,0.015,0.017],[0.064,1.918,0.017,0.014],[0.006,1.812,0.044,0.006]]){ const z=0.209-(Math.abs(x)*0.25); v[0].set(x-w,y-h,z); v[1].set(x+w,y-h*1.2,z); v[2].set(x+w,y+h,z); v[3].set(x-w,y+h,z); K.tri(v[0],v[1],v[2],'#1d1814',1); K.tri(v[0],v[2],v[3],'#1d1814',1); }
+  K.skin([[1.955,0.192,0.200,0.01],[1.985,0.190,0.196,0.01],[2.07,0.160,0.165,0.0],[2.17,0.095,0.10,-0.03],[2.26,0.045,0.05,-0.09],[2.29,0.005,0.005,-0.13]],'#5d4634',0.03);
+  /* the cord to the rope above */ K.bundle(new V(0,2.10,0),U,0.36,()=>0.010,0,0,'#8a744c'); });
+const strawSheaf=()=>strawGeo(K=>{ K.bundle(new V(0,-0.42,0),new V(0,1,0),0.84,t=>0.17+0.20*Math.pow(Math.abs(t-0.5)*2,1.7),150,0.16,'#dcb865'); K.ring(new V(0,0,0),new V(0,1,0),0.185,0.025,'#7a5a30'); });
 function initContest(){
   const T=G.target; const toCamp=G.rangeDir?new V(G.rangeDir.x,0,G.rangeDir.z).normalize():new V(CAMP.x-T.x,0,CAMP.z-T.z).normalize();
   CT.line={x:T.x+toCamp.x*21,z:T.z+toCamp.z*21};
   CT.perp={x:-toCamp.z,z:toCamp.x};
-  CT.ring=makeRing('#f2c65c',0.8); CT.ring.scale.setScalar(2.2); CT.ring.position.set(CT.line.x,groundH(CT.line.x,CT.line.z)+0.06,CT.line.z);
+  CT.to=toCamp; CT.ring=makeRing('#f2c65c',0.8); CT.ring.scale.setScalar(2.2); CT.ring.position.set(CT.line.x,groundH(CT.line.x,CT.line.z)+0.06,CT.line.z);
   // straw dummy on a rope between two posts, beside the target
   { const fx=T.x-CT.perp.x*2.2+toCamp.x*0.6, fz=T.z-CT.perp.z*2.2+toCamp.z*0.6; const pole=new T3.Mesh(new T3.CylinderGeometry(0.05,0.06,4.2,5),mat('#5a3e26')); pole.position.set(fx,groundH(fx,fz)+2.1,fz); pole.castShadow=true; scene.add(pole);
     const rib=new T3.Mesh(new T3.PlaneGeometry(1.4,0.28).translate(0.7,0,0),new T3.MeshStandardMaterial({color:'#d8301e',side:T3.DoubleSide,roughness:0.8,emissive:new T3.Color('#4a0a04')})); rib.position.set(fx,groundH(fx,fz)+4.0,fz); scene.add(rib); CT.ribbon=rib; }
@@ -12,14 +35,10 @@ function initContest(){
   const wood=mat('#5a3e26');
   for(const sgn of [-1,1]){ const px=bx+CT.perp.x*6*sgn, pz=bz+CT.perp.z*6*sgn; const post=new T3.Mesh(new T3.CylinderGeometry(0.07,0.09,2.6,5),wood); post.position.set(px,groundH(px,pz)+1.3,pz); post.castShadow=true; scene.add(post); }
   const rope=new T3.Mesh(new T3.CylinderGeometry(0.015,0.015,12,4),mat('#c9b48a')); rope.rotation.z=Math.PI/2; rope.rotation.y=Math.atan2(CT.perp.x,CT.perp.z)-Math.PI/2; rope.position.set(bx,groundH(bx,bz)+2.45,bz); scene.add(rope);
-  const d=new T3.Group(); const straw=mat('#d8b46c');
-  const b=new T3.Mesh(new T3.CylinderGeometry(0.32,0.38,1.2,7),straw); b.position.y=1.2; d.add(b);
-  const hd=new T3.Mesh(new T3.IcosahedronGeometry(0.26,0),straw); hd.position.y=2.0; d.add(hd);
-  const arm=new T3.Mesh(new T3.CylinderGeometry(0.06,0.06,1.3,4),straw); arm.rotation.z=Math.PI/2; arm.position.y=1.5; d.add(arm);
-  const tie=new T3.Mesh(new T3.CylinderGeometry(0.33,0.33,0.08,7),mat('#8e2f22')); tie.position.y=1.4; d.add(tie);
+  const d=new T3.Group(), straw=mat('#d8b46c'); { const m=new T3.Mesh(strawMan(),strawMat); m.rotation.y=Math.atan2(toCamp.x,toCamp.z); d.add(m); }
   d.traverse(o=>{if(o.isMesh)o.castShadow=true;}); d.position.set(bx,groundH(bx,bz),bz); scene.add(d); CT.dummy=d;
-  for(let i=0;i<2;i++){ const sp=throwSpot(i); for(let k=0;k<4;k++){ const pm=new T3.Mesh(new T3.IcosahedronGeometry(0.4,0),straw); const ox=sp.x+CT.perp.x*sp.s*1.2+rand(-0.5,0.5), oz=sp.z+CT.perp.z*sp.s*1.2+rand(-0.5,0.5); pm.position.set(ox,groundH(ox,oz)+0.28+(k===3?0.45:0),oz); pm.rotation.set(rand(0,3),rand(0,3),0); pm.castShadow=true; scene.add(pm); } }
-  for(let i=0;i<BUNDLES;i++){ const m=new T3.Mesh(new T3.IcosahedronGeometry(0.36,0),straw); m.visible=false; m.castShadow=true; scene.add(m); CT.bundles.push({m,live:false,x:0,y:0,z:0,vx:0,vy:0,vz:0}); }
+  let SP; for(let i=0;i<2;i++){ const sp=throwSpot(i); for(let k=0;k<4;k++){ const pm=new T3.Mesh(k?SP:(SP=strawSheaf()),strawMat); const ox=sp.x+CT.perp.x*sp.s*1.2+rand(-0.5,0.5), oz=sp.z+CT.perp.z*sp.s*1.2+rand(-0.5,0.5); pm.position.set(ox,groundH(ox,oz)+0.28+(k===3?0.45:0),oz); pm.rotation.set(rand(0,3),rand(0,3),0); pm.castShadow=true; scene.add(pm); } }
+  const SH=strawSheaf(); for(let i=0;i<BUNDLES;i++){ const m=new T3.Mesh(SH,strawMat); m.visible=false; m.castShadow=true; scene.add(m); CT.bundles.push({m,live:false,x:0,y:0,z:0,vx:0,vy:0,vz:0}); }
 }
 const ROUNDS=[null,{name:'Мішень на вітрі',arrows:3,wind:0.55,info:'Три стріли. Вітер зносить стрілу: дивись на червону стрічку і бери поправку.'},
   {name:'Опудало на мотузці',arrows:4,wind:0.8,info:'Опудало бігає швидко. П\'ятнадцять секунд, чотири стріли. Влучання в голову дає 3 очки.'},
@@ -27,12 +46,16 @@ const ROUNDS=[null,{name:'Мішень на вітрі',arrows:3,wind:0.55,info:
 const WIN_PTS=22, MAX_PTS=36, BUNDLES=5;
 const inRing=()=>!P.mounted&&Math.hypot(P.pos.x-CT.line.x,P.pos.z-CT.line.z)<2.4;
 const miniActive=()=>G.arch.state==='round'&&inRing();
+/* every round is shot from its own mark: before the target, before the dummy on its rope, and close under the thrown sheaves. The round begins when Argis has walked there */
+function ctStation(n){ const T=G.target, c=CT.to; let x=T.x+c.x*21, z=T.z+c.z*21; if(n===2){ x=CT.dummyBase.x+c.x*17; z=CT.dummyBase.z+c.z*17; } else if(n===3){ x=T.x+c.x*16-CT.perp.x*2.2; z=T.z+c.z*16-CT.perp.z*2.2; } CT.line.x=x; CT.line.z=z; CT.ring.position.set(x,groundH(x,z)+0.06,z); CT.ring.visible=true; contestCrowd(true); }
+const CT_GO=[null,'Стань на рубіж, у золоте коло','Перейди до опудала на мотузці: воно збоку від мішені','Перейди ближче до мішені: в\'язанки летітимуть над нею'];
 function trialUI(){
   const el=$('#trial'); if(!el) return; const A=G.arch;
-  const on=['ready','count','round','between'].includes(A.state); el.hidden=!on; if(!on) return;
+  const on=['ready','walk','count','round','between'].includes(A.state); el.hidden=!on; if(!on) return;
   el.querySelector('.tag').textContent='Змагання лучників';
   let t;
-  if(A.state==='ready') t='Стань на рубіж, у золоте коло';
+  if(A.state==='ready') t=CT_GO[1];
+  else if(A.state==='walk'||A.state==='between') t='Коло '+(A.round+1)+' з 3 · Очки '+A.pts+' з '+WIN_PTS+' · '+CT_GO[A.round+1]+(A.state==='walk'?' · '+Math.max(1,Math.round(Math.hypot(P.pos.x-CT.line.x,P.pos.z-CT.line.z)))+' м':'');
   else if(A.state==='count') t='Приготуйся…';
   else t='Коло '+A.round+' з 3 · Очки '+A.pts+' з '+WIN_PTS+' · Стріли '+A.arrows+' · Вітер '+(A.wind>0?'→ ':'← ')+(Math.abs(A.wind)>0.7?'сильний':Math.abs(A.wind)>0.4?'помірний':'слабкий')+(A.round===2&&A.state==='round'?' · '+Math.max(0,Math.ceil(A.t))+' с':'')+(fpMode()?' · ЛКМ: натягнути':' · Q: режим лучника');
   if(A.state==='round'&&!inRing()) t+=' · повернись у коло';
@@ -40,10 +63,12 @@ function trialUI(){
 }
 function contestCrowd(on){
   const A=G.archer, kids=G.kids||[], L=CT.line, back={x:(CAMP.x-L.x),z:(CAMP.z-L.z)}; const bl=Math.hypot(back.x,back.z)||1; back.x/=bl; back.z/=bl;
-  const face=Math.atan2(G.target.x-L.x,G.target.z-L.z);
+  const aim=G.arch.state!=='idle'&&(G.arch.round===1&&['walk','between'].includes(G.arch.state)||G.arch.round===2&&['count','round'].includes(G.arch.state))?CT.dummyBase:G.target, face=Math.atan2(aim.x-L.x,aim.z-L.z);
   if(on){
-    if(A){ A.savedJob=A.job; A.job='watch'; A.watchPos={x:L.x+CT.perp.x*3.2,z:L.z+CT.perp.z*3.2}; A.watchFace=face; }
-    kids.forEach((k,i)=>{ k.savedJob=k.job; k.job='watch'; k.watchPos={x:L.x+back.x*3.5+CT.perp.x*(i?-1.8:-0.4),z:L.z+back.z*3.5+CT.perp.z*(i?-1.8:-0.4)}; k.watchFace=face; });
+    if(A){ if(A.job!=='watch') A.savedJob=A.job; A.job='watch'; A.watchPos={x:L.x+CT.perp.x*3.2,z:L.z+CT.perp.z*3.2}; A.watchFace=face; }
+    kids.forEach((k,i)=>{ if(k.job!=='watch') k.savedJob=k.job; k.job='watch'; k.watchPos={x:L.x+back.x*3.5+CT.perp.x*(i?-1.8:-0.4),z:L.z+back.z*3.5+CT.perp.z*(i?-1.8:-0.4)}; k.watchFace=face;
+      /* they come running from the camp: one who is still far away starts from behind the shooters' backs */
+      if(Math.hypot(k.pos.x-L.x,k.pos.z-L.z)>26){ const x=L.x+back.x*15+CT.perp.x*(i?-2:2), z=L.z+back.z*15+CT.perp.z*(i?-2:2); k.pos.set(x,groundH(x,z),z); k.asleep=false; } });
   } else {
     if(A&&A.savedJob){ A.job=A.savedJob; }
     kids.forEach(k=>{ if(k.savedJob){ k.job=k.savedJob; } });
@@ -60,7 +85,7 @@ function startOffer(){
     ['Лучник',LINE('archery-contest.luchnyk.03',WIN_PTS,MAX_PTS),4.4],
     ['Лучник',LINE('archery-contest.luchnyk.04'),3.4],
     ['Аргіс',LINE('archery-contest.arhis.01'),2.6]
-  ],()=>{ if(ar) ar.talking=false; G.talk=null; A.state='ready'; A.round=0; A.pts=0; CT.ring.visible=true; contestCrowd(true); banner('Змагання лучників','Стань у золоте коло',2.6); trialUI(); });
+  ],()=>{ if(ar) ar.talking=false; G.talk=null; A.state='ready'; A.round=0; A.pts=0; ctStation(1); banner('Змагання лучників','Стань у золоте коло',2.6); trialUI(); });
 }
 function startRound(n){
   const A=G.arch; A.round=n; A.state='count'; A.t=2.4; A.pend=null; A.arrows=ROUNDS[n].arrows; A.thrown=0; A.tt=0;
@@ -72,7 +97,7 @@ function startRound(n){
 function addPts(n,x,y,z,label){ const A=G.arch; A.pts+=n; floatText(x,y,z,'+'+n+(label?' · '+label:''),'heavy'); cheer(n>=3); trialUI(); }
 function endRound(){
   const A=G.arch;
-  if(A.round<3){ A.state='between'; A.t=A.round===2?4.5:2.2; banner('Коло '+A.round+' завершено','Очки: '+A.pts,2);
+  if(A.round<3){ A.state='between'; A.t=2.2; ctStation(A.round+1); banner('Коло '+A.round+' завершено','Очки: '+A.pts,2);
     if(A.round===2){ (G.kids||[]).forEach((k,i)=>{ const sp=throwSpot(i); k.watchPos={x:sp.x,z:sp.z}; k.watchFace=Math.atan2(CT.line.x-sp.x,CT.line.z-sp.z); }); bark('Лучник',LINE('archery-contest.luchnyk.05'),3.2); }
     trialUI(); return; }
   CT.ring.visible=false; contestCrowd(false);
@@ -139,13 +164,14 @@ function updateTrial(dt){
     A.t-=dt; A.tt+=dt;
     if(A.round===3&&A.thrown<BUNDLES){ const side=[0,1,1,0,1][A.thrown]; const kids=G.kids||[]; const kid=kids[side]; const sp=throwSpot(side);
       const ready=kid&&Math.hypot(kid.pos.x-kid.watchPos.x,kid.pos.z-kid.watchPos.z)<0.8;
-      if(!A.pend&&A.tt>1.0+A.thrown*2.1&&(ready||!kid)){ if(kid){ kid.throwT=0.75; A.pend={kid,s:sp.s,at:A.tt+0.45}; } else { A.thrown++; throwBundle(); } }
+      if(!A.pend&&A.tt>1.0+A.thrown*2.1&&(ready||!kid||A.tt>9)){ if(kid&&ready){ kid.throwT=0.75; A.pend={kid,s:sp.s,at:A.tt+0.45}; } else { A.thrown++; throwBundle(); } }
       if(A.pend&&A.tt>=A.pend.at){ throwBundleFrom(A.pend.kid,A.pend.s); A.pend=null; A.thrown++; bark('Діти',['Лови!','Тримай!','Ось тобі!','Стріляй!','Остання!'][A.thrown-1]||LINE('archery-contest.dity.01'),1.4); } }
     const inflight=projectiles.some(q=>q.mini), bundlesLive=CT.bundles.some(b=>b.live);
     const done = A.round===3 ? (A.thrown>=BUNDLES&&!bundlesLive&&!inflight&&(A.arrows===0||A.tt>12)) : ((A.arrows===0&&!inflight)||A.t<=0);
     if(done){ A.doneT=(A.doneT||0)+dt; if(A.doneT>0.7){ A.doneT=0; endRound(); } }
   }
-  else if(A.state==='between'){ A.t-=dt; if(A.t<=0) startRound(A.round+1); }
+  else if(A.state==='between'){ A.t-=dt; if(A.t<=0){ A.state='walk'; banner('Коло '+(A.round+1)+' · '+ROUNDS[A.round+1].name,CT_GO[A.round+1],3); } }
+  else if(A.state==='walk'){ if(inRing()) startRound(A.round+1); else if(Math.hypot(P.pos.x-CT.line.x,P.pos.z-CT.line.z)>60){ A.state='lost'; CT.ring.visible=false; contestCrowd(false); bark('Лучник',LINE('archery-contest.luchnyk.08'),3); } }
   trialUI();
 }
 function strike(){

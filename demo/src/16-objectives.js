@@ -13,7 +13,7 @@ function interactables(){
   const list=[];
   if(G.phase==='camp'&&G.race.state==='none') list.push({x:elder.pos.x,z:elder.pos.z,r:5,label:'Говорити з батьком',go:talkElder});
   else if(elder&&!elder.dead&&!G.talk&&!sayDone&&G.phase!=='talk'&&!elder.talking) list.push({x:elder.pos.x,z:elder.pos.z,r:4.2,label:'Говорити: Спаргапіс',go:()=>{ const L=ELDER_LATER[G.phase]||ELDER_LATER.free; elder.line=L[0]; elder.reply=L[1]; elder.who='Спаргапіс'; startTalk(elder); }});
-  if(G.arch.state==='lost'&&G.archer&&!P.mounted) list.push({x:G.archer.pos.x,z:G.archer.pos.z,r:4.8,label:'Позмагатися з лучником ще раз',go:()=>{ G.arch.state='ready'; G.arch.pts=0; CT.ring.visible=true; contestCrowd(true); bark('Лучник',LINE('objectives.luchnyk.01'),2.8); trialUI(); }});
+  if(G.arch.state==='lost'&&G.archer&&!P.mounted) list.push({x:G.archer.pos.x,z:G.archer.pos.z,r:4.8,label:'Позмагатися з лучником ще раз',go:()=>{ G.arch.state='ready'; G.arch.pts=0; G.arch.round=0; ctStation(1); bark('Лучник',LINE('objectives.luchnyk.01'),2.8); trialUI(); }});
   if(G.phase==='scout') list.push({x:LOOK.x,z:LOOK.z,r:8,label:'Оглянути степ з кургану',go:scoutReveal});
   if(G.phase==='raid'||G.phase==='retreat'){ for(const w of pWagons) if(!w.burned && G.phase==='raid') list.push({x:w.x,z:w.z,r:4.6,label:'Підпалити віз',go:()=>burnWagon(w)}); }
   if(!G.well && ['raid','retreat','ambush','prisoner'].includes(G.phase)) list.push({x:WELL.x,z:WELL.z,r:4.5,label:'Засипати криницю',hold:2.2,go:fillWell});

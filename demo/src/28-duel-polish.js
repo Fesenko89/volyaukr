@@ -439,7 +439,7 @@ FEAT.footPose=function(p,dt){ const struck0=P.struck, air0=P._air17;
   if(P.overT>0) P.overT-=dt;
   // anticipation and follow-through on the strike clip, plus the direction of the blow
   if(P.strikeT>=0){ const k=clamp(P.strikeT/(P.strikeDur||0.4),0,1), hk=P.hitK||0.4, C=P.h.clip;
-    if(C&&C.hs){ const n=C.name, hf=HITF[n]||0.45, dur=cd(n); C.at=dur*(k<hk?hf*swingCurve(k,hk)/hk:hf+(1-hf)*(swingCurve(k,hk)-hk)/(1-hk)); }
+    if(C&&C.hs){ const n=C.name, hf=HITF[n]||0.45, dur=cd(n), real=P.h.hero&&MODELS.fight; C.at=dur*(k<hk?hf*(real?k:swingCurve(k,hk))/hk:hf+(1-hf)*((real?k:swingCurve(k,hk))-hk)/(1-hk)); }
     if(!(P.h.hero&&C&&C.hs)) applyDir(p,P.sDir,swingV(k,hk),P.runAtk?1.2:1); // Argis has a staged blow for every direction
     if(P.runAtk&&k<0.45){ P.pos.x+=Math.sin(P.heading)*4.2*dt; P.pos.z+=Math.cos(P.heading)*4.2*dt; if(Math.random()<0.5) dustAt(P.pos.x,P.pos.z,1,0.8); } }
   else { if(P.runAtk){ P.runAtk=false; P.overT=Math.max(P.overT||0,0.35); }

@@ -9,7 +9,7 @@ class B:
     def __init__(s,x,z,k,t,v='a',rot=0): s.x,s.z,s.k,s.t,s.v,s.rot=x,z,k,t,v,rot
 CUTS={}
 exec(open(RD+'/cuts.py').read()); K=CUTS[CUT]
-w=World(RD+'/g%d'%K['g'],WW,SPP,K.get('zr',(-45,75))); w.crater=K.get('crater',[]); w.clear=K.get('clear',[]); w.road(.032*FINE); w.water(); w.ground(.075*FINE,*K.get('xr',(-15,26))); w.sky(K.get('sky',2.2),K.get('light',1.0)); w.grass(int(K.get('grass',26000))); w.stones(K.get('stones',8000)); w.trees()
+w=World(RD+'/g%s'%K['g'],WW,SPP,K.get('zr',(-45,75))); w.crater=K.get('crater',[]); w.clear=K.get('clear',[]); w.road(.032*FINE); w.water(); w.ground(.075*FINE,*K.get('xr',(-15,26))); w.sky(K.get('sky',2.2),K.get('light',1.0)); w.grass(int(K.get('grass',26000))); w.stones(K.get('stones',8000)); w.trees()
 c=Cast(w); c.gaze=K.get('gaze',(0,0)); m=w.J['meta']; on=set().union(*[set(f['L']) for f in c.F]); cs=[k for k in m if m[k]['who']=='car']; c.car(cs); burnt=['m9','m10','m11','m12','m13','m14','m15','m16','m17']; c.car(burnt,True); men=[k for k in m if '#' in m[k]['who'] and not any(q in m[k]['who'] for q in K.get('hide',[]))]; c.man(men)
 for k in('m7','m8'): o,R,T=c.load(k); n=c.N(k); x=n.col().outputs['Color']; n.k(n.mixc(x,(.04,.035,.03),n.ramp(n.noise(5,6),[(.45,0),(.8,.7)])),n.b.inputs['Base Color']); n.b.inputs['Roughness'].default_value=.85; n.k(n.bump(n.noise(40,6),.5,.01),n.b.inputs['Normal']); o.data.materials.append(n.m); o.data.set_sharp_from_angle(angle=.6)
 import lbuild
@@ -33,6 +33,7 @@ def cars(f):
             tj=(f+j)/24; i=pose(tj); A=extra(tj)@interp(cs[0],i)@CI; CB.matrix_world=A; CB.keyframe_insert('location',frame=f+j); CB.keyframe_insert('rotation_quaternion',frame=f+j)
             for n_,(o,p) in enumerate(CW):
                 k=WK[n_]; r=interp(cs[0],i).inverted()@interp(k,i); o.rotation_mode='QUATERNION'; j==-1 and o.animation_data_clear(); o.matrix_world=M.Translation((0,0,drop(tj,p)))@extra(tj)@interp(cs[0],i)@CI@M.Translation(p)@C4@r.to_quaternion().to_matrix().to_4x4()@CI; o.keyframe_insert('location',frame=f+j); qk(o,f+j)
+    if v and lbuild.DO: [lbuild.swing(sg,d) for sg,d in zip((1,-1),K['doors'](t) if 'doors' in K else (0,0))]
     b=BK in L; hid(BB,not b)
     if b: BB.matrix_world=interp(BK,pose(t))@CI@M.Translation((0,0,-.12)); [setattr(q,'hide_render',True) for q,_ in BW]
 sc=w.sc; cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); w.col.objects.link(co); sc.camera=co; cam.clip_end=1500; cam.clip_start=.03; cam.sensor_fit='HORIZONTAL'; cam.dof.use_dof=True; co.rotation_mode='QUATERNION'

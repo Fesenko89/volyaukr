@@ -1,0 +1,25 @@
+/* ======================================================================
+   81. THE BOW FROM THE SADDLE: while the string is drawn the view comes close over the shoulder, the arrow goes where the mark is, up and down too.
+   The horse keeps its way: W and S its pace, A and D its turn, whatever side the rider looks to. Back over the croup is the Scythian shot.
+   ====================================================================== */
+const AIMV={w:0,on:false,p0:0,q:new T3.Quaternion(),p:new V(),e:new V(),d:new V(),T:new V(),hint:0};
+const aimCan=()=>!isTouch&&G.state==='play'&&!G.cine&&!G.talk&&!P.dead&&!fpMode()&&CAM.mode==='follow'&&!FEAT.camDuel();
+{ /* where the arrow must go: the foe nearest to the mark, with the lead he needs, or the ground the mark lies on */
+  const mark=()=>{ const o=camera.position, d=camera.getWorldDirection(AIMV.d), T=AIMV.T; let best=null, bd=0.055;
+    for(const e of ents){ if(!e.hostile||e.dead||e.asleep) continue; const y=e.pos.y+(e.kind==='rider'?2.1:1.15), x=e.pos.x-o.x, z=e.pos.z-o.z, h=y-o.y, t=x*d.x+h*d.y+z*d.z; if(t<3||t>70) continue; const a=Math.hypot(x-d.x*t,h-d.y*t,z-d.z*t)/t-0.4/t; if(a<bd){ bd=a; best=e; } }
+    if(!best&&typeof huntOn==='function'&&huntOn()) for(const w of GAME_B){ if(w.dead||!w.g.visible) continue; const y=w.g.position.y+(w.b.air&&w.b.air.visible?0.1:w.kind==='quail'?0.15:0.6), x=w.pos.x-o.x, z=w.pos.z-o.z, h=y-o.y, t=x*d.x+h*d.y+z*d.z; if(t<2||t>60) continue; const a=Math.hypot(x-d.x*t,h-d.y*t,z-d.z*t)/t-0.4/t; if(a<bd){ bd=a; T.set(w.pos.x,y,w.pos.z); } } if(bd<0.055&&!best) return T;
+    if(best){ const dd=Math.hypot(best.pos.x-P.pos.x,best.pos.z-P.pos.z), tt=dd/46, sp=best.kind==='rider'?(best.speed||0):0; return T.set(best.pos.x+Math.sin(best.facing)*sp*tt,best.pos.y+(best.kind==='rider'?2.1:1.15),best.pos.z+Math.cos(best.facing)*sp*tt); }
+    let t=6; for(;t<60;t+=1.5){ const x=o.x+d.x*t, z=o.z+d.z*t; if(o.y+d.y*t<groundH(x,z)+0.05) break; } return T.copy(o).addScaledVector(d,t); };
+  FEAT.aimShot=(k,dmg,lv2,mini)=>{ if(!AIMV.on) return false; const T=mark(), a=Math.atan2(T.x-P.pos.x,T.z-P.pos.z), S=new V(P.pos.x+Math.sin(a)*0.75,P.pos.y+(P.mounted?2.45:1.5),P.pos.z+Math.cos(a)*0.75), d=T.clone().sub(S), L=Math.max(2,d.length()), spd=lerp(26,50,k)*(lv2&&!mini?1.15:1); d.multiplyScalar(1/L);
+    const sp=(1-k)*0.035+(P.fear/100)*0.05, side=Math.abs(angDiff(P.heading,a)), back=P.mounted&&P.speed>5&&side>2.0; d.x+=rand(-sp,sp); d.y+=rand(-sp,sp)+1.6*L/(spd*spd); d.z+=rand(-sp,sp); d.normalize();
+    if(back){ dmg*=1.5; G.backShots++; floatText(P.pos.x,P.pos.y+3.4,P.pos.z,'Скіфський постріл','heavy'); FEAT.shout(125,'a',0.25,0.06); }
+    spawnArrow('player',S.x,S.y,S.z,d.x,d.z,spd,dmg,{mini,v3:true,vy:d.y*spd,grav:3.2,wind:null,heavy:k>0.95||back,pierce:lv2&&!mini?1:0,fromX:P.pos.x,fromZ:P.pos.z,moving:P.speed>4,life:2.6}); const pr=projectiles[projectiles.length-1]; pr.vx=d.x*spd; pr.vz=d.z*spd; if(lv2) pr.g.children[1].material=arrowMats.bronze; P.lastAim=a; return true; };
+  const _a=aimAngle; aimAngle=function(){ if(!AIMV.on) return _a(); const T=mark(); return Math.atan2(T.x-P.pos.x,T.z-P.pos.z); };
+  /* the way of the horse does not hang on the look of the rider */
+  const _m=readMove; readMove=function(){ const m=_m(); if(!AIMV.on||!P.mounted) return m; let x=(keys.KeyD?1:0)-(keys.KeyA?1:0)+stick.x, z=(keys.KeyW?1:0)-(keys.KeyS?1:0)-stick.y, l=m.len; if(!x&&!z){ if(P.speed<3) return m; l=Math.min(1,P.speed/11); } const a=P.heading-(z<0&&!x?0:x*1.5*(AIMV.dt||0.016)); if(z<0){ l=0; } return {x:Math.sin(a)*l,z:Math.cos(a)*l,len:l}; };
+  const _u=updateCamera; updateCamera=function(real){ AIMV.dt=Math.min(real,0.05); if(AIMV.base){ camera.fov=AIMV.base; AIMV.base=0; } _u(real); const can=aimCan(), on=can&&P.drawing; if(on&&!AIMV.on){ if(AIMV.w<0.05) AIMV.p0=CAM.pitch-(P.mounted?0.02:0); if(P.mounted&&AIMV.hint<1&&!G.arch.arrows){ AIMV.hint++; toast('Кінь тримає хід. Дивись убік чи назад і стріляй'); } } AIMV.on=on; if(on) aimLine.visible=false; const hold=can&&P.shootPose>0;
+    AIMV.w=can||AIMV.w>0.01?lerp(AIMV.w,on||hold?1:0,1-Math.exp(-(on?7:4.5)*real)):0; if(!can||AIMV.w<0.01){ if(!can) AIMV.w=0; if(AIMV.z){ AIMV.z=false; camera.updateProjectionMatrix(); } return; } AIMV.z=true;
+    const w=smooth(0,1,AIMV.w), y=CAM.yaw, pit=clamp(CAM.pitch-AIMV.p0,-0.45,0.75), sx=Math.sin(y), cz=Math.cos(y), cp=Math.cos(pit), sp=Math.sin(pit), D=P.mounted?3.5:2.3, side=P.mounted?1.0:0.62, E=AIMV.e;
+    E.set(P.pos.x-sx*D*cp-cz*side,P.pos.y+(P.mounted?2.75:1.72)+D*sp,P.pos.z-cz*D*cp+sx*side); E.y=Math.max(E.y,groundH(E.x,E.z)+0.5); AIMV.p.copy(camera.position); AIMV.q.copy(camera.quaternion);
+    camera.position.copy(E); camera.lookAt(E.x+sx*cp,E.y-sp,E.z+cz*cp); camera.quaternion.slerpQuaternions(AIMV.q,camera.quaternion.clone(),w); camera.position.lerpVectors(AIMV.p,E,w);
+    AIMV.base=camera.fov; const f=lerp(camera.fov,44,w*(P.drawing?0.5+0.5*clamp(P.drawT/drawFull(),0,1):0.6)); camera.fov=f; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); }; }

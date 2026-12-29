@@ -67,7 +67,7 @@ def scrub(bpy,med,mt):
         if q.name.split('.')[0].endswith(('neck','band')): q.data.materials.clear(); q.data.materials.append(mt)
 def dress(bpy,med,shot,mat,cream,inner):
     """in the picture: the gown of the simulation instead of the coat"""
-    scrub(bpy,med,inner); P,Q=pattern(bpy,med.wide); o=obj(bpy,'gown',P,Q,mat); refpos(mat); m=o.modifiers.new('s','SUBSURF'); m.levels=0; m.render_levels=2; t=o.modifiers.new('t','SOLIDIFY'); t.thickness=.0012; t.offset=1; knit(bpy,med,cream); refpos(cream); med.gown=o; med.rimi=rim(P,Q); n_=len(med.rimi); B=binding(med,P); med.bind=obj(bpy,'bind',B,np.array([(i*n_+k,i*n_+(k+1)%n_,((i+1)%8)*n_+(k+1)%n_,((i+1)%8)*n_+k) for i in range(8) for k in range(n_)]),mat); print('rim',n_,flush=True); med.sim=np.load(f'{FILM}/op/sim/{shot}_{med.name}.npy',mmap_mode='r')
+    scrub(bpy,med,inner); P,Q=pattern(bpy,med.wide); med.ref=P.copy(); o=obj(bpy,'gown',P,Q,mat); refpos(mat); m=o.modifiers.new('s','SUBSURF'); m.levels=0; m.render_levels=2; t=o.modifiers.new('t','SOLIDIFY'); t.thickness=.0012; t.offset=1; knit(bpy,med,cream); refpos(cream); med.gown=o; med.rimi=rim(P,Q); n_=len(med.rimi); B=binding(med,P); med.bind=obj(bpy,'bind',B,np.array([(i*n_+k,i*n_+(k+1)%n_,((i+1)%8)*n_+(k+1)%n_,((i+1)%8)*n_+k) for i in range(8) for k in range(n_)]),mat); print('rim',n_,flush=True); med.sim=np.load(f'{FILM}/op/sim/{shot}_{med.name}.npy',mmap_mode='r')
 def tucked(med,P):
     """the end of the sleeve goes under the glove, as a nurse draws it on: what lies past the edge of the glove is held inside it"""
     if not hasattr(med,'gcuf'):
@@ -82,5 +82,29 @@ def tucked(med,P):
             if r[j]>R: f=(r[j]+(R-r[j])*k)/r[j]; q[j,1]=w.y+(q[j,1]-w.y)*f; q[j,2]=w.z+(q[j,2]-w.z)*f; n+=1
         q[J,0]*=sg; P[J]=q[J]@M[:3,:3].T+M[:3,3]
     med.ntuck=n; return P
+RX=[-.30,-.04,.0,.05,.12,.20,.27,.31,.36,.42,.48,.52]
+def limb(med,P):
+    """the arm in the sleeve: the stuff lies round the arm itself, close above, hanging a little below, gathered in folds at the elbow and over the glove; of the simulation the small creases stay"""
+    from scipy.ndimage import gaussian_filter1d as gf; from mathutils import noise as NZ, Vector as V
+    if not hasattr(med,'lmb'):
+        R=med.ref; s,e,w=[np.array(med.rest[n].to_translation()) for n in('UpperArm.L','LowerArm.L','Fist.L')]; L=[]
+        for sg in(1,-1):
+            J=np.where((R[:,0]*sg>s[0]+.015))[0]; ax=np.abs(R[J,0]); yc=np.interp(ax,[s[0],e[0],w[0]],[s[1],e[1],w[1]]); zc=np.interp(ax,[s[0],e[0],w[0]],[s[2],e[2],w[2]]); d=np.stack([0*ax,R[J,1]-yc,R[J,2]-zc],1); d/=np.linalg.norm(d,axis=1,keepdims=True)+1e-9; an=np.arctan2(d[:,2],d[:,1])
+            n1=np.array([NZ.noise(V((x*9,math.cos(a)*1.1+sg*5,math.sin(a)*1.1))) for x,a in zip(ax,an)]); n2=np.array([NZ.noise(V((x*34,math.cos(a)*1.6+sg*9,math.sin(a)*1.6+3))) for x,a in zip(ax,an)]); n3=np.array([NZ.noise(V((x*70+math.sin(a)*2.,math.cos(a)*2.+sg*3,math.sin(a)*2.+7))) for x,a in zip(ax,an)]); L.append((J,ax,d,n1,n2,n3))
+        med.lmb=(s,e,w,L)
+    s,e,w,LL=med.lmb; P=np.array(P,float)
+    for (J,ax,d,n1,n2,n3),sd in zip(LL,'LR'):
+        a_,b_,c_=(np.array(med.W[n+sd].to_translation()) for n in('UpperArm.','LowerArm.','Fist.')); Rm=[]
+        for n in('UpperArm.','LowerArm.'):
+            m=np.array((med.W[n+sd]@med.rest[n+sd].inverted()).to_3x3()); m/=np.linalg.norm(m,axis=0,keepdims=True); Rm.append(m)
+        T=np.linspace(0,1,80); x=np.concatenate([s[0]+(e[0]-s[0])*T,e[0]+(w[0]-e[0])*T[1:]]); pts=np.concatenate([a_+(b_-a_)*T[:,None],b_+(c_-b_)*T[1:,None]]); pts=gf(pts,5,axis=0,mode='nearest'); tg=np.gradient(pts,axis=0); tg/=np.linalg.norm(tg,axis=1,keepdims=True)
+        I=lambda A:np.stack([np.interp(ax,x,A[:,q]) for q in range(3)],1); c=I(pts); t=I(tg); t/=np.linalg.norm(t,axis=1,keepdims=True); mir=np.array([1 if sd=='L' else -1,1,1.]); D=d*1.
+        q=np.clip((ax-(e[0]-.06))/.12,0,1); q=(q*q*(3-2*q))[:,None]; u=(D@Rm[0].T)*(1-q)+(D@Rm[1].T)*q; u-=t*(u*t).sum(1)[:,None]; u/=np.linalg.norm(u,axis=1,keepdims=True)+1e-9
+        l=(ax-s[0])/(w[0]-s[0]); bend=math.acos(max(-1,min(1,float((b_-a_)@(c_-b_)/np.linalg.norm(b_-a_)/np.linalg.norm(c_-b_))))); inn=(c_-b_)/np.linalg.norm(c_-b_)-(b_-a_)/np.linalg.norm(b_-a_); inn/=np.linalg.norm(inn)+1e-6; nr_=np.exp(-((l-.507)/.15)**2)*min(1,bend/1.2)
+        rad=np.interp(l,[0,.10,.25,.42,.52,.60,.72,.86,1.],[.072,.068,.062,.056,.056,.058,.053,.044,.036]); dn=np.clip(-u[:,2],0,1); f=(u@inn)
+        r=rad+.007+.013*dn*np.interp(l,[0,.3,.8,1],[.6,1,.8,.2])+.0075*n1+.0075*n2*(1+1.2*nr_)+.0040*n3*(1+1.5*nr_)+.004*nr_*f
+        old=P[J]-c; old-=t*(old*t).sum(1)[:,None]; ro=np.linalg.norm(old,axis=1); r+=np.clip(ro-rad-.02,-.006,.010)*.35
+        k=np.clip((ax-(s[0]+.015))/.10,0,1); k=(k*k*(3-2*k))[:,None]; P[J]=P[J]*(1-k)+(c+u*r[:,None])*k
+    return P
 def put(med,t):
-    S=med.sim; x=max(0,min(len(S)-1.001,t*24)); i=int(x); k=x-i; P=np.asarray(S[i]*(1-k)+S[i+1]*k); P=tucked(med,P); med.gown.data.vertices.foreach_set('co',P.astype(np.float32).ravel()); med.gown.data.update(); med.bind.data.vertices.foreach_set('co',binding(med,P.astype(float)).astype(np.float32).ravel()); med.bind.data.update()
+    S=med.sim; x=max(0,min(len(S)-1.001,t*24)); i=int(x); k=x-i; P=np.asarray(S[i]*(1-k)+S[i+1]*k); P=limb(med,P); P=tucked(med,P); med.gown.data.vertices.foreach_set('co',P.astype(np.float32).ravel()); med.gown.data.update(); med.bind.data.vertices.foreach_set('co',binding(med,P.astype(float)).astype(np.float32).ravel()); med.bind.data.update()

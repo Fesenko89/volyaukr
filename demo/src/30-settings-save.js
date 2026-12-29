@@ -97,7 +97,7 @@ let ripI=0; function ripple(x,z,s0,s1,life,op){ const r=RIPS[ripI++%RIPS.length]
 const _wadeAcc=new Map();
 function waterTick(dt){ if(RIVER){ RIVER.tex.offset.x-=dt*0.045; RIVER.tex.offset.y+=Math.sin(G.clock*0.2)*dt*0.004; }
   for(const r of RIPS){ if(r.t<=0) continue; r.t-=dt; const u=1-r.t/r.life; const s=lerp(r.s0,r.s1,Math.sqrt(u)); r.m.scale.set(s,1,s); r.m.material.opacity=r.op*(1-u); if(r.t<=0) r.m.visible=false; }
-  const walkers=[{o:P,pos:P.mounted?HS.pos:P.pos,sp:P.speed,big:P.mounted}]; if(!P.mounted) walkers.push({o:HS,pos:HS.pos,sp:HS.speed||0,big:true}); for(const e of (G.squad||[])) if(e&&e.pos) walkers.push({o:e,pos:e.pos,sp:e.speed||(e.H&&e.H.speed)||3,big:true});
+  const walkers=[{o:P,pos:P.pos,sp:P.speed,big:P.mounted}]; if(!P.mounted) walkers.push({o:HS,pos:HS.pos,sp:HS.speed||0,big:true}); for(const e of (G.squad||[])) if(e&&e.pos) walkers.push({o:e,pos:e.pos,sp:e.speed||(e.H&&e.H.speed)||3,big:true});
   for(const w of walkers){ const dep=waterDepth(w.pos.x,w.pos.z); if(dep<=0.02) continue; if(Math.hypot(w.pos.x-camera.position.x,w.pos.z-camera.position.z)>70) continue; let a=(_wadeAcc.get(w.o)||0)+dt*(0.8+Math.min(w.sp,12)*0.35); if(a>1){ a=0; ripple(w.pos.x+rand(-0.3,0.3),w.pos.z+rand(-0.3,0.3),w.big?1.2:0.6,w.big?4.2:2.4,w.big?1.6:1.2,Math.min(0.6,0.25+dep*0.4)); if(w.sp>6&&Math.random()<0.6) splash(w.pos,w.big?5:2); } _wadeAcc.set(w.o,a); }
   // still water rings where a fish rose
   if(Math.random()<dt*0.5){ const x=camera.position.x+rand(-35,35), z=inLand(x)||inDan(x)?camera.position.z+rand(-35,35):riverZ(x)+rand(-7,7); if(waterDepth(x,z)>0.3) ripple(x,z,0.2,1.6,1.8,0.35); } }
@@ -277,7 +277,7 @@ const spEl=(()=>{ const d=document.createElement('div'); d.id='spirit'; d.style.
   d.innerHTML='<span>Дух</span><span style="width:120px;height:7px;border:1px solid rgba(240,200,120,.6);border-radius:4px;overflow:hidden;background:rgba(0,0,0,.35)"><i style="display:block;height:100%;width:0;background:linear-gradient(90deg,#c98a2a,#f6d890);transition:width .15s"></i></span><b style="font-weight:600;opacity:.85"></b>'; document.body.appendChild(d); return d; })();
 { const _od=FEAT.onDeal; FEAT.onDeal=function(dmg){ _od(dmg); if(!P.art) P.spirit=Math.min(100,P.spirit+dmg*0.9); }; }
 { const _hp=FEAT.heroParry; FEAT.heroParry=function(){ _hp(); P.spirit=Math.min(100,P.spirit+20); }; }
-const ARTS={akinak:{name:'Вихор акінака',dur:0.95},sagaris:{name:'Розкол',dur:1.05},spear:{name:'Коло списа',dur:0.8}};
+const ARTS={akinak:{name:'Вихор акінака',dur:1.2},sagaris:{name:'Розкол',dur:1.05},spear:{name:'Коло списа',dur:0.8}};
 function artHit(range,arc,dmg,opts,kb){ let any=false; for(const e of ents){ if(!e.hostile||e.dead) continue; const d=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z); if(d>range+(e.radius||0.6)*0.5) continue; if(arc<3&&Math.abs(angDiff(P.heading,Math.atan2(e.pos.x-P.pos.x,e.pos.z-P.pos.z)))>arc) continue;
   damageEnt(e,dmg,P.pos.x,P.pos.z,'player',opts); any=true; if(kb&&!e.champ&&e.kb){ const a=Math.atan2(e.pos.x-P.pos.x,e.pos.z-P.pos.z); e.kb.x+=Math.sin(a)*kb; e.kb.z+=Math.cos(a)*kb; } }
   if(any){ G.hitstop=Math.max(G.hitstop||0,0.07); G.shake=Math.max(G.shake||0,0.35); sfx.hit(); } return any; }
@@ -286,7 +286,8 @@ function weaponArt(){ if(G.state!=='play'||P.dead||P.mounted||P.art||P.strikeT>=
   try{ setArmed(true,true); }catch(err){} P.spirit-=SP_COST; P.fst=Math.max(0,P.fst-15); P.art={k,t:0,dur:A.dur,hits:0}; P.strikeCd=A.dur; P.block=false; P.charging=false;
   if(P.lock&&P.lock.pos) P.heading=Math.atan2(P.lock.pos.x-P.pos.x,P.lock.pos.z-P.pos.z); floatText(P.pos.x,P.pos.y+3,P.pos.z,A.name,'heavy'); noise(0.3,900,2600,2,0.08); }
 function artTick(dt){ const A=P.art; if(!A) return; A.t+=dt; const t=A.t, f=Math.sin(P.heading), c=Math.cos(P.heading), mul=FEAT.strikeMul?FEAT.strikeMul():1;
-  if(A.k==='akinak'){ const marks=[0.12,0.38,0.64]; while(A.hits<3&&t>=marks[A.hits]){ { const n=A.hits%2?'Dagger_Attack2':'Dagger_Attack', d=A.hits===2?0.5:0.3; clipOn(P.h,n,{ts:cd(n)/d,dur:d,st:MODELS.fight?['S_a_r','S_a_l','S_a_c'][A.hits]:null}); } P.pos.x+=f*0.6; P.pos.z+=c*0.6; sfx.swing(); artHit(FEAT.reach()+0.5,1.3,13*mul,{},1.5); A.hits++; } }
+  if(A.go>0){ const q=Math.min(dt,A.go); A.go-=q; P.pos.x+=f*q*3.75; P.pos.z+=c*q*3.75; } /* a step, not a leap */
+  if(A.k==='akinak'){ const marks=[0.05,0.41,0.77]; while(A.hits<3&&t>=marks[A.hits]){ { const n=A.hits%2?'Dagger_Attack2':'Dagger_Attack', d=A.hits===2?0.46:0.38; clipOn(P.h,n,{ts:cd(n)/d,dur:d,st:MODELS.fight?['S_a_r','S_a_l','S_a_c'][A.hits]:null}); } A.go=0.16; sfx.swing(); artHit(FEAT.reach()+0.5,1.3,13*mul,{},1.5); A.hits++; } }
   else if(A.k==='sagaris'){ if(A.hits===0&&t>=0.05){ A.hits=1; clipOn(P.h,'Dagger_Attack2',MODELS.fight?{ts:cd('Dagger_Attack2')/1.02,dur:1.02,st:'S_g_J'}:{ts:0.95,dur:0.9}); P.jv=4.4; } if(t<0.6){ P.pos.x+=f*dt*3.2; P.pos.z+=c*dt*3.2; }
     if(A.hits===1&&t>=0.62){ A.hits=2; const hx=P.pos.x+f*1.3, hz=P.pos.z+c*1.3; artHit(2.9,1.25,38*mul,{heavy:true,guardBreak:true},6); try{ FEAT.impact(hx,P.pos.y+0.1,hz,'dust'); }catch(err){} for(let i=0;i<14;i++) sparks.emit(hx,groundH(hx,hz)+0.2,hz,rand(-3,3),rand(2,5),rand(-3,3),rand(0.4,0.8),0.75,0.6,0.4,12); G.shake=Math.max(G.shake||0,0.6); noise(0.3,80,300,1,0.25); } }
   else if(A.k==='spear'){ if(A.hits===0){ A.hits=1; clipOn(P.h,'Dagger_Attack2',{ts:1.2,dur:0.75,st:MODELS.fight?'S_p_r':null}); sfx.swing(); } P.heading+=dt*TAU/0.6*(t<0.6?1:0); if(A.hits===1&&t>=0.35){ A.hits=2; artHit(3.5,9,21*mul,{heavy:true},6); } }

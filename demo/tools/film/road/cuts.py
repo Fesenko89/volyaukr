@@ -3,7 +3,10 @@ def carp(t): return pivot(pose(t))
 def G(x,z,h=0): return (x,-z,float(w.h(np.array(float(x)),np.array(float(z))))+h)
 def sway(who,t,q=None):
     """he sits upright, rides the road a little; q: seconds since the brake. Thrown forward, then a hand's breadth back"""
-    i={'Олесь':0,'Старший':1,'Боєць':2}[who.split('#')[0]]; sd=(-1,1,1)[i]; a=.012*nz(t,31+i,.9)+.006*nz(t,41+i,1.8); b=sd*(.27,.24,.30)[i]+.012*nz(t,51+i,.8)
+    i={'Олесь':0,'Старший':1,'Боєць':2}.get(who.split('#')[0],3)
+    if i==3: # belted into the cab: only the head and chest nod when he brakes
+        q=-1 if q is None else q; return .10*ss(0,.28,q)*(1-.7*ss(.5,1.3,q)),0.
+    sd=(-1,1,1)[i]; a=.012*nz(t,31+i,.9)+.006*nz(t,41+i,1.8); b=sd*(.27,.24,.30)[i]+.012*nz(t,51+i,.8)
     if q is not None:
         q-=.05*i; k=ss(0,.30,q)*(1-.62*ss(.55,1.5,q)); a+=(.24,.20,.27)[i]*k; b-=sd*.13*ss(.02,.34,q)*(1-.35*ss(1.2,2.2,q))
     return a,b
@@ -116,3 +119,42 @@ def T3_(f,s,h):
 CUTS['fall']=dict(slump=True,clear=[(18.02+.6*q,26.55+.8*q,.42) for q in(.35,.7,1.05,1.4)]+[(18.02+.6*.55+.35,26.55+.8*.55-.26,.3)],bside=1,lids=lambda t:.10+.55*math.exp(-((t-1.92)/.16)**2)+.30*ss(2.6,4.0,t)+.60*ss(4.55,5.35,t)-.12*math.exp(-((t-4.3)/.2)**2),faces=['Олесь'],g=6,d=6.4,zr=(0,76),xr=(-6,40),grass=70000,hand=.010,stop=4,crater=CR,hide=['Старший','Боєць'],init=fall_init,each=fall_each,smile=lambda t:.0024*(1-ss(.5,1.0,t)),squint=.0034,say=[('Олесь',[(.35,.10,.004),(1.05,.12,.006),(1.86,.13,.013),(2.35,.20,.006),(3.1,.25,.007),(4.0,.22,.006),(4.9,.35,.006),(5.7,.6,.006),(6.6,.8,.006)])],
   cam=lambda t:(tuple(T3_(3.05-.10*t/6.4-.25*ss(2.4,4.4,t),1.18,1.30-.52*ss(2.3,4.2,t))),tuple(T3_(.80-.36*ss(1.0,1.9,t)+.12*ss(3.4,4.6,t),.06+.10*ss(3.4,4.6,t),1.49-.27*ss(.8,1.9,t)-.60*ss(2.35,4.05,t)+.03*ss(4.5,5.4,t))),44-3*ss(4.2,6.2,t),tuple(headpos(t))))
 def headpos(t): H,o_,_r=headM(ol(),vertsat(ol(),pose(t))); return V((H@np.array([0,-.09,1.66])+o_).tolist())
+
+# ---- the ride with the talk: 14 s, then the shell. The road repeats, no two shots look the same way
+LN=lambda *a:[(c_,.075,s_) for c_,s_ in a]
+CUTS['pass'].update(g='A')
+CUTS['bed']=dict(sway=sway,kitted=True,faces=['Олесь'],g='A',d=3.0,zr=(-44,70),ride=True,hand=.008,stop=3.6,time=lambda t:t+1.0,smile=lambda t:.0016*ss(1.9,2.5,t),say=[('Олесь',LN((.30,.010),(.52,.008),(.95,.010),(1.12,.008),(1.40,.009),(1.60,.007),(1.80,.009)))],cam=lambda t:(tuple(carp(t)+V((.62,2.35,1.86))),tuple(carp(t)+V((-.18,1.52,1.72))),48,tuple(carp(t)+V((-.15,1.55,1.7)))))
+CUTS['cab']=dict(sway=sway,kitted=True,faces=['Боєць'],g='A',d=4.0,zr=(-44,75),ride=True,hand=.006,stop=5,time=lambda t:t+.30,say=[('Водій',LN((.35,.009),(.60,.008),(1.05,.010),(1.30,.008),(1.55,.009),(1.85,.007),(2.30,.010),(2.60,.008),(2.85,.010),(3.15,.009)))],cam=lambda t:(tuple(carp(t)+V((.10+.10*t/4,-2.55,1.62))),tuple(carp(t)+V((.06,0,1.30))),40,tuple(carp(t)+V((.3,-.1,1.35)))))
+CUTS['bed2']=dict(CUTS['bed'],d=1.9,time=lambda t:t+3.0,smile=lambda t:.0012,say=[('Олесь',LN((.22,.009),(.42,.010),(.70,.008),(.95,.010),(1.20,.008),(1.42,.010)))],cam=lambda t:(tuple(carp(t)+V((.50,2.05,1.80))),tuple(carp(t)+V((-.16,1.55,1.74))),36,tuple(carp(t)+V((-.15,1.57,1.72)))))
+CUTS['cab2']=dict(CUTS['cab'],d=2.0,time=lambda t:t+2.6,say=[('Водій',LN((.25,.009),(.48,.008),(.80,.010),(1.05,.008),(1.35,.010),(1.60,.008),(1.85,.009)))],cam=lambda t:(tuple(carp(t)+V((1.75,-1.35,1.55))),tuple(carp(t)+V((.18,0,1.33))),36,tuple(carp(t)+V((.37,-.05,1.4)))))
+CUTS['hit'].update(g='A')
+def fill():
+    l=bpy.data.lights.new('fill','AREA'); l.energy=11; l.size=1.0; l.color=(.86,.93,1.); o=bpy.data.objects.new('fill',l); w.col.objects.link(o); o.parent=CB; o.location=(0,-.98,1.42); o.rotation_euler=V((0,.95,-.12)).to_track_quat('-Z','Y').to_euler(); o.visible_camera=False
+    hands()
+def hands():
+    for k in men:
+        if 'person' in m[k]['name'] and m[k]['skin']:
+            me=c.OB[k][0].data; R=np.fromfile(f'{c.D}/{k}.rest',f4).reshape(-1,3)[c.OB[k][1]]; L=np.empty(len(me.loops),np.int32); me.loops.foreach_get('vertex_index',L); a=me.color_attributes['Col'].data; q=np.empty(len(a)*4,f4); a.foreach_get('color',q); q=q.reshape(-1,4); h=np.abs(R[L][:,0])>.69; q[h,:3]*=np.array(HANDS.get(m[k]['who'].split('#')[0],(1,1,1)),f4); a.foreach_set('color',q.ravel())
+HANDS=dict(Водій=(.42,.35,.30),Боєць=(.42,.35,.30),Старший=(.60,.5,.42),Стрілець=(.60,.5,.42),Олесь=(.7,.6,.52))
+for q in('cab','cab2'): CUTS[q]['init']=fill
+for q in('pass','hit','bed','bed2'): CUTS[q]['init']=hands
+CUTS['bed']['cam']=lambda t:(tuple(carp(t)+V((.80,1.88,1.95))),tuple(carp(t)+V((-.28,1.96,1.76))),44,tuple(carp(t)+V((-.22,1.96,1.8))))
+CUTS['bed2']['cam']=lambda t:(tuple(carp(t)+V((.42,3.05,1.96))),tuple(carp(t)+V((-.33,1.95,1.72))),36,tuple(carp(t)+V((-.22,2.0,1.8))))
+# ---- the shell has fallen: five men, five ways, the pickup rolls on alone
+FLASH=[]; GUN=dict(Олесь='m37',Старший='m42',Боєць='m47',Стрілець='m74')
+def flash_init():
+    hands(); n=w.g['N']('flash'); n.b.inputs['Base Color'].default_value=(0,0,0,1); n.b.inputs['Emission Color'].default_value=(1,.62,.25,1); n.b.inputs['Emission Strength'].default_value=38
+    for who,S in K.get('fire',{}).items():
+        VV=[(0,0,0)]; F_=[]; r=np.random.RandomState(5)
+        for q in range(9): a=q/9*math.tau; L_=.05+.10*r.rand(); VV+=[(math.cos(a)*L_*.8,math.sin(a)*L_*.8,.05+.05*r.rand()),(math.cos(a+.25)*.018,math.sin(a+.25)*.018,.01),(0,0,.20+.08*r.rand())]; i=len(VV)-3; F_+=[(0,i,i+1),(0,i+1,i+2)]
+        me=bpy.data.meshes.new('flash'); me.from_pydata(VV,[],F_); me.materials.append(n.m); o=bpy.data.objects.new('flash',me); w.col.objects.link(o); l=bpy.data.lights.new('fll','POINT'); l.color=(1,.66,.33); l.shadow_soft_size=.06; lo=bpy.data.objects.new('fll',l); w.col.objects.link(lo); g_=GUN[who]; FLASH.append((g_,S,o,lo))
+def flash_each(t,f):
+    for g_,S,o,lo in FLASH:
+        on=any(f==int(round(s_*24)) for s_ in S) and g_ in set(c.F[max(0,min(int(pose(t)),len(c.F)-1))]['L']); o.hide_render=not on; lo.hide_render=not on
+        if on: A=interp(g_,pose(t))@M.Translation((0,.012,.675)); o.matrix_world=A@M.Rotation(f*2.1,4,'Z')@M.Scale(.8+.5*((f*7)%5)/5,4); lo.location=A.translation; lo.data.energy=60
+burst=lambda *a:[s_+q*.092 for s_,n_ in a for q in range(n_)]
+def opened(t): return 62*ss(.22,.60,t)-9*ss(1.6,2.6,t)*math.exp(-max(0,t-2.6)),58*ss(.36,.74,t)-7*ss(1.7,2.7,t)
+CUTS['jump']=dict(g='S',d=3.0,time=lambda t:t+.12,zr=(-14,42),xr=(-16,20),hand=.030,stop=8,grass=75000,ride=False,doors=lambda t:opened(t+.12),init=flash_init,each=flash_each,fire=dict(Стрілець=burst((1.55,4),(2.5,3))),crater=[(-2.2,52,1.5)],blasts=[B(5.4,-5.5,.95,1.02,'b',.7),B(-8.6,5.2,.8,2.30,'a',2.4)],
+  cam=lambda t:(tuple(G(1.7-.2*t/3,21.6-.35*t,1.30-.20*t/3)),tuple(V((1.15,-lerp(8.5,11.5,t/3),1.15))),lerp(50,68,ss(.4,1.9,t)),tuple(V((1.3,-lerp(7,12,t/3),1.2)))))
+CUTS['run'].update(g='R',d=4.8,bow=lambda who,t:None,doors=lambda t:(53,51),init=flash_init,each=flash_each,fire=dict(Стрілець=burst((.25,4),(1.15,3),(2.4,5),(3.6,4)),Старший=burst((2.42,4),(3.0,3))),cam=lambda t:(tuple(ctr(t)+V((1.55+.25*nz(t,21,.6),lerp(3.4,2.9,t/4.8),.56+.10*nz(t,22,2.2)))),tuple(ctr(t)+V((-.35,-3.2,.30))),64,tuple(ctr(t))))
+CUTS['hit']['d']=2.6; CUTS['run']['d']=4.2

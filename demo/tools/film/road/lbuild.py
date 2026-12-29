@@ -63,9 +63,17 @@ def paint(N,setp,burnt=False):
     # lamps: bowls behind clear plastic
     lp=n.mixc((.13,.135,.14),(.62,.63,.64),n.ramp(met,[(.4,0),(.6,1)])); base=n.mixc(base,lp,la); base=n.mixc(base,(.30,.012,.010),red); base=n.mixc(base,(.42,.13,.015),am); wd=n.ramp(n.nz(5,6,.6),[(.42,0),(.66,.40)]); gc=n.mixc((.010,.013,.013),(.13,.11,.085),wd); base=n.mixc(base,gc,gl); lens=mt('MAXIMUM',la,mt('MAXIMUM',red,am)); base=n.mixc(base,mc,mt('MULTIPLY',lens,mt('MULTIPLY',film,.7))); n.k(base,n.b.inputs['Base Color'])
     ro=mt('ADD',.56,mt('MULTIPLY',film,.25)); ro=n.mixc(ro,n.ramp(n.nz(8,5),[(.35,.80),(.65,.92)]),mud); ro=n.mixc(ro,(.60,)*3,blk); ro=n.mixc(ro,n.ramp(wd,[(0,.035),(.4,.42)]),gl); ro=n.mixc(ro,mt('ADD',.10,mt('MULTIPLY',film,.3)),lens); n.k(ro,n.b.inputs['Roughness']); n.k(mt('MULTIPLY',mt('MULTIPLY',met,la),.9),n.b.inputs['Metallic']); setp(n.b,Coat_Roughness=.05); n.k(mt('MULTIPLY',lens,.8),n.b.inputs['Coat Weight'])
-    h=mt('ADD',mt('MULTIPLY',gr,-1.),mt('MULTIPLY',rais,.7)); h=mt('SUBTRACT',h,mt('MULTIPLY',gl,.8)); nr=n.bump(h,1.,.006); nr=n.bump(mt('MULTIPLY',mud,mt('ADD',.6,mt('MULTIPLY',B_,.8))),.7,.006,nr); nr=n.bump(n.nz(3,2),.10,.012,nr); fl=n.add('ShaderNodeTexWave'); nr=n.bump(br,.10,.0006,nr); n.k(nr,n.b.inputs['Normal']); n.m.displacement_method='BUMP'; return n.m
+    h=mt('ADD',mt('MULTIPLY',gr,-1.),mt('MULTIPLY',rais,.7)); h=mt('SUBTRACT',h,mt('MULTIPLY',gl,.8)); nr=n.bump(h,1.,.006); nr=n.bump(mt('MULTIPLY',mud,mt('ADD',.6,mt('MULTIPLY',B_,.8))),.7,.006,nr); nr=n.bump(n.nz(3,2),.10,.012,nr); fl=n.add('ShaderNodeTexWave'); nr=n.bump(br,.10,.0006,nr); n.k(nr,n.b.inputs['Normal']); n.m.displacement_method='BUMP'
+    tr=n.add('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value=(.80,.86,.83,1); mx=n.add('ShaderNodeMixShader'); o=next(q for q in n.n if q.type=='OUTPUT_MATERIAL'); lw=n.add('ShaderNodeLayerWeight'); lw.inputs[0].default_value=.22; k_=mt('MULTIPLY',mt('GREATER_THAN',gl,.5),mt('MULTIPLY',.90,mt('MULTIPLY',mt('SUBTRACT',1,mt('MULTIPLY',wd,.45)),mt('SUBTRACT',1,lw.outputs['Fresnel'])))); n.k(k_,mx.inputs[0]); n.k(n.b.outputs[0],mx.inputs[1]); n.k(tr.outputs[0],mx.inputs[2]); n.k(mx.outputs[0],o.inputs[0]); return n.m
 def build(N,setp,link,burnt=False,tag=''):
-    P,T,No=L.mesh(); pm=paint(N,setp,burnt); body=mk('l200'+tag,P,T,[pm],link,norm=No); body.data.attributes.new('pn','FLOAT_VECTOR','POINT').data.foreach_set('vector',No.astype(f4).ravel()); parts=[body]
+    P,T,No=L.mesh(); pm=paint(N,setp,burnt); dr=[]
+    if not burnt: # the front doors are cut out and hang on their hinges
+        C=P[T].mean(1); y=C[:,1]; z=C[:,2]; hi=np.interp(y,[.425,1.165,1.665,1.72],[1.09,1.10,.585,.40]); hi=np.where(y<.62,np.interp(y,[.425,.46,.62],[.90,1.03,1.10]),hi); inn=(np.abs(C[:,0])>.50)&(z>0)&(z<hi)&(y>.43)&(y<1.722)&(np.abs(No[T].mean(1)[:,0])>.35)
+        for sg in(-1,1): dr.append((sg,T[inn&(C[:,0]*sg>0)]))
+        T=T[~inn]
+    def sk(nm,F):
+        u,iv=np.unique(F,return_inverse=True); q=mk(nm,P[u],iv.reshape(-1,3),[pm],link,norm=No[u]); q.data.attributes.new('pn','FLOAT_VECTOR','POINT').data.foreach_set('vector',No[u].astype(f4).ravel()); return q
+    body=sk('l200'+tag,T); parts=[body]
     n=mat(N,'lblk'+tag); mud,film,_=dirt(n); mc=mudc(n); n.k(n.mixc(n.mixc((.016,.016,.015),(.12,.10,.078),mt_(n,film,.7)),mc,mud),n.b.inputs['Base Color']); n.b.inputs['Roughness'].default_value=.62; n.k(n.bump(mud,.6,.005,n.bump(n.nz(300,2),.2,.0008)),n.b.inputs['Normal'])
     s=mat(N,'lstl'+tag); mud,film,_=dirt(s,1.15); mc=mudc(s); s.k(s.mixc(s.mixc((.060,.063,.040),(.10,.045,.022),s.ramp(s.nz(18,6),[(.56,0),(.66,.8)])),mc,mud),s.b.inputs['Base Color']); s.b.inputs['Roughness'].default_value=.7; s.k(s.bump(mud,.6,.005),s.b.inputs['Normal'])
     if burnt: 
@@ -115,5 +123,26 @@ def build(N,setp,link,burnt=False,tag=''):
         if not burnt or 1: r=mk('ri%d%s'%(i,tag),rp*[sg,1,1],[f if sg>0 else f[::-1] for f in rf],[al.m],link,sharp=50); r.parent=t; h=G(); h.tube([(sg*-.09,0,0),(sg*.0,0,0)],.205,40); h.tube([(sg*.03,0,0),(sg*.012,0,0)],.13,30); q=mk('hu%d%s'%(i,tag),h.P,h.F,[dk.m],link); q.parent=t
         W.append((t,V((sg*.762,-a,L.YW))))
     for p in parts[1:]: p.parent=body
+    for sg,F in dr:
+        q=sk('door%d'%sg,F); q.parent=body; h=V((sg*.86,-1.06,0)); DO[sg]=(q,h)
+        i=G(); i.box((sg*.80,.79,.52),(.028,.32,.47),q=7); i.box((sg*.745,.84,.35),(.035,.035,.22),q=4); r=mk('dtrim%d'%sg,i.P,i.F,[inside(N)],link); r.parent=q
+    if not burnt: cabin(N,link,body)
     return body,W
+DO={}
+def swing(sg,deg):
+    q,h=DO[sg]; q.matrix_local=M.Translation(h)@M.Rotation(-math.radians(deg)*sg,4,'Z')@M.Translation(-h)
+_in=[]
+def inside(N):
+    if not _in: n=mat(N,'cabin'); n.k(n.mixc((.030,.030,.029),(.060,.054,.044),n.ramp(n.nz(14,6),[(.4,0),(.7,1)])),n.b.inputs['Base Color']); n.b.inputs['Roughness'].default_value=.8; n.k(n.bump(n.nz(240,2),.25,.0008),n.b.inputs['Normal']); _in.append(n.m)
+    return _in[0]
+def cabin(N,link,body):
+    """seats, dash, wheel: seen through the glass and the open doors"""
+    g=G()
+    for x in(-.37,.37):
+        g.box((x,.52,.02),(.25,.10,.27),q=4.5); g.box((x,.90,-.27),(.24,.33,.075),q=4,tw=lambda p:np.array([p[0],p[1],p[2]-.18*(p[1]+.33)])); g.box((x,1.33,-.40),(.12,.085,.045),q=4)
+    g.box((0,.44,.35),(.80,.05,.75),q=8); g.box((0,1.00,.93),(.74,.13,.22),q=5); g.box((0,.72,.86),(.16,.22,.16),q=5); g.box((.37,1.09,.76),(.17,.055,.09),q=4); g.box((0,.66,.25),(.10,.12,.35),q=5); g.box((0,.80,-.62),(.70,.34,.10),q=6)
+    c=np.array([.37,1.03,.45]); u=np.array([1.,0,0]); v=np.array([0,.90,.43]); a=np.linspace(0,2*np.pi,41); g.tube([c+.185*(math.cos(t)*u+math.sin(t)*v) for t in a],.015,10,cap=False); w=np.cross(u,v)
+    for t in(.1,math.pi-.1,-math.pi/2): g.tube([c,c+.18*(math.cos(t)*u+math.sin(t)*v)],.014,8)
+    g.box(tuple(c),(.055,.05,.03)); g.tube([c,c+np.array([0,-.12,.35])],.03,10); g.tube([(.10,.62,.42),(.09,.90,.36)],.012,8); g.box((.09,.92,.355),(.025,.03,.025))
+    p=mk('cabin',g.P,g.F,[inside(N)],link,sharp=45); p.parent=body
 def mt_(n,a,b): return n.mt('MULTIPLY',a,b)

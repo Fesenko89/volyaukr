@@ -107,7 +107,7 @@ function updateHUD(){
   } else { setT(ui.objDist,''); goalInd.hidden=true; }
   const showRet=(!isTouch||fpMode())&&G.state==='play'&&!G.talk&&!G.cine; ui.reticle.hidden=!showRet;
   if(showRet){ const k=P.drawing?clamp(P.drawT/drawFull(),0,1):0; const sz=36-20*k; ui.reticle.style.width=sz+'px'; ui.reticle.style.height=sz+'px'; ui.reticle.style.margin=(-sz/2)+'px 0 0 '+(-sz/2)+'px';
-    ui.reticle.style.transform='translate('+(W/2)+'px,'+(fpMode()?H*0.5:H*0.42)+'px)'; ui.reticle.classList.toggle('draw',P.drawing); }
+    ui.reticle.style.transform='translate('+(W/2)+'px,'+(fpMode()||AIMV.w>0.5?H*0.5:H*0.42)+'px)'; ui.reticle.classList.toggle('draw',P.drawing); }
   updateQuestHUD();
 }
 
