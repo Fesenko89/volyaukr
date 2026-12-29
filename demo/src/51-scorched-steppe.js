@@ -84,9 +84,9 @@ function startSteppe(){ if(STP.on||NET.on) return; STP.on=true; STP.stage='intro
     if(!G.squad.length&&!NIGHT.built) spawnSquad(); if(!P.mounted){ P.pos.set(-24,0,124); HS.pos.set(-22,0,124); mountHorse(); }
     P.dead=false; P.hp=100; P.fear=0; P.speed=0; P.arrows=MAXA; P.pos.set(-24,0,124); P.heading=Math.PI; CAM.yaw=Math.PI; G.checkpoint={x:-24,z:128};
     squadFollow(); G.squad.forEach((e,i)=>{ e.hpS=SQ_HP; e.pos.set(-30+i*4,0,130); e.facing=Math.PI; });
-    BF.wx=0.12; BF.wz=-1; BF.k=0;
+    BF.wx=0.12; BF.wz=-1; BF.k=0; if(STP.at){ const a=STP.at; STP.at=''; steppeAt(a); return; }
     for(let i=0;i<9;i++){ const x=-64+i*13, e=mkEnt('rider',x,-22-(i%3)*7,0,{hostile:true,hp:40,free:true,coat:['#2a2018','#4a3626','#1f1812'][i%3],cloth:'#b8443a'}); e.state='van'; e.post={x,z:-60}; STP.van.push(e); }
-    const go=()=>{ STP.stage='burn'; STP.van.forEach((e,i)=>{ e.pos.z=-22-(i%3)*7; }); CAM.yaw=Math.PI; banner('Глава III · Випалений степ','Перська кіннота йде слідом. Лишимо їй попіл',4.5); setObjective('Підпали траву перед перською кіннотою: 0 / 5',null); addOpt('van','Встигни, поки вершники далеко'); };
+    const go=()=>{ STP.stage='burn'; STP.van.forEach((e,i)=>{ e.pos.z=-22-(i%3)*7; }); CAM.yaw=Math.PI; banner('Акт IV · Випалений степ','Перська кіннота йде слідом. Лишимо їй попіл',4.5); setObjective('Підпали траву перед перською кіннотою: 0 / 5',null); addOpt('van','Встигни, поки вершники далеко'); };
     STP.stage='scene'; playScene([
       {d:5.4,p:[[22,1.5,4],[16,2.4,8]],l:[[-4,2.2,-26],[-6,2.4,-10]],each:dt=>vanWalk(dt),say:[['Літопис',LINE('steppe.litopys.01'),5.2]]},
       {d:4,p:[[-31,1.5,113],[-28,2.1,115]],l:[[-24,2.5,124],[-23,2.6,125]],say:[['Табіт',LINE('steppe.tabit.01'),4.2]].filter(l=>sqHas(l[0]))},
@@ -144,7 +144,9 @@ function wagonsTick(dt){ STP.t+=dt; const W=STP.wag; if(STP.wave<3&&STP.t>[4,20,
 function wagonsEnd(){ STP.stage='after'; const n=STP.wag.filter(w=>w.home).length; (DEEDS.o||(DEEDS.o={})).wagons=n; setOpt('wag',n?'done':'fail'); addWill(3+n*3,'прикрив переправу'); hitRes('morale',4+n*3); for(const e of STP.van) if(!e.dead) e.state='flee'; setObjective('Переправу закінчено',null); writeSave();
   sayAll([['Жінка на возі',n===4?LINE('steppe.zhinka-na-vozi.03'):n?LINE('steppe.zhinka-na-vozi.04'):LINE('steppe.zhinka-na-vozi.05'),4],['Аргіс',LINE('steppe.arhis.02'),3.6]],()=>{ setTimeout(()=>toGifts(),900); }); }
 function clearFord(){ for(const w of STP.wag){ scene.remove(w.g); scene.remove(w.yk); if(w.fire){ scene.remove(w.fire.g); const i=fires.indexOf(w.fire); if(i>=0) fires.splice(i,1); } for(const o of w.ox){ scene.remove(o.g); const i=OXEN.indexOf(o); if(i>=0) OXEN.splice(i,1); } if(ents.includes(w.man)) removeEnt(w.man); } STP.wag=[]; for(const e of STP.van) if(ents.includes(e)) removeEnt(e); STP.van=[]; if(STP.man&&ents.includes(STP.man)) removeEnt(STP.man); STP.man=null; }
-function toGifts(){ if(STP.stage!=='after') return; STP.stage='gifts'; fade(()=>{ clearFord(); objOnly(); const go=()=>{ codexOpen('gifts'); codexOpen('danube'); startBridge(); }; const nx=()=>{ if(GIFTS.done) go(); else try{ giftsScene(go); }catch(err){ console.error(err); GIFTS.done=true; G.cine=null; go(); } }; if(NET.on) nx(); else startField(nx); }); }
+/* going on from a save: the fire and the ford are behind, the chapter opens where it was left */
+function steppeAt(a){ BF.on=true; STP.stage='after'; if(a==='danube'){ GIFTS.done=true; STP.stage='gifts'; clearFord(); objOnly(); startBridge(); } else toGifts(a==='gifts'); }
+function toGifts(noField){ if(STP.stage!=='after') return; STP.stage='gifts'; fade(()=>{ clearFord(); objOnly(); const go=()=>{ codexOpen('gifts'); codexOpen('danube'); startBridge(); }; const nx=()=>{ if(GIFTS.done) go(); else try{ giftsScene(go); }catch(err){ console.error(err); GIFTS.done=true; G.cine=null; go(); } }; if(NET.on||noField) nx(); else startField(nx); }); }
 
 /* ---------- 4. the bridge over the Danube ---------- */
 /* the place itself, the ships and the road over them are in 51b: here x and z of the story are turned to the south, X(a,h,b): a to the east, b towards the water */
