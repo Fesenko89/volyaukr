@@ -3243,7 +3243,7 @@ function interactables(){
   if(G.phase==='camp'&&G.race.state==='none') list.push({x:elder.pos.x,z:elder.pos.z,r:5,label:'Говорити з батьком',go:talkElder});
   else if(elder&&!elder.dead&&!G.talk&&!sayDone&&G.phase!=='talk'&&!elder.talking) list.push({x:elder.pos.x,z:elder.pos.z,r:4.2,label:'Говорити: Спаргапіс',go:()=>{ const L=ELDER_LATER[G.phase]||ELDER_LATER.free; elder.line=L[0]; elder.reply=L[1]; elder.who='Спаргапіс'; startTalk(elder); }});
   if(G.arch.state==='lost'&&G.archer&&!P.mounted) list.push({x:G.archer.pos.x,z:G.archer.pos.z,r:4.8,label:'Позмагатися з лучником ще раз',go:()=>{ G.arch.state='ready'; G.arch.pts=0; G.arch.round=0; ctStation(1); bark('Лучник',LINE('objectives.luchnyk.01'),2.8); trialUI(); }});
-  if(G.phase==='scout') list.push({x:LOOK.x,z:LOOK.z,r:8,label:'Оглянути степ з кургану',go:scoutReveal});
+  if(G.phase==='scout') list.push({x:LOOK.x,z:LOOK.z,r:8,label:P.mounted?'Злізти з коня: на гребені вершника видно':'Оглянути степ з кургану',go:P.mounted?()=>{ P.speed=0; dismountHorse(); setSneak(true); }:scoutReveal});
   if(G.phase==='raid'||G.phase==='retreat'){ for(const w of pWagons) if(!w.burned && G.phase==='raid') list.push({x:w.x,z:w.z,r:4.6,label:'Підпалити віз',go:()=>burnWagon(w)}); }
   if(!G.well && ['raid','retreat','ambush','prisoner'].includes(G.phase)) list.push({x:WELL.x,z:WELL.z,r:4.5,label:'Засипати криницю',hold:2.2,go:fillWell});
   if(G.phase==='prisoner'&&prisoner) list.push({x:prisoner.pos.x,z:prisoner.pos.z,r:5,label:'Підійти до полоненого',go:openChoice});
@@ -3447,7 +3447,7 @@ function buildDozor(){
 function updateDozor(dt){
   if(J.dozorDone) return;
   for(const e of dozor){ if(e.dead) continue;
-    if(e.state==='patrol'&&G.phase==='scout'&&dP(e.pos)<46) e.state='warn';
+    if(e.state==='patrol'&&G.phase==='scout'&&dozorSees(e,dt)) e.state='warn';
     if(e.state==='warn'&&!J.dozorWarn){ J.dozorWarn=true; addOpt('dozor','Не дай дозору дістатися перського табору'); bark('Табіт',LINE('long-road.tabit.02'),3.4); }
     if(e.state==='warn'&&(Math.hypot(e.pos.x-PCAMP.x,e.pos.z-PCAMP.z)<40||dP(e.pos)>170)){ G.warned=true; J.dozorDone=true; setOpt('dozor','fail'); toast('Дозор доніс про вас у перський табір',true); dozor.forEach(x=>{ if(!x.dead) removeEnt(x); }); return; } }
   if(dozor.every(e=>e.dead)){ J.dozorDone=true; if(J.dozorWarn){ setOpt('dozor','done'); } else addOpt('dozor','Не дай дозору дістатися перського табору'), setOpt('dozor','done');
@@ -3509,7 +3509,7 @@ function updateSaigas(dt){
     if(Math.hypot(s.pos.x-camera.position.x,s.pos.z-camera.position.z)>190){ s.g.visible=false; continue; } s.g.visible=true;
     if(s.dead){ s.deadT+=dt; s.body.rotation.z=lerp(s.body.rotation.z,1.45,Math.min(1,dt*6)); s.body.position.y=lerp(s.body.position.y,-0.2,Math.min(1,dt*6)); if(s.deadT>45) s.g.visible=false; continue; }
     const px=s.pos.x-P.pos.x, pz=s.pos.z-P.pos.z, pd=Math.hypot(px,pz);
-    if(G.state==='play'&&pd<(P.mounted?32:20)) s.flee=Math.max(s.flee,2.5); s.flee-=dt;
+    if(G.state==='play'&&pd<(P.mounted?32:P.sneak?(shCover(P.pos.x,P.pos.z)?6:9):P.speed>4?24:18)) s.flee=Math.max(s.flee,2.5); s.flee-=dt;
     let want=s.facing, sp=0;
     if(s.flee>0){ s.zig+=dt*2.2; want=Math.atan2(px,pz)+Math.sin(s.zig)*0.6; sp=12.8; }
     else { s.wt-=dt; if(s.wt<=0){ s.wt=rand(2,6); s.wander=Math.random()<0.5; s.wa=s.facing+rand(-1.2,1.2); } if(s.wander){ want=s.wa; sp=1.1; } }
@@ -9273,6 +9273,8 @@ const stealth=()=>PLAN.k===1&&G.phase==='raid'&&!G.alarm;
 const tinders=()=>pWagons.filter(w=>w.tinder&&!w.burned).length;
 
 // ---------- the choice of a plan ----------
+/* the quiet way stands first: number on the card -> plan */
+const PLAN_ORD=[1,0,2];
 const planEl=(()=>{ const d=document.createElement('div'); d.id='planBox'; d.hidden=true;
   const st=document.createElement('style'); st.textContent='#planBox{position:fixed;inset:0;z-index:9;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(32px + env(safe-area-inset-bottom,0px));background:linear-gradient(0deg,rgba(14,10,15,.92),rgba(14,10,15,0) 80%)}#planBox[hidden]{display:none}'+
     '#squadBox{position:fixed;left:16px;bottom:calc(108px + env(safe-area-inset-bottom,0px));z-index:4;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink);text-shadow:0 1px 3px #000;pointer-events:none}#squadBox[hidden]{display:none}'+
@@ -9281,10 +9283,10 @@ const planEl=(()=>{ const d=document.createElement('div'); d.id='planBox'; d.hid
     '@media (pointer:coarse){#squadBox{left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px))}#squadBox .o kbd{display:none}#squadBox .o button{padding:9px 10px}#squadBox .m{justify-content:center}}'+
     '#armyFx{grid-column:1/-1;font-size:12px;color:#e8c08a}#armyFx:empty{display:none}';
   document.head.appendChild(st);
-  const opt=(k,t,s)=>'<button type="button" data-p="'+k+'"><kbd>'+(k+1)+'</kbd><span>'+t+'<small>'+s+'</small></span></button>';
+  const opt=(k,t,s)=>'<button type="button" data-p="'+k+'"><kbd>'+(PLAN_ORD.indexOf(k)+1)+'</kbd><span>'+t+'<small>'+s+'</small></span></button>';
   d.innerHTML='<div class="choice-box"><h3>Як узяти обоз?</h3><p>Загін чекає твого слова. Спалити треба чотири вози.</p>'+
-    opt(0,'Вогняні стріли','Аршак: бий здалеку, з п\'ятдесяти кроків. Десять стріл, варта лишиться живою й погониться за вами')+
     opt(1,'Нічна вилазка','Токсаріс: дочекатися темряви, підкласти трут під вози й запалити всі разом. Помітять, і доведеться битись')+
+    opt(0,'Вогняні стріли','Аршак: бий здалеку, з п\'ятдесяти кроків. Десять стріл, варта лишиться живою й погониться за вами')+
     opt(2,'Удар верхи','Борт: влетіти всім загоном зі смолоскипами. Перси розгубляться, але побратими ризикують')+'</div>';
   document.body.appendChild(d); d.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>pickPlan(+b.dataset.p))); return d; })();
 function openPlan(){ PLAN.open=true; G.state='choice'; unlockMouse(); planEl.hidden=false; bannerTimer=0; ui.banner.classList.remove('on'); P.speed=0; if(P.drawing){ P.drawing=false; aimLine.visible=false; } }
@@ -9294,7 +9296,7 @@ function pickPlan(k){ if(!PLAN.open||!(k>=0&&k<3)) return; PLAN.open=false; PLAN
     setTimeout(()=>{ TOD.cur=0.95; fadeEl.style.opacity=0; banner('Глуха ніч','Підклади трут під чотири вози',3.4); lines([['Токсаріс',LINE('living-campaign.toksaris.01'),4.6]]); planGoal(); setOrder('wait',true); },900); }
   else { PLAN.chargeT=60; hitRes('morale',8); P.stamina=100; P.tired=false; lines([['Борт',LINE('living-campaign.bort.01'),3.8]]); banner('Удар верхи','На повному скаку, крізь табір',3.2); toast('На скаку тисни дію біля воза: смолоскип полетить сам'); }
   if(PLAN.heldHerd&&k!==1){ PLAN.heldHerd=false; setTimeout(()=>{ if(G.phase==='raid'&&G.herd==='none') startHerdEvent(); },6000); } }
-{ const _ch=choose; choose=function(c){ if(PLAN.open){ pickPlan(c); return; } _ch(c); }; }
+{ const _ch=choose; choose=function(c){ if(PLAN.open){ pickPlan(PLAN_ORD[c]); return; } _ch(c); }; }
 /* the herders' fight waits until the plan is chosen, and does not happen at all in the dark */
 { const _sh=startHerdEvent; startHerdEvent=function(){ if(PLAN.k<0){ PLAN.heldHerd=true; return; } if(PLAN.k===1) return; _sh(); }; }
 { const _tt=todTargetForPhase; todTargetForPhase=function(){ if(PLAN.k===1&&!G.night){ if(G.phase==='raid') return 0.95; if(['champion','retreat','ambush','prisoner'].includes(G.phase)) return 0.2; } return _tt(); }; }
@@ -12126,9 +12128,9 @@ function orFire(){ OR.how=OR.how==='split'?'split':'burnt'; BOR.busy=true; fade(
     setObjective('Підпали поле: 0 з 4',null); bark('Лада',LINE('order.lada.02'),4); }); }
 function orLight(q){ q.lit=true; OR.lit++; fbLight(q.x,q.z); fbLight(q.x+rand(-3,3),q.z-3); noise(0.5,200,900,0.6,0.12); setObjective('Підпали поле: '+OR.lit+' з 4',null); if(OR.lit<4) return; OR.torch.visible=false; if(OR.how==='split'){ orPatrol(); return; } OR.st='ash'; setObjective('Поле горить',null); OR.t=0; }
 /* three riders on the road watch the smoke: nobody must be seen by the pits */
-function orPatrol(){ OR.st='patrol'; OR.t=0; OR.hide=0; for(let i=0;i<3;i++){ const e=mkEnt('rider',LND.x-9+i*3.4,62-i*4,0,{hostile:true,hp:40,free:true,coat:['#2a2018','#4a3626','#1f1812'][i],cloth:'#b8443a'}); e.state='van'; OR.riders.push(e); } bark('Борт',LINE('order.bort.10'),2.6); const p=orAt(28,-6); setObjective('Сховайся за валом, поки роз\'їзд не під\'їхав',p); }
+function orPatrol(){ OR.st='patrol'; OR.t=0; OR.hide=0; OR.seen=false; for(let i=0;i<3;i++){ const e=mkEnt('rider',LND.x-9+i*3.4,62-i*4,0,{hostile:true,hp:40,free:true,coat:['#2a2018','#4a3626','#1f1812'][i],cloth:'#b8443a'}); e.state='van'; OR.riders.push(e); } bark('Борт',LINE('order.bort.10'),2.6); const p=orAt(28,-6); setObjective('Сховайся за валом, поки роз\'їзд не під\'їхав',p); }
 function orPatrolTick(dt){ OR.t+=dt; let z=0; for(const e of OR.riders){ if(e.dead) continue; const go=OR.back?(OR.t>17.6?-7:0):e.pos.z<118?5.4:0; e.pos.z+=go*dt; e.facing=OR.back&&OR.t>17.6?Math.PI:OR.back?Math.atan2(SELO.x-34-e.pos.x,SELO.z-4-e.pos.z):0; e.speed=Math.abs(go); e.pos.y=groundH(e.pos.x,e.pos.z); e.root.position.copy(e.pos); e.root.rotation.y=e.facing; e.root.visible=true; animHorse(e.H,dt,e.speed,false); z=Math.max(z,e.pos.z); } if(OR.back) return;
-  const d=Math.hypot(P.pos.x-SELO.x,P.pos.z-SELO.z), hid=d<SELO.wall-1.5; mini(hid?'За валом тебе не видно':'Роз\'їзд уже близько',clamp(1-OR.t/13,0,1),null,hid?'Не виходь':'За вал!',hid?'#8fbf6a':'#d8523a'); if(OR.t<13) return; OR.back=true; miniOff(); const ok=hid; if(!ok&&DEEDS.hid!=='few') deed('hid','few'); deed('grain','split'); addWill(ok?10:4,ok?'обдурив перський роз\'їзд':'узяв на себе половину'); const R=OR.riders[1].pos, q=Math.hypot(SELO.x-34-R.x,SELO.z-4-R.z), ux=(SELO.x-34-R.x)/q, uz=(SELO.z-4-R.z)/q, bk=(d,h)=>[R.x-ux*d+uz*2.6,h,R.z-uz*d-ux*2.6];
+  const d=Math.hypot(P.pos.x-SELO.x,P.pos.z-SELO.z), wall=d<SELO.wall-1.5; if(!wall) orEyes(dt); const hid=!OR.seen&&(wall||P.sneak&&!P.mounted); mini(OR.seen?'Роз\'їзд тебе помітив':wall?'За валом тебе не видно':hid?'Пригнувся: поки не видно':'Роз\'їзд уже близько',clamp(1-OR.t/13,0,1),null,OR.seen?'':wall?'Не виходь':hid?'Не ворушись':'За вал або в траву!',hid?'#8fbf6a':'#d8523a'); if(OR.t<13) return; OR.back=true; miniOff(); const ok=hid; if(!ok&&DEEDS.hid!=='few') deed('hid','few'); deed('grain','split'); addWill(ok?10:4,ok?'обдурив перський роз\'їзд':'узяв на себе половину'); const R=OR.riders[1].pos, q=Math.hypot(SELO.x-34-R.x,SELO.z-4-R.z), ux=(SELO.x-34-R.x)/q, uz=(SELO.z-4-R.z)/q, bk=(d,h)=>[R.x-ux*d+uz*2.6,h,R.z-uz*d-ux*2.6];
   playScene([{d:6,p:[bk(7,2.7),bk(8,2.9)],l:[[SELO.x-34,3,SELO.z-4],[SELO.x-34,4,SELO.z-4]],say:[['Перський вершник',ok?LINE('order.rider.01'):LINE('order.rider.02'),4.4]]}],()=>speak(SL.elder,[['Старійшина орачів',ok?LINE('order.elder.08'):LINE('order.elder.09'),3.4]],orEve)); }
 
 /* ---------- 3.3 Bort chooses ---------- */
@@ -12395,7 +12397,6 @@ function asCouncil(){ AS.st='council'; AS.on=true; for(const n in XR.f) XF(n).in
   const C=(a,r,h)=>{ const q=HAT(a,r); return [q.x,h,q.z]; }, S='Спаргапіс', R='Аргіс'; let v0=5.4;
   playScene([
     {d:5.4,p:[C(3.05,5.2,2.3),C(2.95,4.3,1.9)],l:[C(0.3,1,0.8),C(0.3,1.2,0.9)],say:[[S,LINE('ash.sparhapis.01'),1.6],[R,LINE('ash.arhis.18'),3.4]]},
-    ...(DEEDS.alien==='heard'?[{d:8.8,p:[C(-1.6,3.0,1.7),C(-1.5,2.7,1.6)],l:[C(0.9,1.8,1.1),C(0.9,1.8,1.1)],say:[[R,LINE('alien.arhis.05'),4.8],[S,LINE('alien.sparhapis.01'),3.2]]}]:[]),
     {d:3.4,p:[C(1.5,1.5,1.35),C(1.45,1.3,1.35)],l:[C(-0.42,2.7,1.5),C(-0.42,2.7,1.52)],say:[['Молодий воїн',LINE('ash.voin.01'),2.8]]},
     {d:5,p:[C(2.2,1.75,1.35),C(2.1,1.45,1.25)],l:[C(0.35,2.05,1.0),C(0.35,2.05,1.0)],say:[[S,LINE('ash.sparhapis.02'),4.4]]},
     {d:8.4,p:[C(1.0,3.2,1.75),C(0.8,3.0,1.7)],l:[C(2.45,3.1,1.3),C(2.45,3.1,1.35)],say:[['Вісник',LINE('ash.visnyk.01'),7.2]],each:dt=>{ v0=Math.max(3.2,v0-1.3*dt); const q=HAT(2.45,v0); VSN.pos.set(q.x,groundH(q.x,q.z),q.z); VSN.root.position.x=q.x; VSN.root.position.z=q.z; }},
@@ -14286,7 +14287,7 @@ function wetTick(real){ const raining=FEAT.raining&&FEAT.raining(), W=WET; W.rai
    and the shout takes a breath: it can still be stopped. A body left in the open is found. A stone thrown aside leads them away.
    SH.watch: who is on guard now. e.aw 0..1: how sure he is. SH.cover: tall grass where a man bent low cannot be seen.
    ===================================================================================================== */
-const SH={watch:[],wt:0,night:0,lit:1,cov:0,noise:0,obs:[],ot:0,cover:[],sites:[],bodies:[],haul:null,act:null,stones:[],toss:null,tossCd:0,say:0,told:{},max:0,ep:null,eyes:new Set()};
+const SH={look:-9,watch:[],wt:0,night:0,lit:1,cov:0,noise:0,obs:[],ot:0,cover:[],sites:[],bodies:[],haul:null,act:null,stones:[],toss:null,tossCd:0,say:0,told:{},max:0,ep:null,eyes:new Set()};
 const shFree=()=>G.state==='play'&&!P.dead&&!NET.on&&!G.duelOn&&!D.on&&!SCN.on;
 const _shd=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
@@ -14333,7 +14334,6 @@ function shGuard(e,dt){ const p=basePose(); e.flash=Math.max(0,e.flash-dt*7); e.
   else { if(e.state==='turn') e.state='patrol'; const w=e.wps[e.wi%e.wps.length], fx=w.x-e.pos.x, fz=w.z-e.pos.z, l=Math.hypot(fx,fz), alone=e.wps.length<2;
     if(e.state==='look'){ e.lookY=0.75*Math.sin(e.t*1.25); p.hy=e.lookY; if(alone) want=e.baseFacing; else e.facing+=Math.sin(e.t*1.1)*dt*0.5; if(e.t>(e.rest||3.4)&&(!alone||l>1.2)){ e.state='patrol'; e.wi=(e.wi+1)%e.wps.length; } }
     else if(l<0.75){ e.state='look'; e.t=0; e.rest=rand(2.6,5); } else { e.state='patrol'; const s=steerRound(e,fx/l,fz/l,l,dt); mx=s.x; mz=s.z; sp=1.25; want=Math.atan2(mx,mz); e.lookY=0.3*Math.sin(G.clock*0.9+e.phase0); p.hy=e.lookY; } }
-  if(e.sitF!==undefined){ const q=e.wps[0], at=Math.hypot(q.x-e.pos.x,q.z-e.pos.z)<0.8&&(e.state==='patrol'||e.state==='look'||e.state==='turn'&&e.job); e.job=at?'sit':null; if(!at&&e.h.clip&&e.h.clip.camp) e.h.clip=null; }
   if(!e.torch){ p.aLx=e.kind==='spear'?-0.9:0; p.aLz=0.1; }
   if(want!==null) e.facing=turnTo(e.facing,want,(e.state==='patrol'?3:2.3)*dt); if(e.phase0===undefined) e.phase0=e.phase;
   e.goV=sp; if(sp){ e.pos.x+=mx*sp*dt; e.pos.z+=mz*sp*dt; e.phase+=dt*sp*2.2; walkInto(p,e.phase,sp>2?1.1:0.8); }
@@ -14415,7 +14415,7 @@ function shHud(){ const act=G.state==='play'&&!SCN.on&&!G.talk, L=act&&(SH.watch
   const near=act&&!P.mounted&&!SH.act&&(SH.watch.some(e=>_shd(e.pos,P.pos)<45)||SH.eyes.size>0), seen=near&&(SH.watch.some(e=>e.sees&&e.aw>0.08)||[...SH.eyes].some(e=>e.sees&&e.aw>0.08)), t=!near?'':seen?'Тебе видно':SH.cov&&P.sneak?'Схований у траві':SH.lit<0.5?(P.sneak?'У темряві, пригнувшись':'У темряві'):'На світлі'; if(t!==shUI.t){ shUI.t=t; if(t){ shUI.w.textContent=t; shUI.w.style.setProperty('--c',seen?'#d8523a':SH.cov&&P.sneak?'#7f9a6a':SH.lit<0.5?'#5f7a9a':'#e0b04a'); } shUI.w.classList.toggle('on',!!t); } }
 
 /* ---------- every frame ---------- */
-function shTick(dt){ SH.wt-=dt; if(SH.wt<=0){ SH.wt=0.25; SH.watch=shList(); for(const e of SH.eyes) if(!(e.aw>0)||e.dead||!ents.includes(e)||SCN.on||!(FR.st==='watch'||AS.st==='city')) SH.eyes.delete(e); SH.night=clamp(todSample(TOD.cur).night,0,1); shNear(); tgTick(); if(!SH.watch.length&&SH.bodies.length) for(let i=SH.bodies.length-1;i>=0;i--){ const b=SH.bodies[i]; if(!ents.includes(b)){ SH.bodies.splice(i,1); continue; } if(b!==SH.haul&&!(SH.act&&SH.act.e===b)&&_shd(b.pos,P.pos)>70){ SH.bodies.splice(i,1); removeEnt(b); } } }
+function shTick(dt){ SH.wt-=dt; if(SH.wt<=0){ SH.wt=0.25; SH.watch=shList(); for(const e of SH.eyes) if(!(e.aw>0)||e.dead||!ents.includes(e)||SCN.on||!(FR.st==='watch'||AS.st==='city'||SH.look>G.clock)) SH.eyes.delete(e); SH.night=clamp(todSample(TOD.cur).night,0,1); shNear(); tgTick(); if(!SH.watch.length&&SH.bodies.length) for(let i=SH.bodies.length-1;i>=0;i--){ const b=SH.bodies[i]; if(!ents.includes(b)){ SH.bodies.splice(i,1); continue; } if(b!==SH.haul&&!(SH.act&&SH.act.e===b)&&_shd(b.pos,P.pos)>70){ SH.bodies.splice(i,1); removeEnt(b); } } }
   if(SH.watch.length||SH.eyes.size||SH.haul||SH.act||FR.st==='watch'||AS.st==='city'){ SH.lit=shLight(P.pos.x,P.pos.z); SH.cov=shCover(P.pos.x,P.pos.z); const v=P.speed, wet=waterDepth(P.pos.x,P.pos.z)>0.08; SH.noise=(P.mounted?(v>10?38:v>2?18:6):v<0.25?0:P.sneak?(v>1.3?2.6:1.3):v>4.2?16:6.5)*(wet&&!P.mounted?1.7:1)*(RAIN.wet>0.4?0.6:1); if(SWIM.on) SH.noise=SWIM.dive?0:P.speed>1.5?7:3; if(P.dodgeT>0) SH.noise=Math.max(SH.noise,9); }
   susEl.style.display=SH.watch.length&&!SH.ep||SH.ep?'none':''; TG.U.uHero.value.copy(P.mounted?HS.pos:P.pos); shActTick(dt); shStones(dt);
   if(SH.watch.length&&!SH.told.first&&!P.mounted&&shFree()&&!sayDone){ SH.told.first=true; toast(isTouch?'«Присісти»: тихий крок. «Камінь»: відвести варту. Дуги показують, хто дивиться':'B: пригнутися. G: кинути камінь. Зі спини E: зняти тихо. Дуги показують, хто дивиться'); }
@@ -14512,98 +14512,39 @@ function farTick(real){ FARG.scan-=real; if(FARG.scan<=0){ FARG.scan=7; farScan(
   /* the small tufts all over the steppe: their pale leaves glowed under the moon */
   if(!tuft&&G.clock>1){ tuft=new Map(); scene.traverse(o=>{ if(o.isInstancedMesh&&o.count>40&&o.geometry.attributes.position.count===24&&o.material.map&&o.material.color) tuft.set(o.material,o.material.color.clone()); }); } if(tuft) for(const [m,b] of tuft) m.color.copy(day).lerp(tn,k).multiply(b); }; }
 /* =====================================================================================================
-   89. TWO FIRES: two stealth episodes of the story.
-   2.3 "Чужий вогонь": on the way home from the city of hides Argis comes upon a Persian post in a hollow and listens to it.
-       What he hears (the grain goes by the train, the horses stand apart) is why the father sends him against the train and the horse lines.
-       DEEDS.alien: heard | fought.
-   4.4 "Вогні без людей" (Herodotus IV.134-136): Darius has gone to the bridge by night; the fires burn, the donkeys bray, the sick were
-       left behind and told that they guard the camp. Argis goes through it and understands. DEEDS.left: told | water | silent.
-   EP: the episode now going on. SH.ep: its guards for 86-stealth.js.
+   89. STEALTH IN THE MISSIONS THAT WERE ALREADY THERE. No new chapters: only the places where a man would hide anyway.
+   2.4 the road to the train: the Persian scouts really look (they used to notice at 46 metres whatever he did); lie in the grass and they ride by.
+       The hill of the look-out is climbed on foot (16-objectives). The silent night stands first among the plans (45), a guard keeps the well,
+       and some of the spearmen walk a beat.
+   3.2 the patrol by the pits (67f): the wall is not the only shelter, a man low in the grass is not seen either.
+   1.2 the saigas (17): a creeping man comes twice as near.
+   The forest, the city of hides, the horses and the starless night live by the same rules through 86-stealth.js.
    ===================================================================================================== */
-Object.assign(DEED_WORDS,{alien:['heard','fought'],left:['told','water','silent']});
-{ const A=STORY[1][1], i=A.findIndex(q=>q[1]==='Місто зі шкіри'); A.splice(i+1,0,['','Чужий вогонь']); A.forEach((q,k)=>q[0]='2.'+(k+1)); const B=STORY[3][1], j=B.findIndex(q=>q[1]==='Дари'); B.splice(j+1,0,['','Вогні без людей']); B.forEach((q,k)=>q[0]='4.'+(k+1));
-  STEP_FLAT.length=0; STEP_FLAT.push(...STORY.flatMap(([a,L],n)=>L.map(q=>({id:q[0],t:q[1],act:a,n})))); }
-const EP={on:'',men:[],folk:[],fires:[],props:null,t:0,q:0,seen:{},over:null,calm:0};
-{ const _n=stNow; stNow=function(){ if(EP.on==='alien') return '2.3'; if(EP.on==='fires') return '4.4'; const r=_n(); if(r==='4.4'||r==='4.1'&&STP.stage==='danube') return '4.5'; if(/^2\.[345]$/.test(r)) return '2.'+(+r[2]+1); return r; }; }
-const EA={x:-116,z:-78}, EAS={x:-146,z:-116};
-const epAt=(c,a,b)=>({x:c.x+a,z:c.z+b});
-function epMan(p,f,o){ const e=mkEnt('sentry',p.x,p.z,f,Object.assign({hostile:true,hp:20,look:Object.assign({},PERS_LOOK,{tunic:o.tunic,hat:o.hat||'tiara',hatC:'#d6c39a',beard:o.beard||'#2a1c12'})},o.e||{})); e.state='patrol'; e.wps=o.wps||[p]; e.wi=0; e.baseFacing=f; if(o.sit){ e.job='sit'; e.sitF=f; } if(o.torch){ const t=torch(); e.h.handL.add(t); e.torch=t; } EP.men.push(e); return e; }
-function epFire(x,z,k){ const F=addFire(x,z,k,{small:true}), L=mkPointLight(0xff8a3a,0,15,1.6); L.position.set(F.x,F.y+1.05,F.z); L.visible=false; LMGR.virt.push(L); const fl={L,f:F}; FIRE_LIGHTS.push(fl); EP.fires.push({F,fl}); }
-function epClear(){ for(const e of EP.men.concat(EP.folk)) if(ents.includes(e)) removeEnt(e); for(const b of SH.bodies.slice()) if(ents.includes(b)) removeEnt(b); SH.bodies.length=0; SH.haul=null; CRA.haul=false; EP.men.length=EP.folk.length=0; for(const {F,fl} of EP.fires){ scene.remove(F.g); if(F.spot) scene.remove(F.spot); for(const [A,o] of [[fires,F],[LMGR.virt,fl.L],[FIRE_LIGHTS,fl]]){ const k=A.indexOf(o); if(k>=0) A.splice(k,1); } } EP.fires.length=0; if(EP.props){ scene.remove(EP.props); EP.props=null; } SH.ep=null; miniOff(); }
-function epStealth(){ G.alarm=false; G.sus=0; EP.calm=0; SH.ep={men:EP.men,alarm:false,onAlarm(){ EP.calm=0; for(const e of EP.men){ if(e.dead) continue; e.job=null; if(e.h.clip&&!e.h.clip.sw) e.h.clip=null; e.state='idle'; } sfx.horn&&EP.on==='fires'&&sfx.horn(); miniOff(); setObjective('Бийся або відірвись від них',null); }}; }
-/* saddles on the ground, skins of water and a bundle: a post for one night */
-function epSaddles(c){ const w=new Kit(), F=new Kit(); for(const [a,b,r] of [[2.5,-0.6,0.5],[1.9,1.9,2.2],[-2.6,0.8,-1.2]]){ F.add(new T3.SphereGeometry(0.34,12,8),'#7a3f30',a,0.12,b,0,r,0,1.0,0.42,0.72); F.add(new T3.SphereGeometry(0.16,10,7),'#8d6a42',a+Math.sin(r)*0.5,0.12,b+Math.cos(r)*0.5,0.3,r,0,1,0.8,1.5); } for(const [a,b] of [[-0.5,2.9],[0.2,3.1],[3.2,1.2]]) F.add(new T3.SphereGeometry(0.21,12,9),'#5b3c26',a,0.17,b,0.2,a,0,1,0.85,1.35); for(const s of [-0.75,0.75]) w.rod(new V(s,-0.1,0),new V(s*0.94,0.95,0),0.03,OAK,5); w.rod(new V(-0.85,0.9,0),new V(0.85,0.9,0),0.022,WOOD[1],5); w.add(new T3.SphereGeometry(0.2,14,9,0,TAU,Math.PI*0.42,Math.PI*0.58),'#5a4a3a',0,0.62,0); w.rod(new V(0,0.9,0),new V(0,0.62,0),0.008,OAK,4);
-  const g=new T3.Group(); for(const [k,m] of [[w,wagonMats().wood],[F,wagonMats().felt]]){ const o=new T3.Mesh(k.geo(),m); o.castShadow=o.receiveShadow=true; g.add(o); } g.position.set(c.x,groundH(c.x,c.z),c.z); return g; }
-
-/* ---------- 2.3 the alien fire ---------- */
-const EA_TALK=[['Перс',()=>LINE('alien.pers.01'),2.8],['Другий перс',()=>LINE('alien.druhyi.01'),4],['Перс',()=>LINE('alien.pers.02'),2.6],['Другий перс',()=>LINE('alien.druhyi.02'),4.4],['Перс',()=>LINE('alien.pers.03'),1.8],['Другий перс',()=>LINE('alien.druhyi.03'),4.6],['Перс',()=>LINE('alien.pers.04'),3.2],['Другий перс',()=>LINE('alien.druhyi.04'),3]];
-function eaPlace(){ for(const e of EP.men) if(ents.includes(e)) removeEnt(e); for(const b of SH.bodies.slice()) if(ents.includes(b)) removeEnt(b); SH.bodies.length=0; EP.men.length=0; EP.q=0; EP.t=0; EP.over=null; const C=(a,b)=>epAt(EA,a,b);
-  EP.talk=[epMan(C(-1.55,-0.5),Math.atan2(1.55,0.5),{tunic:'#30508f',sit:1}),epMan(C(0.5,-1.6),Math.atan2(-0.5,1.6),{tunic:'#7a5a2a',hat:'wrap',sit:1,beard:'#8a7a66'})];
-  epMan(C(13,-9),0,{tunic:'#4d6a3a',torch:1,wps:[C(13,-9),C(4.5,-12),C(12,-1)]}); epMan(C(9,8),0,{tunic:'#6a3a4a',hat:'wrap',torch:1,wps:[C(9,8),C(-7,11),C(-12,5)]});
-  orStand(EAS.x,EAS.z,Math.atan2(EA.x-EAS.x,EA.z-EAS.z)); HS.pos.set(EAS.x-3,0,EAS.z-1); HS.heading=0.8; HS.speed=0; P.hp=100; P.arrows=MAXA; G.checkpoint={x:EAS.x,z:EAS.z}; epStealth(); setObjective('Підкрадись і послухай, про що говорять біля вогню',EA); }
-function epAlien(done){ AS.on=true; AS.st='alien'; EP.on='alien'; EP.done=done; EP.seen={}; FEAT.homeOn=true; orTime(0.96); xPut('Табіт',{x:EAS.x+1.8,z:EAS.z-1.6},0.7); EP.props=epSaddles(EA); scene.add(EP.props); epFire(EA.x,EA.z,0.34); { const H=makeHorse('#5a4030','#1a120d',null), x=EA.x+6.5, z=EA.z+5; H.root.position.set(x-EA.x,groundH(x,z)-groundH(EA.x,EA.z),z-EA.z); H.root.rotation.y=2.4; EP.props.add(H.root); EP.horse=H; } eaPlace();
-  const X=(a,h,b)=>[EAS.x+a,h,EAS.z+b], F=(a,h,b)=>[EA.x+a,h,EA.z+b]; playScene([
-    {d:4.6,p:[F(5.2,1.6,4.2),F(4.2,1.45,3.4)],l:[F(0,0.8,0.4),F(0,0.8,0.4)],say:[['Аргіс',LINE('alien.arhis.01'),3.4]]},
-    {d:8.4,p:[X(2.6,1.55,2.4),X(2.3,1.5,2.1)],l:[X(0.7,1.4,-0.7),X(0.7,1.4,-0.7)],say:[['Табіт',LINE('alien.tabit.01'),2.4],['Аргіс',LINE('alien.arhis.02'),4]]}
-  ],()=>{ banner('Чужий вогонь','Дорога додому, глупа ніч',3.6); setSneak(true); }); }
-function eaTick(dt){ const L=EP.talk.filter(e=>!e.dead), d=dP(EA); if(!SH.ep) return;
-  if(!SH.ep.alarm&&EP.over===null){ if(L.length<2){ EP.over='fought'; miniOff(); bark('Аргіс',LINE('alien.arhis.04'),3.4); setObjective('Повертайся до Табіт',EAS); return; }
-    const near=d<12.5&&!P.mounted&&EP.talk.every(e=>e.job==='sit'&&(e.aw||0)<0.3); if(EP.wait>0) EP.wait-=dt; if(near&&!(EP.wait>0)){ const q=EA_TALK[EP.q++]; if(q){ bark(q[0],q[1](),q[2]); EP.wait=q[2]+0.5; } else { EP.over='heard'; miniOff(); addWill(4,'підслухав ворожу варту'); bark('Аргіс',LINE('alien.arhis.03'),3.6); setObjective('Тихо відійди до Табіт',EAS); return; } }
-    if(d<26) mini('Розмова біля вогню',EP.q/EA_TALK.length,null,near||EP.wait>0&&d<12.5?'':'Підійди ближче, щоб розібрати слова'); else miniOff(); }
-  if(EP.over&&!SH.ep.alarm&&dP(EAS)<5&&!BOR.busy) eaEnd(); }
-function eaEnd(){ if(BOR.busy) return; BOR.busy=true; deed('alien',EP.over==='heard'?'heard':'fought'); codexOpen('alien'); fade(()=>{ BOR.busy=false; const f=EP.done; if(P.sneak) setSneak(false); epClear(); EP.on=''; xHide('Табіт'); FEAT.homeOn=false; f(); }); }
-{ const _c=asCouncil; asCouncil=function(){ if(DEEDS.alien||NET.on||window.__SKIPEP) return _c(); epAlien(_c); }; }
-
-/* ---------- 4.4 the fires without people ---------- */
-const EF={x:PCAMP.x,z:PCAMP.z}, EFS={x:PCAMP.x-22,z:PCAMP.z+56};
-const EFC={fire:epAt(EF,-6.5,13),ass:epAt(EF,11.4,-11),tent:epAt(EF,0,-24.5)}, EF_N={fire:'Вогнище без людей',ass:'Припнуті віслюки',tent:'Царський намет'};
-function efPlace(){ for(const e of EP.men) if(ents.includes(e)) removeEnt(e); for(const b of SH.bodies.slice()) if(ents.includes(b)) removeEnt(b); SH.bodies.length=0; EP.men.length=0; EP.t=0; const C=(a,b)=>epAt(EF,a,b);
-  epMan(C(-16,20),0,{tunic:'#4d6a3a',torch:1,wps:[C(-16,20),C(10,22),C(-2,16)]}); epMan(C(20,8),0,{tunic:'#7a5a2a',hat:'wrap',torch:1,wps:[C(20,8),C(21,-14),C(16,-4)]}); epMan(C(-15,-4),0,{tunic:'#30508f',torch:1,wps:[C(-15,-4),C(-12,-20),C(-7,-9)]}); epMan(C(3.4,-20),0.2,{tunic:'#7a1f2a',beard:'#6a5a4a',wps:[C(3.4,-20),C(-3.6,-19)]});
-  orStand(EFS.x,EFS.z,Math.atan2(EF.x-EFS.x,EF.z-EFS.z)); HS.pos.set(EFS.x-3,0,EFS.z+3); HS.speed=0; HS.heading=2.6; P.hp=100; P.arrows=MAXA; G.checkpoint={x:EFS.x,z:EFS.z}; epStealth(); efGoal(); }
-const efN=()=>Object.keys(EP.seen).length;
-function efGoal(){ if(EP.over) setObjective('Повертайся до своїх',EFS); else if(efN()>=3) setObjective('Хтось кашляє біля царського намету',EP.sick&&EP.sick.pos); else setObjective('Зрозумій, що сталося в таборі: '+efN()+' з 3',EF); }
-function epFiresGo(done){ EP.on='fires'; EP.done=done; EP.seen={}; EP.over=null; STP.stage='left'; G.phase='order'; FEAT.homeOn=false; fade(()=>{ hush(); for(const e of ents.slice()) if(e.hostile&&Math.hypot(e.pos.x-EF.x,e.pos.z-EF.z)<90) removeEnt(e); orTime(0.95); RAIN.next=Math.max(RAIN.next||0,500); if(P.mounted){ P.speed=0; dismountHorse(); }
-    for(const [a,b,k] of [[-6.5,13,0.42],[7,15,0.36],[-13,6,0.34],[14,3,0.36],[-4,-6,0.4],[9,-17,0.34],[-10,-15,0.36]]) epFire(EF.x+a,EF.z+b,k);
-    const S=(a,b,f,j,who,look)=>{ const p=epAt(EF,a,b), e=mkEnt('npc',p.x,p.z,f,{look:Object.assign({},PERS_LOOK,{hat:'wrap',hatC:'#cbb890',skin:'#a98468'},look),job:j,who}); e.jobFace=f; EP.folk.push(e); return e; };
-    S(-14.6,6.6,1.9,'mourn','Хворий',{tunic:'#6a6250'}); S(-12.2,4.3,-0.4,'sit','Хворий',{tunic:'#5a4a3a'}); S(15.5,4.4,-2.3,'mourn','Поранений',{tunic:'#4a5a62',beard:'#7a7066'}); S(-3,-7.8,-0.5,'mourn','Хворий',{tunic:'#7a6a4a'}); EP.sick=S(-5.4,-22.6,1.2,'sit','Хворий перс',{tunic:'#4d4a6a',beard:'#9a9080'}); EP.sick.quest=efSick;
-    efPlace(); squadFollow(); G.squad.forEach((e,i)=>{ e.mode='hold'; e.hold={x:EFS.x-4+i*3.4,z:EFS.z+6+(i%2)*2}; e.holdFace=2.7; e.pos.set(e.hold.x,groundH(e.hold.x,e.hold.z),e.hold.z); e.facing=2.7; });
-    const X=(a,h,b)=>[EFS.x+a,h,EFS.z+b]; playScene([
-      {d:6.4,p:[X(-9,7,10),X(-4,5.5,4)],l:[[EF.x,1,EF.z],[EF.x,1.5,EF.z-6]],say:[['Літопис',LINE('fires.litopys.01'),5]]},
-      {d:9.6,p:[X(2.4,1.6,-2.8),X(2.1,1.56,-2.5)],l:[X(0,1.55,1),X(0,1.6,1)],say:[['Аршак',LINE('fires.arshak.01'),2.8],['Аргіс',LINE('fires.arhis.01'),2.8],['Аргіс',LINE('fires.arhis.02'),2.6]].filter(q=>q[0]!=='Аршак'||sqHas('Аршак'))}
-    ],()=>{ banner('Вогні без людей','Перський табір, остання ніч',3.8); }); }); }
-function efLook(k){ if(EP.seen[k]) return; EP.seen[k]=1; bark('Аргіс',{fire:LINE('fires.arhis.03'),ass:LINE('fires.arhis.04'),tent:LINE('fires.arhis.05')}[k],4.4); toast('Помічено: '+efN()+' з 3'); if(efN()===3) addWill(3,'зрозумів царську хитрість'); efGoal(); }
-function efSick(){ if(EP.on!=='fires') return false; const e=EP.sick, N='Хворий перс'; if(EP.over){ return false; } if(efN()<3){ bark(N,LINE('fires.khvoryi.05'),3); return true; }
-  const go=(k,L)=>()=>{ deed('left',k); speak(e,L,()=>{ EP.over=k; codexOpen('fires'); addWill(k==='silent'?1:4,k==='water'?'напоїв покинутого':k==='told'?'сказав покинутим правду':'пішов мовчки'); if(k==='told') for(const m of EP.men){ m.calmed=true; } efGoal(); }); };
-  ask({e,who:N,text:LINE('fires.khvoryi.01'),opts:[{t:LINE('fires.arhis.06'),s:'Сказати правду: варта теж її почує',go:go('told',[['Аргіс',LINE('fires.arhis.06'),3.4],[N,LINE('fires.khvoryi.02'),4.6]])},{t:LINE('fires.arhis.07'),s:'Дати води й пораду',go:go('water',[['Аргіс',LINE('fires.arhis.07'),4],[N,LINE('fires.khvoryi.03'),3.8]])},{t:'Промовчати',s:'Піти, поки не прокинулись інші',go:go('silent',[[N,LINE('fires.khvoryi.04'),3]])}]}); return true; }
-function efTick(dt){ if(!SH.ep) return; if(!SH.ep.alarm){ if(!EP.say1&&SH.watch.some(e=>_shd(e.pos,P.pos)<13)&&(EP.t+=dt)>1){ EP.say1=true; lines([['Вартовий',LINE('fires.vartovyi.01'),3.6],['Другий вартовий',LINE('fires.vartovyi.02'),3.2]]); } }
-  if(EP.over==='told'&&!EP.sat){ EP.sat=true; for(const e of EP.men) if(!e.dead){ e.hostile=false; e.job='mourn'; e.state='idle'; e.kind='npc'; if(e.ring) e.ring.visible=false; } SH.ep.men=[]; }
-  if(EP.over&&dP(EFS)<7&&!SH.ep.alarm&&!BOR.busy) efEnd(); }
-function efEnd(){ if(BOR.busy) return; if(P.sneak) setSneak(false); SHE.armed=false; SHE.anim=0; SHE.dir=0; showWeapon(); SH.ep.men=[]; const X=(a,h,b)=>[EFS.x+a,h,EFS.z+b]; orStand(EFS.x,EFS.z,0.3); playScene([
-    {d:9.4,p:[X(-2.2,1.7,3.6),X(-1.9,1.66,3.2)],l:[X(0.2,1.5,0),X(0.2,1.5,0)],say:[['Аргіс',LINE('fires.arhis.08'),4.2],['Табіт',LINE('fires.tabit.01'),2],['Аршак',LINE('fires.arshak.02'),2.6]].filter(q=>q[0]==='Аргіс'||sqHas(q[0]))},
-    {d:7,p:[X(3,3,-3),X(2,9,4)],l:[[EF.x,1,EF.z],[EF.x,2,EF.z-10]],each:(dt,k)=>{ orTime2(lerp(0.99,1.12,k)); },say:[['Літопис',LINE('fires.litopys.02'),5.6]]}
-  ],()=>{ BOR.busy=true; fade(()=>{ BOR.busy=false; const f=EP.done; epClear(); EP.on=''; f(); }); }); }
-const orTime2=t=>{ t%=1; G.dayT=TOD.cur=TOD.target=t; };
-{ const _b=startBridge; startBridge=function(){ if(DEEDS.left||DEEDS.bridge||NET.on||window.__SKIPEP) return _b(); epFiresGo(_b); }; }
-
-/* ---------- joints ---------- */
-/* a guard who sits by the fire uses the same clips as the people of the camp */
-{ const _c=campMove; campMove=function(e,p){ if(e.sitF===undefined||e.job!=='sit') return _c(e,p); e.kind='npc'; try{ return _c(e,p); } finally{ e.kind='sentry'; } }; }
-{ const _i=FEAT.inter; FEAT.inter=function(list){ if(!EP.on) return _i(list); const L=[]; _i(L); for(const q of L) if(/вартового|тіло/.test(q.label)||/коня|Сісти/.test(q.label)&&EP.over) list.push(q); if(SCN.on||G.talk||BOR.busy||P.mounted||P.dead||SH.act||SH.haul) return;
-    if(EP.on==='fires'&&!(SH.ep&&SH.ep.alarm)){ for(const k in EFC) if(!EP.seen[k]&&dP(EFC[k])<(k==='tent'?6:4.2)) list.push({x:EFC[k].x,z:EFC[k].z,r:6,label:'Оглянути: '+EF_N[k].toLowerCase(),hold:0.5,go:()=>efLook(k)}); if(EP.sick&&!EP.over&&dP(EP.sick.pos)<2.8) list.push({x:EP.sick.pos.x,z:EP.sick.pos.z,r:2.8,label:'Нахилитися до хворого',go:efSick}); } }; }
-{ const _s=FEAT.sideMarks; FEAT.sideMarks=function(list){ if(!EP.on) return _s(list); list.length=0; if(SCN.on) return; if(EP.on==='fires') for(const k in EFC) if(!EP.seen[k]&&dP(EFC[k])<46) list.push({x:EFC[k].x,z:EFC[k].z,label:'?',h:1.8}); }; }
-{ const _q=questOpen; questOpen=function(e){ return EP.on?e===EP.sick&&!EP.over&&efN()>=3:_q(e); }; }
-{ const _t=travelOK; travelOK=function(){ return !EP.on&&_t(); }; }
-{ const _r=respawn; respawn=function(){ _r(); if(EP.on==='alien') eaPlace(); else if(EP.on==='fires'){ if(EP.over==='told'){ P.pos.set(EFS.x,0,EFS.z); return; } efPlace(); } }; }
-{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(!EP.on||G.state!=='play') return; const dt=Math.min(real,0.05); if(EP.horse&&EP.on==='alien') animHorse(EP.horse,dt,0,true); if(SCN.on||P.dead||G.talk||BOR.busy) return;
-    /* he got away, or nobody is left: the night grows quiet again */
-    if(SH.ep&&SH.ep.alarm){ const L=EP.men.filter(e=>!e.dead&&!e.body&&ents.includes(e)&&e.hostile), far=L.every(e=>dP(e.pos)>34); EP.calm=!L.length?9:far?EP.calm+dt:0; if(EP.calm>4){ if(L.length&&EP.on==='alien'&&!EP.over){ BOR.busy=true; fade(()=>{ BOR.busy=false; eaPlace(); toast('Вони шукали до ранку. Спробуй іще раз, тихіше',true); }); return; } SH.ep.alarm=false; G.alarm=false; for(const e of L){ e.aw=0; e.state='patrol'; e.wary=0.18; } if(EP.on==='fires') efGoal(); else setObjective('Повертайся до Табіт',EAS); } }
-    if(EP.on==='alien') eaTick(dt); else efTick(dt); }; }
-{ const _g=tgTick; tgTick=function(){ _g(); tgWant('alien',EP.on==='alien',()=>tgRing(EA,[[-11,-13,3.4],[-5.5,-4.6,2.3],[3,-13,2.8],[-14,-1,2.8],[-4.6,7,2.2],[5.4,-4.8,2.2],[12,5,2.6],[2,13,2.8]])); if(EP.on==='fires') tgWant('camp',true,()=>tgRing(PCAMP,[[-22,30,3.4],[-6,34,3.2],[14,32,3.2],[30,18,3],[33,-6,3],[-14,20,2.4],[9,19,2.3],[26,-22,2.8]])); tgWant('tent',EP.on==='fires',()=>tgRing(PCAMP,[[-9.5,-24,2.2],[8.4,-23,2.1],[-18,-12,2.8],[4,8,2]])); }; }
-{ const _l=FEAT.legacy; FEAT.legacy=function(L){ _l(L); if(DEEDS.alien==='heard') L.push('Чужа розмова біля вогню підказала, куди бити: по хлібу й конях.'); if(DEEDS.left) L.push({told:'Покинуті перси дізналися правду від ворога раніше, ніж від свого царя.',water:'Хворий перс випив води з рук скіфа й дожив до ранку.',silent:'Аргіс вийшов із покинутого табору мовчки.'}[DEEDS.left]); }; }
-CODEX.push({id:'alien',t:'Мова ворога',s:'Геродот, IV.117, IV.128',x:'Перська і скіфська мови були спорідненими: обидві іранські, тож окремі слова воїни могли впізнати на слух. Геродот пише, що скіфи стерегли, коли перси виходять по їжу, і нападали саме тоді, а вночі тривожили табір. Сама розмова біля вогню вигадана.'},
-  {id:'fires',t:'Вогні без людей',s:'Геродот, IV.134–136',x:'Коли скіфи посеред шикування кинулися за зайцем, Дарій зрозумів, що його не бояться. За порадою Гобрія він лишив у таборі хворих і слабких, припнув віслюків, звелів палити вогні, як завжди, і вночі пішов до Істру. Покинутим сказали, ніби цар іде в наступ, а вони стережуть табір. Уранці вони простягли до скіфів руки й розповіли все самі.'});
-/* the silent night in the camp by the train: every third spearman walks a short beat, so a way through has to be waited for */
-{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(SH.beat||!stealth()||SH.ep) return; SH.beat=true; let n=0; for(const e of ents) if(e.kind==='spear'&&e.camp&&!e.dead&&n++%3===0){ const f=e.facing+Math.PI/2, x=e.pos.x, z=e.pos.z, W=[]; for(const s of [-7,7]){ const q={x:x+Math.sin(f)*s,z:z+Math.cos(f)*s}; if(!obstacles.some(o=>Math.hypot(o.x-q.x,o.z-q.z)<o.r+0.7)) W.push(q); } if(W.length) e.wps=W.length>1?W:[{x,z},W[0]]; e.wi=0; } }; }
+const SM={well:null,beat:false,near:false,held:false,told:false};
+/* two riders in open steppe: a horseman is seen from far away, a man lying low only when they are almost upon him */
+function dozorSees(e,dt){ const d=dP(e.pos); if(d>75){ e.aw=0; return false; } SH.look=G.clock+0.5; const mates=G.squad.some(m=>m.mode==='follow'&&!m.dead&&_shd(m.pos,e.pos)<44); if(mates){ e.aw=clamp((e.aw||0)+dt*0.55,0,1); SH.eyes.add(e); return e.aw>=1; } return shEye(e,dt,{R:33,k:0.9})>=1; }
+function orEyes(dt){ SH.look=G.clock+0.5; for(const e of OR.riders) if(!e.dead&&shEye(e,dt,{R:44,k:0.9})>=1) OR.seen=true; }
+function smTick(dt){
+  if(G.phase==='scout'&&!J.dozorDone&&!J.dozorWarn){ const L=dozor.filter(e=>!e.dead), d=L.reduce((m,e)=>Math.min(m,dP(e.pos)),999);
+    if(d<95&&J.dozorSeen&&!SM.told&&!sayDone){ SM.told=true; toast('Злізь з коня й пригнися в траві: загін чекатиме, а дозор проїде повз'); }
+    if(!P.mounted&&P.sneak&&d<110&&!SM.held){ SM.held=true; setOrder('wait',true); }
+    if(d<48) SM.near=true; if(SM.held&&(P.mounted||d>125)){ SM.held=false; setOrder('follow',true); } }
+  else if(SM.held){ SM.held=false; if(G.phase==='scout') setOrder('follow',true); }
+  if(!stealth()){ if(SM.well&&G.phase!=='raid'){ if(ents.includes(SM.well)) removeEnt(SM.well); SM.well=null; } return; }
+  if(!SM.beat){ SM.beat=true; let n=0; for(const e of ents) if(e.kind==='spear'&&e.camp&&!e.dead&&n++%3===0){ const f=e.facing+Math.PI/2, x=e.pos.x, z=e.pos.z, W=[]; for(const s of [-7,7]){ const q={x:x+Math.sin(f)*s,z:z+Math.cos(f)*s}; if(!obstacles.some(o=>Math.hypot(o.x-q.x,o.z-q.z)<o.r+0.7)) W.push(q); } if(W.length) e.wps=W.length>1?W:[{x,z},W[0]]; e.wi=0; } }
+  if(!SM.well&&!G.well){ const a={x:WELL.x+4.5,z:WELL.z+3.5}, e=mkEnt('sentry',a.x,a.z,0.4,{hostile:true,hp:20,camp:true,look:Object.assign({},PERS_LOOK,{tunic:'#4d6a3a',hat:'wrap',hatC:'#d6c39a'})}); e.state='patrol'; e.wps=[a,{x:WELL.x-5,z:WELL.z+4},{x:WELL.x-3,z:WELL.z-5}]; e.wi=1; const t=torch(); e.h.handL.add(t); e.torch=t; SM.well=e; } }
+/* in the dead of night nobody holds a duel: the ring by the well, Arshama and the onlookers are there only by day */
+function smRing(){ const on=PLAN.k===1&&G.phase==='raid', c=DUELS.persian, e=c.foe; if(!on&&!SM.dark) return; SM.dark=on; if(e&&!e.dead){ e.root.visible=!on; if(on) e.called=true; else e.called=false; } for(const m of c.spect||[]) if(ents.includes(m)) m.root.visible=!on; if(c.ring) c.ring.visible=!on; }
+{ const _p=FEAT.post; FEAT.post=function(real){ _p(real); smRing(); if(G.state==='play'&&!NET.on&&!SCN.on) smTick(Math.min(real,0.05)); }; }
+/* stones and earth going down the well are heard */
+{ const _f=fillWell; fillWell=function(){ const q=stealth(); _f(); if(q) shNoise(WELL.x,WELL.z,15,0.7,null); }; }
+{ const _s=scoutReveal; scoutReveal=function(){ if(SM.near&&!G.warned&&!J.dozorWarn&&!J.dozorDone){ J.dozorSly=true; J.dozorDone=true; for(const e of dozor) if(!e.dead) removeEnt(e); addWill(8,'пропустив дозор повз себе'); } _s(); }; }
+{ const _i=FEAT.inter; FEAT.inter=function(list){ _i(list); if(SM.dark) for(let i=list.length-1;i>=0;i--) if(/двобій|виклик Аршамі/.test(list[i].label)) list.splice(i,1); const e=SM.well; if(e&&!e.dead&&stealth()&&!P.mounted&&!SH.act&&!SH.haul&&_shd(e.pos,P.pos)<2.5&&shBehind(e)&&!list.some(q=>q.label==='Тихо зняти вартового')) list.push({x:e.pos.x,z:e.pos.z,r:2.5,label:'Тихо зняти вартового',go:()=>shSeize(e)}); }; }
+{ const _m=FEAT.sideMarks; FEAT.sideMarks=function(list){ _m(list); if(SM.dark) for(let i=list.length-1;i>=0;i--) if(list[i].label==='Коло двобою') list.splice(i,1); }; }
+{ const _g=tgTick; tgTick=function(){ _g(); tgWant('dozor',G.phase==='scout'&&dP(DOZOR)<190,()=>tgRing(DOZOR,[[-46,9,4],[-30,-9,3.6],[-14,10,3.8],[2,-10,3.6],[16,17,4],[34,-3,3.6],[-22,26,4],[6,34,3.8],[-34,-30,3.8],[-12,-34,3.6]]));
+    tgWant('saiga',G.phase==='camp'&&dP(SAIGA)<160,()=>tgRing(SAIGA,[[-20,-8,3.4],[-9,17,3.2],[12,-19,3.4],[21,9,3.2],[-31,14,3.4],[3,31,3.2]]));
+    if(SM.well) tgWant('well',G.phase==='raid',()=>tgRing(WELL,[[-9,7,2.8],[8,9,2.6],[3,-9,2.4],[-12,-5,2.6]])); }; }
+{ const _l=FEAT.legacy; FEAT.legacy=function(L){ _l(L); if(!J.dozorSly) return; const i=L.indexOf('Перський дозор не повернувся до своїх.'); if(i>=0) L[i]='Перський дозор проїхав повз Аргіса й нічого не помітив.'; }; }
 requestAnimationFrame(frame);
 
 }

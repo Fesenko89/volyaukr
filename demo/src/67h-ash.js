@@ -119,7 +119,6 @@ function asCouncil(){ AS.st='council'; AS.on=true; for(const n in XR.f) XF(n).in
   const C=(a,r,h)=>{ const q=HAT(a,r); return [q.x,h,q.z]; }, S='Спаргапіс', R='Аргіс'; let v0=5.4;
   playScene([
     {d:5.4,p:[C(3.05,5.2,2.3),C(2.95,4.3,1.9)],l:[C(0.3,1,0.8),C(0.3,1.2,0.9)],say:[[S,LINE('ash.sparhapis.01'),1.6],[R,LINE('ash.arhis.18'),3.4]]},
-    ...(DEEDS.alien==='heard'?[{d:8.8,p:[C(-1.6,3.0,1.7),C(-1.5,2.7,1.6)],l:[C(0.9,1.8,1.1),C(0.9,1.8,1.1)],say:[[R,LINE('alien.arhis.05'),4.8],[S,LINE('alien.sparhapis.01'),3.2]]}]:[]),
     {d:3.4,p:[C(1.5,1.5,1.35),C(1.45,1.3,1.35)],l:[C(-0.42,2.7,1.5),C(-0.42,2.7,1.52)],say:[['Молодий воїн',LINE('ash.voin.01'),2.8]]},
     {d:5,p:[C(2.2,1.75,1.35),C(2.1,1.45,1.25)],l:[C(0.35,2.05,1.0),C(0.35,2.05,1.0)],say:[[S,LINE('ash.sparhapis.02'),4.4]]},
     {d:8.4,p:[C(1.0,3.2,1.75),C(0.8,3.0,1.7)],l:[C(2.45,3.1,1.3),C(2.45,3.1,1.35)],say:[['Вісник',LINE('ash.visnyk.01'),7.2]],each:dt=>{ v0=Math.max(3.2,v0-1.3*dt); const q=HAT(2.45,v0); VSN.pos.set(q.x,groundH(q.x,q.z),q.z); VSN.root.position.x=q.x; VSN.root.position.z=q.z; }},

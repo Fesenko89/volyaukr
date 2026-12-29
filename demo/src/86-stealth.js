@@ -5,7 +5,7 @@
    and the shout takes a breath: it can still be stopped. A body left in the open is found. A stone thrown aside leads them away.
    SH.watch: who is on guard now. e.aw 0..1: how sure he is. SH.cover: tall grass where a man bent low cannot be seen.
    ===================================================================================================== */
-const SH={watch:[],wt:0,night:0,lit:1,cov:0,noise:0,obs:[],ot:0,cover:[],sites:[],bodies:[],haul:null,act:null,stones:[],toss:null,tossCd:0,say:0,told:{},max:0,ep:null,eyes:new Set()};
+const SH={look:-9,watch:[],wt:0,night:0,lit:1,cov:0,noise:0,obs:[],ot:0,cover:[],sites:[],bodies:[],haul:null,act:null,stones:[],toss:null,tossCd:0,say:0,told:{},max:0,ep:null,eyes:new Set()};
 const shFree=()=>G.state==='play'&&!P.dead&&!NET.on&&!G.duelOn&&!D.on&&!SCN.on;
 const _shd=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
@@ -52,7 +52,6 @@ function shGuard(e,dt){ const p=basePose(); e.flash=Math.max(0,e.flash-dt*7); e.
   else { if(e.state==='turn') e.state='patrol'; const w=e.wps[e.wi%e.wps.length], fx=w.x-e.pos.x, fz=w.z-e.pos.z, l=Math.hypot(fx,fz), alone=e.wps.length<2;
     if(e.state==='look'){ e.lookY=0.75*Math.sin(e.t*1.25); p.hy=e.lookY; if(alone) want=e.baseFacing; else e.facing+=Math.sin(e.t*1.1)*dt*0.5; if(e.t>(e.rest||3.4)&&(!alone||l>1.2)){ e.state='patrol'; e.wi=(e.wi+1)%e.wps.length; } }
     else if(l<0.75){ e.state='look'; e.t=0; e.rest=rand(2.6,5); } else { e.state='patrol'; const s=steerRound(e,fx/l,fz/l,l,dt); mx=s.x; mz=s.z; sp=1.25; want=Math.atan2(mx,mz); e.lookY=0.3*Math.sin(G.clock*0.9+e.phase0); p.hy=e.lookY; } }
-  if(e.sitF!==undefined){ const q=e.wps[0], at=Math.hypot(q.x-e.pos.x,q.z-e.pos.z)<0.8&&(e.state==='patrol'||e.state==='look'||e.state==='turn'&&e.job); e.job=at?'sit':null; if(!at&&e.h.clip&&e.h.clip.camp) e.h.clip=null; }
   if(!e.torch){ p.aLx=e.kind==='spear'?-0.9:0; p.aLz=0.1; }
   if(want!==null) e.facing=turnTo(e.facing,want,(e.state==='patrol'?3:2.3)*dt); if(e.phase0===undefined) e.phase0=e.phase;
   e.goV=sp; if(sp){ e.pos.x+=mx*sp*dt; e.pos.z+=mz*sp*dt; e.phase+=dt*sp*2.2; walkInto(p,e.phase,sp>2?1.1:0.8); }
@@ -134,7 +133,7 @@ function shHud(){ const act=G.state==='play'&&!SCN.on&&!G.talk, L=act&&(SH.watch
   const near=act&&!P.mounted&&!SH.act&&(SH.watch.some(e=>_shd(e.pos,P.pos)<45)||SH.eyes.size>0), seen=near&&(SH.watch.some(e=>e.sees&&e.aw>0.08)||[...SH.eyes].some(e=>e.sees&&e.aw>0.08)), t=!near?'':seen?'Тебе видно':SH.cov&&P.sneak?'Схований у траві':SH.lit<0.5?(P.sneak?'У темряві, пригнувшись':'У темряві'):'На світлі'; if(t!==shUI.t){ shUI.t=t; if(t){ shUI.w.textContent=t; shUI.w.style.setProperty('--c',seen?'#d8523a':SH.cov&&P.sneak?'#7f9a6a':SH.lit<0.5?'#5f7a9a':'#e0b04a'); } shUI.w.classList.toggle('on',!!t); } }
 
 /* ---------- every frame ---------- */
-function shTick(dt){ SH.wt-=dt; if(SH.wt<=0){ SH.wt=0.25; SH.watch=shList(); for(const e of SH.eyes) if(!(e.aw>0)||e.dead||!ents.includes(e)||SCN.on||!(FR.st==='watch'||AS.st==='city')) SH.eyes.delete(e); SH.night=clamp(todSample(TOD.cur).night,0,1); shNear(); tgTick(); if(!SH.watch.length&&SH.bodies.length) for(let i=SH.bodies.length-1;i>=0;i--){ const b=SH.bodies[i]; if(!ents.includes(b)){ SH.bodies.splice(i,1); continue; } if(b!==SH.haul&&!(SH.act&&SH.act.e===b)&&_shd(b.pos,P.pos)>70){ SH.bodies.splice(i,1); removeEnt(b); } } }
+function shTick(dt){ SH.wt-=dt; if(SH.wt<=0){ SH.wt=0.25; SH.watch=shList(); for(const e of SH.eyes) if(!(e.aw>0)||e.dead||!ents.includes(e)||SCN.on||!(FR.st==='watch'||AS.st==='city'||SH.look>G.clock)) SH.eyes.delete(e); SH.night=clamp(todSample(TOD.cur).night,0,1); shNear(); tgTick(); if(!SH.watch.length&&SH.bodies.length) for(let i=SH.bodies.length-1;i>=0;i--){ const b=SH.bodies[i]; if(!ents.includes(b)){ SH.bodies.splice(i,1); continue; } if(b!==SH.haul&&!(SH.act&&SH.act.e===b)&&_shd(b.pos,P.pos)>70){ SH.bodies.splice(i,1); removeEnt(b); } } }
   if(SH.watch.length||SH.eyes.size||SH.haul||SH.act||FR.st==='watch'||AS.st==='city'){ SH.lit=shLight(P.pos.x,P.pos.z); SH.cov=shCover(P.pos.x,P.pos.z); const v=P.speed, wet=waterDepth(P.pos.x,P.pos.z)>0.08; SH.noise=(P.mounted?(v>10?38:v>2?18:6):v<0.25?0:P.sneak?(v>1.3?2.6:1.3):v>4.2?16:6.5)*(wet&&!P.mounted?1.7:1)*(RAIN.wet>0.4?0.6:1); if(SWIM.on) SH.noise=SWIM.dive?0:P.speed>1.5?7:3; if(P.dodgeT>0) SH.noise=Math.max(SH.noise,9); }
   susEl.style.display=SH.watch.length&&!SH.ep||SH.ep?'none':''; TG.U.uHero.value.copy(P.mounted?HS.pos:P.pos); shActTick(dt); shStones(dt);
   if(SH.watch.length&&!SH.told.first&&!P.mounted&&shFree()&&!sayDone){ SH.told.first=true; toast(isTouch?'«Присісти»: тихий крок. «Камінь»: відвести варту. Дуги показують, хто дивиться':'B: пригнутися. G: кинути камінь. Зі спини E: зняти тихо. Дуги показують, хто дивиться'); }

@@ -55,7 +55,7 @@ function buildDozor(){
 function updateDozor(dt){
   if(J.dozorDone) return;
   for(const e of dozor){ if(e.dead) continue;
-    if(e.state==='patrol'&&G.phase==='scout'&&dP(e.pos)<46) e.state='warn';
+    if(e.state==='patrol'&&G.phase==='scout'&&dozorSees(e,dt)) e.state='warn';
     if(e.state==='warn'&&!J.dozorWarn){ J.dozorWarn=true; addOpt('dozor','Не дай дозору дістатися перського табору'); bark('Табіт',LINE('long-road.tabit.02'),3.4); }
     if(e.state==='warn'&&(Math.hypot(e.pos.x-PCAMP.x,e.pos.z-PCAMP.z)<40||dP(e.pos)>170)){ G.warned=true; J.dozorDone=true; setOpt('dozor','fail'); toast('Дозор доніс про вас у перський табір',true); dozor.forEach(x=>{ if(!x.dead) removeEnt(x); }); return; } }
   if(dozor.every(e=>e.dead)){ J.dozorDone=true; if(J.dozorWarn){ setOpt('dozor','done'); } else addOpt('dozor','Не дай дозору дістатися перського табору'), setOpt('dozor','done');
@@ -117,7 +117,7 @@ function updateSaigas(dt){
     if(Math.hypot(s.pos.x-camera.position.x,s.pos.z-camera.position.z)>190){ s.g.visible=false; continue; } s.g.visible=true;
     if(s.dead){ s.deadT+=dt; s.body.rotation.z=lerp(s.body.rotation.z,1.45,Math.min(1,dt*6)); s.body.position.y=lerp(s.body.position.y,-0.2,Math.min(1,dt*6)); if(s.deadT>45) s.g.visible=false; continue; }
     const px=s.pos.x-P.pos.x, pz=s.pos.z-P.pos.z, pd=Math.hypot(px,pz);
-    if(G.state==='play'&&pd<(P.mounted?32:20)) s.flee=Math.max(s.flee,2.5); s.flee-=dt;
+    if(G.state==='play'&&pd<(P.mounted?32:P.sneak?(shCover(P.pos.x,P.pos.z)?6:9):P.speed>4?24:18)) s.flee=Math.max(s.flee,2.5); s.flee-=dt;
     let want=s.facing, sp=0;
     if(s.flee>0){ s.zig+=dt*2.2; want=Math.atan2(px,pz)+Math.sin(s.zig)*0.6; sp=12.8; }
     else { s.wt-=dt; if(s.wt<=0){ s.wt=rand(2,6); s.wander=Math.random()<0.5; s.wa=s.facing+rand(-1.2,1.2); } if(s.wander){ want=s.wa; sp=1.1; } }
