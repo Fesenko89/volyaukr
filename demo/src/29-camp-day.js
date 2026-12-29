@@ -547,7 +547,7 @@ function nameCands(){ const L=[elder,G.seer,G.cook,G.archer,G.mother,G.bard,G.st
   for(const e of campNPC) if(e&&e.quest) L.push(e); return [...new Set(L.filter(e=>e&&e.pos&&e.root))]; }
 const _nf=new V(), _nv=new V();
 function nameTick(dt){ const N=NAMEP; N.t-=dt; if(N.t<=0){ N.t=0.5; N.list=nameCands(); }
-  let best=null, bs=0; const show=G.state==='play'&&!G.cine&&!D.on&&!P.dead;
+  let best=null, bs=0; const show=G.state==='play'&&!G.cine&&!D.on&&!P.dead&&!TCAM.on;
   if(show){ camera.getWorldDirection(_nf); const c=camera.position, pd=Math.hypot(camera.position.x-P.pos.x,camera.position.z-P.pos.z);
     for(const e of N.list){ if(e.dead||e.asleep||!e.root.visible||(e.hostile&&e!==G.champ)) continue; const s=e.scale||1; _nv.set(e.pos.x-c.x,e.pos.y+1.6*s-c.y,e.pos.z-c.z); const d=_nv.length(), dpl=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z); if(dpl>24||d<0.5) continue;
       const cs=_nv.dot(_nf)/d, need=1-Math.min(0.03,0.6/(d*d)+0.004)*(1+pd/12); const facing=dpl<7&&Math.abs(angDiff(P.heading,Math.atan2(e.pos.x-P.pos.x,e.pos.z-P.pos.z)))<0.45; if(cs<need&&!facing) continue; const sc=Math.max(cs,facing?0.995:0)-dpl*0.0015; if(sc>bs){ bs=sc; best=e; } } }

@@ -17,7 +17,9 @@ window.VOLYA_BOOT=function boot(){
   const dlg=getDlg(lang).catch(err=>{ if(lang==='uk') throw err; console.warn(err); return getDlg('uk'); }).then(d=>{ window.VOLYA_DLG=d; if(d.lang) document.documentElement.lang=d.lang; });
   const keys=['char','hero','argis','wear','people','head_m','head_f','dress','bare','horse','fauna','wild','dog','sheep','rock','cow','grassS','grassT','path','archeryTarget','stoneHammer','hazel','gooseberry','moves','fight','legs'];
   const prog=new Array(keys.length).fill(0);
-  const done=()=>{ if(++n<keys.length||started) return; started=true; dlg.then(()=>start(out.char&&out.horse?out:null),failed); };
+  const done=()=>{ if(++n<keys.length||started) return; started=true; expr.then(()=>dlg).then(()=>start(out.char&&out.horse?out:null),failed); };
+  // the shapes of the face are a small file of numbers, not a model; without it the faces only blink and open the mouth
+  const expr=fetch('models/expr.bin?v=1').then(r=>r.ok?r.arrayBuffer():null).then(b=>{ out.expr=b; }).catch(err=>console.warn('expr',err));
   keys.forEach((k,i)=>{ L.load('models/'+k+'.glb',
     g=>{ out[k]=g; prog[i]=1; LD.models(prog); done(); },
     e=>{ if(e&&e.total){ prog[i]=Math.min(0.99,e.loaded/e.total); LD.models(prog); } },
