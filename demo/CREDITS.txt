@@ -33,6 +33,12 @@
 - ESC-50 (https://github.com/karolpiczak/ESC-50), лише кліпи з позначкою CC0, автори на freesound.org: fastson (дизель у русі, 243773), ibirdfilm (дизель на місці, 128160), chrscrwfrd18 (156999) і daveincamas (161519) (грім), soundmary (розрив, 117616), Ryding (кроки по листю, 94342), MentalSanityOff (кроки по гравію, 218304), UncleSigmund (30709), movethemoon (205526) і harleto (207116) (дихання).
 - https://github.com/Robj1925/free-sfx-library: Kenney (Impact Sounds, RPG Audio), 25 CC0 bang, 25 CC0 mud, 100 CC0 SFX, 100 CC0 wood/metal, 30 CC0 loops, Micro Pack (Chairmat, Kitchen Knives, Paper Cutter), Toolbox Rummaging.
 
+- https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds, 25 CC0 bang: постріли (`shot_01`–`shot_03`).
+
+## Голоси фільму прологу (`film/prologue.mp3`, `film/litopys.mp3`)
+
+Синтезовано програмою ukrainian-tts (https://github.com/robinhad/ukrainian-tts, ліцензія MIT) голосами «Дмитро», «Микита», «Олекса» й «Тетяна». Це не записи акторів. Репліки й наголоси лежать у `tools/voice/rh.py`.
+
 ## Як зібрати наново
 
 `python3 -I tools/sound/build_sounds.py <0ad> <free-sfx-library> <теки Kenney>`

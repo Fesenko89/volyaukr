@@ -419,8 +419,8 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   grass.receiveShadow=true; scene.add(grass);
   // the river: a flat sheet of water following the carved channel
   // the river: a sheet of water with depth-tinted vertex colours, light shallows at the banks, and a scrolling normal map for ripples
-  { const segs=240, L=22, pos=[], col=[], uvs=[], dep=[], idx=[], cD=new T3.Color('#17383e'), cS=new T3.Color('#6f8258'), t=new T3.Color();
-    for(let i=0;i<=segs;i++){ const x=-240+i*2, zc=riverZ(x); for(let j=0;j<=L;j++){ const z=zc-10.5+21*j/L, d=WATER_Y-groundH(x,z); pos.push(x,WATER_Y,z); uvs.push(x/9,z/9);
+  { const segs=240, L=28, pos=[], col=[], uvs=[], dep=[], idx=[], cD=new T3.Color('#17383e'), cS=new T3.Color('#6f8258'), t=new T3.Color();
+    for(let i=0;i<=segs;i++){ const x=-240+i*2, zc=riverZ(x); for(let j=0;j<=L;j++){ const z=zc-13.5+27*j/L, d=WATER_Y-groundH(x,z); pos.push(x,WATER_Y,z); uvs.push(x/9,z/9);
       dep.push(d); const k=clamp(d/1.5,0,1); t.copy(cS).lerp(cD,k); col.push(t.r,t.g,t.b); }
       if(i<segs) for(let j=0;j<L;j++){ const a=i*(L+1)+j, b2=a+L+1; idx.push(a,a+1,b2, a+1,b2+1,b2); } }
     const wg=new T3.BufferGeometry(); wg.setAttribute('position',new T3.Float32BufferAttribute(pos,3)); wg.setAttribute('color',new T3.Float32BufferAttribute(col,3)); wg.setAttribute('uv',new T3.Float32BufferAttribute(uvs,2)); wg.setAttribute('aDep',new T3.Float32BufferAttribute(dep,1)); wg.setIndex(idx); wg.computeVertexNormals();
