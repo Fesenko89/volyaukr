@@ -30,11 +30,12 @@
       const kind=shrine?0:kindAt(c0[0],c0[1]);
       if(!ok||(pv<0.45&&!shrine)||Math.abs(z-riverZ(x))<12) continue;
       d.position.set(x,groundH(x,z)-0.03,z); d.rotation.set(0,ra*TAU,0); const s=1.0+rb*0.45; d.scale.set(s,s*(0.9+ra*0.25),s); d.updateMatrix(); own[kind].push(d.matrix.clone()); } }
-  FEAT.flowers=function(px,pz){ const cx=Math.floor(px/CELL), cz=Math.floor(pz/CELL), key=cx+','+cz; if(key===last) return; last=key;
+  let pk=''; const pack=(px,pz)=>{ const seen=[]; for(let i=0;i<SL;i++){ const c=slotCell[i]; if(c===null||!cells[i]) continue; const q=c.split(','); if(secSees((+q[0]+0.5)*CELL,(+q[1]+0.5)*CELL,px,pz,CELL*0.95)) seen.push(cells[i]); } meshes.forEach((m,q)=>{ let n=0; for(const c of seen) for(const M of c[q]) if(n<1600) m.setMatrixAt(n++,M); m.count=n; m.instanceMatrix.needsUpdate=true; }); };
+  FEAT.flowers=function(px,pz){ const cx=Math.floor(px/CELL), cz=Math.floor(pz/CELL), key=cx+','+cz, vs=viewSec(); if(key===last){ if(vs!==pk&&meshes[0].visible){ pk=vs; pack(camera.position.x,camera.position.z); } return; } last=key; pk=vs;
     const need=new Set(); for(let a=-GR;a<=GR;a++) for(let b=-GR;b<=GR;b++) need.add((cx+a)+','+(cz+b));
     const free=[]; for(let i=0;i<SL;i++){ const c=slotCell[i]; if(c===null||!need.has(c)){ if(c!==null) cellSlot.delete(c); slotCell[i]=null; free.push(i); } }
     let ch=false; for(const c of need){ if(cellSlot.has(c)) continue; const i=free.pop(); const q=c.split(','); fill(i,+q[0],+q[1]); slotCell[i]=c; cellSlot.set(c,i); ch=true; }
-    if(ch) meshes.forEach((m,q)=>{ let n=0; for(const c of cells) if(c) for(const M of c[q]) if(n<1600) m.setMatrixAt(n++,M); m.count=n; m.instanceMatrix.needsUpdate=true; }); };
+    pack(camera.position.x,camera.position.z); };
   FEAT.flowersOn=v=>{ for(const m of meshes) m.visible=v; };
   FEAT.flowers(CAMP.x,CAMP.z);
 })();

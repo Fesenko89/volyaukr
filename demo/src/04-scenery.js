@@ -71,21 +71,28 @@ function grassFree(x,z){ return !(inArena(x,z)||Math.hypot(x-SELO.x,z-SELO.z)<33
     for(let i=-1;i<=1;i++) for(let k=-1;k<=1;k++){ if(!i&&!k) continue; const x=SHRINE.x+i*2.05, z=SHRINE.z+k*2.05; L.push({x,y:groundH(x,z)-0.08,z,ry:((Math.random()*4)|0)*Math.PI/2,s:1}); }
     instancedParts(PT,L,false); } }
 // wispy grass clumps streamed close around the camera, swaying with the same wind as the feather grass
+/* which way the camera looks, in steps of 20 degrees; what stands behind it is not sent to the graphics card at all */
+const VSEC={k:'',s:-1,h:0,v:new V()};
+function viewSec(){ const d=camera.getWorldDirection(VSEC.v), st=Math.PI/9; VSEC.s=Math.abs(d.y)>0.72?-1:Math.round(Math.atan2(d.x,d.z)/st); VSEC.h=Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect)+st*0.5+0.12; return VSEC.s+'|'+Math.round(VSEC.h*10); }
+function secSees(x,z,px,pz,r){ if(VSEC.s===-1) return true; const dx=x-px, dz=z-pz, D=Math.hypot(dx,dz); if(D<r*1.6) return true; const a=angDiff(VSEC.s*Math.PI/9,Math.atan2(dx,dz)); return Math.abs(a)<VSEC.h+Math.asin(Math.min(1,r/D)); }
 let WISPY_UPDATE=()=>{}, WISPY_SET=[];
 { const GS=modelParts(MODELS&&MODELS.grassS), GT=modelParts(MODELS&&MODELS.grassT);
   if(GS.length&&GT.length){ const CELL=16, GR=3, SL=(GR*2+1)*(GR*2+1), PER=isTouch?2:4, zero=new T3.Matrix4().makeScale(0,0,0), o=new T3.Object3D(), col=new T3.Color();
     const tint=['#b3a894','#a59d8b','#9aa088','#bbb09c'];
-    const mk=(p,H)=>{ const m=p.mat; m.color.set('#ffffff'); windify(m,H); const im=new T3.InstancedMesh(p.geo,m,SL*PER); im.frustumCulled=false; im.receiveShadow=true; im.castShadow=false; im.setColorAt(0,col.set('#fff')); scene.add(im); return im; };
+    const mk=(p,H)=>{ const m=p.mat; m.color.set('#ffffff'); windify(m,H); const im=new T3.InstancedMesh(p.geo,m,SL*PER); im.frustumCulled=false; im.receiveShadow=true; im.castShadow=false; im.setColorAt(0,col.set('#fff')); im.userData.M=new Float32Array(SL*PER*16); im.userData.C=new Float32Array(SL*PER*3); scene.add(im); return im; };
     const meshes=[mk(GS[0],1.0),mk(GT[0],1.6)]; WISPY_SET=meshes;
     const seeded=sd=>()=>{ sd=(Math.imul(sd,1664525)+1013904223)|0; return (sd>>>0)/4294967296; };
     const slotCell=new Array(SL).fill(null), cellSlot=new Map(); let lastC=null;
     function fill(slot,cx,cz){ meshes.forEach((im,t)=>{ const r=seeded((cx*91815541)^(cz*2654435761)^(t*7919)); for(let k=0;k<PER;k++){ const i=slot*PER+k, x=(cx+r())*CELL, z=(cz+r())*CELL, a=r(), b=r(), c=r();
-      if(!grassFree(x,z)){ im.setMatrixAt(i,zero); continue; } o.position.set(x,groundH(x,z)-0.06,z); o.rotation.set(0,a*TAU,0); const s=0.8+b*0.7; o.scale.set(s,s*(0.85+c*0.4),s); o.updateMatrix(); im.setMatrixAt(i,o.matrix);
-      im.setColorAt(i,col.set(tint[(k+t)%4]).multiplyScalar(0.85+c*0.25)); } }); }
-    WISPY_UPDATE=function(px,pz){ const cx=Math.floor(px/CELL), cz=Math.floor(pz/CELL), key=cx+','+cz; if(key===lastC) return; lastC=key;
+      if(!grassFree(x,z)){ zero.toArray(im.userData.M,i*16); continue; } o.position.set(x,groundH(x,z)-0.06,z); o.rotation.set(0,a*TAU,0); const s=0.8+b*0.7; o.scale.set(s,s*(0.85+c*0.4),s); o.updateMatrix(); o.matrix.toArray(im.userData.M,i*16);
+      col.set(tint[(k+t)%4]).multiplyScalar(0.85+c*0.25).toArray(im.userData.C,i*3); } }); }
+    let pk='';
+    function pack(px,pz){ const L=[]; for(let i=0;i<SL;i++){ const c=slotCell[i]; if(c===null) continue; const q=c.split(','); if(secSees((+q[0]+0.5)*CELL,(+q[1]+0.5)*CELL,px,pz,CELL*0.75)) L.push(i); }
+      for(const im of meshes){ const A=im.instanceMatrix.array, B=im.instanceColor.array, M=im.userData.M, C=im.userData.C; let n=0; for(const s of L) for(let i=s*PER;i<(s+1)*PER;i++){ if(M[i*16+5]===0) continue; for(let j=0;j<16;j++) A[n*16+j]=M[i*16+j]; B[n*3]=C[i*3]; B[n*3+1]=C[i*3+1]; B[n*3+2]=C[i*3+2]; n++; } im.count=n; im.instanceMatrix.needsUpdate=im.instanceColor.needsUpdate=true; } }
+    WISPY_UPDATE=function(px,pz){ const cx=Math.floor(px/CELL), cz=Math.floor(pz/CELL), key=cx+','+cz; const vs=viewSec(); if(key===lastC){ if(vs!==pk&&meshes[0].visible){ pk=vs; pack(px,pz); } return; } lastC=key; pk=vs;
       const need=new Set(); for(let a=-GR;a<=GR;a++) for(let b=-GR;b<=GR;b++) need.add((cx+a)+','+(cz+b));
       const free=[]; for(let i=0;i<SL;i++){ const c=slotCell[i]; if(c===null||!need.has(c)){ if(c!==null) cellSlot.delete(c); slotCell[i]=null; free.push(i); } }
       for(const c of need){ if(cellSlot.has(c)) continue; const i=free.pop(), q=c.split(','); fill(i,+q[0],+q[1]); slotCell[i]=c; cellSlot.set(c,i); }
-      meshes.forEach(im=>{ im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; }); };
+      pack(px,pz); };
     WISPY_UPDATE(CAMP.x,CAMP.z); } }
 

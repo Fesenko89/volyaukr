@@ -33,12 +33,14 @@ const wmap=(n,f)=>{ const T=WMAP[n]; if(!T) return f; const q=clamp(f,0,1)*32, i
 const _lean=new T3.Vector3();
 const STAGE={akinak:{r:'S_a_r',l:'S_a_l',u:'S_a_u',o:'S_a_o',H:'S_a_H',t:'S_a_t',J:'S_a_J'}, sagaris:{r:'S_g_r',l:'S_a_u',u:'S_a_u',o:'S_g_o',H:'S_g_H',t:'S_a_t',J:'S_g_J'}, spear:{r:'S_p_r',l:'S_p_k',u:'S_p_k',o:'S_a_o',H:'S_p_H',t:'S_p_t',k:'S_p_k',J:'S_a_J'}};
 function stageOf(w,dir,st,shield){ const T=STAGE[w==='wood'?'akinak':w]; let n=st||(T&&T[dir])||'S_'+dir; if(shield){ if(n==='S_g_r') n='S_a_r'; else if(n==='S_g_H') n='S_a_H'; } return n; }
+/* bent low: what he plays when he creeps. CRA.on is set by the game (63-village.js); the speeds are those of the planted foot in the clip */
+const CRA={on:false,g:0}, CR_V={C_Creep:0.526,C_Prowl:1.506}, LOW_CLIPS=()=>Object.fromEntries(['C_Creep','C_Prowl','C_Lurk','C_Seize','C_Haul','C_Toss'].filter(n=>peopleClips()[n]).map(n=>[n,peopleClips()[n]]));
 function rigBody(model,K,o){ const me=!o;
   const mats=[], root=new T3.Group(), body=new T3.Group(); root.add(body);
   model.scale.setScalar(K); body.add(model);
   model.traverse(o=>{ if(!o.isMesh) return; o.material=o.material.clone(); if(/^(Hair|Mane)$/.test(o.material.name)){ hairLight(o.material); o.material.userData.rim=true; } mats.push(o.material); o.castShadow=!/eyes/.test(o.name); o.receiveShadow=false; o.frustumCulled=!me; });
   { let sk=null; model.traverse(o=>{ if(!o.isSkinnedMesh) return; if(!sk) sk=o.skeleton; else if(o.skeleton!==sk) o.bind(sk,o.bindMatrix); }); }   // one skeleton for the whole outfit: its bones are computed once a frame
-  const B=n=>findBone(model,n), clips=me?Object.assign(MODELS.moves&&PEOPLE?{C_SitWarm:peopleClips().C_SitWarm,C_Swim:peopleClips().C_Swim,C_Tread:peopleClips().C_Tread}:{},clipsOf(HERO),MODELS.fight?clipsOf(MODELS.fight):{}):peopleClips(), hold={}, drive=[];
+  const B=n=>findBone(model,n), clips=me?Object.assign(MODELS.moves&&PEOPLE?{C_SitWarm:peopleClips().C_SitWarm,C_Swim:peopleClips().C_Swim,C_Tread:peopleClips().C_Tread,...LOW_CLIPS()}:{},clipsOf(HERO),MODELS.fight?clipsOf(MODELS.fight):{}):peopleClips(), hold={}, drive=[];
   const rest=new Map(); model.traverse(o=>{ if(o.isBone) rest.set(o,o.quaternion.clone()); });
   const LIMB=[['upper','Torso'],['armL','UpperArm.L'],['armR','UpperArm.R'],['legL','UpperLeg.L'],['legR','UpperLeg.R'],['kneeL','LowerLeg.L'],['kneeR','LowerLeg.R'],['headD','Head'],['elbowL','LowerArm.L'],['elbowR','LowerArm.R']];
   model.updateMatrixWorld(true); const Wrest=LIMB.map(q=>B(q[1]).getWorldQuaternion(new T3.Quaternion()));   // legs hang straight here: the base of the riding seat
@@ -67,6 +69,7 @@ function rigBody(model,K,o){ const me=!o;
   const armOf=()=>me?curWeapKey():h.arm||(handR.children.some(o=>o.userData.shaft&&o.visible)?'spear':handR.children.some(o=>o.userData.axe&&o.visible)?'sagaris':'akinak');
   // the clip the game asks for -> the one this body plays and where in it
   const pick=dt=>{ const n=h.anim, C=h.clip, v0=goV(dt); let dir=me?P.sDir:h.sDir; stepOf(dt);
+    if(me&&CRA.on&&!C&&clips.C_Prowl){ const v=v0; CRA.g=v<0.12?0:CRA.g===2?(v<0.85?1:2):(v>1.02?2:1); const nm=CRA.haul?'C_Haul':CRA.g===0?'C_Lurk':CRA.g===1?'C_Creep':'C_Prowl'; if(CRA.haul) return {n:nm,ts:v/0.99}; return {n:nm,ts:CRA.g?clamp(v/CR_V[nm],0.45,1.9)*(wz<-0.25&&Math.abs(wz)>Math.abs(wx)?-1:1):1}; }
     if(n==='Walk'||n==='Run'){ const v=v0; if(v<0.3) return {n:me?n:'Idle',ts:h.ts*(h.walkDir||1)}; if(h.stance&&clips.W_l&&!h.riding&&v<4.2&&(Math.abs(wx)>Math.abs(wz)*1.15||wz<-0.4)){ const side=Math.abs(wx)>Math.abs(wz)*1.15; return {n:side?(wx>0?'W_l':'W_r'):'W_b',ts:clamp((side?Math.abs(wx)/0.85:-wz/1.0)*HERO_K/K,0.6,2.3)}; } const g=gaitOf(v,dt); return {n:g[0],ts:clamp(v/g[1]*HERO_K/K,0.55,1.5)*(h.walkDir||1)}; }
     const od=SK.charClips[n]?SK.charClips[n].duration:1;
     if(!me&&!dir&&C&&!C.camp&&clips.S_a_r&&/^Dagger/.test(n)&&handR.children.some(o=>o.visible&&(o.userData.sword||o.userData.shaft==='z'||o.userData.axe))) dir=C.sd||(C.sd=armOf()==='spear'?'t':['r','l','o','u'][(Math.random()*4)|0]);

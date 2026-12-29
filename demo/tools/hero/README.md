@@ -16,7 +16,7 @@ Run in this folder (`UBC` is the unpacked character pack, `UAL` the animation fi
 
 ## Everyday movement
 
-`UAL=path/UAL1_Standard.glb node camp.mjs` builds `demo/models/moves.glb`: 23 clips for the people of the camp and for swimming (forging, weaving,
+`UAL=path/UAL1_Standard.glb node camp.mjs` builds `demo/models/moves.glb`: 31 clips for the people of the camp, for swimming and for stealth (creeping, lurking, taking a guard down, carrying a body, tossing a stone; forging, weaving,
 sitting cross-legged, milking and so on). Four come from the Universal Animation Library, the rest are staged in the file itself: each is a
 function of time that says where the hips, feet and hands are. The game chooses them in `src/54-camp-life.js`.
 

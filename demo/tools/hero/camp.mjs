@@ -19,9 +19,11 @@ const LEGS={stand:null,
   tall:{l:[[.11,.09,-.36],[.15,-.4,1],[0,-.35,-1]],r:[[-.11,.09,-.36],[-.15,-.4,1],[0,-.35,-1]]},
   squat:{l:[[.17,.10,.10],[.55,.3,1],null],r:[[-.17,.10,.10],[-.55,.3,1],null]}};
 const HIPY={stand:hip0.y-.02,cross:.15,kneel:.30,tall:.52,squat:.40};
-function pose(k){ put(base); const L=LEGS[k.legs||'stand'], h=k.hip||[0,0,0], pw=new V(h[0],HIPY[k.legs||'stand']+h[1],h[2]); B.pelvis.position.copy(B.pelvis.parent.worldToLocal(pw)); R.updateMatrixWorld(true); const ln=k.lean||0, tw=k.twist||0, sd=k.side||0;
+// a foot by its ball: [x, height of the ball over the ground, z, heel up in radians, toes turned out]. The toes stay flat while the heel rises
+const tread=(s,[x,y,z,p,o])=>{ const m=s==='l'?1:-1, c=Math.cos(p), n=Math.sin(p), a=new V(x,.012+y+.09*c+.15*n,z-.15*c+.09*n), q=eu(0,m*(o||0)); ik('thigh_'+s,'calf_'+s,'foot_'+s,a,new V(m*(.16+(o||0)*.6),.1,1)); const w=q.multiply(eu(p,0)).multiply(fq[s]), b=B['foot_'+s]; b.quaternion.copy(b.parent.getWorldQuaternion(new Q()).invert().multiply(w)); b.updateMatrixWorld(true); if(B['ball_'+s]&&p>0) turn(B['ball_'+s],eu(-Math.min(p,.8),0)); };
+function pose(k){ put(base); const L=k.feet?null:LEGS[k.legs||'stand'], h=k.hip||[0,0,0], pw=new V(h[0],(k.feet?0:HIPY[k.legs||'stand'])+h[1],h[2]); B.pelvis.position.copy(B.pelvis.parent.worldToLocal(pw)); R.updateMatrixWorld(true); const ln=k.lean||0, tw=k.twist||0, sd=k.side||0;
   turn(B.pelvis,eu(ln*.3+(k.tilt||0),tw*.2)); for(const s of ['spine_01','spine_02','spine_03']) turn(B[s],eu(ln*.24-(k.tilt||0)*.25,tw*.27,sd*.33)); turn(B.neck_01,eu(-ln*.35+(k.hx||0)*.5,-tw*.4+(k.hy||0)*.5)); turn(B.Head,eu(-ln*.3+(k.hx||0)*.5,-tw*.4+(k.hy||0)*.5));
-  for(const s of ['l','r']){ if(!L){ const f=foot[s].clone(); if(k.nar) f.x*=1-k.nar; if(k.step) f.z+=(s==='l'?1:-1)*k.step; ik('thigh_'+s,'calf_'+s,'foot_'+s,f,new V(s==='l'?.25:-.25,0,1)); const p=B['foot_'+s].parent.getWorldQuaternion(new Q()).invert(); B['foot_'+s].quaternion.copy(p.multiply(fq[s])); B['foot_'+s].updateMatrixWorld(true); }
+  for(const s of ['l','r']){ if(k.feet){ tread(s,k.feet[s]); continue; } if(!L){ const f=foot[s].clone(); if(k.nar) f.x*=1-k.nar; if(k.step) f.z+=(s==='l'?1:-1)*k.step; ik('thigh_'+s,'calf_'+s,'foot_'+s,f,new V(s==='l'?.25:-.25,0,1)); const p=B['foot_'+s].parent.getWorldQuaternion(new Q()).invert(); B['foot_'+s].quaternion.copy(p.multiply(fq[s])); B['foot_'+s].updateMatrixWorld(true); }
     else { const [f,p,d]=L[s]; ik('thigh_'+s,'calf_'+s,'foot_'+s,new V(...f),new V(...p)); if(d) aim(B['foot_'+s],wp('ball_'+s).sub(wp('foot_'+s)),new V(...d)); else { const p2=B['foot_'+s].parent.getWorldQuaternion(new Q()).invert(); B['foot_'+s].quaternion.copy(p2.multiply(fq[s])); B['foot_'+s].updateMatrixWorld(true); } } }
   for(const s of ['l','r']){ const t=k[s]; if(!t) continue; const m=s==='l'?1:-1, tg=new V(...t), sh=wp('upperarm_'+s); turn(B['clavicle_'+s],eu(0,0,m*cl((tg.y-sh.y)*.6,-.05,.4))); ik('upperarm_'+s,'lowerarm_'+s,'hand_'+s,tg,new V(...(k['p'+s]||[m*.7,-.7,-.3])));
     const d=k['b'+s]; if(d) aim(B['hand_'+s],grip(s),new V(...d)); } }
@@ -52,6 +54,32 @@ const W={
   Groom:[2.4,14,f=>{ const p=path([[0,-.10,1.44,.52],[.5,-.46,1.10,.42],[.75,-.34,1.32,.34]])(f); return {lean:.14,twist:-.2*ss(0,.5,f)*(1-ss(.6,1,f)),hx:.06,r:p,l:[.24,1.30,.50],br:[.9,.1,.3],bl:[-.9,.3,.3]}; }],
   Fold:[4,8,f=>({lean:-.02,hip:[.035,-.01,0],hy:.1*S(f),side:.03,l:[-.10,1.16+.006*S(f),.26],r:[.12,1.21+.006*S(f),.21],bl:[-.9,.4,.1],br:[.9,.3,.1],pl:[.9,-.5,.1],pr:[-.9,-.5,.1]})]
 };
+const path3=(ks,f)=>{ let i=ks.findIndex(q=>q[0]>f); if(i<0) return ks[ks.length-1].slice(1); if(i===0) return ks[0].slice(1); const u=ss(ks[i-1][0],ks[i][0],f); return ks[i-1].slice(1).map((v,j)=>lerp(v,ks[i][j+1],u)); };
+/* Stalking. The body is folded at the hips and knees, the head stays level and looks ahead. The foot comes down ball first, the weight rolls on to it, the other foot is lifted high over the grass.
+   D: part of the step on the ground, S: its length, H: the height of the hips */
+const gait=(D,S,lift,x,toe)=>u=>{ u=((u%1)+1)%1; if(u<D){ const v=u/D; return [x,0,S*(.5-v),toe*(1-ss(0,.18,v))+.78*ss(.62,1,v),.12]; } const v=(u-D)/(1-D), e=ss(0,1,v)*.75+v*.25; return [x*(1-.25*Math.sin(v*PI)),lift*Math.pow(Math.sin(Math.min(1,v*1.02)*PI),.85),S*(e-.5),lerp(.78,toe,ss(.05,.8,v))-.12*Math.sin(v*PI),.12]; };
+const stalk=(o)=>{ const g={l:gait(o.D,o.S,o.lift,.115,.2),r:gait(o.D,o.S,o.lift,-.115,.2)}; return f=>{ const L=g.l(f), Rr=g.r(f+.5), sw=S(f+o.sh), k={feet:{l:L,r:Rr},hip:[o.sway*Math.sin((f-.02)*2*PI+.3),o.H+o.bob*C(f*2+o.bp),-.13],lean:o.lean+.03*C(f*2),twist:o.tw*C(f),side:-.05*sw};
+  k.hx=-o.lean*.42; k.hy=(o.look||0)*S(f+.1); return Object.assign(k,o.arms(f)); }; };
+Object.assign(W,{
+  // slow: the left hand goes ahead and parts the grass, the right one lies on the hilt at the belt
+  Creep:[1.9,16,stalk({D:.66,S:.60,lift:.13,H:.60,sway:.045,bob:.012,bp:.1,lean:.86,tw:.13,sh:0,look:.22,arms:f=>({l:[.25+.05*S(f+.1),.60+.05*C(f*2),.60+.10*C(f+.5)],bl:[-.75,.15,.6],pl:[.9,-.5,-.2],r:[-.30,.74+.01*C(f*2),.10+.02*C(f)],br:[.35,.1,.9],pr:[-.8,.1,-.7]})})],
+  // quicker: long low steps, the arms swing a little against the legs
+  Prowl:[1.12,22,stalk({D:.60,S:.92,lift:.17,H:.655,sway:.030,bob:.022,bp:.12,lean:.80,tw:.20,sh:0,arms:f=>({l:[.27,.72+.03*C(f*2),.36-.17*C(f)],bl:[-.25,.15,.95],pl:[.8,-.2,-.6],r:[-.27,.72+.03*C(f*2),.36+.17*C(f)],br:[.25,.15,.95],pr:[-.8,-.2,-.6]})})],
+  // waiting low: one knee almost on the ground, the hand on the thigh, the eyes go slowly from side to side
+  Lurk:[5.2,8,f=>{ const b=.008*S(f*2), lk=.42*Math.sin(f*2*PI)+.1*Math.sin(f*6*PI); return {feet:{l:[.15,0,.33,0,.18],r:[-.15,0,-.20,.95,.1]},hip:[.015+.01*S(f),.475+b,-.12],lean:.62+b*2,twist:.10+.05*S(f),hx:-.24,hy:lk,l:[.23,.62+b,.36],bl:[-.9,.2,.35],r:[-.30,.66+b,.08],br:[.35,.1,.9],pr:[-.8,.1,-.7]}; }],
+  // from behind: a step in, the left hand over the mouth, the right arm strikes low under the ribs, then he takes the weight and lets the man down
+  Seize:[2.3,24,f=>{ const a=ss(0,.16,f), st=ss(.22,.32,f)*(1-ss(.44,.54,f)), d=ss(.42,.88,f), z=lerp(-.10,.02,a);
+    const l=path3([[0,.24,.95,.42],[.16,.05,1.42,.50],[.42,.03,1.37,.44],[.88,.05,.52,.52],[1,.16,.50,.42]],f), r=path3([[0,-.30,.80,.05],[.18,-.34,.98,.02],[.30,-.10,1.12,.40],[.44,-.13,1.08,.38],[.60,-.24,.86,.44],[.88,-.17,.42,.50],[1,-.25,.50,.36]],f);
+    return {feet:{l:[.13,0,lerp(.24,.34,a),0,.12],r:[-.15,0,-.26,lerp(.55,.75,d),.1]},hip:[0,lerp(lerp(.66,.80,a),.50,d),z-.04*d],lean:lerp(lerp(.72,.12,a),.80,d),twist:.22*st-.12*a*(1-st)*(1-d),hx:-.1-.12*d,l,bl:[-.95,.25,.15],pl:[.95,-.1,-.1],r,br:[.30,.25,.92],pr:[-.9,-.25,-.35]}; }],
+  Seized:[2.3,24,f=>{ const a=ss(.12,.24,f), j=ss(.24,.30,f)*(1-ss(.36,.5,f)), d=ss(.40,.90,f), kick=.05*Math.sin(f*38)*(1-d)*a;
+    const h=path3([[0,0,1.02,.22],[.20,.10,1.36,.26],[.40,.08,1.46,.20],[.62,.26,.80,.10],[.88,.42,.20,-.25],[1,.44,.12,-.28]],f), m=h.map((v,i)=>i===0?-v-.02:v-(i===1?.05:0)*a*(1-d));
+    return {feet:{l:[lerp(.11,.17,d),.02*Math.max(0,kick)*20*0,lerp(.12,.80,d),lerp(0,-.75,d),.1+.35*d],r:[lerp(-.11,-.14,d),0,lerp(.08,.72,d),lerp(0,-.6,d),.1+.4*d]},hip:[0,lerp(.86,.135,d*d*.35+d*.65),lerp(-.02,.0,d)],lean:-.10*a+.20*j-1.36*d+.1*j,tilt:0,hx:-.35*a*(1-d)+.12*d,hy:.35*d,l:h,r:m,pl:[.9,-.3,-.3],pr:[-.9,-.3,-.3]}; }],
+  // backwards, bent, the dead man's shoulders in both hands
+  Haul:[1.5,18,f=>{ const g=gait(.62,.56,.07,.15,.1), L=g(-f), Rr=g(-f+.5); return {feet:{l:L,r:Rr},hip:[.03*S(f),.60+.02*C(f*2),-.24+.02*C(f*2)],lean:.92+.05*C(f*2),twist:.08*S(f),hx:-.12,hy:.1,l:[.17,.44+.015*C(f*2),.30],bl:[-.2,.9,.3],r:[-.17,.44+.015*C(f*2),.30],br:[.2,.9,.3],pl:[.8,.1,-.5],pr:[-.8,.1,-.5]}; }],
+  Hauled:[1.5,8,f=>({feet:{l:[.16+.01*S(f),0,.84,-.8,.4],r:[-.13,0,.80,-.7,.5]},hip:[.012*S(f),.13,0],lean:-.98+.02*C(f*2),hx:.55,hy:.3+.05*S(f),side:.03*S(f),l:[.40,.16,-.06+.02*S(f)],r:[-.42,.16,-.10+.02*S(f)],pl:[.9,.2,-.3],pr:[-.9,.2,-.3]})],
+  // a stone thrown low from the crouch
+  Toss:[.95,26,f=>{ const w=ss(0,.34,f)*(1-ss(.40,.52,f)), t=ss(.40,.52,f)*(1-ss(.72,1,f)); return {feet:{l:[.15,0,.33,0,.18],r:[-.15,0,-.24,.85,.1]},hip:[.01,.52+.03*t,-.12+.05*t-.03*w],lean:.50-.20*w+.20*t,twist:-.55*w+.45*t,hx:-.22,l:[.26,.80+.16*w-.05*t,.42-.08*t],bl:[-.6,.3,.6],r:path3([[0,-.28,.70,.14],[.34,-.42,1.16,-.30],[.44,-.30,1.42,.06],[.52,-.14,1.22,.52],[.70,-.02,.86,.46],[1,-.28,.70,.14]],f),br:[.4,.8,.3],pr:[-.9,-.1,-.4]}; }]
+});
 const clips=[], bake=(name,dur,fps,fn)=>{ const N=Math.max(4,Math.round(dur*fps)), times=[], fr=[]; for(let i=0;i<=N;i++){ times.push(i/N*dur); fn(i/N); fr.push(snap()); } const tr=names.map(n=>({n,path:'rotation',v:fr.flatMap((f,i)=>{ if(i&&f[n].dot(fr[i-1][n])<0) f[n].set(-f[n].x,-f[n].y,-f[n].z,-f[n].w); return f[n].toArray(); })})); tr.push({n:'pelvis',path:'translation',v:fr.flatMap(f=>f._p.toArray())}); clips.push({name:'C_'+name,times,tr}); };
 bake('Talk',src('Idle_Talking_Loop').duration,14,f=>at('Idle_Talking_Loop',f)); bake('Dance',src('Dance_Loop').duration,18,f=>at('Dance_Loop',f)); bake('Swim',src('Swim_Fwd_Loop').duration,18,f=>at('Swim_Fwd_Loop',f)); bake('Tread',src('Swim_Idle_Loop').duration,12,f=>at('Swim_Idle_Loop',f));
 for(const n in W) bake(n,W[n][0],W[n][1],f=>pose(W[n][2](f)));
