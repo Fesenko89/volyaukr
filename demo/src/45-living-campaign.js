@@ -16,6 +16,8 @@ const stealth=()=>PLAN.k===1&&G.phase==='raid'&&!G.alarm;
 const tinders=()=>pWagons.filter(w=>w.tinder&&!w.burned).length;
 
 // ---------- the choice of a plan ----------
+/* the quiet way stands first: number on the card -> plan */
+const PLAN_ORD=[1,0,2];
 const planEl=(()=>{ const d=document.createElement('div'); d.id='planBox'; d.hidden=true;
   const st=document.createElement('style'); st.textContent='#planBox{position:fixed;inset:0;z-index:9;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(32px + env(safe-area-inset-bottom,0px));background:linear-gradient(0deg,rgba(14,10,15,.92),rgba(14,10,15,0) 80%)}#planBox[hidden]{display:none}'+
     '#squadBox{position:fixed;left:16px;bottom:calc(108px + env(safe-area-inset-bottom,0px));z-index:4;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink);text-shadow:0 1px 3px #000;pointer-events:none}#squadBox[hidden]{display:none}'+
@@ -24,10 +26,10 @@ const planEl=(()=>{ const d=document.createElement('div'); d.id='planBox'; d.hid
     '@media (pointer:coarse){#squadBox{left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px))}#squadBox .o kbd{display:none}#squadBox .o button{padding:9px 10px}#squadBox .m{justify-content:center}}'+
     '#armyFx{grid-column:1/-1;font-size:12px;color:#e8c08a}#armyFx:empty{display:none}';
   document.head.appendChild(st);
-  const opt=(k,t,s)=>'<button type="button" data-p="'+k+'"><kbd>'+(k+1)+'</kbd><span>'+t+'<small>'+s+'</small></span></button>';
+  const opt=(k,t,s)=>'<button type="button" data-p="'+k+'"><kbd>'+(PLAN_ORD.indexOf(k)+1)+'</kbd><span>'+t+'<small>'+s+'</small></span></button>';
   d.innerHTML='<div class="choice-box"><h3>Як узяти обоз?</h3><p>Загін чекає твого слова. Спалити треба чотири вози.</p>'+
-    opt(0,'Вогняні стріли','Аршак: бий здалеку, з п\'ятдесяти кроків. Десять стріл, варта лишиться живою й погониться за вами')+
     opt(1,'Нічна вилазка','Токсаріс: дочекатися темряви, підкласти трут під вози й запалити всі разом. Помітять, і доведеться битись')+
+    opt(0,'Вогняні стріли','Аршак: бий здалеку, з п\'ятдесяти кроків. Десять стріл, варта лишиться живою й погониться за вами')+
     opt(2,'Удар верхи','Борт: влетіти всім загоном зі смолоскипами. Перси розгубляться, але побратими ризикують')+'</div>';
   document.body.appendChild(d); d.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>pickPlan(+b.dataset.p))); return d; })();
 function openPlan(){ PLAN.open=true; G.state='choice'; unlockMouse(); planEl.hidden=false; bannerTimer=0; ui.banner.classList.remove('on'); P.speed=0; if(P.drawing){ P.drawing=false; aimLine.visible=false; } }
@@ -37,7 +39,7 @@ function pickPlan(k){ if(!PLAN.open||!(k>=0&&k<3)) return; PLAN.open=false; PLAN
     setTimeout(()=>{ TOD.cur=0.95; fadeEl.style.opacity=0; banner('Глуха ніч','Підклади трут під чотири вози',3.4); lines([['Токсаріс',LINE('living-campaign.toksaris.01'),4.6]]); planGoal(); setOrder('wait',true); },900); }
   else { PLAN.chargeT=60; hitRes('morale',8); P.stamina=100; P.tired=false; lines([['Борт',LINE('living-campaign.bort.01'),3.8]]); banner('Удар верхи','На повному скаку, крізь табір',3.2); toast('На скаку тисни дію біля воза: смолоскип полетить сам'); }
   if(PLAN.heldHerd&&k!==1){ PLAN.heldHerd=false; setTimeout(()=>{ if(G.phase==='raid'&&G.herd==='none') startHerdEvent(); },6000); } }
-{ const _ch=choose; choose=function(c){ if(PLAN.open){ pickPlan(c); return; } _ch(c); }; }
+{ const _ch=choose; choose=function(c){ if(PLAN.open){ pickPlan(PLAN_ORD[c]); return; } _ch(c); }; }
 /* the herders' fight waits until the plan is chosen, and does not happen at all in the dark */
 { const _sh=startHerdEvent; startHerdEvent=function(){ if(PLAN.k<0){ PLAN.heldHerd=true; return; } if(PLAN.k===1) return; _sh(); }; }
 { const _tt=todTargetForPhase; todTargetForPhase=function(){ if(PLAN.k===1&&!G.night){ if(G.phase==='raid') return 0.95; if(['champion','retreat','ambush','prisoner'].includes(G.phase)) return 0.2; } return _tt(); }; }
