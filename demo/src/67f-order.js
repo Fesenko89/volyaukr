@@ -80,7 +80,7 @@ function orInter(list){ for(const J of OR.jobs){ if(!orNeed(J)) continue; const 
   if(!OR.sack&&OR.jobs.some(J=>J.k==='pit'&&J.st===1)&&dP(ORST)<3) list.push({x:ORST.x,z:ORST.z,r:3,label:'Узяти міх зерна',hold:0.5,go:()=>{ OR.sack=true; noise(0.2,500,200,0.7,0.1); }}); }
 function orDone(){ if(OR.st!=='work') return; OR.st='wait'; miniOff(); OR.sack=false; const r=OR.n/OR.all; deed('hid',r>0.95?'all':r>0.5?'most':'few'); if(OR.how==='split'){ orFire(); return; } deed('grain','hid'); addWill(r>0.95?12:r>0.5?8:4,'ховав хліб разом з орачами'); speak(SL.elder,[['Старійшина орачів',r>0.5?LINE('order.elder.06'):LINE('order.elder.07'),3.8]],orEve); }
 function orWorkTick(dt){ OR.t+=dt; const u=clamp(OR.t/ORDAY,0,1); G.dayT=TOD.target=lerp(0.2,0.7,u); mini((OR.days>1?'День '+OR.day+' із 3':'До вечора')+' · '+OR.n+' з '+OR.all,OR.n/OR.all,null,OR.sack?'Міх на плечі: неси до ями':'',OR.t>ORDAY-10?'#d8823a':'#f2c65c');
-  if(OR.t<ORDAY) return; if(OR.day>=OR.days){ orDone(); return; } OR.t=0; OR.day++; OR.st='night'; miniOff(); fade(()=>{ OR.st='work'; orTime(0.2); bark('Борт',OR.day===2?LINE('order.bort.04'):LINE('order.bort.05'),3.2); }); }
+  if(OR.t<ORDAY) return; if(OR.day>=OR.days){ orDone(); return; } OR.t=0; OR.day++; OR.st='slept'; miniOff(); fade(()=>{ OR.st='work'; orTime(0.2); bark('Борт',OR.day===2?LINE('order.bort.04'):LINE('order.bort.05'),3.2); }); }
 
 /* ---------- to burn: he carries the torch himself ---------- */
 const ORF=[[1.5,1.5],[0.5,-1.5],[-1.5,1.2],[-1,-1.2]].map(([a,b],i)=>{ const f=SELO.field; return {x:i<2?f.x1+0.4:lerp(f.x0,f.x1,i===2?0.62:0.25),z:i===0?f.z0+8:i===1?f.z1-9:i===2?f.z1+0.5:f.z1+0.5}; });

@@ -16,9 +16,11 @@ Run in this folder (`UBC` is the unpacked character pack, `UAL` the animation fi
 
 ## Everyday movement
 
-`UAL=path/UAL1_Standard.glb node camp.mjs` builds `demo/models/moves.glb`: 31 clips for the people of the camp, for swimming and for stealth (creeping, lurking, taking a guard down, carrying a body, tossing a stone; forging, weaving,
+`UAL=path/UAL1_Standard.glb node camp.mjs` builds `demo/models/moves.glb`: 36 clips for the people of the camp, for swimming and for stealth (creeping, lurking, taking a guard down, carrying a body, tossing a stone; forging, weaving,
 sitting cross-legged, milking and so on). Four come from the Universal Animation Library, the rest are staged in the file itself: each is a
-function of time that says where the hips, feet and hands are. The game chooses them in `src/54-camp-life.js`.
+function of time that says where the hips, feet and hands are. The game chooses them in `src/54-camp-life.js`. The last five are for talk: `C_SayA`-`C_SayD` are gestures of the speaker, `C_Heed` is the one who listens.
+
+`python3 expr.py` (needs Blender's `bpy`, scipy and the MakeHuman data, CC0) builds `demo/models/expr.bin`: the shapes of the face (smile, round lips, pressed lips, sorrow, raised brows, worry, frown) for the shared face mesh, where each head's points lie on it, and how deep in a fold every point sits. After a change raise `?v=` in `src/99-start-and-boot.js`.
 
 ## People
 

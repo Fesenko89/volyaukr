@@ -34,7 +34,7 @@ const _lean=new T3.Vector3();
 const STAGE={akinak:{r:'S_a_r',l:'S_a_l',u:'S_a_u',o:'S_a_o',H:'S_a_H',t:'S_a_t',J:'S_a_J'}, sagaris:{r:'S_g_r',l:'S_a_u',u:'S_a_u',o:'S_g_o',H:'S_g_H',t:'S_a_t',J:'S_g_J'}, spear:{r:'S_p_r',l:'S_p_k',u:'S_p_k',o:'S_a_o',H:'S_p_H',t:'S_p_t',k:'S_p_k',J:'S_a_J'}};
 function stageOf(w,dir,st,shield){ const T=STAGE[w==='wood'?'akinak':w]; let n=st||(T&&T[dir])||'S_'+dir; if(shield){ if(n==='S_g_r') n='S_a_r'; else if(n==='S_g_H') n='S_a_H'; } return n; }
 /* bent low: what he plays when he creeps. CRA.on is set by the game (63-village.js); the speeds are those of the planted foot in the clip */
-const CRA={on:false,g:0}, CR_V={C_Creep:0.526,C_Prowl:1.506}, LOW_CLIPS=()=>Object.fromEntries(['C_Creep','C_Prowl','C_Lurk','C_Seize','C_Haul','C_Toss','C_Quern','C_Chop','C_Stir'].filter(n=>peopleClips()[n]).map(n=>[n,peopleClips()[n]]));
+const CRA={on:false,g:0}, CR_V={C_Creep:0.526,C_Prowl:1.506}, LOW_CLIPS=()=>Object.fromEntries(['C_Creep','C_Prowl','C_Lurk','C_Seize','C_Haul','C_Toss','C_Quern','C_Chop','C_Stir','C_SayA','C_SayB','C_SayC','C_SayD','C_Heed'].filter(n=>peopleClips()[n]).map(n=>[n,peopleClips()[n]]));
 function rigBody(model,K,o){ const me=!o;
   const mats=[], root=new T3.Group(), body=new T3.Group(); root.add(body);
   model.scale.setScalar(K); body.add(model);
@@ -90,7 +90,7 @@ function rigBody(model,K,o){ const me=!o;
     stg=clamp(stg+(staged?dt/0.07:-dt/0.24),0,1); const lean=1-stg*stg*(3-2*stg);
     for(const d of drive){ let r=d.h.rotation; if(stg>0&&d.h===hold.upper){ if(lean<0.002) continue; r=_lean.set(r.x*lean,r.y*lean,r.z*lean); } const up=d.h===hold.headD&&!h.stance&&/^(Idle|Stroll|Talk|Fold)/.test(w.n)?HEAD_UP:0; if(r.x||r.y||r.z||up){ const ride=h.riding&&d.Wr; _e.set(r.x+up,r.y,r.z); _q.setFromEuler(_e); _q2.copy(ride?d.WrInv:d.WiInv).multiply(_q).multiply(ride?d.Wr:d.Wi); d.b.quaternion.multiply(_q2); } }
     for(const d of drive){ const q=d.b.quaternion; if(!(isFinite(q.x)&&isFinite(q.y)&&isFinite(q.z)&&isFinite(q.w))) q.copy(d.bind); }
-    if(me){ if(FEAT.heroArms) FEAT.heroArms(h,dt); faceLive(h,dt,{shut:P.dead,frown:h.stance||P.block?0.75:0,pain:P.flash>0||P.stagger>0?0.9:0,open:h.clip&&h.clip.hs?0.14:saysNow('Аргіс')?mouthAt(P.time||performance.now()/1000):0}); } else { model.position.y=Math.min(0,h.body.position.y)*(0.975*K/0.71-1); headB.scale.setScalar(root.scale.x<0.8?1.24:1); if(handR.children.length) holdShaft(h); }   // the older poses were made for shorter legs: sit lower; a child's head is larger
+    if(me){ if(FEAT.heroArms) FEAT.heroArms(h,dt); faceLive(h,dt,faceMood(h,dt,{shut:P.dead,frown:h.stance||P.block?0.75:0,pain:P.flash>0||P.stagger>0?0.9:0,open:h.clip&&h.clip.hs?0.14:0})); } else { model.position.y=Math.min(0,h.body.position.y)*(0.975*K/0.71-1); headB.scale.setScalar(root.scale.x<0.8?1.24:1); if(handR.children.length) holdShaft(h); }   // the older poses were made for shorter legs: sit lower; a child's head is larger
   };
   return h;
 }

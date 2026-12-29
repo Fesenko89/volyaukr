@@ -80,6 +80,21 @@ Object.assign(W,{
   // a stone thrown low from the crouch
   Toss:[.95,26,f=>{ const w=ss(0,.34,f)*(1-ss(.40,.52,f)), t=ss(.40,.52,f)*(1-ss(.72,1,f)); return {feet:{l:[.15,0,.33,0,.18],r:[-.15,0,-.24,.85,.1]},hip:[.01,.52+.03*t,-.12+.05*t-.03*w],lean:.50-.20*w+.20*t,twist:-.55*w+.45*t,hx:-.22,l:[.26,.80+.16*w-.05*t,.42-.08*t],bl:[-.6,.3,.6],r:path3([[0,-.28,.70,.14],[.34,-.42,1.16,-.30],[.44,-.30,1.42,.06],[.52,-.14,1.22,.52],[.70,-.02,.86,.46],[1,-.28,.70,.14]],f),br:[.4,.8,.3],pr:[-.9,-.1,-.4]}; }]
 });
+/* Talking. Short beats of the hands with rests between them, one hand leads and the other only answers; the weight goes from foot to foot, the hands never higher than the breast.
+   SayA: an open palm offers what is said; SayB: both hands show a measure; SayC: a hand to the breast, then away; SayD: a turn of the wrist, the other hand at the belt; Heed: listening, the hands folded low.
+   Each key: [part of the clip, x, y, z, how far the palm is turned up 0..1, the thumb up as when a hand lies on the breast] */
+const HANG=[.205,.785,.075,0], sayArm=(s,ks)=>{ const m=s==='l'?1:-1, p=path(ks.map(k=>k.length<6?[...k,0]:k)); return f=>{ const q=p(f), u=q[4], o=ss(.80,1.02,q[1]); return {[s]:[m*q[0],q[1],q[2]],['b'+s]:[m*lerp(lerp(-.25,.95,q[3]),.22,u),lerp(lerp(.10,.62,Math.min(1,q[3]*2)),1,u),lerp(lerp(.95,.25,q[3]),.12,u)],['p'+s]:[m*lerp(.35,.55,o),lerp(-.35,-.8,o),-.8]}; }; };
+const sayP=(f,o,...arms)=>{ const w=S(f+(o.w||0)); return Object.assign({hip:[.022*w,-.006-.004*C(f*2),0],side:-.03*w,twist:(o.tw||.05)*S(f+.1),lean:(o.lean||.01)+.012*S(f*2+.2),hx:.03*S(f*3+.1),hy:.05*S(f*2),step:.03},...arms.map(a=>a(f)),o.k); };
+const R0=(...k)=>sayArm('r',k), L0=(...k)=>sayArm('l',k), H0=t=>[t,...HANG];
+const SAY={
+  A:[R0(H0(0),[.07,.21,.92,.20,.3],[.15,.17,1.05,.33,.8],[.22,.23,1.02,.36,.95],[.30,.16,1.06,.32,.7],[.38,.24,1.01,.35,.95],[.49,.21,.90,.19,.4],H0(.58),[.70,.20,.92,.21,.3],[.77,.19,1.01,.31,.8],[.85,.24,.98,.32,.9],[.94,.21,.86,.14,.2]),L0(H0(0),[.20,.205,.82,.12,.1],H0(.5),[.80,.205,.84,.14,.1])],
+  B:[R0(H0(0),[.08,.20,.95,.24,.2],[.16,.12,1.05,.31,.45],[.25,.20,1.04,.33,.6],[.34,.11,1.03,.31,.4],[.45,.20,.90,.21,.2],H0(.55),H0(.92)),L0(H0(0),[.10,.20,.94,.23,.2],[.18,.12,1.03,.31,.45],[.27,.21,1.02,.33,.6],[.36,.12,1.01,.30,.4],[.48,.20,.90,.20,.2],H0(.59),[.71,.20,.92,.21,.3],[.79,.21,1.00,.30,.75],[.88,.20,.88,.17,.2])],
+  C:[R0(H0(0),[.07,.19,.95,.21,.1],[.16,.045,1.19,.200,.0,1],[.31,.045,1.185,.200,.0,1],[.40,.17,1.08,.32,.5],[.48,.23,1.02,.35,.9],[.58,.20,.88,.18,.3],H0(.67),H0(.95)),L0(H0(0),[.42,.205,.83,.12,.1],[.72,.20,.92,.21,.3],[.80,.21,.99,.29,.7],[.90,.20,.86,.15,.2])],
+  D:[L0(H0(0),[.09,.20,.92,.20,.3],[.18,.18,1.02,.31,.6],[.25,.23,1.00,.34,.95],[.33,.17,1.02,.31,.5],[.41,.22,1.00,.33,.9],[.52,.20,.88,.17,.3],H0(.63),H0(.95))]};
+Object.assign(W,{ SayA:[6.4,12,f=>sayP(f,{tw:.07},...SAY.A)], SayB:[7.2,12,f=>sayP(f,{w:.3,tw:.06,lean:.03},...SAY.B)], SayC:[7.6,12,f=>sayP(f,{w:.15,tw:.05},...SAY.C)],
+  SayD:[6.8,12,f=>sayP(f,{w:.5,tw:.04,k:{r:[-.195,.93+.004*S(f*2),.135],br:[.75,.35,.55],pr:[-.9,-.2,-.5]}},...SAY.D)],
+  Heed:[8.4,8,f=>sayP(f,{tw:.03,k:{l:[.040,.925+.004*S(f*2),.225],r:[-.030,.945+.004*S(f*2),.205],bl:[-.55,.80,.15],br:[.55,.80,.15],pl:[.9,-.4,-.45],pr:[-.9,-.4,-.45]}})]
+});
 const clips=[], bake=(name,dur,fps,fn)=>{ const N=Math.max(4,Math.round(dur*fps)), times=[], fr=[]; for(let i=0;i<=N;i++){ times.push(i/N*dur); fn(i/N); fr.push(snap()); } const tr=names.map(n=>({n,path:'rotation',v:fr.flatMap((f,i)=>{ if(i&&f[n].dot(fr[i-1][n])<0) f[n].set(-f[n].x,-f[n].y,-f[n].z,-f[n].w); return f[n].toArray(); })})); tr.push({n:'pelvis',path:'translation',v:fr.flatMap(f=>f._p.toArray())}); clips.push({name:'C_'+name,times,tr}); };
 bake('Talk',src('Idle_Talking_Loop').duration,14,f=>at('Idle_Talking_Loop',f)); bake('Dance',src('Dance_Loop').duration,18,f=>at('Dance_Loop',f)); bake('Swim',src('Swim_Fwd_Loop').duration,18,f=>at('Swim_Fwd_Loop',f)); bake('Tread',src('Swim_Idle_Loop').duration,12,f=>at('Swim_Idle_Loop',f));
 for(const n in W) bake(n,W[n][0],W[n][1],f=>pose(W[n][2](f)));

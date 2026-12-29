@@ -16,7 +16,7 @@ function grainify(m,kind,scale){ if(!m||m._grain) return m; m._grain=true; const
          if(g.z>3.5){ gH=0.2+t.r*0.36+t.b*0.24; diffuseColor.rgb*=0.70+0.60*gH; } else if(g.z>2.5){ gH=t.b; gM=1.0; diffuseColor.rgb*=0.66+0.68*gH; } else if(g.z>1.5){ gH=t.g; diffuseColor.rgb*=0.56+0.88*gH; } else if(g.z>0.5){ gH=t.r; vec3 c=diffuseColor.rgb; float y=dot(c,vec3(0.3,0.59,0.11)); diffuseColor.rgb=mix(c,vec3(1.08,1.0,0.90)*y,0.08+0.42*gH*gH)*(0.50+0.96*gH); } }`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=gM>0.5?max(roughnessFactor,0.92):clamp(roughnessFactor*(1.45-0.9*gH),0.08,1.0);')
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-      if(uGRel>0.0&&abs(gD.x)+abs(gD.y)>0.0){ vec3 px=dFdx(-vViewPosition), py=dFdy(-vViewPosition), r1=cross(py,normal), r2=cross(normal,px); float dt=dot(px,r1)*faceDirection; vec2 dh=gD*smoothstep(0.05,0.45,abs(dot(normal,normalize(vViewPosition)))); normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2)+vec3(1e-9)); }`); };
+      if(uGRel>0.0&&abs(gD.x)+abs(gD.y)>0.0){ vec3 px=dFdx(-vViewPosition), py=dFdy(-vViewPosition), r1=cross(py,normal), r2=cross(normal,px); float dt=dot(px,r1)*faceDirection; vec2 dh=gD*smoothstep(0.05,0.45,abs(dot(normal,normalize(vViewPosition)))); vec3 gs=dh.x*r1+dh.y*r2; gs*=min(1.0,0.75*abs(dt)/max(1e-12,length(gs))); /* where the cloth is stretched the relief must not turn over: it glittered there */ normal=normalize(abs(dt)*normal-sign(dt)*gs+vec3(1e-9)); }`); };
   const ck=m.customProgramCacheKey, tag='grain'+(uv?src:'')+(prev?prev.toString().length+prev.toString().slice(0,60):''); m.customProgramCacheKey=()=>tag; m.needsUpdate=true; return m; }
 
 const _gh={h:0,s:0,l:0};

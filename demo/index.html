@@ -176,6 +176,7 @@ a.link:hover{border-color:var(--gold)}
   #banner,#say{transition:none}
 }
 /* phones: the clock and the three small buttons stand on the left one under the other, titles keep to the free middle, nothing lies on the buttons */
+body.talkcam .qmark,body.talkcam .talkmk,body.talkcam .sidemk,body.talkcam .ind,body.talkcam #prompt,body.talkcam #compass{opacity:0!important;pointer-events:none!important}
 body.asking .qmark,body.asking .talkmk,body.asking .sidemk,body.asking .ind,body.asking #vbtns,body.asking #compass,body.asking #banner{opacity:0!important;pointer-events:none!important}
 @media (max-height:520px){.screen{align-items:flex-start}#title p,#title .willnote{display:none}#title h1{font-size:64px}}
 @media (pointer:coarse){
@@ -427,7 +428,7 @@ body.asking .qmark,body.asking .talkmk,body.asking .sidemk,body.asking .ind,body
 
 
 
-<script src="game.js?v=251" onload="VOLYA_LOAD.code()"></script>
+<script src="game.js?v=252" onload="VOLYA_LOAD.code()"></script>
 <script type="importmap">
 {
   "imports": {
