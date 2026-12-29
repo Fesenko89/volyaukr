@@ -8,7 +8,7 @@ FEAT.fieldGuard=false;
 let fgT=0;
 function fieldFoeNear(r){ for(const e of ents){ if(!e.hostile||e.dead||e.champ||e.net) continue; const dx=e.pos.x-P.pos.x, dz=e.pos.z-P.pos.z; if(Math.abs(dx)<r&&Math.abs(dz)<r&&Math.hypot(dx,dz)<r) return true; } return false; }
 // the shield shows on the arm whenever a fight is close, as in the duels
-{ const _ns=netShield; netShield=function(){ return _ns()||(FEAT.fieldGuard&&!P.mounted&&!P.archer&&curWeapKey()!=='fists'); }; }
+{ const _ns=netShield; netShield=function(){ return _ns()||(FEAT.fieldGuard&&!P.mounted&&!P.sneak&&!P.archer&&curWeapKey()!=='fists'); }; }
 function stunnedFoe(r){ let best=null, bd=r; for(const e of ents){ if(!e.hostile||e.dead||e.champ||e.net||!(e.stun>0)) continue; const d=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z); if(d<bd&&Math.abs(angDiff(P.heading,Math.atan2(e.pos.x-P.pos.x,e.pos.z-P.pos.z)))<1.6){ bd=d; best=e; } } return best; }
 function fieldRiposte(e){ const base=e.kind==='officer'?34:30;
   const dmg=Math.round(base*curWeap().dmg*STANCE[P.stance].dmg*(G.champBlade&&curWeapKey()==='akinak'?1.25:1));
