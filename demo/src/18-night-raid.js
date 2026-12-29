@@ -37,7 +37,7 @@ function startNight(){
     G.squad.forEach((e,k)=>{ e.mode='hold'; e.hold={x:RV.x-4+k*4,z:RV.z+5}; e.holdFace=P.heading; e.pos.set(e.hold.x,0,e.hold.z); });
     G.checkpoint={x:RV.x,z:RV.z};
     fadeEl.style.opacity=0; susEl.hidden=false;
-    banner('Глава II · Ніч','Перські коні на прив\'язі',4);
+    banner('Акт II · Ніч','Перські коні на прив\'язі',4);
     setObjective('Підкрадися до перських коней',PL); addOpt('n_silent','Не підніми тривоги');
     lines([['Табіт',LINE('night-raid.tabit.01'),4.2],['Аргіс',LINE('night-raid.arhis.01'),3.8],['Борт',LINE('night-raid.bort.01'),4.4]]);
   },1300);

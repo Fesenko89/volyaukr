@@ -17,9 +17,10 @@ const STEP_FLAT=STORY.flatMap(([a,L],i)=>L.map(q=>({id:q[0],t:q[1],act:a,n:i})))
 const stAct1=()=>G.phase==='camp'&&!DEEDS.eve&&!NET.on;
 function stNow(){
   if(G.phase==='free'||G.freeRoam) return '';
-  if(AV.on) return {zaryna:'5.2',barrow:'5.3',father:'5.4',gate:'5.5',spring:'5.5'}[DEEDS.av]||'5.1';
+  if(AV.done) return '';
+  if(AV.on) return {zaryna:'5.1',tell:'5.1',barrow:'5.2',earth:'5.2',mound:'5.2',ink:'5.2',inked:'5.2',father:'5.3',ride:'5.4',shut:'5.4',x:'5.4',gate:'5.4'}[AV.st]||(AV.st?'5.5':'5.1');
   if(OR.on) return DEEDS.pass?'3.7':DEEDS.grain?(OR.st==='night'||OR.st==='night0'||NB.on?'3.5':'3.3'):inLand(P.pos.x)?'3.2':'3.1';
-  if(RF.on) return '4.2'; if(GIFTS.on) return '4.3'; if(STP.on) return STP.stage==='bridge'?'4.4':'4.1';
+  if(RF.on) return '4.2'; if(GIFTS.on) return '4.3'; if(STP.on) return STP.stage==='danube'||STP.stage==='end'?'4.4':'4.1'; if(STP.done) return '4.4'; if(G.nightDone) return '2.5';
   if(G.night) return '2.5'; if(G.phase!=='camp'&&G.phase!=='talk') return '2.4';
   if(DEEDS.city) return '2.3'; if(DEEDS.ash) return '2.2'; if(DEEDS.eve) return '2.1';
   if(DEEDS.camp) return '1.7'; if(DEEDS.ingot) return '1.6'; if(DEEDS.guest) return '1.5'; if(DEEDS.cargo) return '1.4';

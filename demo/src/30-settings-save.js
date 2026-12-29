@@ -1,5 +1,5 @@
 // ---------- settings: graphics, music and sound volume, mouse sensitivity, names over heads ----------
-const SETS=Object.assign({q:QUAL.mode,mus:1,sfx:1,sens:1,names:true},(()=>{ try{ return JSON.parse(localStorage.getItem('volya_settings')||'{}')||{}; }catch(err){ return {}; } })());
+const SETS=Object.assign({q:QUAL.mode,mus:1,sfx:1,sens:1,names:true,hard:'war'},(()=>{ try{ return JSON.parse(localStorage.getItem('volya_settings')||'{}')||{}; }catch(err){ return {}; } })());
 function applySets(){ MUSVOL=SETS.mus; SFXVOL=SETS.sfx; MSENS=SETS.sens; if(master&&!muted) master.gain.value=0.7*SFXVOL; if(SETS.q!==QUAL.mode){ QUAL.mode=SETS.q; topReset(); try{ localStorage.setItem('volya_quality',QUAL.mode); }catch(err){} applyQuality(QUAL.mode==='auto'?QUAL.level:QLEVEL[QUAL.mode]); }
   try{ localStorage.setItem('volya_settings',JSON.stringify(SETS)); }catch(err){} }
 applySets();
@@ -8,11 +8,11 @@ const setEl=(()=>{ const d=document.createElement('div'); d.style.cssText='posit
   const rng=(k,min,max,st)=>'<span style="display:flex;align-items:center;gap:8px"><input data-k="'+k+'" type="range" min="'+min+'" max="'+max+'" step="'+st+'" style="width:150px;accent-color:#d9a441"><b data-v="'+k+'" style="width:42px;text-align:right;font-weight:600"></b></span>';
   d.innerHTML='<div style="width:min(440px,92vw);background:rgba(30,22,14,.97);border:1px solid rgba(240,200,120,.4);border-radius:10px;padding:18px 20px"><div style="font:700 22px Georgia,serif;color:#f6d890;margin-bottom:6px">Налаштування</div>'
     +row('Графіка','<select data-k="q" style="background:#2a1f14;color:#f2e6cc;border:1px solid rgba(240,200,120,.4);border-radius:6px;padding:4px 8px"><option value="auto">авто</option><option value="high">висока</option><option value="medium">середня</option><option value="low">низька</option></select>')
-    +row('Музика',rng('mus',0,1,0.05))+row('Звуки',rng('sfx',0,1,0.05))+row('Чутливість миші',rng('sens',0.3,2,0.05))+row('Імена над персонажами','<input data-k="names" type="checkbox" style="width:18px;height:18px;accent-color:#d9a441">')
+    +row('Складність','<select data-k="hard" style="background:#2a1f14;color:#f2e6cc;border:1px solid rgba(240,200,120,.4);border-radius:6px;padding:4px 8px"><option value="war">воїн (як задумано)</option><option value="tale">оповідь (легше)</option></select>')+row('Музика',rng('mus',0,1,0.05))+row('Звуки',rng('sfx',0,1,0.05))+row('Чутливість миші',rng('sens',0.3,2,0.05))+row('Імена над персонажами','<input data-k="names" type="checkbox" style="width:18px;height:18px;accent-color:#d9a441">')
     +'<div style="display:flex;justify-content:flex-end;margin-top:14px"><button data-close class="btn" type="button">Готово</button></div></div>';
   const sync=()=>{ for(const el of d.querySelectorAll('[data-k]')){ const k=el.dataset.k; if(el.type==='checkbox') el.checked=!!SETS[k]; else el.value=SETS[k]; const v=d.querySelector('[data-v="'+k+'"]'); if(v) v.textContent=k==='sens'?(+SETS[k]).toFixed(2)+'×':Math.round(SETS[k]*100)+'%'; } };
-  d.addEventListener('input',e=>{ const k=e.target.dataset&&e.target.dataset.k; if(!k) return; SETS[k]=e.target.type==='checkbox'?e.target.checked:k==='q'?e.target.value:+e.target.value; applySets(); sync(); });
-  d.addEventListener('change',e=>{ const k=e.target.dataset&&e.target.dataset.k; if(k==='q'||k==='names'){ SETS[k]=e.target.type==='checkbox'?e.target.checked:e.target.value; applySets(); sync(); } });
+  d.addEventListener('input',e=>{ const k=e.target.dataset&&e.target.dataset.k; if(!k) return; SETS[k]=e.target.type==='checkbox'?e.target.checked:k==='q'||k==='hard'?e.target.value:+e.target.value; applySets(); sync(); });
+  d.addEventListener('change',e=>{ const k=e.target.dataset&&e.target.dataset.k; if(k==='q'||k==='names'||k==='hard'){ SETS[k]=e.target.type==='checkbox'?e.target.checked:e.target.value; applySets(); sync(); } });
   d.addEventListener('click',e=>{ if(e.target===d||(e.target.dataset&&e.target.dataset.close!==undefined)) d.style.display='none'; });
   d.sync=sync; document.body.appendChild(d); return d; })();
 function openSettings(){ SETS.q=QUAL.mode; setEl.sync(); setEl.style.display='flex'; }
@@ -40,11 +40,11 @@ let SAVE_BLOCKED=false;              // a save from a newer version of the game:
 const CHAPTERS={camp:'Табір',march:'Похід до кургану',kurgan:'Курган предків',order:'Наказ',steppe:'Випалений степ',free:'Вільна гра'};
 function curChapter(){ const ph=G.phase; if(['camp','talk'].includes(ph)) return 'camp'; if(ph==='mount') return 'march'; if(ph==='scout') return (J.crossed||dP(LOOK)<120)?'kurgan':'march'; return 'kurgan'; }
 function writeSave(){ if(NET.on) return; if(G.state!=='play'&&G.state!=='win') return; try{ const won={}; for(const k in DUELS) if(DUELS[k].won) won[k]=DUELS[k].won;
-  const s={v:SAVE_VERSION,ch:curChapter(),will:Math.round(P.will),oath:!!G.oath,leg:LEG.n,won,weapon:P.weapon,trained:!!G.trained,fistWin:!!G.fistWin,shrine:!!J.shrineDone,oats:P.oats|0,fedOnce:!!(FEED.first||(LOADED&&LOADED.fedOnce)),done:G.state==='win'||!!(LOADED&&LOADED.done),deeds:DEEDS,stable:STABLE.data(),t:Date.now()};
+  const s={v:SAVE_VERSION,ch:curChapter(),at:FEAT.saveAt?FEAT.saveAt():'',will:Math.round(P.will),oath:!!G.oath,leg:LEG.n,won,weapon:P.weapon,trained:!!G.trained,fistWin:!!G.fistWin,shrine:!!J.shrineDone,oats:P.oats|0,fedOnce:!!(FEED.first||(LOADED&&LOADED.fedOnce)),done:G.state==='win'||!!(LOADED&&LOADED.done),deeds:DEEDS,stable:STABLE.data(),t:Date.now()};
   if(SAVE_BLOCKED) return; const prev=localStorage.getItem(SAVE_KEY); if(prev) localStorage.setItem(SAVE_PREV,prev); localStorage.setItem(SAVE_KEY,JSON.stringify(s)); }catch(err){} }
 // every field checked and clamped: a hand-edited or half-written save must not break the game
 function sanitizeSave(s){ const won={}; if(s.won&&typeof s.won==='object') for(const k in s.won){ const n=Math.floor(+s.won[k]); if(n>0) won[k]=Math.min(99,n); }
-  return {v:SAVE_VERSION,ch:CHAPTERS[s.ch]?s.ch:'camp',will:clamp(+s.will||0,0,100),oath:!!s.oath,leg:Math.max(0,Math.floor(+s.leg||0)),won,
+  return {v:SAVE_VERSION,ch:CHAPTERS[s.ch]?s.ch:'camp',at:['night','field','gifts','danube'].includes(s.at)?s.at:'',will:clamp(+s.will||0,0,100),oath:!!s.oath,leg:Math.max(0,Math.floor(+s.leg||0)),won,
     weapon:typeof s.weapon==='string'?s.weapon:'akinak',trained:!!s.trained,fistWin:!!s.fistWin,shrine:!!s.shrine,oats:s.oats==null?null:clamp(Math.floor(+s.oats||0),0,4),fedOnce:!!s.fedOnce,done:!!s.done,deeds:cleanDeeds(s.deeds),stable:cleanStable(s.stable),t:+s.t||0}; }
 // parse, refuse a newer version, migrate an older one step by step, then sanitize; null when there is nothing usable
 function readSave(key){ try{ const raw=localStorage.getItem(key); if(!raw) return null; let s=JSON.parse(raw); if(!s||typeof s!=='object'||Array.isArray(s)) return null;
