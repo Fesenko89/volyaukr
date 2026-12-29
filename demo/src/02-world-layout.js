@@ -64,14 +64,14 @@ const roadD=(L,x,z,d)=>{ for(let i=0;i<L.length-1;i++){ const a=L[i], b=L[i+1]; 
 function trailDist(x,z){ if(inLand(x)) return roadD(LROAD,x-LND.x,z,roadD(LDOWN,x-LND.x,z,1e9)); let d=x>30&&z>370?roadD(WROAD,x,z,1e9):1e9; for(let i=0;i<TRAIL.length-1;i++){ const a=TRAIL[i], b=TRAIL[i+1]; if(Math.abs(z-(a.z+b.z)/2)>Math.abs(a.z-b.z)/2+10) continue; d=Math.min(d,segDist(x,z,a,b)); } return d; }
 function segDist(x,z,a,b){const vx=b.x-a.x,vz=b.z-a.z,wx=x-a.x,wz=z-a.z;const t=clamp((wx*vx+wz*vz)/(vx*vx+vz*vz),0,1);return Math.hypot(wx-vx*t,wz-vz*t);}
 function groundH(x,z){ let h=groundH0(x,z);
-  for(const a of ARENA_EXCL){ if(a.soft) continue; const d=Math.hypot(x-a.x,z-a.z); if(d<a.R+16){ if(a.h0===undefined) a.h0=groundH0(a.x,a.z); h=lerp(a.h0,h,smooth(a.R+1.8,a.R+16,d)); if(a===SELO&&d>28&&d<44) h+=seloBank(x,z,d); } }
+  for(const a of ARENA_EXCL){ if(a.soft) continue; const dx=x-a.x, R=a.R+16; if(dx>=R||dx<=-R) continue; const dz=z-a.z, d=Math.sqrt(dx*dx+dz*dz); if(d<R){ if(a.h0===undefined) a.h0=groundH0(a.x,a.z); h=lerp(a.h0,h,smooth(a.R+1.8,a.R+16,d)); if(a===SELO&&d>28&&d<44) h+=seloBank(x,z,d); } }
   return h; }
 function groundH0(x,z){ if(inDan(x)) return danH(DN.x-x,DN.z-z); if(inFor(x)) return forH(x-FC.x,z-FC.z); if(inLand(x)) return landH(x-LND.x,z);
   let h=Math.sin(x*0.045)*Math.cos(z*0.04)*2.2+Math.sin(x*0.13+z*0.09)*0.7+Math.cos(z*0.17-x*0.07)*0.45;
   h+=Math.sin(x*0.011+1.3)*Math.cos(z*0.009)*3.2;
   const flat=Math.min(smooth(66,112,Math.hypot(x-CAMP.x,z-CAMP.z)),smooth(12,34,Math.hypot(x-PCAMP.x,z-PCAMP.z)));
   h*=0.2+0.8*flat;
-  for(const q of KURGANS){const dd=Math.hypot(x-q[0],z-q[1]); if(dd<q[2]){const pl=q[4]||0; if(dd<=pl){ h=h*(pl?0.15:1)+q[3]; } else { const u=(dd-pl)/(q[2]-pl), c=Math.cos(u*Math.PI/2), s=pl?smooth(0,1,u):1; h=h*(pl?lerp(0.15,1,s):1)+q[3]*c*c; }}}
+  for(const q of KURGANS){ const qx=x-q[0], qr=q[2]; if(qx>=qr||qx<=-qr) continue; const qz=z-q[1], dd=Math.sqrt(qx*qx+qz*qz); if(dd<qr){const pl=q[4]||0; if(dd<=pl){ h=h*(pl?0.15:1)+q[3]; } else { const u=(dd-pl)/(q[2]-pl), c=Math.cos(u*Math.PI/2), s=pl?smooth(0,1,u):1; h=h*(pl?lerp(0.15,1,s):1)+q[3]*c*c; }}}
   const rd=segDist(x,z,RAV_A,RAV_B); if(rd<9){ const c=Math.cos(rd/9*Math.PI/2); h-=4.5*c*c; }
   const vd=Math.abs(z-riverZ(x));
   if(vd<26){ const near=1-smooth(8,26,vd); h=lerp(h,0.45+h*0.25,near);

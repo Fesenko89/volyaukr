@@ -74,11 +74,17 @@ function olBack(x,w,h){ deerInk(x,w,h,{broken:false,...SKIN_INK}); const X=w*0.3
    There is no other prologue: while the film loads the screen says how far it has come; if it cannot be shown, the story begins with the hill.
    The film is fetched ahead, but its decoder and its sound live only as long as it is on the screen: at the start of a new game memory is dearest. */
 /* each shot has its place in the film: a shot that waits for a line holds its last frame, the next one starts from its own */
-const FILM={v:null,ok:false,i:-1,got:0,at:[0,8.6,11.9,17.1,20.5,24.1,28.7,35.1,40.1,42.2,49,55.2,58.7,60.4,68.4,74.4,79.2,85.6,92.2],
+const FILM={v:null,ok:false,i:-1,got:0,at:[0,3,6,10,11.9,13.9,16.5,19.5,22.8,27,30.4,34,38.6,45,50,52.1,58.9,65.1,68.6,70.3,78.3,84.3,89.1,95.5,102.1],
   shots:[
-    [8.6],
+    [3,[['Старший',LINE('oles.starshyi.02'),2.2]]],
+    [3,[['Олесь',LINE('oles.oles.05'),2.4]]],
+    [4,[['Водій',LINE('oles.vodii.01'),3.8]]],
+    [1.9,[['Олесь',LINE('oles.oles.06'),1.8]]],
+    [2,[['Водій',LINE('oles.vodii.02'),1.9]]],
+    [2.6],
+    [3,[['Старший',LINE('oles.starshyi.03'),1.4]]],
     [3.3],
-    [5.2],
+    [4.2],
     [3.4,[['Старший',LINE('oles.starshyi.01'),2.2]]],
     [3.6,[['Олесь',LINE('oles.oles.01'),2.2]]],
     [4.6],
@@ -93,13 +99,16 @@ const FILM={v:null,ok:false,i:-1,got:0,at:[0,8.6,11.9,17.1,20.5,24.1,28.7,35.1,4
     [6,[['Олесь',LINE('oles.oles.02'),2.6],['Лікарка',LINE('oles.likarka.02'),2.2]]],
     [4.8]
   ]};
-function filmFetch(){ if(FILM.get||FILM.blob||window.NO_FILM) return; const once=async n=>{ try{ const r=await fetch('film/operation.mp4?v=8'); if(!r.ok) throw new Error(r.status); const all=+r.headers.get('content-length')||14.7e6, q=[]; let n1=0; if(r.body&&r.body.getReader){ const R=r.body.getReader(); for(;;){ const {done,value}=await R.read(); if(done) break; q.push(value); n1+=value.length; FILM.got=Math.min(0.99,n1/all); } } else q.push(await r.arrayBuffer()); return new Blob(q,{type:'video/mp4'}); }catch(err){ if(n<2){ await new Promise(k=>setTimeout(k,1200)); return once(n+1); } throw err; } };
+function filmFetch(){ if(FILM.get||FILM.blob||window.NO_FILM) return; const once=async n=>{ try{ const r=await fetch('film/operation.mp4?v=9'); if(!r.ok) throw new Error(r.status); const all=+r.headers.get('content-length')||14.7e6, q=[]; let n1=0; if(r.body&&r.body.getReader){ const R=r.body.getReader(); for(;;){ const {done,value}=await R.read(); if(done) break; q.push(value); n1+=value.length; FILM.got=Math.min(0.99,n1/all); } } else q.push(await r.arrayBuffer()); return new Blob(q,{type:'video/mp4'}); }catch(err){ if(n<2){ await new Promise(k=>setTimeout(k,1200)); return once(n+1); } throw err; } };
   FILM.bad=false; FILM.get=once(0).then(b=>{ FILM.blob=b; FILM.got=1; }).catch(err=>{ console.warn('film',err); FILM.bad=true; }).then(()=>{ FILM.get=null; if(FILM.blob&&FILM.want) filmLoad(); }); }
 function filmLoad(){ FILM.want=true; if(FILM.v||window.NO_FILM) return; if(!FILM.blob){ filmFetch(); return; } const v=FILM.v=document.createElement('video'); v.muted=true; v.playsInline=true; v.preload='auto'; v.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:1;display:none;pointer-events:none'; v.addEventListener('canplaythrough',()=>{ if(FILM.v===v) FILM.ok=true; }); v.addEventListener('error',()=>{ if(FILM.v===v){ FILM.ok=false; FILM.bad=true; } }); FILM.url=URL.createObjectURL(FILM.blob); v.src=FILM.url; v.load(); const c=renderer.domElement; c.parentNode.insertBefore(v,c.nextSibling); }
 /* the film is over: the decoder, the frames and the decoded sound go */
 function filmFree(){ filmOff(); const v=FILM.v; FILM.v=null; FILM.ok=false; FILM.want=false; FILM.blob=null; if(v){ v.removeAttribute('src'); v.load(); v.remove(); } if(FILM.url){ URL.revokeObjectURL(FILM.url); FILM.url=null; } FILM.sb=null; FILM.sl=false; }
 /* the sound of the film: its own track (tools/film/sound.py), led by the picture. The video itself stays mute, so that any browser lets it start */
-function filmSoundLoad(){ if(FILM.sb||FILM.sl||!AC) return; FILM.sl=true; fetch('film/prologue.mp3?v=2').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).then(b=>{ if(FILM.v||FILM.want) FILM.sb=b; else FILM.sl=false; }).catch(err=>console.warn('film sound',err)); }
+function filmSoundLoad(){ if(FILM.sb||FILM.sl||!AC) return; FILM.sl=true; fetch('film/prologue.mp3?v=3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).then(b=>{ if(FILM.v||FILM.want) FILM.sb=b; else FILM.sl=false; }).catch(err=>console.warn('film sound',err)); fetch('film/litopys.mp3?v=1').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).then(b=>{ FILM.lb=b; }).catch(err=>console.warn('voice',err)); }
+/* the chronicler, over the first look at Argis */
+let litSrc=null; function litStop(f){ const L=litSrc; if(!L) return; litSrc=null; try{ L.g.gain.setTargetAtTime(0,AC.currentTime,f/3); L.s.stop(AC.currentTime+f*1.5); }catch(err){} }
+function litPlay(){ litStop(0.1); const b=FILM.lb; if(!AC||!b||muted) return; const s=AC.createBufferSource(), g=AC.createGain(); s.buffer=b; g.gain.value=0.9*SFXVOL; s.connect(g); g.connect(AC.destination); s.start(AC.currentTime+0.15); s.onended=()=>{ if(litSrc&&litSrc.s===s) litSrc=null; }; litSrc={s,g}; }
 function filmHush(f){ const S=FILM.src; if(!S) return; FILM.src=null; try{ S.g.gain.cancelScheduledValues(AC.currentTime); S.g.gain.setTargetAtTime(0,AC.currentTime,f/3); S.s.stop(AC.currentTime+f*1.5); }catch(err){} }
 function filmSound(){ const v=FILM.v; if(!AC) return; filmSoundLoad(); const run=!!v&&FILM.i>=0&&!v.paused&&!v.seeking&&v.readyState>=2&&!muted&&G.state==='play'&&!!FILM.sb;
   if(!run){ if(FILM.src&&(!v||v.seeking||G.state!=='play'||muted||v.style.display==='none'||performance.now()-(FILM.lastRun||0)>260)) filmHush(0.08); return; }
@@ -113,22 +122,22 @@ function filmFail(){ if(window.NO_FILM) return; console.warn('film: not shown');
 /* the film leads: the clock of the scene follows it, so a slow machine sees every shot whole and in time. After a long stall it is again the scene that catches up: nothing is shown twice */
 function filmSync(){ const v=FILM.v, a=FILM.at[FILM.i], d=FILM.at[FILM.i+1]-a, q=v.currentTime-a; if(v.seeking||G.state!=='play') return; if(q>SCN.t) SCN.t=Math.min(q,d); }
 /* under the film the game's own picture is hardly drawn: the machine belongs to the film; nearer to the end it is drawn more often, to be warm for the first scene */
-let filmN=0; function filmCover(){ const v=FILM.v; return !!v&&FILM.i>=0&&v.style.display!=='none'&&v.readyState>=2&&G.state==='play'&&!(FILM.i===17&&SCN.t>FILM_TURN-0.4)&&++filmN%(FILM.i<14?40:8)!==0; }
+let filmN=0; function filmCover(){ const v=FILM.v; return !!v&&FILM.i>=0&&v.style.display!=='none'&&v.readyState>=2&&G.state==='play'&&!(FILM.i===FILM.shots.length+1&&SCN.t>FILM_TURN-0.4)&&++filmN%(FILM.i<20?40:8)!==0; }
 function filmTick(){ const v=FILM.v; if(!v||!(FILM.i>=0)) return; filmSync(); filmSound(); if(G.state!=='play'){ if(!v.paused) v.pause(); } else if(v.currentTime>=FILM.at[FILM.i+1]-0.09){ if(!v.paused) v.pause(); } else if(v.paused&&!v.ended){ const p=v.play(); if(p&&p.catch) p.catch(()=>{}); } }
 /* the last shot of the film is the face of Argis, taken along the very path of the game's camera (tools/film/road/argis_shot.py). When the camera has gone round and the face is out of sight, the film melts into the game */
-const FILM_TURN=5.4; function filmMelt(){ if(FILM.i!==17) return; const u=(SCN.t-FILM_TURN)/0.6; if(u>=1) filmOff(); else FILM.v.style.opacity=u>0?1-u*u*(3-2*u):1; }
+const FILM_TURN=5.4; function filmMelt(){ if(FILM.i!==FILM.shots.length+1) return; const u=(SCN.t-FILM_TURN)/0.6; if(u>=1) filmOff(); else FILM.v.style.opacity=u>0?1-u*u*(3-2*u):1; }
 function filmOff(){ const v=FILM.v; FILM.i=-1; filmHush(0.9); if(v){ v.pause(); v.style.display='none'; v.style.opacity=1; } }
 /* the day and the place, low on the left, as in a chronicle film */
 const olDateEl=(()=>{ const d=document.createElement('div'); d.style.cssText='position:fixed;left:max(6vw,28px);bottom:max(17vh,96px);z-index:5;pointer-events:none;opacity:0;transition:opacity 1.1s;color:#f3ede0;font-family:Georgia,"Times New Roman",serif;text-shadow:0 1px 10px rgba(0,0,0,.75)'; d.innerHTML='<div style="font-size:clamp(22px,2.7vw,40px)"></div><div style="font-size:clamp(14px,1.35vw,20px);opacity:.82;margin-top:6px"></div>'; document.body.appendChild(d); return d; })();
 let olDateT=0; function olDate(a,b){ olDateEl.children[0].textContent=a; olDateEl.children[1].textContent=b; clearTimeout(olDateT); olDateT=setTimeout(()=>{ olDateEl.style.opacity=1; olDateT=setTimeout(()=>{ olDateEl.style.opacity=0; },4600); },900); }
 const olDark=(v,s)=>{ fadeEl.style.transition='opacity '+(s||0.5)+'s'; fadeEl.style.opacity=v; };
-function olClear(){ startMark(false); filmFree(); clearTimeout(olDateT); olDateEl.style.opacity=0; PRO.on=false; PRO.tick=null; for(const e of PRO.c) if(ents.includes(e)) removeEnt(e); PRO.c.length=0; if(PRO.ward) PRO.ward.visible=false; if(PRO.keep){ const K=PRO.keep; PRO.keep=null; P.h.root.visible=P.H.root.visible=true; G.dayT=TOD.cur=TOD.target=K.t; TOD.lastSky=-1; STORM_U.value=K.st; } fadeEl.style.transition='opacity 1.2s'; }
+function olClear(){ if(SCN.t<9) litStop(0.4); startMark(false); filmFree(); clearTimeout(olDateT); olDateEl.style.opacity=0; PRO.on=false; PRO.tick=null; for(const e of PRO.c) if(ents.includes(e)) removeEnt(e); PRO.c.length=0; if(PRO.ward) PRO.ward.visible=false; if(PRO.keep){ const K=PRO.keep; PRO.keep=null; P.h.root.visible=P.H.root.visible=true; G.dayT=TOD.cur=TOD.target=K.t; TOD.lastSky=-1; STORM_U.value=K.st; } fadeEl.style.transition='opacity 1.2s'; }
 /* the hill of the first scene is made ready at once, under the film, so that the picture passes from the eye of the stag to the eye of Argis without a stop */
 function prologue(then){ startMark(true); PRO.on=true; PRO.then=then; PRO.keep={t:TOD.cur,st:STORM_U.value}; FILM.fail=false; PRO.hero=!!(FEAT.act1Set&&FEAT.act1Set()); if(PRO.hero) PRO.keep.t=TOD.cur; const n=FILM.shots.length, p=()=>PRO.hero?ARG.p():[P.pos.x-4,2,P.pos.z-4], l=()=>PRO.hero?ARG.l():[P.pos.x,1.6,P.pos.z], see=k=>()=>{ if(PRO.hero) ARG.cam(k); };
   PRO.tick=()=>{ if(FILM.fail){ FILM.fail=false; SCN.t=0; sceneEnd(); return; } filmTick(); }; olDark(0,1.6); olDate(LINE('oles.litopys.01'),LINE('oles.litopys.03'));
   playScene(FILM.shots.map(([d,say],i)=>({d,on:()=>filmShot(i),each:see(i<n-2?1:0),p,l,say})).concat([
     {d:6.4,on:()=>filmShot(n),each:see(0),p,l},
-    {d:9.4,on:()=>{ if(PRO.hero) filmShot(n+1); else { filmOff(); SCN.t=99; } },each:(dt,k)=>{ if(PRO.hero) ARG.cam(k); filmMelt(); },p,l,say:[['Літопис',LINE('scenes.litopys.01'),4.6],['Літопис',LINE('scenes.litopys.02'),4.2]]}
+    {d:9.6,on:()=>{ litPlay(); if(PRO.hero) filmShot(n+1); else { filmOff(); SCN.t=99; } },each:(dt,k)=>{ if(PRO.hero) ARG.cam(k); filmMelt(); },p,l,say:[['Літопис',LINE('scenes.litopys.01'),5.1],['Літопис',LINE('scenes.litopys.02'),4.4]]}
   ]),()=>{ const t=PRO.then, set=PRO.hero, whole=SCN.t>9; PRO.then=null; PRO.hero=false; olClear(); if(set){ if(whole) { CAM.init=true; CAM.soft=1.4; } else olDark(0,0.8); FEAT.act1Go(); } else { olDark(0,1.4); if(t) t(); } setTimeout(()=>{ fadeEl.style.transition='opacity 1.2s'; },1500); }); }
 /* the camera that begins in his eye, draws back to the face and goes round to its place behind him. k: 0 in the eye, 1 where the player's own camera stands */
 const ARG={k:0,pos:new V(),look:new V(),e:new V(),q:new V(),

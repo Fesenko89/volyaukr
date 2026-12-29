@@ -53,7 +53,7 @@ function updateFreeHorse(dt){
 const horseDist=()=>Math.hypot(HS.pos.x-P.pos.x,HS.pos.z-P.pos.z);
 /* the day begins in the saddle, so the horse may be called at once; only the talk with the father itself is heard out on foot */
 const canRide=()=>G.phase!=='talk'||(G.race&&G.race.state!=='none');
-const contestBusy=()=>['offer','ready','count','round','between'].includes(G.arch.state);
+const contestBusy=()=>['offer','ready','walk','count','round','between'].includes(G.arch.state);
 function mountHorse(){
   if(P.mounted||P.dead) return;
   P.mounted=true; P.drawing=false; aimLine.visible=false; P.strikeT=-1;
@@ -95,7 +95,7 @@ function windMotes(dt){
     sparks.emit(x,y,z,WIND_DIR.x*rand(3,5),rand(-0.1,0.25),WIND_DIR.z*rand(3,5),rand(2,3.5),0.38,0.33,0.24,0); }
 }
 let W_ACC=0;
-const fpMode=()=>G.state!=='title'&&!P.dead&&((!isTouch&&P.archer&&G.state==='play')||(!P.mounted&&['count','round'].includes(G.arch.state)&&typeof CT!=='undefined'&&CT.line&&inRing()));
+const fpMode=()=>G.state!=='title'&&!P.dead&&((!isTouch&&P.archer&&!P.mounted&&G.state==='play')||(!P.mounted&&['count','round'].includes(G.arch.state)&&typeof CT!=='undefined'&&CT.line&&inRing()));
 /* first-person bow: what Argis sees while he draws in the contest */
 const VM={g:new T3.Group()};
 (function(){

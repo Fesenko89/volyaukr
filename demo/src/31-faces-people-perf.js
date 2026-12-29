@@ -103,7 +103,7 @@ const MOVES={
   crush:{dir:'H',clip:'Dagger_Attack2',dmg:1.35,dur:1.15,gb:1,stag:1,st:8,fin:1,name:'Нищівний удар'},
   poke:{dir:'t',clip:'Dagger_Attack',dmg:0.55,dur:0.7,reach:0.9,name:'Удар з-за щита'},
   bash:{dir:'B',dur:0.62,hk:0.45},
-  art_akinak:{dir:'r',dur:0.95,pulses:3}, art_sagaris:{dir:'J',dur:1.05,hk:0.6}, art_spear:{dir:'r',dur:0.8,spin:1,hk:0.45},
+  art_akinak:{dir:"r",dur:1.2,pulses:3}, art_sagaris:{dir:'J',dur:1.05,hk:0.6}, art_spear:{dir:'r',dur:0.8,spin:1,hk:0.45},
   // ---- the onslaught stance: fast, costly, part of every blocked blow still gets through the shield
   ao1:{dir:'t',clip:'Dagger_Attack',dmg:0.85,dur:0.75,reach:1.05,lunge:2.5,lk:0.35},
   ao2:{dir:'t',clip:'Dagger_Attack',dmg:0.85,dur:0.75,reach:1.05,lunge:2.5,lk:0.35},

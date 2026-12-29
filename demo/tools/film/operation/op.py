@@ -199,11 +199,18 @@ def stop_(x,y):
     for v,k in zip(vs,w): q+=(h[0]-v.normal*((h[0]-v.co).dot(v.normal)))*k
     n=sum((v.normal*k for v,k in zip(vs,w)),V()); return h[0].z+rlf(x,y)+.75*(q-h[0]).dot(n)/max(.3,n.z)
 WC=V((.080,-.283,0)); WA=math.radians(24)     # its middle on the back and its direction, across the antler
+HU,HV=110,40
+def flesh():
+    """the inside of the cut, by depth: the pale edge of the skin, yellow fat in grains, wet red muscle with its fibres; blood stands at the bottom"""
+    n=N('flesh'); vc=n.add('ShaderNodeVertexColor',layer_name='d'); se=n.add('ShaderNodeSeparateColor'); n.k(vc.outputs[0],se.inputs[0]); de,nn=se.outputs[0],se.outputs[1]
+    ad=n.add('ShaderNodeMath',operation='ADD'); mu=n.add('ShaderNodeMath',operation='MULTIPLY_ADD'); mu.inputs[1].default_value=.16; mu.inputs[2].default_value=-.08; n.k(n.noise(420,4,.6),mu.inputs[0]); n.k(de,ad.inputs[0]); n.k(mu.outputs[0],ad.inputs[1]); d=ad.outputs[0]
+    fat=n.mixc((.62,.36,.10),(.74,.50,.20),n.ramp(n.noise(620,3),[(.35,0),(.65,1)])); mus=n.mixc((.130,.010,.008),(.34,.040,.028),n.ramp(n.noise(900,5,.7),[(.35,0),(.68,1)])); c=n.mixc((.62,.27,.20),fat,n.ramp(d,[(.13,0),(.21,1)])); c=n.mixc(c,mus,n.ramp(d,[(.46,0),(.60,1)]))
+    bl=n.ramp(n.noise(230,5,.62),[(.40,0),(.60,.92)] if SH=='sew' else [(.34,.05),(.55,.94)]); c=n.mixc(c,(.155,.008,.006),bl); c=n.mixc(c,(.070,.003,.003),n.ramp(d,[(.86,0),(.98,1)])); n.k(c,n.b.inputs['Base Color']); g['setp'](n.b,Roughness=.20,Coat_Weight=.8,Coat_Roughness=.06,Subsurface_Weight=.22,Subsurface_Scale=.0016,Specular_IOR_Level=.55); n.k(n.bump(n.noise(760,4,.6),.55,.0006),n.b.inputs['Normal']); return n.m
 class Wound:
     L,R=.030,.030
     def __init__(s):
         src=INK[0]; me=src.data; from mathutils import geometry; T=bvh(src); uvl=me.uv_layers[0].data; me.calc_loop_triangles()
-        ux=V((math.cos(WA),math.sin(WA),0)); vx=V((-math.sin(WA),math.cos(WA),0)); s.ux,s.vx=ux,vx; s.zc=stop_(WC.x,WC.y); s.o=[]; nu,nv=72,34; s.nu,s.nv=nu,nv; s.P0=[]
+        ux=V((math.cos(WA),math.sin(WA),0)); vx=V((-math.sin(WA),math.cos(WA),0)); s.ux,s.vx=ux,vx; s.zc=stop_(WC.x,WC.y); s.o=[]; nu,nv=120,44; s.nu,s.nv=nu,nv; s.P0=[]
         def uvat(p):
             h=T.ray_cast(V((p.x,p.y,2)),V((0,0,-1))); 
             if h[0] is None: return (0,0)
@@ -216,27 +223,48 @@ class Wound:
             o=mesh('lip%d'%sd,[(0,0,0)]*len(P),[f if sd>0 else f[::-1] for f in grid(nu,nv)],s.mat); l=o.data.uv_layers.new(name='UV'); 
             for lp in o.data.loops: l.data[lp.index].uv=uv[lp.vertex_index]
             o.data.color_attributes.new('w','FLOAT_COLOR','POINT'); s.o.append(o); s.P0.append(P)
-        s.hole=mesh('hole',[(0,0,0)]*((40+1)*(12+1)),grid(40,12),WET); s.hole.data.materials[0]=WET
+        s.hole=mesh('hole',[(0,0,0)]*((HU+1)*(HV+1)),grid(HU,HV),flesh()); s.hole.data.color_attributes.new('d','FLOAT_COLOR','POINT')
         s.z={}
     def h(s,p):
         k=(round(p.x,4),round(p.y,4)); 
         if k not in s.z: s.z[k]=stop_(p.x,p.y)
         return s.z[k]
+    tents=(); dots=(); sewn=(); react=None
+    def side(s,u,sd): return s.gap(u)*(1+(.55*NZ.noise(V((u*150,sd*7,1)))+.35*NZ.noise(V((u*420,sd*7,5))))*(1 if SH!='sew' else .45))
+    def lift(s,u,v):
+        """the skin gives way: it sinks under the needle, stands up like a tent before the point comes through, is drawn in by a thread"""
+        z=0.
+        for tu,tv,amp,r in s.tents:
+            q=((u-tu)**2+(v-tv)**2)/(r*r)
+            if q<9: z+=amp*math.exp(-q)
+        for su in s.sewn:
+            e=(u-su)/.0017
+            if abs(e)<3: z-=.0013*math.exp(-e*e)*math.exp(-(v/.0075)**4); 
+        if s.sewn and abs(v)<.006:
+            k=1-sm(s.cl-.10,s.cl+.10,u/s.L); z+=.0007*k*math.exp(-(v/.0028)**2)*max(0,1-(u/s.L)**2)**.4
+        return z
     def set(s,gap,closed=-2):
         """gap: half width in metres; closed: the part of the length already sewn, from -1 on"""
-        s.gap=lambda u:gap*max(0,1-(u/s.L)**2)**.62*sm(closed-.12,closed+.30,u/s.L)
+        s.cl=closed; s.gap=lambda u:gap*max(0,1-(u/s.L)**2)**.62*sm(closed-.12,closed+.30,u/s.L)*(1+.20*NZ.noise(V((u*160,2,2))))
+        if s.react: s.react(s)
         for o,P0,sd in zip(s.o,s.P0,(1,-1)):
             P=[];C=[]
             for u,v in P0:
-                a=abs(v); hh=s.gap(u); d=hh+a*(s.R-hh)/s.R; rag=.0006*NZ.noise(V((u*420,sd*9,1)))*math.exp(-a/.002)*(hh>1e-4); p=V((WC.x,WC.y,0))+s.ux*u+s.vx*(sd*(d+rag)); inn=max(0,1-(u/s.L)**2)**.5 if abs(u)<s.L else 0; sw=inn*(.0030*math.exp(-((d-hh-.0035)/.0045)**2)); roll=-inn*.0040*math.exp(-a/.0011)*(1 if hh>1e-4 else .35); z=s.h(p)+.0011+sw+roll; P.append((p.x,p.y,z)); ed=sm(0,1,min(1,(1.25*s.L-abs(u))/.0085))*sm(0,1,min(1,(s.R-a)/.016)); red=inn*math.exp(-a/.0065); C.append((min(1,red*.9),inn*math.exp(-a/.0010)*(1 if hh>2e-4 else .55),max(0,ed),1))
+                a=abs(v); hh=s.side(u,sd); d=hh+a*(s.R-hh)/s.R; rag=(.0009*NZ.noise(V((u*300,sd*9,1)))+.0005*NZ.noise(V((u*1100,sd*5,4))))*math.exp(-a/.0022)*(hh>1e-4); p=V((WC.x,WC.y,0))+s.ux*u+s.vx*(sd*(d+rag)); inn=max(0,1-(u/s.L)**2)**.5 if abs(u)<s.L else 0; sw=inn*(.0030*math.exp(-((d-hh-.0032)/.0042)**2)+.0024*math.exp(-((d-hh-.008)/.009)**2)*(1+.35*NZ.noise(V((u*120,sd*3,8))))); roll=-inn*.0046*math.exp(-a/.0010)*(1 if hh>1e-4 else .35); z=s.h(p)+.0011+sw+roll+s.lift(u,sd*(d+rag)); P.append((p.x,p.y,z)); ed=sm(0,1,min(1,(1.25*s.L-abs(u))/.0085))*sm(0,1,min(1,(s.R-a)/.016)); red=inn*((.62 if SH=='sew' else .95)*math.exp(-a/.0042)+.42*math.exp(-a/.013)*(1+.5*NZ.noise(V((u*90,v*90,6))))); dk=inn*math.exp(-a/.0008)*(.85 if hh>2e-4 else .55)
+                for hu,hv,hr in s.dots: dk=max(dk,math.exp(-((u-hu)**2+(sd*d-hv)**2)/(hr*hr)))
+                C.append((min(1,red),min(1,dk),max(0,ed),1))
             setco(o,P); o.data.color_attributes['w'].data.foreach_set('color',np.array(C,np.float32).ravel())
-        H=[]
-        for j in range(13):
-            for i in range(41): u=lerp(-1.02,1.02,i/40)*s.L; v=lerp(-1.25,1.25,j/12)*max(.0004,s.gap(u)+.0012); p=V((WC.x,WC.y,0))+s.ux*u+s.vx*v; q=v/max(1e-5,s.gap(u)+.0012); H.append((p.x,p.y,s.h(p)-.0028-.0075*max(0,1-q*q)*min(1,s.gap(u)/.004)+.0007*NZ.noise(V((u*300,v*300,3)))))
-        setco(s.hole,H)
+        H=[];D=[]; dp=lambda u:min(1,s.gap(u)/.0035)
+        for j in range(HV+1):
+            q=2*j/HV-1; a=abs(q); sd=1 if q>0 else -1
+            for i in range(HU+1):
+                u=lerp(-1.02,1.02,i/HU)*s.L; g_=max(.0004,s.side(u,sd)); k=dp(u); n1=NZ.noise(V((u*210,sd*4,a*3))); n2=NZ.noise(V((u*620,q*9,3)))
+                # from the edge down: skin 2 mm, the yellow fat bulging under it, the slit in the muscle
+                w_=np.interp(a,[0,.25,.42,.60,.78,.90,1.],[0,.34,.62,.94,1.16,1.10,1.02]); dz=np.interp(a,[0,.25,.42,.60,.78,.90,1.],[.0135,.0120,.0095,.0068,.0044,.0024,.0004]); v=sd*(g_*w_+.0006+(.0007*n1+.00035*n2)*(a<.95)*k); p=V((WC.x,WC.y,0))+s.ux*u+s.vx*v; H.append((p.x,p.y,s.h(p)+.0008-.0018*(1-k)-dz*(.25+.75*k)+.0011*n1*(a<.9)*k+.0005*n2+s.lift(u,sd*(g_+.001))*a)); D.append((min(1,dz/.0135),.5+.5*n1,k,1))
+        setco(s.hole,H); s.hole.data.color_attributes['d'].data.foreach_set('color',np.array(D,np.float32).ravel())
     def at(s,u,v,up=0):
         """a point of the skin: u along (−1…1), v metres across from the edge"""
-        d=math.copysign(s.gap(u*s.L)+abs(v),v); p=V((WC.x,WC.y,0))+s.ux*u*s.L+s.vx*d; p.z=s.h(p)+.0025+up; return p
+        d=math.copysign(s.gap(u*s.L)+abs(v),v); p=V((WC.x,WC.y,0))+s.ux*u*s.L+s.vx*d; p.z=s.h(p)+.0025+up+s.lift(u*s.L,d); return p
 # ---------- gauze ----------
 class Gauze:
     def __init__(s,name,size=.040,seed=1):
@@ -326,4 +354,5 @@ for f in L:
     if os.path.exists(fn) and FRS in('all','even','odd'): continue
     import time; _x=os.environ.get('X','') if f==L[0] else ''; exec(_x) if _x else None; t0_=time.time(); S['at'](f/24); SH in('soul','ink') or doc.look(f/24); SH in('soul','ink') or nur.look(f/24,pitch=-.30+.25*sm(2.9,3.6,f/24)*(SH=='face')+.12*(SH=='lean')); DR and [gown.put(x,f/24) for x in(doc,nur)]; t1_=time.time()
     if f==L[0]: print(SH,f,'miss',{k:round(v,3) for k,v in doc.miss.items()},{k:round(v,3) for k,v in nur.miss.items()} if hasattr(nur,'miss') else '',flush=True)
+    print('wrist bend',f,{x.name+k:round(math.degrees(x.W['LowerArm.'+k].to_quaternion().rotation_difference(x.W['Fist.'+k].to_quaternion()).angle)) for x in(doc,nur) for k in'RL'},flush=True) if SH not in('soul','ink') else None
     sc.render.filepath=fn; bpy.ops.render.render(write_still=True); print('done',f,round(t1_-t0_,1),round(time.time()-t1_,1),flush=True)

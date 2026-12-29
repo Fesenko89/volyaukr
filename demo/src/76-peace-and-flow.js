@@ -6,11 +6,15 @@
 const PEACE={say:-9};
 function peaceHere(){ if(NET.on||D.on||G.duelOn||FIST.on||G.night||TUT.list&&!TUT.done||miniActive()) return ''; const q=P.mounted?HS.pos:P.pos, camp=Math.hypot(q.x-CAMP.x,q.z-CAMP.z)<76, selo=Math.hypot(q.x-SELO.x,q.z-SELO.z)<SELO.R+3; if(!camp&&!selo) return '';
   for(const e of ents) if(e&&e.hostile&&!e.dead&&e.pos&&Math.hypot(e.pos.x-q.x,e.pos.z-q.z)<45) return ''; return camp?'camp':'selo'; }
-function peaceNo(){ const w=peaceHere(); if(!w) return false; if(G.clock-PEACE.say>3){ PEACE.say=G.clock; floatText(P.pos.x,P.pos.y+2.9,P.pos.z,w==='camp'?'Серед своїх зброю не виймають':'У чужій оселі меч лишається в піхвах','info'); } P.charging=false; P.atkBuf=0; return true; }
+function peaceNo(bow){ const w=peaceHere(); if(!w) return false; if(G.clock-PEACE.say>3){ PEACE.say=G.clock; floatText(P.pos.x,P.pos.y+2.9,P.pos.z,bow?(w==='camp'?'У таборі не стріляють. Стрільбище за возами, на північному сході':'Серед чужих осель лук лежить у гориті'):w==='camp'?'Серед своїх зброю не виймають':'У чужій оселі меч лишається в піхвах','info'); } P.charging=false; P.atkBuf=0; return true; }
 { const _a=FEAT.atkDown; FEAT.atkDown=function(){ if(G.state==='play'&&!P.dead&&peaceNo()) return; _a(); };
   const _s=strike; strike=function(){ if(peaceNo()) return; _s(); };
   const _r=weaponArt; weaponArt=function(){ if(G.state==='play'&&peaceNo()) return; _r(); };
-  const _p=FEAT.post; FEAT.post=function(real){ _p(real); if(SHE.armed&&P.strikeT<0&&!SCN.on&&G.state==='play'&&peaceHere()){ SHE.calm+=real*3; } }; }
+  /* the bow obeys the same rule: it goes back into the gorytos at the wagons and at the gate of the village */
+  const bowIn=()=>{ P.archer=false; if(P.drawing){ P.drawing=false; P.drawT=0; aimLine.visible=false; } if(ui.archerTag) ui.archerTag.hidden=true; };
+  const _t=toggleArcher; toggleArcher=function(){ if(G.state==='play'&&!P.dead&&!P.archer&&peaceNo(true)) return; _t(); };
+  const _b=bowDown; bowDown=function(){ if(G.state==='play'&&!P.dead&&peaceNo(true)){ if(P.archer) bowIn(); return; } _b(); };
+  const _p=FEAT.post; FEAT.post=function(real){ _p(real); if((P.archer||P.drawing)&&G.state==='play'&&!SCN.on&&peaceHere()) bowIn(); if(SHE.armed&&P.strikeT<0&&!SCN.on&&G.state==='play'&&peaceHere()){ SHE.calm+=real*3; } }; }
 
 // ---------- the steps of the running series, small signs over the stance line; in a duel as well as in the ring ----------
 const FLOW_SIGN={s:'•',f:'↑',b:'↓',l:'←',r:'→'};

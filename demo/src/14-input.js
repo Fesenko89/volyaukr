@@ -87,6 +87,7 @@ function bowUp(){
   if(back){ dmg*=1.5; G.backShots++; floatText(P.pos.x,P.pos.y+3.4,P.pos.z,'Скіфський постріл','heavy'); FEAT.shout(125,'a',0.25,0.06); }
   const dx=Math.sin(a), dz=Math.cos(a);
   const lv2=P.arrowLvl===2; if(lv2) dmg*=1.4;
+  if(FEAT.aimShot&&FEAT.aimShot(k,dmg,lv2,mini)){ if(mini) G.arch.arrows--; else P.arrows--; P.shootPose=0.35; sfx.bow(k); return; }
   if(fpMode()){ const dir=new V(); camera.getWorldDirection(dir); const sp2=(1-k)*0.035; dir.x+=rand(-sp2,sp2); dir.y+=rand(-sp2,sp2); dir.normalize();
     const o=camera.position.clone().addScaledVector(dir,0.7); o.y-=0.08; const spd=lerp(26,50,k)*(lv2&&!mini?1.15:1);
     const bk=!mini&&P.mounted&&P.speed>5&&Math.abs(angDiff(P.heading,CAM.yaw))>2.0; if(bk&&!back){ dmg*=1.5; G.backShots++; floatText(P.pos.x,P.pos.y+3.4,P.pos.z,'Скіфський постріл','heavy'); FEAT.shout(125,'a',0.25,0.06); }

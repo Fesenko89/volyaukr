@@ -25,6 +25,8 @@ function glint(e,big){ const h=e.h; try{ h.handR.getWorldPosition(_gl); }catch(e
 function dustAt(x,z,n,sp){ const y=groundH(x,z); for(let i=0;i<n;i++) smoke.emit(x+rand(-0.4,0.4),y+0.15,z+rand(-0.4,0.4),rand(-1,1)*(sp||1),rand(0.3,1.1),rand(-1,1)*(sp||1),rand(0.4,0.8),0.8,0.68,0.5,0); }
 // anticipation curve: quick backswing, a readable hold, then a fast strike landing on the impact frame
 function anticip(f){ return f<0.35?0.55*Math.sin(f/0.35*Math.PI/2):f<0.85?0.55+0.17*((f-0.35)/0.5):0.72+0.28*Math.pow((f-0.85)/0.15,1.6); }
+/* a body with real blows starts the cut a little earlier: the hand has two metres to go */
+function anticipS(f){ return f<0.35?0.55*Math.sin(f/0.35*Math.PI/2):f<0.74?0.55+0.09*((f-0.35)/0.39):0.64+0.36*Math.pow((f-0.74)/0.26,1.25); }
 FEAT.foeAnim=function(e,p){ const h=e.h; if(!h||!h.skel) return; h.stance=e.cstate!=='wait'&&e.cstate!=='yield'; const c=e.dcfg, st=e.cstate, a=e.atk;
   let key=st; if(st==='atk'&&a) key+=a.type+a.i+a.stage+(a.switched?'s':'');
   const enter=key!==e._ak; e._ak=key; h.walkDir=1; let bry=0;
@@ -33,7 +35,7 @@ FEAT.foeAnim=function(e,p){ const h=e.h; if(!h||!h.skel) return; h.stance=e.csta
     const type=a.type, blockable=!(c.A[type]&&c.A[type].unb)&&type!=='javelin'&&type!=='knives'&&type!=='sand';
     let name=FOE_CLIP[type]; if(Array.isArray(name)) name=name[a.i%2]; if(c.weapon==='fists'&&type!=='grab') name='Punch'; if(a.switched) name='Punch';
     if(type==='charge'||type==='grab'){ if(enter) clipOff(h); }
-    else { const hf=HITF[name]||0.45; if(enter) clipOn(h,name,{hold:true,ts:1,fade:0.1,keepBody:true}); if(h.clip) h.clip.at=cd(name)*hf*anticip(f); }
+    else { const hf=HITF[name]||0.45; if(enter) clipOn(h,name,{hold:true,ts:1,fade:0.1,keepBody:true}); if(h.clip) h.clip.at=cd(name)*hf*(h.real&&MODELS.fight?anticipS(f):anticip(f)); }
     // body language: what the opponent is about to do, readable without any interface
     if(type==='thrust'||(type==='feint'&&!a.switched)){ p.ux=-0.28*k; p.bz=-0.12*k; bry=-0.35*k; }
     else if(type==='combo'){ p.ux=-0.12*k; bry=(a.i%2?0.45:-0.45)*k; }
@@ -48,7 +50,7 @@ FEAT.foeAnim=function(e,p){ const h=e.h; if(!h||!h.skel) return; h.stance=e.csta
     if(a.delay&&e.t>=hold&&e.t<hold+a.delay) p.by+=Math.sin(G.clock*24)*0.012;
   } else if(st==='atk'&&a&&a.stage==='run'){ clipOff(h); p.ux=0.45; }
   else if(st==='recover'||(st==='atk'&&a&&a.stage==='hit')){
-    if(enter&&h.clip&&h.clip.hold){ const n=h.clip.name; h.clip.at=null; h.clip.hold=false; h.clip.freeze=false; h.clip.ts=1.15; h.clip.dur=h.clip.t+cd(n)*(1-(HITF[n]||0.45))/1.15; }
+    if(enter&&h.clip&&h.clip.hold){ const n=h.clip.name; h.clip.at=null; h.clip.hold=false; h.clip.freeze=false; h.clip.ts=1.15; /* go on from the hit, not from the seconds the wind-up has lasted */ h.clip.t=cd(n)*(HITF[n]||0.45)/1.15; h.clip.dur=cd(n)/1.15; }
     if(e.tired){ p.ux=0.6; p.by=-0.15; }
   } else if(st==='stun'){ if(enter) clipOn(h,'RecieveHit_Attacking',{hold:true,ts:0.7,fade:0.06}); p.bz=-0.1; }
   else if(st==='broken'||st==='yield'){ if(enter) clipOn(h,'PickUp',{hold:true,ts:1.6,freezeAt:cd('PickUp')*0.46/1.6,fade:0.15}); }
