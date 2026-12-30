@@ -107,11 +107,19 @@ def trunk():
 TK=[]
 def fall_init(): trunk(); a=TK[0].data.attributes['bld'].data; q=np.empty(len(a),f4); a.foreach_get('value',q); TK.append(q); lap_init(); blood_init()
 def lap_init():
-    """the lap under the short jacket: without it one looked up into an empty coat"""
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=20); o=bpy.context.object; me=o.data; me.shade_smooth(); n=c.N('lap'); V_=np.array([v.co for v in me.vertices]); V_=np.stack([V_[:,0]*.172,.945+V_[:,2]*.125,-.03+V_[:,1]*.118],1).astype(f4)
-    n.b.inputs['Base Color'].default_value=(.030,.034,.022,1); n.b.inputs['Roughness'].default_value=.95; me.materials.append(n.m); global LAP; LAP=(o,V_)
+    """whole trousers and the hem of the jacket in place of two pipes and a skirt, into which one looked from below"""
+    from trous import Trousers,Hem; global LAP; k=ol(); o=c.OB[k][0]; me=o.data; R=np.fromfile(f'{c.D}/{k}.rest',f4).reshape(-1,3)[c.OB[k][1]]; T=np.empty(len(me.loops),np.int32); me.loops.foreach_get('vertex_index',T); st=np.empty(len(me.polygons),np.int32); me.polygons.foreach_get('loop_start',st)
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as cc; u,inv=np.unique(R.round(4),axis=0,return_inverse=True); inv=inv.ravel(); L=inv[T]; nx=np.r_[L[1:],L[:1]]; e=np.r_[st[1:],len(T)]-1; nx[e]=L[st]; n_,l=cc(coo_matrix((np.ones(len(L)),(L,nx)),shape=(len(u),)*2),False); l=l[inv]
+    lo=np.full(n_,9.); hi=np.full(n_,-9.); np.minimum.at(lo,l,R[:,1]); np.maximum.at(hi,l,R[:,1]); w_=np.zeros(n_); np.maximum.at(w_,l,abs(R[:,0])); off=(w_<.3)&(((lo<.27)&(lo>.18)&(hi>.7)&(hi<.85))|((lo>.65)&(lo<.75)&(hi>.95)&(hi<1.1))); print('taken off',off.sum(),flush=True)
+    n=c.N('gone'); t=n.add('ShaderNodeBsdfTransparent'); n.k(t.outputs[0],next(x for x in n.n if x.type=='OUTPUT_MATERIAL').inputs[0]); me.materials.append(n.m); mi=np.empty(len(me.polygons),np.int32); me.polygons.foreach_get('material_index',mi); mi[off[l[T[st]]]]=len(me.materials)-1; me.polygons.foreach_set('material_index',mi); me.update()
+    A_=ACT[0]; tr=Trousers([b[0] for b in A_.bn],lambda x,z:np.ravel(A_.g(x,z))); hm=Hem(tr); Rb=A_.SK[A_.who][0]; I0=np.fromfile(f'{c.D}/{A_.who}.rest',f4).reshape(-1,3); bt={q:np.where((I0[:,1]>.27)&(I0[:,1]<.40)&(I0[:,0]*g_>0)&(abs(I0[:,0])<.25))[0] for q,g_ in(('L',1),('R',-1))}
+    CL=c.N('trcloth'); cc_,cn_=w.g['cloth'](CL,CL.mixc(c.camo(CL,(.085,.10,.055)),(.085,.066,.046),CL.ramp(CL.noise(7,6),[(.50,0),(.75,.5)]))); CL.k(cc_,CL.b.inputs['Base Color']); CL.k(cn_,CL.b.inputs['Normal']); CL.b.inputs['Roughness'].default_value=.92
+    def mk(nm,X,col):
+        m_=bpy.data.meshes.new(nm); m_.from_pydata(np.stack([X.R[:,0],-X.R[:,2],X.R[:,1]],1).tolist(),[],X.F.tolist()); m_.shade_smooth(); m_.attributes.new('rest','FLOAT_VECTOR','POINT').data.foreach_set('vector',X.R.astype(f4).ravel()); m_.attributes.new('green','FLOAT','POINT').data.foreach_set('value',np.ones(len(X.R),f4)); m_.materials.append(CL.m); o_=bpy.data.objects.new(nm,m_); w.col.objects.link(o_); return o_
+    LAP=(tr,hm,mk('trousers',tr,None),mk('hem',hm,None),bt); s_=LAP[3].modifiers.new('t','SOLIDIFY'); s_.thickness=.004; s_=LAP[3].modifiers.new('s','SUBSURF'); s_.levels=0; s_.render_levels=1
 def lap_each(t):
-    B=ACT[0].world(t)[0]; P=LAP[1]@B[:3,:3].T+B[:3,3]; LAP[0].data.vertices.foreach_set('co',np.stack([P[:,0],-P[:,2],P[:,1]],1).astype(f4).ravel()); LAP[0].data.update()
+    tr,hm,a,b,bt=LAP; B=ACT[0].world(t); V_=ACT[0].verts(ACT[0].who,t); P,j,R=tr.pose(B,{q:V_[i].mean(0) for q,i in bt.items()}); H=hm.pose(B,j,R)
+    for o,X in((a,P),(b,H)): o.data.vertices.foreach_set('co',np.stack([X[:,0],-X[:,2],X[:,1]],1).astype(f4).ravel()); o.data.update()
 def fall_each(t,f): lap_each(t); TK[0].data.attributes['bld'].data.foreach_set('value',TK[1]*(t>1.86)); TK[0].data.update(); blood_each(t,f)
 def T3_(f,s,h): 
     from slump import TR,F_,S_
@@ -156,5 +164,5 @@ burst=lambda *a:[s_+q*.092 for s_,n_ in a for q in range(n_)]
 def opened(t): return 62*ss(.22,.60,t)-9*ss(1.6,2.6,t)*math.exp(-max(0,t-2.6)),58*ss(.36,.74,t)-7*ss(1.7,2.7,t)
 CUTS['jump']=dict(g='S',d=3.0,time=lambda t:t+.12,zr=(-14,42),xr=(-16,20),hand=.030,stop=8,grass=75000,ride=False,doors=lambda t:opened(t+.12),init=flash_init,each=flash_each,fire=dict(Стрілець=burst((1.55,4),(2.5,3))),crater=[(-2.2,52,1.5)],blasts=[B(5.4,-5.5,.95,1.02,'b',.7),B(-8.6,5.2,.8,2.30,'a',2.4)],
   cam=lambda t:(tuple(G(1.7-.2*t/3,21.6-.35*t,1.30-.20*t/3)),tuple(V((1.15,-lerp(8.5,11.5,t/3),1.15))),lerp(50,68,ss(.4,1.9,t)),tuple(V((1.3,-lerp(7,12,t/3),1.2)))))
-CUTS['run'].update(g='R',d=4.8,bow=lambda who,t:None,doors=lambda t:(53,51),init=flash_init,each=flash_each,fire=dict(Стрілець=burst((.25,4),(1.15,3),(2.4,5),(3.6,4)),Старший=burst((2.42,4),(3.0,3))),cam=lambda t:(tuple(ctr(t)+V((1.55+.25*nz(t,21,.6),lerp(3.4,2.9,t/4.8),.56+.10*nz(t,22,2.2)))),tuple(ctr(t)+V((-.35,-3.2,.30))),64,tuple(ctr(t))))
+CUTS['run'].update(g='R',d=4.2,bow=lambda who,t:None,doors=lambda t:(53,51),init=flash_init,each=flash_each,fire=dict(Стрілець=burst((.25,4),(1.15,3),(2.4,5),(3.6,4)),Старший=burst((2.42,4),(3.0,3))),cam=lambda t:(tuple(ctr(t)+V((1.55+.25*nz(t,21,.6),lerp(3.4,2.9,t/4.8),.56+.10*nz(t,22,2.2)))),tuple(ctr(t)+V((-.35,-3.2,.30))),64,tuple(ctr(t))))
 CUTS['hit']['d']=2.6; CUTS['run']['d']=4.2

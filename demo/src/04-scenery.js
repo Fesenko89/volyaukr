@@ -46,9 +46,9 @@ function grassFree(x,z){ return !(inArena(x,z)||Math.hypot(x-SELO.x,z-SELO.z)<33
       if(wet<13||inArena(x,z)||trailDist(x,z)<9||Math.hypot(x-CAMP.x,z-CAMP.z)<125||Math.hypot(x-SHRINE.x,z-SHRINE.z)<14) continue;
       const k=wet<34?(Math.random()<0.62?1:2):Math.random()<0.75?0:2; L[k][(Math.random()*2)|0].push({x,y:groundH(x,z)-0.12,z,ry:rand(0,TAU),s:rand(0.8,1.25)}); obstacles.push({x,z,r:0.6}); } });
   L.forEach((q,k)=>q.forEach((l,v)=>instancedParts(T[k][v],l))); }
-// FoliMesh shrubs (one LOD each, see tools/glb-lab.html): hazel thickets on the damp terraces along the river and on the rims of the ravine,
-// gooseberry bushes on the river banks and down the ravine slopes; both sway with the feather-grass wind
-{ const HZ=modelParts(MODELS&&MODELS.hazel), GB=modelParts(MODELS&&MODELS.gooseberry);
+// shrubs grown by rule (03b-trees.js): hazel thickets on the damp terraces along the river and on the rims of the ravine,
+// low bushes on the river banks and down the ravine slopes; both sway with the feather-grass wind
+{ const HZ=[hazelParts(1),hazelParts(2)], GB=[hazelParts(3)];
   const bad=x=>(x.x<WB.x0+6||x.x>WB.x1-6||x.z<WB.z0+6||x.z>WB.z1-6||Math.abs(x.z-riverZ(x.x))<x.riv||inArena(x.x,x.z)||Math.hypot(x.x+30,x.z+150)<25||Math.hypot(x.x-RAVSPOT.x,x.z-RAVSPOT.z)<7||Math.hypot(x.x-150,x.z-riverZ(150)+16)<21||trailDist(x.x,x.z)<6||Math.hypot(x.x-CAMP.x,x.z-CAMP.z)<95||Math.hypot(x.x-PCAMP.x,x.z-PCAMP.z)<28
     ||Math.hypot(x.x-FORD.x,x.z-FORD.z)<18||Math.hypot(x.x-SHRINE.x,x.z-SHRINE.z)<14||scorchAt(x.x,x.z)>0.3);
   // late-summer leaves: each bush a little drier and warmer than the next
@@ -60,11 +60,13 @@ function grassFree(x,z){ return !(inArena(x,z)||Math.hypot(x-SELO.x,z-SELO.z)<33
     // a few thickets along each bank, plus single trees on the ravine rims
     for(let k=0;k<9;k++){ const c=bank(15,26); for(let i=0;i<4;i++){ const p={x:c.x+rand(-7,7),z:c.z+rand(-4,4),riv:14}; if(bad(p)) continue; L.push({x:p.x,y:groundH(p.x,p.z)-0.1,z:p.z,ry:rand(0,TAU),s:rand(0.7,1.05),c:tint()}); obstacles.push({x:p.x,z:p.z,r:0.8}); } }
     for(let i=0;i<7;i++){ const q=ravine(10,14), p={x:q.x,z:q.z,riv:14}; if(bad(p)) continue; L.push({x:p.x,y:groundH(p.x,p.z)-0.1,z:p.z,ry:rand(0,TAU),s:rand(0.6,0.9),c:tint()}); obstacles.push({x:p.x,z:p.z,r:0.8}); }
-    HZ.forEach(p=>windify(p.mat,6.5)); instancedParts(HZ,L); }
+    HZ.forEach((h,v)=>instancedParts(h,L.filter((_,i)=>i%2===v))); }
   if(GB.length){ const L=[];
-    for(let i=0;i<34;i++){ const q=bank(12.5,30), p={x:q.x,z:q.z,riv:12}; if(bad(p)) continue; L.push({x:p.x,y:groundH(p.x,p.z)-0.05,z:p.z,ry:rand(0,TAU),s:rand(0.8,1.25),c:tint()}); obstacles.push({x:p.x,z:p.z,r:0.5}); }
-    for(let i=0;i<16;i++){ const q=ravine(5.5,10), p={x:q.x,z:q.z,riv:12}; if(bad(p)) continue; L.push({x:p.x,y:groundH(p.x,p.z)-0.05,z:p.z,ry:rand(0,TAU),s:rand(0.8,1.2),c:tint()}); obstacles.push({x:p.x,z:p.z,r:0.5}); }
-    GB.forEach(p=>windify(p.mat,1.4)); instancedParts(GB,L); } }
+    for(let i=0;i<34;i++){ const q=bank(12.5,30), p={x:q.x,z:q.z,riv:12}; if(bad(p)) continue; L.push({x:p.x,y:groundH(p.x,p.z)-0.05,z:p.z,ry:rand(0,TAU),s:rand(0.34,0.5),c:tint()}); obstacles.push({x:p.x,z:p.z,r:0.5}); }
+    for(let i=0;i<16;i++){ const q=ravine(5.5,10), p={x:q.x,z:q.z,riv:12}; if(bad(p)) continue; L.push({x:p.x,y:groundH(p.x,p.z)-0.05,z:p.z,ry:rand(0,TAU),s:rand(0.32,0.46),c:tint()}); obstacles.push({x:p.x,z:p.z,r:0.5}); }
+    GB.forEach(h=>instancedParts(h,L)); }
+  /* lone trees and bushes on the slopes of the ravine and along the road */
+  { const O=[treeParts('oak',71),treeParts('oak',88)], A=[[],[]], B=[[],[]]; LONE.trees.forEach((t,i)=>A[i%2].push({x:t.x,y:groundH(t.x,t.z)-0.1,z:t.z,ry:rand(0,TAU),s:rand(0.55,0.75)})); LONE.bushes.forEach((b,i)=>B[i%2].push({x:b.x,y:groundH(b.x,b.z)-0.08,z:b.z,ry:rand(0,TAU),s:b.w*0.42,sy:b.h*0.62,c:tint()})); O.forEach((o,i)=>instancedParts(o,A[i])); HZ.forEach((h,i)=>instancedParts(h,B[i])); } }
 // stone paving: stepping stones across the ford, a paved square around the ancestors' idol
 { const PT=modelParts(MODELS&&MODELS.path); if(PT.length){ const L=[];
     /* the ford has no paving: river stones lie there, 61-water-fire.js */
