@@ -4484,30 +4484,10 @@ FEAT.fxUpdate=function(dt){
   for(const c of SMOKECOL){ c.t+=dt; if(Math.hypot(c.x-camera.position.x,c.z-camera.position.z)>330) continue; const k=c.t<120?1:Math.max(0,1-(c.t-120)/60); if(Math.random()<dt*7*k){ const y=groundH(c.x,c.z)+2; bigSmoke.emit(c.x+rand(-1.5,1.5),y,c.z+rand(-1.5,1.5),WIND_DIR.x*rand(1,2.5)+rand(-0.5,0.5),rand(4,6.5),WIND_DIR.z*rand(1,2.5)+rand(-0.5,0.5),rand(9,13),0.2,0.18,0.17,-0.12); } }
 };
 
-/* ---------- 4. Voices: Ukrainian speech synthesis when the system has it, otherwise murmured syllables; battle shouts ---------- */
-const VOICE={mode:'off'   /* the system's robot voice is heard only by those who switch it on */,uk:null,ready:false};
-try{ const m=localStorage.getItem('volya_voice'); if(m) VOICE.mode=m; }catch(err){}
-function pickVoice(){ try{ const vs=speechSynthesis.getVoices(); VOICE.uk=vs.find(v=>/^uk/i.test(v.lang))||null; VOICE.ready=true; }catch(err){} }
-try{ if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; } }catch(err){}
-const FEMALE=/Аміт|савромат|вождин|віщун|мати|жінк|дружин|пастушк|бабус|дівчин|ткал|доярк|сестр|Табіті|Апі|Зарин|Лада|Жниц|Пекарк|Мілк/i, KIDS=/малий|скіла|хлоп|пастушок|дит|Палак|Атей/i;
-function speakerKind(who){ if(!who) return 'm'; if(KIDS.test(who)) return 'k'; if(FEMALE.test(who)) return 'f'; if(/старійшин|спаргап|старий|ойор|коваль|співець/i.test(who)) return 'o'; return 'm'; }
+/* ---------- 4. Voices: the spoken lines are files, see 93-voices.js; the robot voice of the system and the synthesised shouts are gone ---------- */
 function formant(){ }
-// battle cries removed: only the main cast speaks, through speech synthesis
 function shout(){ }
-FEAT.shout=shout;
-const MAIN_CAST=/^(Аргіс|Спаргапіс|Табіт|Борт|Аршак|Токсаріс|Мисливець)$/;
-const ARGIS_MAIN=new Set(["Зроблю. Ведіть рід на північ.", "Ось вони. Стали на привал біля старого шляху. Обоз у колі возів.", "Попереду стіна щитів. Щити дивляться на північ, отже бити треба збоку.", "Ця криниця поїла й наших коней. Тепер вона не дасть води нікому.", "Обоз горить. Тепер вони кинуться за мною. Веду їх у балку, до лісу.", "Вони тікають. Хай розкажуть своєму цареві про степ.", "Одним ворогом менше.", "Іди. Тут тобі нічого не знайти, крім смерті.", "Іди до свого царя. Скажи йому: степ бачить кожен ваш крок.", "Ось і курган предків. Звідти буде видно весь степ.", "Без коней перс не воїн. Чекайте тут. Піду пішки, так тихіше.", "Тихо, коники, тихо... За мною.", "Собаки! Тихіше, пішки й повільно.", "Верхи мене почують. Далі пішки.", "Женемо їх до роду. На світанку будемо вдома.", "Фуражири! Без них перси залишаться без сіна й зерна.", "Звідусіль дим. Наші палять пасовища, щоб чужинцю не лишилось трави."]);
-FEAT.voice=function(who,text,dur){ if(VOICE.mode==='off'||!MAIN_CAST.test(String(who||'').trim())) return; if(String(who).trim()==='Аргіс'&&!ARGIS_MAIN.has(text)) return;
-  try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(err){}
-  if(VOICE.mode!=='babble'&&VOICE.uk&&window.speechSynthesis){ try{ const u=new SpeechSynthesisUtterance(text.replace(/[«»]/g,'')); u.voice=VOICE.uk; u.lang=VOICE.uk.lang; const k=speakerKind(who);
-      u.pitch={m:0.72,o:0.55,f:1.15,k:1.6}[k]; u.rate=clamp(text.length/Math.max(1.5,(dur||3)-0.3)/15,0.9,1.35); u.volume=muted?0:0.9; speechSynthesis.speak(u); return; }catch(err){} }
-  };
-FEAT.voiceStop=function(){ try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(err){} };
-(function voiceButton(){ const box=document.querySelector('#pause .actions'); if(!box) return; const b=document.createElement('button'); b.className='btn ghost'; b.type='button';
-  if(VOICE.mode==='babble') VOICE.mode='auto';
-  const lab=()=>{ b.textContent='Голоси: '+(VOICE.mode==='off'?'вимкнено':VOICE.uk?'головні герої':'нема українського голосу в системі'); };
-  b.addEventListener('click',()=>{ VOICE.mode=VOICE.mode==='off'?'auto':'off'; try{ localStorage.setItem('volya_voice',VOICE.mode); }catch(err){} lab(); if(VOICE.mode!=='off') FEAT.voice('Аргіс','Степ слухає.',2); });
-  lab(); setInterval(lab,3000); box.insertBefore(b,box.lastElementChild); })();
+FEAT.shout=shout; FEAT.voice=function(){}; FEAT.voiceStop=function(){};
 
 /* ---------- 5. Sounds of the world ---------- */
 const AMB={t:0,next:{}};
@@ -14800,12 +14780,12 @@ CODEX.push({id:'threshing',t:'Від снопа до хліба',s:'Лісост
 /* ---------- the words on the lips ---------- */
 const LP_V={а:[.36,0,.10],я:[.33,0,.16],о:[.25,.55,0],е:[.23,0,.24],є:[.21,0,.28],и:[.16,0,.20],і:[.10,0,.36],ї:[.11,0,.36],у:[.13,.85,0],ю:[.13,.80,0]};
 /* [time, open, round, wide, press]; at a pause the mouth closes. ends: where a breath is taken; hits: the syllables that carry the voice */
-function lipsOf(text,dur){ const T=String(text).toLowerCase(), K=[[0,0,0,0,0]], ends=[], hits=[]; let u=0, loud=1, word=0, hit=false; const mark=/[!]/.test(T)?1.25:/…|\.\.\./.test(T)?0.82:1;
+function lipsOf(text,dur,voiced){ const T=String(text).toLowerCase(), K=[[0,0,0,0,0]], ends=[], hits=[]; let u=0, loud=1, word=0, hit=false; const mark=/[!]/.test(T)?1.25:/…|\.\.\./.test(T)?0.82:1;
   for(let i=0;i<T.length;i++){ const c=T[i], v=LP_V[c]; if(v){ u+=0.62; const k=mark*(hit?0.86:1); K.push([u,v[0]*k,v[1],v[2],0]); if(!hit&&word>=0&&/[а-яіїєґ'’]{4}/.test(T.slice(Math.max(0,i-1),i+4))){ hits.push(u); hit=true; } u+=0.62; }
     else if(/[мбп]/.test(c)){ u+=0.35; K.push([u,0,0.05,0,0.42]); u+=0.35; } else if(/[вф]/.test(c)){ u+=0.3; K.push([u,0.05,0.12,0,0.16]); u+=0.3; } else if(/[шжчщ]/.test(c)){ u+=0.3; K.push([u,0.09,0.42,0,0]); u+=0.3; }
     else if(/[а-яґ]/.test(c)){ u+=0.28; K.push([u,0.10,0,0.06,0]); u+=0.28; } else if(c===' '){ u+=0.2; word=i; hit=false; }
     else if(/[,;:—–]/.test(c)){ K.push([u+0.5,0.02,0,0,0.04]); ends.push(u+0.4); u+=3; K.push([u,0.02,0,0,0]); } else if(/[.!?…]/.test(c)){ if(/[.!?…]/.test(T[i+1]||'')) continue; K.push([u+0.6,0,0,0,0.08]); ends.push(u+0.5); u+=5.5; K.push([u,0,0,0,0]); } }
-  const k=clamp((dur-0.4)/Math.max(1,u),0.042,0.074); for(const q of K) q[0]*=k; return {K,ends:ends.map(q=>q*k),hits:hits.map(q=>q*k),len:u*k,i:0}; }
+  const k=voiced?voiced/Math.max(1,u-5.5):clamp((dur-0.4)/Math.max(1,u),0.042,0.074); for(const q of K) q[0]*=k; return {K,ends:ends.map(q=>q*k),hits:hits.map(q=>q*k),len:u*k,i:0}; }
 function lipsAt(L,t,m){ const K=L.K; let i=L.i; if(i>=K.length||K[i][0]>t) i=0; while(i<K.length-1&&K[i+1][0]<=t) i++; L.i=i; if(i>=K.length-1||t<0){ m.open=Math.max(m.open||0,0); return; } const a=K[i], b=K[i+1], s=smooth(a[0],Math.max(a[0]+0.02,b[0]),t); m.open=Math.max(m.open||0,lerp(a[1],b[1],s)); m.round=lerp(a[2],b[2],s); m.smile=(m.smile||0)+lerp(a[3],b[3],s); m.press=(m.press||0)+lerp(a[4],b[4],s); }
 
 /* ---------- what is felt: by the line itself, by the place it is said in, by the words ---------- */
@@ -14827,7 +14807,7 @@ let LIP=null; const LIP0={K:[]};
 const saidT=()=>LIP?LIP.dur-sayTimer:0, sayingNow=()=>LIP&&sayTimer>0.02&&SAYING===LIP.who&&saidT()<LIP.len+0.25;
 const whoOf=h=>h===P.h?'Аргіс':h.cfg&&h.cfg.who;
 function entSaying(who){ if(who==='Аргіс') return P; if(G.talk&&G.talk.e&&(G.talk.e.who===who||whoOf(G.talk.e.h||{})===who)) return G.talk.e; let b=null, d=16; for(const e of ents){ if(e.dead||!e.h||!(e.who===who||whoOf(e.h)===who)) continue; const l=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z); if(l<d){ d=l; b=e; } } return b; }
-{ const _s=sayShow; sayShow=function(who,text,dur){ _s(who,text,dur); LIP=lipsOf(text,sayTimer); LIP.who=who; LIP.dur=sayTimer; LIP.text=text; LIP.mood=moodOf(text); LIP.seed=0; for(let i=0;i<text.length;i++) LIP.seed=(LIP.seed*31+text.charCodeAt(i))%9973; LIP.e=entSaying(who); LIP.n=0; }; }
+{ const _s=sayShow; sayShow=function(who,text,dur){ _s(who,text,dur); LIP=lipsOf(text,sayTimer,FEAT.voiceLen(text)); LIP.who=who; LIP.dur=sayTimer; LIP.text=text; LIP.mood=moodOf(text); LIP.seed=0; for(let i=0;i<text.length;i++) LIP.seed=(LIP.seed*31+text.charCodeAt(i))%9973; LIP.e=entSaying(who); LIP.n=0; }; }
 const BABBLE=lipsOf('То я йому й кажу: бери вола, доки не передумав. А він стоїть, мовчить, і тільки люлею ворушить. Ну й що ти з таким зробиш? Поїхали ми далі, аж під вечір дивимось, він за нами йде, і віл із ним.',14);
 
 /* ---------- where the eyes go ---------- */
@@ -14892,6 +14872,23 @@ function talkCam(real){ const e=G.talk&&G.talk.e; if(TCAM.on){ document.body.cla
 { const _u=updateCamera; updateCamera=function(real){ _u(real); if(!talkCam(real)){ if(TCAM.S&&!G.talk){ TCAM.S=null; TCAM.e=null; CAM.init=false; } } if(TCAM.on&&camera.near!==0.12){ camera.near=0.12; camera.updateProjectionMatrix(); } }; }
 /* the light sheet reaches Argis too */
 P.h.root.traverse(o=>{ if(o.isMesh&&/^hero_(face|beard2?|mane2?|nape2?|locks|wisps)$/.test(o.name)) faceFill(o.material,!!o.geometry.attributes.aDark); });
+/* ================= SPOKEN LINES: voices/<line id>.mp3 for the key scenes, voices/index.json says how long each one is.
+   A line without a file stays a subtitle, as before. The subtitle waits for the voice, the lips follow it (92-talking.js) ================= */
+const VO={len:{},id:new Map(),buf:new Map(),on:true,src:null,text:'',ask:0};
+try{ VO.on=localStorage.getItem('volya_vo')!=='off'; }catch(err){}
+fetch('voices/index.json?v=1').then(r=>r.ok?r.json():{}).then(j=>{ VO.len=j; for(const k in j) if(DLG.lines[k]) VO.id.set(DLG.lines[k],k); }).catch(err=>console.warn('voices',err));
+FEAT.voiceLen=text=>VO.on&&!muted&&AC&&VO.len[VO.id.get(text)]||0;
+function voLoad(text){ const id=VO.id.get(text); if(!id||!AC) return null; let p=VO.buf.get(id); if(!p){ p=fetch('voices/'+id+'.mp3?v=1').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).catch(err=>{ console.warn('voice',id,err); return null; }); VO.buf.set(id,p); if(VO.buf.size>28) VO.buf.delete(VO.buf.keys().next().value); } return p; }
+function voStop(){ VO.ask++; const s=VO.src; VO.src=null; if(s) try{ const t=AC.currentTime; s.g.gain.setTargetAtTime(0,t,0.03); s.stop(t+0.15); }catch(err){} }
+/* the voice stands where the speaker stands: a little to the left or right and quieter from afar; the chronicle is heard from nowhere */
+function voPlace(who){ const e=who==='Літопис'?null:who==='Аргіс'?P:entSaying(who); if(!e||!e.pos) return [0,1]; const dx=e.pos.x-camera.position.x, dz=e.pos.z-camera.position.z, d=Math.hypot(dx,dz)||1, ex=camera.matrixWorld.elements; return [clamp((dx*ex[0]+dz*ex[2])/d*0.45,-0.45,0.45),clamp(1.12-d*0.025,0.5,1)]; }
+function voSay(who,text){ voStop(); if(!FEAT.voiceLen(text)) return; const n=VO.ask, at=AC.currentTime; voLoad(text).then(b=>{ if(!b||n!==VO.ask||VO.text!==text) return; const late=AC.currentTime-at; if(late>1.2) return; /* too late: the subtitle has gone on without it */ const s=AC.createBufferSource(), g=AC.createGain(), [pan,vol]=voPlace(who); s.buffer=b; g.gain.value=1.15*vol; s.g=g; s.connect(g); if(AC.createStereoPanner){ const p=AC.createStereoPanner(); p.pan.value=pan; g.connect(p); p.connect(master); } else g.connect(master); s.onended=()=>{ if(VO.src===s) VO.src=null; }; s.start(); VO.src=s; }); }
+{ const _s=sayShow; sayShow=function(who,text,dur){ VO.text=text; const l=FEAT.voiceLen(text); _s(who,text,l?Math.max(dur||0,l+0.55):dur); voSay(who,text); for(const q of sayQ.slice(0,2)) voLoad(q[1]); }; }
+{ const _l=lines; lines=function(arr,done){ if(AC&&VO.on) for(const q of arr.slice(0,3)) voLoad(q[1]); _l(arr,done); }; }
+{ const _p=playScene; playScene=function(shots,end){ if(AC&&VO.on) shots.slice(0,4).forEach(s=>(s.say||[]).forEach(q=>voLoad(q[1]))); _p(shots,end); }; }
+/* a skipped line or a pause silences the speaker */
+setInterval(()=>{ if(VO.src&&(sayTimer<=0||G.state==='paused')) voStop(); },80);
+(()=>{ const box=document.querySelector('#pause .actions'); if(!box) return; const b=document.createElement('button'); b.className='btn ghost'; b.type='button'; const lab=()=>{ b.textContent='Голоси героїв: '+(VO.on?'увімк.':'вимк.'); }; b.addEventListener('click',()=>{ VO.on=!VO.on; if(!VO.on) voStop(); try{ localStorage.setItem('volya_vo',VO.on?'on':'off'); }catch(err){} lab(); }); lab(); box.insertBefore(b,box.lastElementChild); })();
 requestAnimationFrame(frame);
 
 }

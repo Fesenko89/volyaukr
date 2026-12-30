@@ -5,12 +5,12 @@
 /* ---------- the words on the lips ---------- */
 const LP_V={а:[.36,0,.10],я:[.33,0,.16],о:[.25,.55,0],е:[.23,0,.24],є:[.21,0,.28],и:[.16,0,.20],і:[.10,0,.36],ї:[.11,0,.36],у:[.13,.85,0],ю:[.13,.80,0]};
 /* [time, open, round, wide, press]; at a pause the mouth closes. ends: where a breath is taken; hits: the syllables that carry the voice */
-function lipsOf(text,dur){ const T=String(text).toLowerCase(), K=[[0,0,0,0,0]], ends=[], hits=[]; let u=0, loud=1, word=0, hit=false; const mark=/[!]/.test(T)?1.25:/…|\.\.\./.test(T)?0.82:1;
+function lipsOf(text,dur,voiced){ const T=String(text).toLowerCase(), K=[[0,0,0,0,0]], ends=[], hits=[]; let u=0, loud=1, word=0, hit=false; const mark=/[!]/.test(T)?1.25:/…|\.\.\./.test(T)?0.82:1;
   for(let i=0;i<T.length;i++){ const c=T[i], v=LP_V[c]; if(v){ u+=0.62; const k=mark*(hit?0.86:1); K.push([u,v[0]*k,v[1],v[2],0]); if(!hit&&word>=0&&/[а-яіїєґ'’]{4}/.test(T.slice(Math.max(0,i-1),i+4))){ hits.push(u); hit=true; } u+=0.62; }
     else if(/[мбп]/.test(c)){ u+=0.35; K.push([u,0,0.05,0,0.42]); u+=0.35; } else if(/[вф]/.test(c)){ u+=0.3; K.push([u,0.05,0.12,0,0.16]); u+=0.3; } else if(/[шжчщ]/.test(c)){ u+=0.3; K.push([u,0.09,0.42,0,0]); u+=0.3; }
     else if(/[а-яґ]/.test(c)){ u+=0.28; K.push([u,0.10,0,0.06,0]); u+=0.28; } else if(c===' '){ u+=0.2; word=i; hit=false; }
     else if(/[,;:—–]/.test(c)){ K.push([u+0.5,0.02,0,0,0.04]); ends.push(u+0.4); u+=3; K.push([u,0.02,0,0,0]); } else if(/[.!?…]/.test(c)){ if(/[.!?…]/.test(T[i+1]||'')) continue; K.push([u+0.6,0,0,0,0.08]); ends.push(u+0.5); u+=5.5; K.push([u,0,0,0,0]); } }
-  const k=clamp((dur-0.4)/Math.max(1,u),0.042,0.074); for(const q of K) q[0]*=k; return {K,ends:ends.map(q=>q*k),hits:hits.map(q=>q*k),len:u*k,i:0}; }
+  const k=voiced?voiced/Math.max(1,u-5.5):clamp((dur-0.4)/Math.max(1,u),0.042,0.074); for(const q of K) q[0]*=k; return {K,ends:ends.map(q=>q*k),hits:hits.map(q=>q*k),len:u*k,i:0}; }
 function lipsAt(L,t,m){ const K=L.K; let i=L.i; if(i>=K.length||K[i][0]>t) i=0; while(i<K.length-1&&K[i+1][0]<=t) i++; L.i=i; if(i>=K.length-1||t<0){ m.open=Math.max(m.open||0,0); return; } const a=K[i], b=K[i+1], s=smooth(a[0],Math.max(a[0]+0.02,b[0]),t); m.open=Math.max(m.open||0,lerp(a[1],b[1],s)); m.round=lerp(a[2],b[2],s); m.smile=(m.smile||0)+lerp(a[3],b[3],s); m.press=(m.press||0)+lerp(a[4],b[4],s); }
 
 /* ---------- what is felt: by the line itself, by the place it is said in, by the words ---------- */
@@ -32,7 +32,7 @@ let LIP=null; const LIP0={K:[]};
 const saidT=()=>LIP?LIP.dur-sayTimer:0, sayingNow=()=>LIP&&sayTimer>0.02&&SAYING===LIP.who&&saidT()<LIP.len+0.25;
 const whoOf=h=>h===P.h?'Аргіс':h.cfg&&h.cfg.who;
 function entSaying(who){ if(who==='Аргіс') return P; if(G.talk&&G.talk.e&&(G.talk.e.who===who||whoOf(G.talk.e.h||{})===who)) return G.talk.e; let b=null, d=16; for(const e of ents){ if(e.dead||!e.h||!(e.who===who||whoOf(e.h)===who)) continue; const l=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z); if(l<d){ d=l; b=e; } } return b; }
-{ const _s=sayShow; sayShow=function(who,text,dur){ _s(who,text,dur); LIP=lipsOf(text,sayTimer); LIP.who=who; LIP.dur=sayTimer; LIP.text=text; LIP.mood=moodOf(text); LIP.seed=0; for(let i=0;i<text.length;i++) LIP.seed=(LIP.seed*31+text.charCodeAt(i))%9973; LIP.e=entSaying(who); LIP.n=0; }; }
+{ const _s=sayShow; sayShow=function(who,text,dur){ _s(who,text,dur); LIP=lipsOf(text,sayTimer,FEAT.voiceLen(text)); LIP.who=who; LIP.dur=sayTimer; LIP.text=text; LIP.mood=moodOf(text); LIP.seed=0; for(let i=0;i<text.length;i++) LIP.seed=(LIP.seed*31+text.charCodeAt(i))%9973; LIP.e=entSaying(who); LIP.n=0; }; }
 const BABBLE=lipsOf('То я йому й кажу: бери вола, доки не передумав. А він стоїть, мовчить, і тільки люлею ворушить. Ну й що ти з таким зробиш? Поїхали ми далі, аж під вечір дивимось, він за нами йде, і віл із ним.',14);
 
 /* ---------- where the eyes go ---------- */
