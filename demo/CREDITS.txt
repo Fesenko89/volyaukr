@@ -41,7 +41,7 @@
 
 ## Голоси героїв у грі (`voices/*.mp3`)
 
-Синтезовано тією самою програмою ukrainian-tts (ліцензія MIT) голосами «Дмитро», «Микита», «Олекса», «Тетяна» й «Лада» та їхніми сумішами. Це не записи акторів. Мелодію окликів і питань та паузи між реченнями додано програмою Praat (parselmouth). Репліки з наголосами: `tools/voice/lines.json`, скрипти: `tools/voice/scenes.py`.
+Синтезовано моделлю HolosTTS (https://github.com/patriotyk/HolosTTS, ліцензія MIT), фонеми: ipa-uk (https://github.com/patriotyk/ipa-uk). Це не записи акторів. Кожен голос є сумішшю трьох готових голосів моделі, щоб у ньому не можна було впізнати реальну людину. Репліки з наголосами: `tools/voice/lines.json`, склад голосів і мелодія окликів: `tools/voice/holos_core.py`, запуск: `tools/voice/scenes.py`, `tools/voice/pack.py`.
 
 ## Як зібрати наново
 
