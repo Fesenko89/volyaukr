@@ -340,10 +340,10 @@ function startDuel(c){ c=c||DUELS.persian; const e=c.foe; if(!e||e.dead||e.cstat
   if(!G.duelTut&&c.tells!=='none'){ G.duelTut=true; setTimeout(()=>toast('Червоне коло: блокуй (ПКМ) в останню мить, щоб парирувати'),4500); setTimeout(()=>toast('Фіолетове: не заблокуєш, ухиляйся (C)'),8500); setTimeout(()=>toast('Смуга під його життям: рівновага. Повна, і він відкритий: E'),12500); } }
 function duelEnd(){ const wasTrain=D.cfg&&D.cfg.train; if(D.crowd&&D.crowd.length) setTimeout(crowdGo,5000); D.beat=null; D.on=false; G.duelOn=false; P.block=false; P.kb.set(0,0,0); D.blindT=0; P.lock=null; showWeapon(); if(wasTrain) trainHud.hidden=true;
   if(D.cfg&&D.cfg.key==='persian'&&G.squad.length&&!['camp','talk','mount'].includes(G.phase)) squadFollow(); duelHudUpdate(); }
-const LOSE_LINES={persian:['Ляж і дивись у небо, скіфе. Іншим разом не пощаджу.','Слабко. Повертайся, коли навчишся тримати акінак.'],
-  spar:['Ти дивишся на меч, а треба на плечі. Плечі кажуть, куди піде удар.','Не поспішай. Хай він ударить першим, а ти зустрінь.'],
-  fist:['Ха! Земля м\'яка, Аргісе? Тримайся центру кола.','Ноги, Аргісе, ноги! Хто стоїть на краю, той летить.'],
-  amazon:['Повільно, скіфе. Мої мечі вже двічі були в тебе на горлі.','Не махай наосліп: я ухиляюся від кожного довгого замаху. Бий після моїх ударів.'],
+const LOSE_LINES={persian:[LINE('camp.arshama.01'),LINE('camp.arshama.02')],
+  spar:[LINE('camp.skopasii.01'),LINE('camp.skopasii.02')],
+  fist:[LINE('camp.tavr.01'),LINE('camp.tavr.02')],
+  amazon:[LINE('camp.amita.01'),LINE('camp.amita.02')],
   train:['','']};
 FEAT.duelLose=function(why){ const c=D.cfg, e=D.foe; if(c.train){ P.hp=100; trainMsg('Тренування: здоров\'я відновлено','#9fd0ff'); return; } c.lost=(c.lost||0)+1; duelEnd(); clipOn(P.h,'Death',{dur:1.3,ts:1}); G.slow=0.8; crowd('cheer'); setTimeout(()=>{ fadeEl.style.opacity=1; },500);
   lines([[c.who.split(' ').pop(),LOSE_LINES[c.key][c.lost%2],3.8]]);

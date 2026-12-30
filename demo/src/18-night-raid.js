@@ -69,7 +69,10 @@ function updateNight(dt){
   if(NIGHT.cut&&P.mounted&&dP(RV)<24){ const n=NIGHT.horses.filter(h=>h.state==='free'&&Math.hypot(h.pos.x-P.pos.x,h.pos.z-P.pos.z)<45).length; /* those who lag a little are waited for */ if(n>0){ NIGHT.wait=(NIGHT.wait||0)+dt; if(NIGHT.wait>12||n===NIGHT.horses.filter(h=>h.state==='free').length) finishNight(n); } }
   if(!NIGHT.cut&&P.mounted&&dP(PL)<45&&!NIGHT.mountWarn){ NIGHT.mountWarn=true; bark('Аргіс',LINE('night-raid.arhis.04'),2.6); }
 }
+/* one horse, two horses, five horses */
+const NH=n=>[n+(n%10===1&&n!==11?' кінь':n%10>1&&n%10<5&&(n<12||n>14)?' коні':' коней'),n+(n%10===1&&n!==11?' вершника':' вершників')];
 function finishNight(n){
   NIGHT.done=true; G.nightDone=true; G.nightHorses=n; susEl.hidden=true; hitRes('horses',n*5); addWill(6+n*2,'вивів перських коней'); if(!NIGHT.alarmed){ setOpt('n_silent','done'); addWill(10,'жодної тривоги'); }
-  lines([['Табіт',LINE('night-raid.tabit.02',n),3],['Борт',LINE('night-raid.bort.02',n),3.6],['Аргіс',LINE('night-raid.arhis.05'),3.4]]);
+  const q=NH(n), h=q[0], r=q[1];
+  lines([['Табіт',LINE('night-raid.tabit.02',h),3],['Борт',LINE('night-raid.bort.02',r),3.6],['Аргіс',LINE('night-raid.arhis.05'),3.4]]);
   G.phase='end'; setObjective('Місію виконано',null); G.endT=8; }

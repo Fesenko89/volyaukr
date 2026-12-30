@@ -25,7 +25,7 @@ const RIVERX={hintT:0, said:0, markT:0};
       RIVERX.hintT=6; if(inDan(P.pos.x)){ toast('Істр глибокий. Перейти його можна лише мостом'); return; } if(inLand(P.pos.x)){ toast('Борисфен не має броду. Його переходять на плотах'); return; } RIVERX.markT=12;
       const d=Math.round(Math.abs(P.pos.x-FORD.x)), side=FORD.x<P.pos.x?'на схід':'на захід';
       toast(P.mounted?`Кінь хропе й не йде у вир. Брід ${side}, кроків ${d}.`:`Тут глибоко, течія зіб'є з ніг. Брід ${side}, кроків ${d}.`);
-      if(!RIVERX.said++ && G.squad&&G.squad.length) bark('Табіт','Не лізь у вир! Переходимо бродом, там по коліна.',3.6);
+      if(!RIVERX.said++ && G.squad&&G.squad.length) bark('Табіт',LINE('camp.tabit.01'),3.6);
     }
   };
 }

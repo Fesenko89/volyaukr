@@ -1,8 +1,13 @@
-import sys; sys.path.insert(0,'/home/user/repos/volyaukr/demo/tools/voice'); from holos_core import *
-import json,soundfile as sf
-X=json.load(open(sys.path[0]+'/lines.json')); X={k:v for k,v in X.items() if k!='return.arhis.02'}; n=int(sys.argv[1]); bad=[]
+# python scenes.py 0 & python scenes.py 1 : two halves side by side; a take that is there already is kept
+import json,os,sys,soundfile as sf
+from holos_core import *
+from who import *
+HERE=os.path.dirname(os.path.abspath(__file__))+'/'
+X=jobs(json.load(open(HERE+'lines.json'))); n=int(sys.argv[1])
+for k in sorted(X): assert who(k) in CAST,k
+c=0; os.makedirs(B+'all2',exist_ok=True)
 for k in sorted(X)[n::2]:
-    w=say(X[k],k.split('.')[1],'weak' if k in('starless.bort.09','starless.bort.10','starless.bort.11','starless.bort.12') else ''); sf.write(B+'all2/'+k+'.wav',w,FS)
-    r=sum(c in 'аеєиіїоуюя' for c in X[k].lower())/(len(w)/FS)
-    if not 2.3<r<7: bad.append((k,round(len(w)/FS,2),round(r,1)))
-print('DONE',n,bad)
+    f=B+'all2/'+k+'.wav'
+    if os.path.exists(f): continue
+    sf.write(f,say(X[k],who(k),'weak' if k.split('@')[0] in WEAK else ''),FS); c+=1
+print('DONE',n,c)

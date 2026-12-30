@@ -664,7 +664,7 @@ DUELS.pair={key:'pair',pair:true,lethal:false,arena:{x:CAMP.x-44,z:CAMP.z-116,R:
   intro:[['Ольбій',LINE('duel-polish.olbii.01'),3.4],['Аргіс',LINE('duel-polish.arhis.01'),2.4]],
   p2:['Учні розлютились','Вони атакують частіше: не давай себе оточити',['Мадак',LINE('duel-polish.madak.01'),2.6]],
   p3:['Останній натиск','Обидва йдуть до кінця',['Ольбій',LINE('duel-polish.olbii.02'),2.4]]};
-LOSE_LINES.pair=['Двоє завжди сильніші за одного, Аргісе. Ставай так, щоб ми заважали один одному.','Ти дивився на одного, а бив тебе другий!'];
+LOSE_LINES.pair=[LINE('camp.olbii.01'),LINE('camp.olbii.02')];
 (function pairFoes(){ const c=DUELS.pair, A=c.arena;
   const e1=spawnFoe(c,{tunic:'#5a6a3a',pants:'#3a3028',skin:'#d9a27a',hat:'wrap',hatC:'#8a6a42',belt:'#6a4426'},{}); e1.hostile=false; e1.who='Ольбій'; e1.h.handR.add(woodSword()); e1.home={x:A.x-1.3,z:A.z}; e1.pos.set(A.x-1.3,e1.pos.y,A.z);
   const e2=mkEnt('npc',A.x+1.3,A.z,Math.PI,{hostile:true,hp:c.hp,champ:true,look:{tunic:'#6a4a3a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#5a4a3a',belt:'#c9a227'}});

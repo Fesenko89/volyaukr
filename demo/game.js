@@ -2522,47 +2522,47 @@ function buildCamp(){
   ];
   const npc=(kind,pos,facing,look,o)=>{ const e=mkEnt(kind,pos.x,pos.z,facing,Object.assign({look},o||{})); campNPC.push(e); return e; };
   // men by the central fire
-  [[0.4,'Воїн','Кажуть, коли перські коні п\'ють, річки міліють.','Річки міліють, а степ лишається. Ми переживемо їх.'],[2.4,null,null,null],[4.3,null,null,null]].forEach((q,k)=>{
+  [[0.4,'Воїн',LINE('camp.voin.01'),LINE('camp.arhis.01')],[2.4,null,null,null],[4.3,null,null,null]].forEach((q,k)=>{
     const a=q[0]; const pos=C(Math.sin(a)*2.7,Math.cos(a)*2.7); npc('npc',pos,a+Math.PI,SCY[k%4],{job:'sit',who:q[1],line:q[2],reply:q[3]}); });
   // cooking: cauldron on a tripod (the cook asks for saiga meat)
   const kz=C(-7,5); bronzeCauldron(kz.x,kz.z,0.82); addFire(kz.x,kz.z,0.3,{pit:true});
-  G.cook=npc('npc',C(-7,6.15),Math.PI,WL[0],{job:'stir',who:'Жінка біля казана',line:'Аргісе! Підійди, маю до тебе справу.',quest:questSaiga});
+  G.cook=npc('npc',C(-7,6.15),Math.PI,WL[0],{job:'stir',who:'Жінка біля казана',line:LINE('camp.zhinka-bilia-kazana.01'),quest:questSaiga});
   npc('kid',C(-5.6,6.4),-2.2,SCY[2],{scale:0.55,job:'sit'});
   // water carrier walking out through the north gate and back
-  npc('npc',C(-8,8),0,WL[1],{job:'walk',path:[C(-8,8),C(-3,20),C(0,36),C(2,54),C(0,36),C(-3,20)],spd:1.5,jug:true,who:'Жінка з глеком',line:'Криниці на півдні вже засипали. Води лишилось на два дні.',reply:'Беріть воду з річки, поки можна. Південь лишимо персам сухим.'});
+  npc('npc',C(-8,8),0,WL[1],{job:'walk',path:[C(-8,8),C(-3,20),C(0,36),C(2,54),C(0,36),C(-3,20)],spd:1.5,jug:true,who:'Жінка з глеком',line:LINE('camp.zhinka-z-hlekom.01'),reply:LINE('camp.arhis.02')});
   // smith at the anvil
   const sm=C(8,7); prop.anvil(sm.x,sm.z); addFire(sm.x+1.6,sm.z+0.8,0.28,{small:true,smoke:false});
-  npc('npc',C(7.98,6.26),0,{tunic:'#4a3a30',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#3a2a20',belt:'#2a1d14',beard:'#2a1a10'},{job:'forge',tool:'hammer',anvil:sm,who:'Коваль',line:'Наконечники вже гострі. Бери скільки треба.',reply:'Візьму. Сьогодні вони знадобляться.'});
-  npc('kid',C(11.62,7.8),-Math.PI/2,SCY[1],{scale:0.58,job:'bellows',who:'Хлопчик',line:'Я теж буду ковалем. А потім вершником!',reply:'Спершу навчись тримати молот. Кінь почекає.'});
+  npc('npc',C(7.98,6.26),0,{tunic:'#4a3a30',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#3a2a20',belt:'#2a1d14',beard:'#2a1a10'},{job:'forge',tool:'hammer',anvil:sm,who:'Коваль',line:LINE('camp.koval.01'),reply:LINE('camp.arhis.03')});
+  npc('kid',C(11.62,7.8),-Math.PI/2,SCY[1],{scale:0.58,job:'bellows',who:'Хлопчик',line:LINE('camp.khlopchyk.01'),reply:LINE('camp.arhis.04')});
   // hide scraping at a drying rack
   const rk=C(-9,-6); prop.rack(rk.x,rk.z);
   npc('npc',C(-8.45,-5.42),Math.PI,WL[2],{job:'groom'});
   // archery practice outside the wagons
   const tg=archeryRange(); G.target=tg; strongmanMaul();
-  G.archer=npc('npc',C(46.6,88.6),Math.PI/2,SCY[0],{job:'archery',target:tg,who:'Лучник',line:'Три з трьох. Перс не встигне й щита підняти.',reply:'Стріляй так само, коли перс стрілятиме у відповідь.'});
+  G.archer=npc('npc',C(46.6,88.6),Math.PI/2,SCY[0],{job:'archery',target:tg,who:'Лучник',line:LINE('camp.luchnyk.01'),reply:LINE('camp.arhis.05')});
   G.archer.h.handL.add(weaponBow('#6b4024'));
   // two more archers practising at the near and the far target
   [[0,-4.5],[2,4.5]].forEach((q,i)=>{ const T=G.rangeTargets[q[0]]; const a2=npc('npc',C(46.6,88+q[1]),Math.PI/2,SCY[i+1],{job:'archery',target:T}); a2.h.handL.add(weaponBow(i?'#7a4a2a':'#5a3a20')); });
   // children chasing each other, with a dog
   const kc=C(-1,-6.5);
-  const k1=npc('kid',kc,0,SCY[2],{scale:0.6,job:'circle',center:kc,rad:3.6,spd:3.4,ang:0,who:'Хлопчик',line:'Аргісе, привези мені перську стрілу!',reply:'Привезу. Якщо не застрягне в їхньому щиті.'});
-  const k2=npc('kid',kc,0,SCY[3],{scale:0.55,job:'circle',center:kc,rad:3.6,spd:3.4,ang:2.4,who:'Дівчинка',line:'А перси справді носять золото на голові?',reply:'Носять. Але золото не зупиняє стріл.'});
+  const k1=npc('kid',kc,0,SCY[2],{scale:0.6,job:'circle',center:kc,rad:3.6,spd:3.4,ang:0,who:'Хлопчик',line:LINE('camp.khlopchyk.02'),reply:LINE('camp.arhis.06')});
+  const k2=npc('kid',kc,0,SCY[3],{scale:0.55,job:'circle',center:kc,rad:3.6,spd:3.4,ang:2.4,who:'Дівчинка',line:LINE('camp.divchynka.01'),reply:LINE('camp.arhis.07')});
   G.kids=[k1,k2];
   dogs.push(makeDog('#7a5838',k1,1.6)); dogs.push(makeDog('#2e2620',null,0));
   { const d=makeDog('#9c8460',null,0); d.stay={x:CAMP.x+3.4,z:CAMP.z+1.6}; d.pos.set(d.stay.x,0,d.stay.z); d.facing=-2.2; d.lie=true; dogs.push(d); }
   // the seer by her yurt, with willow rods
   { const SY=G.seerYurt, sw=yWorld(SY,0,-2.4), sx=sw.x, sz=sw.z;
-    G.seer=npc('npc',{x:sx,z:sz},SY.f,{tunic:'#3e3a4a',pants:'#2a2630',skin:'#d0a07c',hat:'wrap',hatC:'#5a2a3a',belt:'#d9a441'},{job:'sit',who:'Віщунка',line:'Табіті шепоче твоє ім\'я, Аргісе. Сядь біля мого вогню.',quest:questSeer});
+    G.seer=npc('npc',{x:sx,z:sz},SY.f,{tunic:'#3e3a4a',pants:'#2a2630',skin:'#d0a07c',hat:'wrap',hatC:'#5a2a3a',belt:'#d9a441'},{job:'sit',who:'Віщунка',line:LINE('camp.vishchunka.01'),quest:questSeer});
     { const fw=yWorld(SY,0,0.4); G.seerFire={x:fw.x,z:fw.z,y:SY.top}; } }
   // elders' fire on the west side
   { const ef=C(-15,-1); addFire(ef.x,ef.z,0.3,{pit:true});
-    npc('npc',C(-15,1.4),Math.PI,{tunic:'#7a6a5a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#a89a80',belt:'#6a4426',beard:'#c8c0b0'},{job:'sit',who:'Старий воїн',line:'Я бачив, як мій батько гнав таврів у гори. Тепер твоя черга, Аргісе.',reply:'Я пам\'ятаю твої історії, діду.'});
+    npc('npc',C(-15,1.4),Math.PI,{tunic:'#7a6a5a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#a89a80',belt:'#6a4426',beard:'#c8c0b0'},{job:'sit',who:'Старий воїн',line:LINE('camp.staryi-voin.01'),reply:LINE('camp.arhis.08')});
     npc('npc',C(-17.3,-2.2),0.9,{tunic:'#5a4a3a',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#5a4a3a',belt:'#2a1d14',beard:'#d8d2c4'},{job:'sit'}); }
   // the worried mother
-  G.mother=npc('npc',C(-6,-15),0.4,{tunic:'#7a3a4a',pants:'#5a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#e8dcc0',belt:'#c9a227'},{who:'Мати',line:'Аргісе, допоможи! Мій син пропав.',quest:questKid});
+  G.mother=npc('npc',C(-6,-15),0.4,{tunic:'#7a3a4a',pants:'#5a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#e8dcc0',belt:'#c9a227'},{who:'Мати',line:LINE('camp.maty.01'),quest:questKid});
   // two warriors sparring, a fletcher at work
   npc('npc',C(5,-19),-0.6,SCY[3],{job:'spar',phase:0}); npc('npc',C(3.6,-17.2),2.55,SCY[0],{job:'spar',phase:1.4});
-  npc('npc',C(-9,-20),0.6,SCY[2],{job:'sew',who:'Майстер стріл',line:'Пір\'я з орлиного крила. Така стріла сама знає, куди летіти.',reply:'Дай мені десяток таких.'});
+  npc('npc',C(-9,-20),0.6,SCY[2],{job:'sew',who:'Майстер стріл',line:LINE('camp.maister-stril.01'),reply:LINE('camp.arhis.09')});
   // cats: on a wagon cover, by the cauldron, by the smithy, by the elder's fire
   { const w=CAMP_WAGONS[3]; makeCat(w.x,groundH(w.x,w.z)+w.top,w.z,w.a,null); }
   makeCat(CAMP.x-5.8,groundH(CAMP.x-5.8,CAMP.z+4.2),CAMP.z+4.2,0.8,'#d8b48a');
@@ -2570,7 +2570,7 @@ function buildCamp(){
   makeCat(CAMP.x-0.42,groundH(CAMP.x-0.42,CAMP.z-2.57),CAMP.z-2.57,0.2,null);
   // herdsman leading a horse from the pen out through the north gate to the herd and back
   const ring=[C(-17,8),C(-4,18),C(1,34),C(0,48),C(0,62),C(10,72),C(0,62),C(0,48),C(1,34),C(-4,18)];
-  const hd=npc('npc',ring[0],0,SCY[1],{job:'walk',path:ring,spd:1.7,who:'Пастух',line:'Стадо відженемо на північ, за річку. Перси його не знайдуть.',reply:'Женіть швидко. Їхні вершники вже близько.'});
+  const hd=npc('npc',ring[0],0,SCY[1],{job:'walk',path:ring,spd:1.7,who:'Пастух',line:LINE('camp.pastukh.01'),reply:LINE('camp.arhis.10')});
   hd.led=makeHorse('#8a6038','#2a1a10',null); hd.led.root.position.set(ring[0].x,groundH(ring[0].x,ring[0].z),ring[0].z-2); scene.add(hd.led.root);
   // props
   [C(-9.6,7.6),C(-10.8,5.8),C(-4.6,8.8),C(-11.6,3.4)].forEach(q=>prop.sack(q.x,q.z));
@@ -2597,22 +2597,22 @@ function buildCamp(){
   // racers: two young riders by the pen
   G.racers=[]; [['Колаксай','#8a3a2a','#6b4428'],['Ліпоксай','#5e6e3a','#a07850']].forEach((q,k)=>{ const p=C(-2+k*3.2,-24-k*1.5);
     const e=mkEnt('scy',p.x,p.z,Math.PI*0.85,{look:Object.assign({},SCY[k*2],{tunic:q[1],beard:null}),coat:q[2],mode:'idle',who:'Юний '+q[0],name:q[0]}); G.racers.push(e); });
-  G.racers[0].who='Юний Колаксай'; G.racers[0].line='Аргісе! Маю до тебе виклик.'; G.racers[0].quest=questRace; campNPC.push(G.racers[0]);
+  G.racers[0].who='Юний Колаксай'; G.racers[0].line=LINE('camp.kolaksai.01'); G.racers[0].quest=questRace; campNPC.push(G.racers[0]);
   // ---- more people: inside the yurts and around the camp ----
   { const inY=(Y,lx,lz)=>{ const w=yWorld(Y,lx,lz); return {x:w.x,z:w.z}; }, Yf=Y=>Y.f;
     const [Y1,Y2,Y3,Y4]=G.yurts;
-    npc('npc',inY(Y1,-2.2,-2.0),Yf(Y1)+0.5,{tunic:'#8a4a5a',pants:'#5a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#e8dcc0',belt:'#d9a441'},{job:'sew',who:'Дружина Спаргапіса',line:'Він не спав усю ніч. Думає про персів.',reply:'Я принесу йому добрі вісті.'});
-    const guard=npc('npc',inY(Y1,2.3,3.6),Yf(Y1)+Math.PI*0.75,{tunic:'#5a3a24',pants:'#3e4b57',skin:'#d0a07c',hat:'hood',hatC:'#3a2a20',belt:'#c9a227',beard:'#2a1a10'},{who:'Охоронець',line:'Батько чекає тебе, Аргісе. Заходь.',reply:'Дякую, брате.'}); guard.h.handR.add(weaponSpear(2.6,'#b9bec2'));
-    npc('kid',inY(Y2,1.6,-2.2),Yf(Y2)-0.5,{tunic:'#5a2a3a',pants:'#3a3028',skin:'#e0ad86',hat:'wrap',hatC:'#3e3a4a',belt:'#d9a441'},{scale:0.72,job:'sit',who:'Учениця віщунки',line:'Я вже вмію читати дим. Він каже, що ти повернешся.',reply:'Хай твій дим не бреше.'});
-    npc('npc',inY(Y3,-2.0,-2.6),Yf(Y3)+0.4,{sex:'f',tunic:'#6a5a8a',pants:'#5a4a3a',skin:'#d9a27a',hat:'wrap',hatC:'#d8c7a3',belt:'#e0b04a'},{job:'sit',who:'Молода мати',line:'Тихо, мала спить. Перси її не розбудять, правда?',reply:'Не розбудять. Обіцяю.'});
-    npc('npc',inY(Y3,1.75,-1.7),Yf(Y3)-0.6,{tunic:'#7a6a5a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#a89a80',belt:'#6a4426',beard:'#d8d2c4'},{job:'sit',who:'Дід Табіта',line:'Мій онук Табіт уперше їде так далеко від дому. Пильнуй його, він гарячий.',reply:'Пильнуватиму, діду.'});
-    const kc=inY(Y4,0,-0.8); npc('kid',kc,0,SCY[3],{scale:0.58,job:'circle',center:kc,rad:1.9,spd:2.2,ang:0}); npc('kid',kc,0,SCY[1],{scale:0.55,job:'circle',center:kc,rad:1.9,spd:2.2,ang:3.1,who:'Дівчинка',line:'Ми граємо в персів і скіфів! Я завжди скіф.',reply:'Правильно робиш.'});
+    npc('npc',inY(Y1,-2.2,-2.0),Yf(Y1)+0.5,{tunic:'#8a4a5a',pants:'#5a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#e8dcc0',belt:'#d9a441'},{job:'sew',who:'Дружина Спаргапіса',line:LINE('camp.druzhyna-sparhapisa.01'),reply:LINE('camp.arhis.11')});
+    const guard=npc('npc',inY(Y1,2.3,3.6),Yf(Y1)+Math.PI*0.75,{tunic:'#5a3a24',pants:'#3e4b57',skin:'#d0a07c',hat:'hood',hatC:'#3a2a20',belt:'#c9a227',beard:'#2a1a10'},{who:'Охоронець',line:LINE('camp.okhoronets.01'),reply:LINE('camp.arhis.12')}); guard.h.handR.add(weaponSpear(2.6,'#b9bec2'));
+    npc('kid',inY(Y2,1.6,-2.2),Yf(Y2)-0.5,{tunic:'#5a2a3a',pants:'#3a3028',skin:'#e0ad86',hat:'wrap',hatC:'#3e3a4a',belt:'#d9a441'},{scale:0.72,job:'sit',who:'Учениця віщунки',line:LINE('camp.uchenytsia-vishchunky.01'),reply:LINE('camp.arhis.13')});
+    npc('npc',inY(Y3,-2.0,-2.6),Yf(Y3)+0.4,{sex:'f',tunic:'#6a5a8a',pants:'#5a4a3a',skin:'#d9a27a',hat:'wrap',hatC:'#d8c7a3',belt:'#e0b04a'},{job:'sit',who:'Молода мати',line:LINE('camp.moloda-maty.01'),reply:LINE('camp.arhis.14')});
+    npc('npc',inY(Y3,1.75,-1.7),Yf(Y3)-0.6,{tunic:'#7a6a5a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#a89a80',belt:'#6a4426',beard:'#d8d2c4'},{job:'sit',who:'Дід Табіта',line:LINE('camp.did-tabita.01'),reply:LINE('camp.arhis.15')});
+    const kc=inY(Y4,0,-0.8); npc('kid',kc,0,SCY[3],{scale:0.58,job:'circle',center:kc,rad:1.9,spd:2.2,ang:0}); npc('kid',kc,0,SCY[1],{scale:0.55,job:'circle',center:kc,rad:1.9,spd:2.2,ang:3.1,who:'Дівчинка',line:LINE('camp.divchynka.02'),reply:LINE('camp.arhis.16')});
     // outside
-    const gr=C(9,-40); npc('npc',gr,Math.PI*0.9,{tunic:'#d8c7a3',pants:'#8a7a5a',skin:'#d9a27a',hat:'wrap',hatC:'#30508f',belt:'#30508f',beard:'#3a2414'},{who:'Грек Ніканор',line:'Вино з Ольвії, олія, мальовані чаші! Для героя ціна особлива.',reply:'Після походу, Ніканоре. Тепер не до вина.'});
+    const gr=C(9,-40); npc('npc',gr,Math.PI*0.9,{tunic:'#d8c7a3',pants:'#8a7a5a',skin:'#d9a27a',hat:'wrap',hatC:'#30508f',belt:'#30508f',beard:'#3a2414'},{who:'Грек Ніканор',line:LINE('camp.hrek-nikanor.01'),reply:LINE('camp.arhis.17')});
     npc('npc',C(-12,-31),0.6,SCY[0],{job:'spar'}); npc('npc',C(-10.4,-29.4),3.75,SCY[2],{job:'spar'});
-    npc('npc',C(-2,46),0,WL[2],{job:'walk',path:[C(-2,46),C(-1,30),C(-3,8),C(-1,30)],spd:1.4,jug:true,who:'Жінка з кізяками',line:'Кізяки сухі, вогонь буде гарячий.',reply:'Добре, що хоч гній у нас не забере перс.'});
-    const pr=[]; for(let i=0;i<8;i++){ const a=i/8*TAU; pr.push(C(-25+Math.sin(a)*9.2,4+Math.cos(a)*9.2)); } npc('npc',pr[0],0,{tunic:'#4e5e34',pants:'#3a4650',skin:'#d9a27a',hat:'hood',hatC:'#5a3a22',belt:'#c9a227'},{job:'walk',path:pr,spd:1.6,who:'Об\'їждчик',line:'Цей сивий жеребець ще дикий. Через тиждень буде як вітер.',reply:'Через тиждень ми будемо далеко, брате.'});
-    const pk=C(14,26); const boy=npc('kid',pk,0,SCY[0],{scale:0.56,job:'circle',center:pk,rad:2.4,spd:2.6,ang:1,who:'Малий Скіл',line:'Дивись, Аргісе, моє цуценя вже гарчить на персів!',reply:'Справжній вовкодав виросте.'}); dogs.push(makeDog('#d8b48a',boy,1.1));
+    npc('npc',C(-2,46),0,WL[2],{job:'walk',path:[C(-2,46),C(-1,30),C(-3,8),C(-1,30)],spd:1.4,jug:true,who:'Жінка з кізяками',line:LINE('camp.zhinka-z-kiziakamy.01'),reply:LINE('camp.arhis.18')});
+    const pr=[]; for(let i=0;i<8;i++){ const a=i/8*TAU; pr.push(C(-25+Math.sin(a)*9.2,4+Math.cos(a)*9.2)); } npc('npc',pr[0],0,{tunic:'#4e5e34',pants:'#3a4650',skin:'#d9a27a',hat:'hood',hatC:'#5a3a22',belt:'#c9a227'},{job:'walk',path:pr,spd:1.6,who:'Об\'їждчик',line:LINE('camp.obizhdchyk.01'),reply:LINE('camp.arhis.19')});
+    const pk=C(14,26); const boy=npc('kid',pk,0,SCY[0],{scale:0.56,job:'circle',center:pk,rad:2.4,spd:2.6,ang:1,who:'Малий Скіл',line:LINE('camp.malyi-skil.01'),reply:LINE('camp.arhis.20')}); dogs.push(makeDog('#d8b48a',boy,1.1));
     // the blind singer: a hidden quest, no marker over his head
     const bp=C(-36,64); addFire(bp.x+1.6,bp.z+0.6,0.2,{pit:true,smoke:false});
     G.bard=npc('npc',bp,0.9,{tunic:'#5a4a3a',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#2a1d14',belt:'#6a4426',beard:'#e2d8c0'},{job:'sit',who:'Сліпий співець',quest:questBard}); }
@@ -2620,7 +2620,7 @@ function buildCamp(){
   for(let i=0;i<16;i++) sheep(CAMP.x-30+rand(-8,8),CAMP.z+90+rand(-5,5),Math.random()<0.2?'#4a3e34':'#e8e0cc');
   // the clan's horse herd grazing outside the ring
   for(let i=0;i<5;i++){ const H=makeHorse(['#6b4428','#8a6a48','#3a2a20','#a07850','#5a4030'][i],'#1a120c',null); const x=CAMP.x+18+rand(-9,9), z=CAMP.z+78+rand(-6,6); H.root.position.set(x,groundH(x,z),z); H.root.rotation.y=rand(0,TAU); scene.add(H.root); campNPC.push({grazeHorse:H}); }
-  npc('kid',C(-22,85),0.9,SCY[1],{scale:0.62,job:'sit',who:'Пастушок',line:'Вівці бояться твого коня, Аргісе. Об\'їжджай нас.',reply:'Добре, малий. Пильнуй отару.'});
+  npc('kid',C(-22,85),0.9,SCY[1],{scale:0.62,job:'sit',who:'Пастушок',line:LINE('camp.pastushok.01'),reply:LINE('camp.arhis.21')});
   dogs.push((()=>{ const d=makeDog('#b0a389',null,0); d.stay={x:CAMP.x-14,z:CAMP.z+70}; d.pos.set(d.stay.x,0,d.stay.z); return d; })());
 }
 /* --- Persian camp --- */
@@ -3257,7 +3257,7 @@ function updateTrial(dt){
     if(A.round===3&&A.thrown<BUNDLES){ const side=[0,1,1,0,1][A.thrown]; const kids=G.kids||[]; const kid=kids[side]; const sp=throwSpot(side);
       const ready=kid&&Math.hypot(kid.pos.x-kid.watchPos.x,kid.pos.z-kid.watchPos.z)<0.8;
       if(!A.pend&&A.tt>1.0+A.thrown*2.1&&(ready||!kid||A.tt>9)){ if(kid&&ready){ kid.throwT=0.75; A.pend={kid,s:sp.s,at:A.tt+0.45}; } else { A.thrown++; throwBundle(); } }
-      if(A.pend&&A.tt>=A.pend.at){ throwBundleFrom(A.pend.kid,A.pend.s); A.pend=null; A.thrown++; bark('Діти',['Лови!','Тримай!','Ось тобі!','Стріляй!','Остання!'][A.thrown-1]||LINE('archery-contest.dity.01'),1.4); } }
+      if(A.pend&&A.tt>=A.pend.at){ throwBundleFrom(A.pend.kid,A.pend.s); A.pend=null; A.thrown++; bark('Діти',[LINE('camp.dity.01'),LINE('camp.dity.02'),LINE('camp.dity.03'),LINE('camp.dity.04'),LINE('camp.dity.05')][A.thrown-1]||LINE('archery-contest.dity.01'),1.4); } }
     const inflight=projectiles.some(q=>q.mini), bundlesLive=CT.bundles.some(b=>b.live);
     const done = A.round===3 ? (A.thrown>=BUNDLES&&!bundlesLive&&!inflight&&(A.arrows===0||A.tt>12)) : ((A.arrows===0&&!inflight)||A.t<=0);
     if(done){ A.doneT=(A.doneT||0)+dt; if(A.doneT>0.7){ A.doneT=0; endRound(); } }
@@ -3841,9 +3841,12 @@ function updateNight(dt){
   if(NIGHT.cut&&P.mounted&&dP(RV)<24){ const n=NIGHT.horses.filter(h=>h.state==='free'&&Math.hypot(h.pos.x-P.pos.x,h.pos.z-P.pos.z)<45).length; /* those who lag a little are waited for */ if(n>0){ NIGHT.wait=(NIGHT.wait||0)+dt; if(NIGHT.wait>12||n===NIGHT.horses.filter(h=>h.state==='free').length) finishNight(n); } }
   if(!NIGHT.cut&&P.mounted&&dP(PL)<45&&!NIGHT.mountWarn){ NIGHT.mountWarn=true; bark('Аргіс',LINE('night-raid.arhis.04'),2.6); }
 }
+/* one horse, two horses, five horses */
+const NH=n=>[n+(n%10===1&&n!==11?' кінь':n%10>1&&n%10<5&&(n<12||n>14)?' коні':' коней'),n+(n%10===1&&n!==11?' вершника':' вершників')];
 function finishNight(n){
   NIGHT.done=true; G.nightDone=true; G.nightHorses=n; susEl.hidden=true; hitRes('horses',n*5); addWill(6+n*2,'вивів перських коней'); if(!NIGHT.alarmed){ setOpt('n_silent','done'); addWill(10,'жодної тривоги'); }
-  lines([['Табіт',LINE('night-raid.tabit.02',n),3],['Борт',LINE('night-raid.bort.02',n),3.6],['Аргіс',LINE('night-raid.arhis.05'),3.4]]);
+  const q=NH(n), h=q[0], r=q[1];
+  lines([['Табіт',LINE('night-raid.tabit.02',h),3],['Борт',LINE('night-raid.bort.02',r),3.6],['Аргіс',LINE('night-raid.arhis.05'),3.4]]);
   G.phase='end'; setObjective('Місію виконано',null); G.endT=8; }
 /* ================= Player update ================= */
 function updatePlayer(dt){
@@ -4572,28 +4575,28 @@ FEAT.job=function(job,e,p,dt,ck,dist){ const f=FJOBS[job]; if(!f) return false; 
   // milkmaid: breakfast, then the cow in the pen
   const cw=COWS[0]?COWS[0].g.position:G.pen; const cwf=COWS[0]?COWS[0].g.rotation.y:0, ms={x:cw.x+Math.cos(cwf)*0.95-Math.sin(cwf)*0.5,z:cw.z-Math.sin(cwf)*0.95-Math.cos(cwf)*0.5};
   const pail=new T3.Mesh(new T3.CylinderGeometry(0.16,0.13,0.28,10),mat('#8a6a42')); pail.position.set(cw.x+Math.cos(cwf)*0.3-Math.sin(cwf)*0.5,groundH(cw.x,cw.z)+0.14,cw.z-Math.sin(cwf)*0.3-Math.cos(cwf)*0.5); scene.add(pail);
-  npc(seat(0.4),W[0],{job:'sched',who:'Доярка',line:'Молоко сьогодні густе. Кобилячого кумису на всю дорогу вистачить.',reply:'Бережи стадо, сестро.',sched:[{from:0,at:seat(0.4),face:fa(0.4),job:'eat'},{from:70,at:ms,face:cwf-Math.PI/2,job:'milk'}]});
+  npc(seat(0.4),W[0],{job:'sched',who:'Доярка',line:LINE('camp.doiarka.01'),reply:LINE('camp.arhis.22'),sched:[{from:0,at:seat(0.4),face:fa(0.4),job:'eat'},{from:70,at:ms,face:cwf-Math.PI/2,job:'milk'}]});
   // hide scraper
   const hf=CC(-19,-13); { const fr=new T3.Group(), wd=mat('#5a3e26'), cord=mat('#b8a888'); for(const sx of [-0.85,0.85]){ fr.add(poleAB(new V(sx,0,0.1),new V(sx,1.75,-0.16),0.045,wd)); fr.add(poleAB(new V(sx,0,-0.75),new V(sx,1.45,-0.12),0.035,wd)); } for(const y of [0.22,1.58]) fr.add(poleAB(new V(-1,y,0.1-y*0.15),new V(1,y,0.1-y*0.15),0.035,wd));
     const pl=new T3.Group(); pl.position.set(0,0.9,-0.02); pl.rotation.x=-0.148; fr.add(pl); const hide=new T3.Mesh(hideGeo(),new T3.MeshStandardMaterial({color:'#c8a070',map:hideTex(),side:T3.DoubleSide,roughness:1})); hide.scale.set(1.15,0.95,1); pl.add(hide);
     for(const q of [[0.35,0.6,0.3,0.68],[-0.35,0.6,-0.3,0.68],[0.02,0.57,0,0.68],[0.65,0.08,0.84,0.12],[-0.65,0.08,-0.84,0.12],[0.55,-0.54,0.84,-0.6],[-0.55,-0.54,-0.84,-0.6],[0.44,0.47,0.84,0.5],[-0.44,0.47,-0.84,0.5],[0.46,-0.33,0.84,-0.3],[-0.46,-0.33,-0.84,-0.3],[0.1,-0.6,0.12,-0.68],[-0.1,-0.6,-0.12,-0.68]]) pl.add(poleAB(new V(q[0],q[1],0),new V(q[2],q[3],0),0.008,cord));
     fr.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); fr.position.set(hf.x,groundH(hf.x,hf.z),hf.z); fr.rotation.y=0.4; scene.add(fr); obstacles.push({x:hf.x,z:hf.z,r:0.6}); }
   const hs={x:hf.x+Math.sin(0.4)*0.6,z:hf.z+Math.cos(0.4)*0.6};
-  npc(seat(2.0),W[1],{job:'sched',who:'Кожум\'ячка',line:'Шкура сайгака на нові горити. Ще день, і буде м\'яка, як вовна.',reply:'Добра робота.',sched:[{from:0,at:seat(2.0),face:fa(2.0),job:'eat'},{from:80,at:hs,face:0.4+Math.PI,job:'scrape'}]});
+  npc(seat(2.0),W[1],{job:'sched',who:'Кожум\'ячка',line:LINE('camp.kozhumiachka.01'),reply:LINE('camp.arhis.23'),sched:[{from:0,at:seat(2.0),face:fa(2.0),job:'eat'},{from:80,at:hs,face:0.4+Math.PI,job:'scrape'}]});
   // woodcutter with a sagaris
   const wc=CC(19,14); { const g=new T3.Group(), bark=mat('#4e3826'), cutw=mat('#a8814f'), ring=mat('#7d5a34'), log=(r,l,x,y,z,ry,half)=>{ const o=new T3.Group(), a=new T3.Mesh(new T3.CylinderGeometry(r,r*1.05,l,half?7:10,1,true,0,half?Math.PI:TAU),bark); a.material.side=T3.DoubleSide; o.add(a); if(half){ const f=new T3.Mesh(new T3.PlaneGeometry(r*2,l),cutw); f.rotation.y=-Math.PI/2; o.add(f); } for(const s of [-1,1]) for(const [q,m] of [[1,cutw],[0.62,ring],[0.52,cutw],[0.2,ring]]){ const c=new T3.Mesh(new T3.CircleGeometry(r*q,half?7:10,half?0:0,half?Math.PI:TAU),m); c.rotation.x=-s*Math.PI/2; c.rotation.z=half?(s>0?-Math.PI/2:Math.PI/2):0; c.position.y=s*(l/2+0.002*(1.1-q)); o.add(c); } o.rotation.set(Math.PI/2,0,ry||0); o.position.set(x,y,z); g.add(o); return o; };
     { const st=log(0.33,0.5,0,0.25,0); st.rotation.set(0,0,0); } for(let r=0;r<4;r++) for(let i=0;i<6-r;i++) log(rand(0.09,0.115),0.85,1.75,0.11+r*0.185,-0.55+i*0.215+r*0.107,Math.PI/2+rand(-0.05,0.05),(i+r)%3===1);
     for(const s of [-1,1]) g.add(poleAB(new V(1.75,0,0.1+s*0.75),new V(1.75,0.95,0.1+s*0.82),0.035,mat('#5a3e26'))); for(let i=0;i<5;i++) log(0.1,rand(0.4,0.6),rand(-0.7,0.9),0.08,(i%2?-1:1)*rand(0.65,1.1),rand(0,3),true); for(let i=0;i<22;i++){ const c=new T3.Mesh(new T3.BoxGeometry(rand(0.05,0.12),0.012,rand(0.03,0.05)),cutw); const a=rand(0,TAU), d=rand(0.4,1); c.position.set(Math.sin(a)*d,0.012,Math.cos(a)*d); c.rotation.y=rand(0,3); g.add(c); }
     g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); g.position.set(wc.x,groundH(wc.x,wc.z),wc.z); scene.add(g); obstacles.push({x:wc.x,z:wc.z,r:0.5},{x:wc.x+1.75,z:wc.z,r:0.75}); }
   const wcp={x:wc.x-0.9,z:wc.z};
-  const cutter=npc(seat(3.4),{tunic:'#6a4a2a',pants:'#3a3028',skin:'#d9a27a',hat:'hood',hatC:'#5a3a22',belt:'#6a4426',beard:'#5a3a22'},{job:'sched',who:'Дроворуб',line:'Сухого терну на три ночі. Далі паліть кізяк.',reply:'Ми повернемось раніше.',sched:[{from:0,at:seat(3.4),face:fa(3.4),job:'eat'},{from:60,at:wcp,face:Math.PI/2,job:'chop'}]});
+  const cutter=npc(seat(3.4),{tunic:'#6a4a2a',pants:'#3a3028',skin:'#d9a27a',hat:'hood',hatC:'#5a3a22',belt:'#6a4426',beard:'#5a3a22'},{job:'sched',who:'Дроворуб',line:LINE('camp.drovorub.01'),reply:LINE('camp.arhis.24'),sched:[{from:0,at:seat(3.4),face:fa(3.4),job:'eat'},{from:60,at:wcp,face:Math.PI/2,job:'chop'}]});
   { const ax=new T3.Group(); const hd=new T3.Mesh(new T3.CylinderGeometry(0.025,0.03,0.7,5),mat('#5a3e26')); hd.position.y=-0.25; ax.add(hd); const bl=new T3.Mesh(new T3.BoxGeometry(0.22,0.12,0.04),new T3.MeshStandardMaterial({color:'#7a7a80',metalness:0.6,roughness:0.4})); bl.position.set(0.08,-0.55,0); ax.add(bl); cutter.h.handR.add(ax); }
   // two more at breakfast who stay by the kettle
-  npc(seat(5.0),W[2],{job:'eat',jobFace:fa(5.0),who:'Стара Тамі',line:'Їж, Аргісе, поки гаряче. У поході такого не буде.',reply:'Дякую, бабусю.'});
+  npc(seat(5.0),W[2],{job:'eat',jobFace:fa(5.0),who:'Стара Тамі',line:LINE('camp.stara-tami.01'),reply:LINE('camp.arhis.25')});
   // drummer and a dancer by the central fire
-  const dp=CC(-2.4,-3.6); G.drummer=npc(dp,{tunic:'#7a2a2a',pants:'#3a3028',skin:'#d9a27a',hat:'hood',hatC:'#7a4a2a',belt:'#c9a227',beard:'#3a2a1a'},{job:'drum',jobFace:Math.atan2(CAMP.x-dp.x,CAMP.z-dp.z),who:'Бубнар',line:'Бубон кличе предків. Хай почують, що ми ще тут.',reply:'Бий голосніше.'});
+  const dp=CC(-2.4,-3.6); G.drummer=npc(dp,{tunic:'#7a2a2a',pants:'#3a3028',skin:'#d9a27a',hat:'hood',hatC:'#7a4a2a',belt:'#c9a227',beard:'#3a2a1a'},{job:'drum',jobFace:Math.atan2(CAMP.x-dp.x,CAMP.z-dp.z),who:'Бубнар',line:LINE('camp.bubnar.01'),reply:LINE('camp.arhis.26')});
   if(!MODELS.moves){ const dr=new T3.Mesh(new T3.CylinderGeometry(0.32,0.32,0.07,16),new T3.MeshStandardMaterial({color:'#d8c090',roughness:0.9})); dr.rotation.x=Math.PI/2-0.5; dr.position.set(0,-0.1,0.15); G.drummer.h.handL.add(dr); }
-  npc(CC(0,3.6),W[0],{job:'dance',who:'Танцівниця',line:'Танцюю, щоб сонце швидше пройшло небо й повернуло вас додому.',reply:'Танцюй за нас.'});
+  npc(CC(0,3.6),W[0],{job:'dance',who:'Танцівниця',line:LINE('camp.tantsivnytsia.01'),reply:LINE('camp.arhis.27')});
   // kids playing tag
   const tc=CC(15,-19); G.kidsTag={c:tc,kids:[],it:0,cool:0};
   for(let i=0;i<3;i++){ const k=mkEnt('kid',tc.x+rand(-3,3),tc.z+rand(-3,3),0,{look:SCY[i%3],scale:0.55+i*0.04,job:'tag',who:['Малий Ілек','Мала Опоя','Малий Тагай'][i]}); campNPC.push(k); G.kidsTag.kids.push(k); }
@@ -4646,7 +4649,7 @@ FEAT.legendUpdate=function(dt){ if(!LEG.busy) return; LEG.t+=dt; const L=LEG.kin
     g.rotation.y+=dt*o.spin; g.rotation.z=Math.sin(G.clock+o.a)*0.3; g.position.x=CAMP.x+Math.sin(o.a+G.clock*0.2)*1.3; g.position.z=CAMP.z+Math.cos(o.a+G.clock*0.2)*1.3; }
   if(!L.props.length&&LEG.t>LEG.propT&&Math.random()<dt*40) sparks.emit(CAMP.x+rand(-0.6,0.6),fy+1,CAMP.z+rand(-0.6,0.6),rand(-1,1),rand(4,8),rand(-1,1),rand(0.8,1.4),1,0.55,0.2,1);
   if(Math.random()<dt*10) sparks.emit(CAMP.x+rand(-0.5,0.5),fy+0.9,CAMP.z+rand(-0.5,0.5),rand(-0.4,0.4),rand(1.5,3.5),rand(-0.4,0.4),rand(0.6,1.1),1,0.6,0.25,-0.5); };
-(function storyteller(){ const sp=CC(3.4,-2.2); G.storyteller=mkEnt('npc',sp.x,sp.z,Math.atan2(CAMP.x-sp.x,CAMP.z-sp.z),{look:{tunic:'#6a5a4a',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#4a3a2a',belt:'#6a4426',beard:'#e8e0d0'},job:'sit',who:'Старий Ойор',line:'Підійди, Аргісе. Старі легенди дають сили в дорогу.'}); campNPC.push(G.storyteller); })();
+(function storyteller(){ const sp=CC(3.4,-2.2); G.storyteller=mkEnt('npc',sp.x,sp.z,Math.atan2(CAMP.x-sp.x,CAMP.z-sp.z),{look:{tunic:'#6a5a4a',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#4a3a2a',belt:'#6a4426',beard:'#e8e0d0'},job:'sit',who:'Старий Ойор',line:LINE('camp.staryi-oior.01')}); campNPC.push(G.storyteller); })();
 // the blood oath with Ortag at the altar (Herodotus IV.70)
 const OATH={busy:false};
 FEAT.inter=function(list){
@@ -5007,10 +5010,10 @@ function startDuel(c){ c=c||DUELS.persian; const e=c.foe; if(!e||e.dead||e.cstat
   if(!G.duelTut&&c.tells!=='none'){ G.duelTut=true; setTimeout(()=>toast('Червоне коло: блокуй (ПКМ) в останню мить, щоб парирувати'),4500); setTimeout(()=>toast('Фіолетове: не заблокуєш, ухиляйся (C)'),8500); setTimeout(()=>toast('Смуга під його життям: рівновага. Повна, і він відкритий: E'),12500); } }
 function duelEnd(){ const wasTrain=D.cfg&&D.cfg.train; if(D.crowd&&D.crowd.length) setTimeout(crowdGo,5000); D.beat=null; D.on=false; G.duelOn=false; P.block=false; P.kb.set(0,0,0); D.blindT=0; P.lock=null; showWeapon(); if(wasTrain) trainHud.hidden=true;
   if(D.cfg&&D.cfg.key==='persian'&&G.squad.length&&!['camp','talk','mount'].includes(G.phase)) squadFollow(); duelHudUpdate(); }
-const LOSE_LINES={persian:['Ляж і дивись у небо, скіфе. Іншим разом не пощаджу.','Слабко. Повертайся, коли навчишся тримати акінак.'],
-  spar:['Ти дивишся на меч, а треба на плечі. Плечі кажуть, куди піде удар.','Не поспішай. Хай він ударить першим, а ти зустрінь.'],
-  fist:['Ха! Земля м\'яка, Аргісе? Тримайся центру кола.','Ноги, Аргісе, ноги! Хто стоїть на краю, той летить.'],
-  amazon:['Повільно, скіфе. Мої мечі вже двічі були в тебе на горлі.','Не махай наосліп: я ухиляюся від кожного довгого замаху. Бий після моїх ударів.'],
+const LOSE_LINES={persian:[LINE('camp.arshama.01'),LINE('camp.arshama.02')],
+  spar:[LINE('camp.skopasii.01'),LINE('camp.skopasii.02')],
+  fist:[LINE('camp.tavr.01'),LINE('camp.tavr.02')],
+  amazon:[LINE('camp.amita.01'),LINE('camp.amita.02')],
   train:['','']};
 FEAT.duelLose=function(why){ const c=D.cfg, e=D.foe; if(c.train){ P.hp=100; trainMsg('Тренування: здоров\'я відновлено','#9fd0ff'); return; } c.lost=(c.lost||0)+1; duelEnd(); clipOn(P.h,'Death',{dur:1.3,ts:1}); G.slow=0.8; crowd('cheer'); setTimeout(()=>{ fadeEl.style.opacity=1; },500);
   lines([[c.who.split(' ').pop(),LOSE_LINES[c.key][c.lost%2],3.8]]);
@@ -5317,7 +5320,7 @@ DUELS.veteran={key:'veteran',lethal:false,arena:{x:CAMP.x-90,z:CAMP.z+14,R:8.4},
   intro:[['Савмак',LINE('duel-anim-camera.savmak.01'),4.2],['Аргіс',LINE('duel-anim-camera.arhis.01'),2.4]],
   p2:['Кіммерійська наука','Старий згадав молодість: замахи навколо й обманні випади',['Савмак',LINE('duel-anim-camera.savmak.02'),2.8]],
   p3:['Останній урок','Він більше не береже сили',['Савмак',LINE('duel-anim-camera.savmak.03'),2.8]]};
-LOSE_LINES.veteran=['Бачиш? Ти б\'єш, коли хочеш, а треба, коли можна. Чекай, поки я засапаюсь.','Старий лис ще кусається. Не лізь під мій меч наосліп.'];
+LOSE_LINES.veteran=[LINE('camp.savmak.01'),LINE('camp.savmak.02')];
 const VET={npc:null,talks:0,inTalk:false,offered:false};
 VET.npc=campNPC.find(e=>e&&e.who==='Старий воїн')||null;
 function vetOffer(how){ if(VET.offered||!VET.npc) return; VET.offered=true; G.vetFound=true;
@@ -6078,7 +6081,7 @@ DUELS.pair={key:'pair',pair:true,lethal:false,arena:{x:CAMP.x-44,z:CAMP.z-116,R:
   intro:[['Ольбій',LINE('duel-polish.olbii.01'),3.4],['Аргіс',LINE('duel-polish.arhis.01'),2.4]],
   p2:['Учні розлютились','Вони атакують частіше: не давай себе оточити',['Мадак',LINE('duel-polish.madak.01'),2.6]],
   p3:['Останній натиск','Обидва йдуть до кінця',['Ольбій',LINE('duel-polish.olbii.02'),2.4]]};
-LOSE_LINES.pair=['Двоє завжди сильніші за одного, Аргісе. Ставай так, щоб ми заважали один одному.','Ти дивився на одного, а бив тебе другий!'];
+LOSE_LINES.pair=[LINE('camp.olbii.01'),LINE('camp.olbii.02')];
 (function pairFoes(){ const c=DUELS.pair, A=c.arena;
   const e1=spawnFoe(c,{tunic:'#5a6a3a',pants:'#3a3028',skin:'#d9a27a',hat:'wrap',hatC:'#8a6a42',belt:'#6a4426'},{}); e1.hostile=false; e1.who='Ольбій'; e1.h.handR.add(woodSword()); e1.home={x:A.x-1.3,z:A.z}; e1.pos.set(A.x-1.3,e1.pos.y,A.z);
   const e2=mkEnt('npc',A.x+1.3,A.z,Math.PI,{hostile:true,hp:c.hp,champ:true,look:{tunic:'#6a4a3a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#5a4a3a',belt:'#c9a227'}});
@@ -6273,7 +6276,7 @@ const HERD={day:{x:CAMP.x+20,z:CAMP.z+96},eve:{x:CAMP.x+8,z:CAMP.z+79},horses:[]
 for(let i=0;i<8;i++){ const c=[['#7a4a28','#2a1a10'],['#3a2a20','#1a120c'],['#a8865a','#5a4030'],['#5a3a22','#e8dcc0'],['#c8b8a0','#8a7a6a'],['#6a3a1a','#2a1a10']][i%6]; const H=makeHorse(c[0],c[1],null);
   const x=HERD.day.x+rand(-9,9), z=HERD.day.z+rand(-7,7); H.root.position.set(x,groundH(x,z),z); H.root.rotation.y=rand(0,TAU); scene.add(H.root); HERD.horses.push({H,pos:new V(x,0,z),facing:H.root.rotation.y,off:{x:x-HERD.day.x,z:z-HERD.day.z},t:rand(0,6),tx:x,tz:z,graze:true,sp:0}); }
 for(let i=0;i<3;i++){ const o=addOx(HERD.day.x-6+i*5,HERD.day.z+rand(-4,4),rand(0,TAU),OXC[i]); o.herd=true; o.r=7; }
-const herdBoy=mkEnt('kid',HERD.day.x,HERD.day.z,0,{look:SCY[0],scale:0.62,job:'circle',center:{x:HERD.day.x,z:HERD.day.z},rad:11,spd:1.4,ang:0,who:'Табунник',line:'Коні сьогодні неспокійні. Чують вовка.',reply:'Пильнуй їх, малий.'}); campNPC.push(herdBoy);
+const herdBoy=mkEnt('kid',HERD.day.x,HERD.day.z,0,{look:SCY[0],scale:0.62,job:'circle',center:{x:HERD.day.x,z:HERD.day.z},rad:11,spd:1.4,ang:0,who:'Табунник',line:LINE('camp.tabunnyk.01'),reply:LINE('camp.arhis.28')}); campNPC.push(herdBoy);
 function herdTick(dt,eve){ const hx=lerp(HERD.day.x,HERD.eve.x,eve), hz=lerp(HERD.day.z,HERD.eve.z,eve); herdBoy.center.x=hx; herdBoy.center.z=hz; herdBoy.rad=lerp(11,8,eve);
   for(const o of OXEN) if(o.herd){ o.home.x=hx+((o._ox===undefined?(o._ox=o.home.x-HERD.day.x):o._ox))*0.8; o.home.z=hz+((o._oz===undefined?(o._oz=o.home.z-HERD.day.z):o._oz))*0.8; }
   const fx=lerp(HERD.flockDay.x,HERD.flockEve.x,eve), fz=lerp(HERD.flockDay.z,HERD.flockEve.z,eve); for(const sh of flock){ if(sh._fo===undefined){ if(Math.hypot(sh.home.x-HERD.flockDay.x,sh.home.z-HERD.flockDay.z)>14){ sh._fo=null; continue; } sh._fo={x:sh.home.x-HERD.flockDay.x,z:sh.home.z-HERD.flockDay.z}; } if(sh._fo){ sh.home.x=fx+sh._fo.x*lerp(1,0.6,eve); sh.home.z=fz+sh._fo.z*lerp(1,0.6,eve); } }
@@ -6294,7 +6297,7 @@ const FELTW=(function(){ const an=3.55, R=46, c={x:CAMP.x+Math.sin(an)*R,z:CAMP.
   const jug=new T3.Mesh(new T3.LatheGeometry([[0,0],[0.12,0.02],[0.18,0.18],[0.12,0.36],[0.07,0.42],[0.09,0.48],[0,0.48]].map(q=>new T3.Vector2(q[0],q[1])),10),mat('#9a5a34')); jug.position.set(c.x+Math.cos(ax)*1.6+dx*1.8,y,c.z-Math.sin(ax)*1.6+dz*1.8); scene.add(jug);
   obstacles.push({x:c.x,z:c.z,r:1.4,np:true});
   const F={c,ax,dx,dz,roll,u:0,workers:[]}; const W=[{tunic:'#8a4a5a',pants:'#6a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#b8443a',belt:'#e0b04a'},{tunic:'#a8743a',pants:'#5a4a3a',skin:'#e6b48e',hat:'wrap',hatC:'#e8dcc0',belt:'#8a3a2a'},{tunic:'#6a5a8a',pants:'#5a4a3a',skin:'#d9a27a',hat:'wrap',hatC:'#d8c7a3',belt:'#e0b04a'}];
-  for(let i=0;i<3;i++){ const e=mkEnt('npc',c.x+rand(-1,1),c.z+rand(-1,1),ax,{look:W[i],job:i<2?'feltRoll':'feltWater',felt:F,side:i?1:-1,who:i===0?'Майстриня повсті':null,line:i===0?'Повсть валяємо всі разом: вовна, вода й руки. Потім її й стріла не проб\'є.':null,reply:i===0?'Добра повсть, тепла буде кибитка.':null}); campNPC.push(e); F.workers.push(e); }
+  for(let i=0;i<3;i++){ const e=mkEnt('npc',c.x+rand(-1,1),c.z+rand(-1,1),ax,{look:W[i],job:i<2?'feltRoll':'feltWater',felt:F,side:i?1:-1,who:i===0?'Майстриня повсті':null,line:i===0?LINE('camp.maistrynia-povsti.01'):null,reply:i===0?LINE('camp.arhis.29'):null}); campNPC.push(e); F.workers.push(e); }
   return F; })();
 FJOBS.feltRoll=(e,p,dt)=>{ const F=e.felt, rx=F.c.x-F.dx*0.12, rz=F.c.z-F.dz*0.12;   /* they kneel in one place and roll with their forearms, the whole back behind the push */
   e.pos.x=rx-F.dx*0.75+Math.cos(F.ax)*e.side*0.55; e.pos.z=rz-F.dz*0.75-Math.sin(F.ax)*e.side*0.55; e.facing=F.ax; kneelPose(p); const push=0.5+0.5*Math.sin(G.clock*1.7); p.ux=0.42+0.34*push; p.aLx=-1.35-0.2*push; p.aRx=-1.35-0.2*push; p.aLz=0.15; p.aRz=-0.15; return null; };
@@ -6306,7 +6309,7 @@ function feltTick(dt){ const F=FELTW; if(!F) return; const working=F.workers.som
 const WORK_JOBS=['chop','scrape','milk','hammer','spar','archery','stir','feltRoll','feltWater','sched','forge','bellows','weave','sew','spin','quern','groom'];
 const keepAwake=e=>!!(e.quest||e.selo||e===G.cook||e===G.mother||e===G.seer||e===G.bard||e===elder||e===G.archer||(G.racers&&G.racers.includes(e))||e===G.storyteller||(VET.npc===e)||e.sentry||e.H||e.mode!==undefined||(G.squad&&G.squad.includes(e))||e===herdBoy||insideYurt(e.pos,e.pos.y+0.5));
 const SENTRY=[]; for(const g of [[Math.PI,1],[0,1],[1.72,1]]){ for(const sd of [-1,1]){ const a=g[0]+sd*0.085, r=64, x=CAMP.x+Math.sin(a)*r, z=CAMP.z+Math.cos(a)*r;
-  const e=mkEnt('npc',x,z,a,{look:SCY[(SENTRY.length)%4],job:'watch',watchPos:{x,z},watchFace:a,who:'Вартовий',line:sd<0?'Ворота під наглядом, Аргісе. Миша не проскочить.':null,reply:sd<0?'Не спи на варті.':null}); e.sentry=true; e.h.handR.add(weaponSpear(2.4,'#b9bec2'));
+  const e=mkEnt('npc',x,z,a,{look:SCY[(SENTRY.length)%4],job:'watch',watchPos:{x,z},watchFace:a,who:'Вартовий',line:sd<0?LINE('camp.vartovyi.01'):null,reply:sd<0?LINE('camp.arhis.30'):null}); e.sentry=true; e.h.handR.add(weaponSpear(2.4,'#b9bec2'));
   const tr=torch(); tr.position.set(0,-0.1,0.05); tr.rotation.x=-0.3; tr.visible=false; e.h.handL.add(tr); e.torch=tr; const L=mkPointLight(0xff9a4a,0,12,2); L.position.set(x,groundH(x,z)+2.4,z); scene.add(L); e.tLight=L; campNPC.push(e); SENTRY.push(e); } }
 if(typeof LMGR!=='undefined'){ for(const e of SENTRY){ e.tLight.visible=false; LMGR.virt.push(e.tLight); } }
 let roundT=0;
@@ -6415,8 +6418,8 @@ const TRIZNA=(function(){ const c={x:CAMP.x-85,z:CAMP.z+55}, y=groundH(c.x,c.z);
   const fx=c.x+10.5, fz=c.z-2; addFire(fx,fz,0.3,{pit:true}); prop.cauldron(fx+1.6,fz+0.8); obstacles.push({x:fx,z:fz,r:1.2});
   const looks=[{tunic:'#3a3430',pants:'#2a2420',skin:'#d9a27a',hat:'wrap',hatC:'#2a2420',belt:'#6a4426'},{tunic:'#4a3a30',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#3a2a20',belt:'#6a4426',beard:'#3a2a1a'},{tunic:'#5a4a40',pants:'#3a3028',skin:'#e0ad86',hat:'wrap',hatC:'#5a4a40',belt:'#c9a227'}];
   const M=[]; for(let i=0;i<5;i++){ const an=-0.9+i*0.45, r=3.0, px=fx+Math.sin(an+Math.PI*1.5)*r, pz=fz+Math.cos(an+Math.PI*1.5)*r;
-    const e=mkEnt('npc',px,pz,Math.atan2(fx-px,fz-pz),{look:looks[i%3],job:'mourn',who:i===0?'Плакальниця':null,line:i===0?'Наш Ідантірс пішов до предків. Співай з нами, Аргісе, щоб його кінь знайшов дорогу.':null,reply:i===0?'Хай степ йому буде пером.':null}); e.mi=i; e.baseFacing=e.facing; campNPC.push(e); M.push(e); }
-  const pr=mkEnt('npc',fx+1.2,fz-1.6,0,{look:{tunic:'#e0d6c0',pants:'#7a6a5a',skin:'#cf9a76',hat:'hood',hatC:'#e8dcc0',belt:'#c9a227',beard:'#d8d2c4'},job:'libation',who:'Жрець',line:'Ллю вино й кумис на землю. Хай мертві п\'ють разом із нами.',reply:'Пам\'ятатимемо.'}); pr.baseFacing=Math.atan2(c.x-pr.pos.x,c.z-pr.pos.z); campNPC.push(pr);
+    const e=mkEnt('npc',px,pz,Math.atan2(fx-px,fz-pz),{look:looks[i%3],job:'mourn',who:i===0?'Плакальниця':null,line:i===0?LINE('camp.plakalnytsia.01'):null,reply:i===0?LINE('camp.arhis.31'):null}); e.mi=i; e.baseFacing=e.facing; campNPC.push(e); M.push(e); }
+  const pr=mkEnt('npc',fx+1.2,fz-1.6,0,{look:{tunic:'#e0d6c0',pants:'#7a6a5a',skin:'#cf9a76',hat:'hood',hatC:'#e8dcc0',belt:'#c9a227',beard:'#d8d2c4'},job:'libation',who:'Жрець',line:LINE('camp.zhrets.01'),reply:LINE('camp.arhis.32')}); pr.baseFacing=Math.atan2(c.x-pr.pos.x,c.z-pr.pos.z); campNPC.push(pr);
   return {x:c.x,z:c.z,fx,fz,mourners:M}; })();
 FJOBS.mourn=(e,p,dt)=>{ sitPose(p); const t=G.clock*1.3+e.mi*0.8, wail=Math.sin(G.clock*0.35+e.mi)>0.7; e.facing=turnTo(e.facing,e.baseFacing,2*dt);
   p.ux=0.35+Math.sin(t)*0.18; p.uy=Math.sin(t*0.5)*0.12; if(wail){ p.aLx=-2.5; p.aRx=-2.5; p.aLz=0.4; p.aRz=-0.4; p.hx=-0.3; } else { p.aLx=-0.9; p.aRx=-0.9; p.aLz=-0.3; p.aRz=0.3; p.hx=0.35; } return null; };
@@ -6710,7 +6713,7 @@ function wildEagle(dt,day){ WILD.g.visible=day>0.2; if(!WILD.g.visible) return; 
   if(WE.flapT>0){ WE.flapT-=dt; WILD.flap(Math.sin(G.clock*7),0.05); } else WILD.flap(Math.sin(G.clock*0.8)*0.04,0.14); }
 // the falconer by the horse line, with a hooded berkut on his gloved left fist; now and then he unhoods and casts it off
 const FALC=(function(){ if(!TETHER.length) return null; const tp=TETHER[0].H.root.position, dx=CAMP.x-tp.x, dz=CAMP.z-tp.z, dl=Math.hypot(dx,dz)||1, x=tp.x+dx/dl*6, z=tp.z+dz/dl*6;
-  const e=mkEnt('npc',x,z,Math.atan2(dx,dz),{look:{tunic:'#5a3a22',pants:'#3a2a20',skin:'#d9a27a',hat:'hood',hatC:'#8a6a3a',belt:'#e0b04a',beard:true},job:'falcon',who:'Беркутник',line:'Беркут бере і лисицю, і вовка. Цього я сам вигодував із пташеняти.',reply:'Гарний птах. Хай ловить добре.'}); campNPC.push(e);
+  const e=mkEnt('npc',x,z,Math.atan2(dx,dz),{look:{tunic:'#5a3a22',pants:'#3a2a20',skin:'#d9a27a',hat:'hood',hatC:'#8a6a3a',belt:'#e0b04a',beard:true},job:'falcon',who:'Беркутник',line:LINE('camp.berkutnyk.01'),reply:LINE('camp.arhis.33')}); campNPC.push(e);
   const glove=new T3.Mesh(new T3.CylinderGeometry(0.07,0.06,0.2,6),mat('#8a6a3a')); glove.position.y=0.03; e.h.handL.add(glove);
   const per=perchedEagle(); scene.add(per.g); const fly=makeEagle(); fly.g.visible=false; scene.add(fly.g);
   return {e,per,fly,state:'perch',t:rand(15,30),T:12,a0:0,fist:new V(),call:false}; })();
@@ -9108,7 +9111,7 @@ const RIVERX={hintT:0, said:0, markT:0};
       RIVERX.hintT=6; if(inDan(P.pos.x)){ toast('Істр глибокий. Перейти його можна лише мостом'); return; } if(inLand(P.pos.x)){ toast('Борисфен не має броду. Його переходять на плотах'); return; } RIVERX.markT=12;
       const d=Math.round(Math.abs(P.pos.x-FORD.x)), side=FORD.x<P.pos.x?'на схід':'на захід';
       toast(P.mounted?`Кінь хропе й не йде у вир. Брід ${side}, кроків ${d}.`:`Тут глибоко, течія зіб'є з ніг. Брід ${side}, кроків ${d}.`);
-      if(!RIVERX.said++ && G.squad&&G.squad.length) bark('Табіт','Не лізь у вир! Переходимо бродом, там по коліна.',3.6);
+      if(!RIVERX.said++ && G.squad&&G.squad.length) bark('Табіт',LINE('camp.tabit.01'),3.6);
     }
   };
 }
@@ -12964,7 +12967,7 @@ const FILM={v:null,ok:false,i:-1,got:0,at:[0,3,6,10,11.9,13.9,16.5,19.5,22.8,27,
     [5],
     [2.1],
     [6.8,[['Лікар',LINE('oles.likar.01'),2.8]]],
-    [6.2,[['Лікарка',LINE('oles.likarka.01'),4.6]]],
+    [6.2,[['Лікарка',LINE('oles.likarka.01'),5.8]]],
     [3.5],
     [1.7],
     [8,[['Лікар',LINE('oles.likar.02'),3.4]]],
@@ -12977,7 +12980,7 @@ function filmLoad(){ FILM.want=true; if(FILM.v||window.NO_FILM) return; if(!FILM
 /* the film is over: the decoder, the frames and the decoded sound go */
 function filmFree(){ filmOff(); const v=FILM.v; FILM.v=null; FILM.ok=false; FILM.want=false; FILM.blob=null; if(v){ v.removeAttribute('src'); v.load(); v.remove(); } if(FILM.url){ URL.revokeObjectURL(FILM.url); FILM.url=null; } FILM.sb=null; FILM.sl=false; }
 /* the sound of the film: its own track (tools/film/sound.py), led by the picture. The video itself stays mute, so that any browser lets it start */
-function filmSoundLoad(){ if(FILM.sb||FILM.sl||!AC) return; FILM.sl=true; fetch('film/prologue.mp3?v=3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).then(b=>{ if(FILM.v||FILM.want) FILM.sb=b; else FILM.sl=false; }).catch(err=>console.warn('film sound',err)); fetch('film/litopys.mp3?v=1').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).then(b=>{ FILM.lb=b; }).catch(err=>console.warn('voice',err)); }
+function filmSoundLoad(){ if(FILM.sb||FILM.sl||!AC) return; FILM.sl=true; fetch('film/prologue.mp3?v=4').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).then(b=>{ if(FILM.v||FILM.want) FILM.sb=b; else FILM.sl=false; }).catch(err=>console.warn('film sound',err)); fetch('film/litopys.mp3?v=2').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).then(b=>{ FILM.lb=b; }).catch(err=>console.warn('voice',err)); }
 /* the chronicler, over the first look at Argis */
 let litSrc=null; function litStop(f){ const L=litSrc; if(!L) return; litSrc=null; try{ L.g.gain.setTargetAtTime(0,AC.currentTime,f/3); L.s.stop(AC.currentTime+f*1.5); }catch(err){} }
 function litPlay(){ litStop(0.1); const b=FILM.lb; if(!AC||!b||muted) return; const s=AC.createBufferSource(), g=AC.createGain(); s.buffer=b; g.gain.value=0.9*SFXVOL; s.connect(g); g.connect(AC.destination); s.start(AC.currentTime+0.15); s.onended=()=>{ if(litSrc&&litSrc.s===s) litSrc=null; }; litSrc={s,g}; }
@@ -13009,7 +13012,7 @@ function prologue(then){ startMark(true); PRO.on=true; PRO.then=then; PRO.keep={
   PRO.tick=()=>{ if(FILM.fail){ FILM.fail=false; SCN.t=0; sceneEnd(); return; } filmTick(); }; olDark(0,1.6); olDate(LINE('oles.litopys.01'),LINE('oles.litopys.03'));
   playScene(FILM.shots.map(([d,say],i)=>({d,on:()=>filmShot(i),each:see(i<n-2?1:0),p,l,say})).concat([
     {d:6.4,on:()=>filmShot(n),each:see(0),p,l},
-    {d:9.6,on:()=>{ litPlay(); if(PRO.hero) filmShot(n+1); else { filmOff(); SCN.t=99; } },each:(dt,k)=>{ if(PRO.hero) ARG.cam(k); filmMelt(); },p,l,say:[['Літопис',LINE('scenes.litopys.01'),5.1],['Літопис',LINE('scenes.litopys.02'),4.4]]}
+    {d:9.9,on:()=>{ litPlay(); if(PRO.hero) filmShot(n+1); else { filmOff(); SCN.t=99; } },each:(dt,k)=>{ if(PRO.hero) ARG.cam(k); filmMelt(); },p,l,say:[['Літопис',LINE('scenes.litopys.01'),5.3],['Літопис',LINE('scenes.litopys.02'),4.5]]}
   ]),()=>{ const t=PRO.then, set=PRO.hero, whole=SCN.t>9; PRO.then=null; PRO.hero=false; olClear(); if(set){ if(whole) { CAM.init=true; CAM.soft=1.4; } else olDark(0,0.8); FEAT.act1Go(); } else { olDark(0,1.4); if(t) t(); } setTimeout(()=>{ fadeEl.style.transition='opacity 1.2s'; },1500); }); }
 /* the camera that begins in his eye, draws back to the face and goes round to its place behind him. k: 0 in the eye, 1 where the player's own camera stands */
 const ARG={k:0,pos:new V(),look:new V(),e:new V(),q:new V(),
@@ -14796,7 +14799,7 @@ const MD_LINE=[
   [/^(home\.(zaryna|sparhapis\.04|bort\.0[1-6]|atei|palak)|return\.(lada\.[1-9]|tur\.0[4-7]|arhis\.(1[01]|15)|arshak)|crossing\.(lada|zaryna|palak)|story\.(zaryna|bort)|long-road\.(slipyi-spivets|arhis\.(05|07|08|10)))/,'warm'],
   [/^ash\.arhis\.(0[2-8]|19)|^ash\.toksaris|^starless\.(arhis|sparhapis|syvokosyi)|^forest\.syvokosyi|^forest\.arhis|^return\.sparhapis/,'grave'],
   [/^ash\.(voin|rozizd)|^starless\.(vartovyi|bort\.08|arhis\.(06|14))|^long-road\.(tabit\.0[126])/,'anger'],
-  [/^long-road\.bizhenka\.01|^remains\.pohonych|^crossing\.toksaris\.0[12]/,'fear'],[/^(ash|remains|starless|return|order|steppe)\./,'grave'],[/^work\.arhis\.(14|22|23)|^ploughmen\.arhis\.15/,'weary'],[/^(work|ploughmen|games|camplife|village)\./,'warm']];
+  [/^long-road\.bizhenka\.01|^remains\.pohonych|^crossing\.toksaris\.0[12]/,'fear'],[/^(ash|remains|starless|return|order|steppe)\./,'grave'],[/^work\.arhis\.(14|22|23)|^ploughmen\.arhis\.15/,'weary'],[/^(work|ploughmen|games|camplife|village|camp)\./,'warm']];
 const MD_WORD=[[/загину|помер|мертв|смерт|хорон|попіл|втрат|не чекай|прощав|болить|плач|кров/i,'grief'],[/рятуй|боюс|страшн|тікай|горить/i,'fear'],[/вбий|вбити|ворог|зрад|помст|дарі|стій!|до зброї|перси/i,'stern'],[/дякую|радіє|радий|сміх|смієш|співа|гарн|молодець|добрий хліб|додому|синоч|любл|ха!/i,'warm']];
 let MD_ID=null;
 function moodOf(text){ if(!MD_ID){ MD_ID=new Map(); for(const k in DLG.lines) if(!MD_ID.has(DLG.lines[k])) MD_ID.set(DLG.lines[k],k); } const id=MD_ID.get(text)||''; let n=''; for(const [re,q] of MD_LINE) if(re.test(id)){ n=q; break; } if(!n) for(const [re,q] of MD_WORD) if(re.test(text)){ n=q; break; } const m=Object.assign({},MD[n||'calm']); m.name=n||'calm';
@@ -14807,7 +14810,8 @@ let LIP=null; const LIP0={K:[]};
 const saidT=()=>LIP?LIP.dur-sayTimer:0, sayingNow=()=>LIP&&sayTimer>0.02&&SAYING===LIP.who&&saidT()<LIP.len+0.25;
 const whoOf=h=>h===P.h?'Аргіс':h.cfg&&h.cfg.who;
 function entSaying(who){ if(who==='Аргіс') return P; if(G.talk&&G.talk.e&&(G.talk.e.who===who||whoOf(G.talk.e.h||{})===who)) return G.talk.e; let b=null, d=16; for(const e of ents){ if(e.dead||!e.h||!(e.who===who||whoOf(e.h)===who)) continue; const l=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z); if(l<d){ d=l; b=e; } } return b; }
-{ const _s=sayShow; sayShow=function(who,text,dur){ _s(who,text,dur); LIP=lipsOf(text,sayTimer,FEAT.voiceLen(text)); LIP.who=who; LIP.dur=sayTimer; LIP.text=text; LIP.mood=moodOf(text); LIP.seed=0; for(let i=0;i<text.length;i++) LIP.seed=(LIP.seed*31+text.charCodeAt(i))%9973; LIP.e=entSaying(who); LIP.n=0; }; }
+function lipSet(who,text){ LIP=lipsOf(text,sayTimer,FEAT.voiceLen(text,who)); LIP.who=who; LIP.dur=sayTimer; LIP.text=text; LIP.mood=moodOf(text); LIP.seed=0; for(let i=0;i<text.length;i++) LIP.seed=(LIP.seed*31+text.charCodeAt(i))%9973; LIP.e=entSaying(who); LIP.n=0; }
+{ const _s=sayShow; sayShow=function(who,text,dur){ _s(who,text,dur); lipSet(who,text); }; }
 const BABBLE=lipsOf('То я йому й кажу: бери вола, доки не передумав. А він стоїть, мовчить, і тільки люлею ворушить. Ну й що ти з таким зробиш? Поїхали ми далі, аж під вечір дивимось, він за нами йде, і віл із ним.',14);
 
 /* ---------- where the eyes go ---------- */
@@ -14872,20 +14876,27 @@ function talkCam(real){ const e=G.talk&&G.talk.e; if(TCAM.on){ document.body.cla
 { const _u=updateCamera; updateCamera=function(real){ _u(real); if(!talkCam(real)){ if(TCAM.S&&!G.talk){ TCAM.S=null; TCAM.e=null; CAM.init=false; } } if(TCAM.on&&camera.near!==0.12){ camera.near=0.12; camera.updateProjectionMatrix(); } }; }
 /* the light sheet reaches Argis too */
 P.h.root.traverse(o=>{ if(o.isMesh&&/^hero_(face|beard2?|mane2?|nape2?|locks|wisps)$/.test(o.name)) faceFill(o.material,!!o.geometry.attributes.aDark); });
-/* ================= SPOKEN LINES: voices/<line id>.mp3 for the key scenes, voices/index.json says how long each one is.
+/* ================= SPOKEN LINES: voices/<line id>.mp3 for the whole story, voices/index.json says how long each one is.
+   A phrase that different people say has a file for each of them (<id>@<voice>), a line with a number has one for each number (<id>@<n>).
    A line without a file stays a subtitle, as before. The subtitle waits for the voice, the lips follow it (92-talking.js) ================= */
 const VO={len:{},id:new Map(),buf:new Map(),on:true,src:null,text:'',ask:0};
 try{ VO.on=localStorage.getItem('volya_vo')!=='off'; }catch(err){}
-fetch('voices/index.json?v=1').then(r=>r.ok?r.json():{}).then(j=>{ VO.len=j; for(const k in j) if(DLG.lines[k]) VO.id.set(DLG.lines[k],k); }).catch(err=>console.warn('voices',err));
-FEAT.voiceLen=text=>VO.on&&!muted&&AC&&VO.len[VO.id.get(text)]||0;
-function voLoad(text){ const id=VO.id.get(text); if(!id||!AC) return null; let p=VO.buf.get(id); if(!p){ p=fetch('voices/'+id+'.mp3?v=1').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).catch(err=>{ console.warn('voice',id,err); return null; }); VO.buf.set(id,p); if(VO.buf.size>28) VO.buf.delete(VO.buf.keys().next().value); } return p; }
+const VO_WHO={elder:'Старійшина орачів',milka:'Стара Мілка',baker:'Пекарка',borych:'Дід Борич',boy:'Малий орач',bort:'Борт',arshak:'Аршак',tabit:'Табіт',toksaris:'Токсаріс',skopasii:'Скопасій',tavr:'Тавр',amita:'Аміта',savmak:'Савмак',savlak:'Савлак',arshama:'Аршама',olbii:'Ольбій',madak:'Мадак'};
+fetch('voices/index.json?v=2').then(r=>r.ok?r.json():{}).then(j=>{ VO.len=j; for(const k in j){ const [id,v]=k.split('@'), t=DLG.lines[id]; if(!t) continue; if(!v) VO.id.set(id==='archery-contest.luchnyk.03'?LINE(id,WIN_PTS,MAX_PTS):t,k); else if(+v) VO.id.set(LINE(id,NH(+v)[id==='night-raid.tabit.02'?0:1]),k); else VO.id.set(VO_WHO[v]+'|'+t,k); } }).catch(err=>console.warn('voices',err));
+const voId=(text,who)=>VO.id.get(text)||VO.id.get(who+'|'+text);
+FEAT.voiceLen=(text,who)=>VO.on&&!muted&&AC&&VO.len[voId(text,who)]||0;
+function voLoad(text,who){ const id=voId(text,who); if(!id||!AC) return null; let p=VO.buf.get(id); if(!p){ p=fetch('voices/'+id+'.mp3?v=2').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).catch(err=>{ console.warn('voice',id,err); return null; }); VO.buf.set(id,p); if(VO.buf.size>28) VO.buf.delete(VO.buf.keys().next().value); } return p; }
 function voStop(){ VO.ask++; const s=VO.src; VO.src=null; if(s) try{ const t=AC.currentTime; s.g.gain.setTargetAtTime(0,t,0.03); s.stop(t+0.15); }catch(err){} }
 /* the voice stands where the speaker stands: a little to the left or right and quieter from afar; the chronicle is heard from nowhere */
 function voPlace(who){ const e=who==='Літопис'?null:who==='Аргіс'?P:entSaying(who); if(!e||!e.pos) return [0,1]; const dx=e.pos.x-camera.position.x, dz=e.pos.z-camera.position.z, d=Math.hypot(dx,dz)||1, ex=camera.matrixWorld.elements; return [clamp((dx*ex[0]+dz*ex[2])/d*0.45,-0.45,0.45),clamp(1.12-d*0.025,0.5,1)]; }
-function voSay(who,text){ voStop(); if(!FEAT.voiceLen(text)) return; const n=VO.ask, at=AC.currentTime; voLoad(text).then(b=>{ if(!b||n!==VO.ask||VO.text!==text) return; const late=AC.currentTime-at; if(late>1.2) return; /* too late: the subtitle has gone on without it */ const s=AC.createBufferSource(), g=AC.createGain(), [pan,vol]=voPlace(who); s.buffer=b; g.gain.value=1.15*vol; s.g=g; s.connect(g); if(AC.createStereoPanner){ const p=AC.createStereoPanner(); p.pan.value=pan; g.connect(p); p.connect(master); } else g.connect(master); s.onended=()=>{ if(VO.src===s) VO.src=null; }; s.start(); VO.src=s; }); }
-{ const _s=sayShow; sayShow=function(who,text,dur){ VO.text=text; const l=FEAT.voiceLen(text); _s(who,text,l?Math.max(dur||0,l+0.55):dur); voSay(who,text); for(const q of sayQ.slice(0,2)) voLoad(q[1]); }; }
-{ const _l=lines; lines=function(arr,done){ if(AC&&VO.on) for(const q of arr.slice(0,3)) voLoad(q[1]); _l(arr,done); }; }
-{ const _p=playScene; playScene=function(shots,end){ if(AC&&VO.on) shots.slice(0,4).forEach(s=>(s.say||[]).forEach(q=>voLoad(q[1]))); _p(shots,end); }; }
+function voSay(who,text){ voStop(); if(!FEAT.voiceLen(text,who)) return; const n=VO.ask, at=AC.currentTime; voLoad(text,who).then(b=>{ if(!b||n!==VO.ask||VO.text!==text) return; const late=AC.currentTime-at; if(late>1.2) return; /* too late: the subtitle has gone on without it */ const s=AC.createBufferSource(), g=AC.createGain(), [pan,vol]=voPlace(who); s.buffer=b; g.gain.value=1.15*vol; s.g=g; s.connect(g); if(AC.createStereoPanner){ const p=AC.createStereoPanner(); p.pan.value=pan; g.connect(p); p.connect(master); } else g.connect(master); s.onended=()=>{ if(VO.src===s) VO.src=null; }; s.start(); VO.src=s; }); }
+{ const _s=sayShow; sayShow=function(who,text,dur){ VO.text=text; const l=FEAT.voiceLen(text,who); _s(who,text,l?Math.max(dur||0,l+0.55):dur); voSay(who,text); for(const q of sayQ.slice(0,2)) voLoad(q[1],q[0]); }; }
+{ const _l=lines; lines=function(arr,done){ if(AC&&VO.on) for(const q of arr.slice(0,3)) voLoad(q[1],q[0]); _l(arr,done); }; }
+{ const _p=playScene; playScene=function(shots,end){ if(AC&&VO.on) shots.slice(0,4).forEach(s=>(s.say||[]).forEach(q=>voLoad(q[1],q[0]))); _p(shots,end); }; }
+/* a question with answers to choose from is heard too: its text stays in the panel, the clock of the line runs here, because the game itself stands still */
+{ const _a=ask; ask=function(q){ if(!_a(q)) return false; const l=FEAT.voiceLen(q.text,q.who); if(l){ VO.text=q.text; SAYING=q.who; sayTimer=l+0.35; lipSet(q.who,q.text); LIP.e=q.e; voSay(q.who,q.text); } else voStop(); return true; }; }
+{ const _k=pickAsk; pickAsk=function(i){ const q=ASK.open; if(q&&q.opts[i]&&performance.now()>=ASK.cool){ sayTimer=0; voStop(); } _k(i); }; }
+{ const _uc=updateCamera; updateCamera=function(real){ if(ASK.open&&sayTimer>0) sayTimer=Math.max(0,sayTimer-real); _uc(real); }; }
 /* a skipped line or a pause silences the speaker */
 setInterval(()=>{ if(VO.src&&(sayTimer<=0||G.state==='paused')) voStop(); },80);
 (()=>{ const box=document.querySelector('#pause .actions'); if(!box) return; const b=document.createElement('button'); b.className='btn ghost'; b.type='button'; const lab=()=>{ b.textContent='Голоси героїв: '+(VO.on?'увімк.':'вимк.'); }; b.addEventListener('click',()=>{ VO.on=!VO.on; if(!VO.on) voStop(); try{ localStorage.setItem('volya_vo',VO.on?'on':'off'); }catch(err){} lab(); }); lab(); box.insertBefore(b,box.lastElementChild); })();

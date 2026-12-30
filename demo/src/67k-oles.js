@@ -92,7 +92,7 @@ const FILM={v:null,ok:false,i:-1,got:0,at:[0,3,6,10,11.9,13.9,16.5,19.5,22.8,27,
     [5],
     [2.1],
     [6.8,[['Лікар',LINE('oles.likar.01'),2.8]]],
-    [6.2,[['Лікарка',LINE('oles.likarka.01'),4.6]]],
+    [6.2,[['Лікарка',LINE('oles.likarka.01'),5.8]]],
     [3.5],
     [1.7],
     [8,[['Лікар',LINE('oles.likar.02'),3.4]]],
@@ -105,7 +105,7 @@ function filmLoad(){ FILM.want=true; if(FILM.v||window.NO_FILM) return; if(!FILM
 /* the film is over: the decoder, the frames and the decoded sound go */
 function filmFree(){ filmOff(); const v=FILM.v; FILM.v=null; FILM.ok=false; FILM.want=false; FILM.blob=null; if(v){ v.removeAttribute('src'); v.load(); v.remove(); } if(FILM.url){ URL.revokeObjectURL(FILM.url); FILM.url=null; } FILM.sb=null; FILM.sl=false; }
 /* the sound of the film: its own track (tools/film/sound.py), led by the picture. The video itself stays mute, so that any browser lets it start */
-function filmSoundLoad(){ if(FILM.sb||FILM.sl||!AC) return; FILM.sl=true; fetch('film/prologue.mp3?v=3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).then(b=>{ if(FILM.v||FILM.want) FILM.sb=b; else FILM.sl=false; }).catch(err=>console.warn('film sound',err)); fetch('film/litopys.mp3?v=1').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).then(b=>{ FILM.lb=b; }).catch(err=>console.warn('voice',err)); }
+function filmSoundLoad(){ if(FILM.sb||FILM.sl||!AC) return; FILM.sl=true; fetch('film/prologue.mp3?v=4').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).then(b=>{ if(FILM.v||FILM.want) FILM.sb=b; else FILM.sl=false; }).catch(err=>console.warn('film sound',err)); fetch('film/litopys.mp3?v=2').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).then(b=>{ FILM.lb=b; }).catch(err=>console.warn('voice',err)); }
 /* the chronicler, over the first look at Argis */
 let litSrc=null; function litStop(f){ const L=litSrc; if(!L) return; litSrc=null; try{ L.g.gain.setTargetAtTime(0,AC.currentTime,f/3); L.s.stop(AC.currentTime+f*1.5); }catch(err){} }
 function litPlay(){ litStop(0.1); const b=FILM.lb; if(!AC||!b||muted) return; const s=AC.createBufferSource(), g=AC.createGain(); s.buffer=b; g.gain.value=0.9*SFXVOL; s.connect(g); g.connect(AC.destination); s.start(AC.currentTime+0.15); s.onended=()=>{ if(litSrc&&litSrc.s===s) litSrc=null; }; litSrc={s,g}; }
@@ -137,7 +137,7 @@ function prologue(then){ startMark(true); PRO.on=true; PRO.then=then; PRO.keep={
   PRO.tick=()=>{ if(FILM.fail){ FILM.fail=false; SCN.t=0; sceneEnd(); return; } filmTick(); }; olDark(0,1.6); olDate(LINE('oles.litopys.01'),LINE('oles.litopys.03'));
   playScene(FILM.shots.map(([d,say],i)=>({d,on:()=>filmShot(i),each:see(i<n-2?1:0),p,l,say})).concat([
     {d:6.4,on:()=>filmShot(n),each:see(0),p,l},
-    {d:9.6,on:()=>{ litPlay(); if(PRO.hero) filmShot(n+1); else { filmOff(); SCN.t=99; } },each:(dt,k)=>{ if(PRO.hero) ARG.cam(k); filmMelt(); },p,l,say:[['Літопис',LINE('scenes.litopys.01'),5.1],['Літопис',LINE('scenes.litopys.02'),4.4]]}
+    {d:9.9,on:()=>{ litPlay(); if(PRO.hero) filmShot(n+1); else { filmOff(); SCN.t=99; } },each:(dt,k)=>{ if(PRO.hero) ARG.cam(k); filmMelt(); },p,l,say:[['Літопис',LINE('scenes.litopys.01'),5.3],['Літопис',LINE('scenes.litopys.02'),4.5]]}
   ]),()=>{ const t=PRO.then, set=PRO.hero, whole=SCN.t>9; PRO.then=null; PRO.hero=false; olClear(); if(set){ if(whole) { CAM.init=true; CAM.soft=1.4; } else olDark(0,0.8); FEAT.act1Go(); } else { olDark(0,1.4); if(t) t(); } setTimeout(()=>{ fadeEl.style.transition='opacity 1.2s'; },1500); }); }
 /* the camera that begins in his eye, draws back to the face and goes round to its place behind him. k: 0 in the eye, 1 where the player's own camera stands */
 const ARG={k:0,pos:new V(),look:new V(),e:new V(),q:new V(),

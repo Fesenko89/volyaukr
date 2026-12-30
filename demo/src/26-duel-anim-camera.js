@@ -118,7 +118,7 @@ DUELS.veteran={key:'veteran',lethal:false,arena:{x:CAMP.x-90,z:CAMP.z+14,R:8.4},
   intro:[['Савмак',LINE('duel-anim-camera.savmak.01'),4.2],['Аргіс',LINE('duel-anim-camera.arhis.01'),2.4]],
   p2:['Кіммерійська наука','Старий згадав молодість: замахи навколо й обманні випади',['Савмак',LINE('duel-anim-camera.savmak.02'),2.8]],
   p3:['Останній урок','Він більше не береже сили',['Савмак',LINE('duel-anim-camera.savmak.03'),2.8]]};
-LOSE_LINES.veteran=['Бачиш? Ти б\'єш, коли хочеш, а треба, коли можна. Чекай, поки я засапаюсь.','Старий лис ще кусається. Не лізь під мій меч наосліп.'];
+LOSE_LINES.veteran=[LINE('camp.savmak.01'),LINE('camp.savmak.02')];
 const VET={npc:null,talks:0,inTalk:false,offered:false};
 VET.npc=campNPC.find(e=>e&&e.who==='Старий воїн')||null;
 function vetOffer(how){ if(VET.offered||!VET.npc) return; VET.offered=true; G.vetFound=true;

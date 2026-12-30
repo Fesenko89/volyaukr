@@ -121,15 +121,15 @@ near*=env([(0,1),(35,1),(35.1,1.75),(73,1.75),(74,1),(DUR+1,1)]) # small things 
 # the cellar answers a little
 ir=rng.normal(size=int(.32*SR))*np.exp(-np.arange(int(.32*SR))/(.07*SR)); ir=band(ir,200,2600); ir/=np.sqrt((ir**2).sum()); a,b=int((35+OFF)*SR),int((76+OFF)*SR); OFF=0
 for c in (0,1): s=near[c,a:b]; n=len(s)+len(ir); near[c,a:b]+=.22*np.fft.irfft(np.fft.rfft(s,n)*np.fft.rfft(np.roll(ir,c*37),n))[:b-a]
-# ---- the voices (ukrainian-tts, MIT): the noise steps back a little while someone speaks ----
+# ---- the voices (HolosTTS, MIT; made by tools/voice/film.py): the noise steps back a little while someone speaks ----
 def voice(k,t,place,v,pan=0):
-    af={'air':'highpass=f=110,lowpass=f=6500,acompressor=threshold=0.15:ratio=3','cab':'highpass=f=140,lowpass=f=4800,acompressor=threshold=0.15:ratio=3,aecho=0.8:0.4:7|13:0.25|0.15','far':'highpass=f=260,lowpass=f=4200,acompressor=threshold=0.12:ratio=4,aecho=0.8:0.5:90|170:0.22|0.12','ward':'highpass=f=130,lowpass=f=6000,aecho=0.8:0.6:23|41|67:0.22|0.16|0.10','weak':'highpass=f=90,lowpass=f=4500,atempo=0.9'}[place]
-    x=norm(np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f'{VOX}/{k}.wav','-af',af,'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).astype(float)); e=len(x)/SR; DK=.27 if place in('air','cab') and t<20 else .42; g=env([(0,1),(t-.12,1),(t,DK),(t+e,DK),(t+e+.25,1),(DUR+1,1)])
+    af={'air':'highpass=f=110,lowpass=f=6500,acompressor=threshold=0.15:ratio=3','cab':'highpass=f=140,lowpass=f=4800,acompressor=threshold=0.15:ratio=3,aecho=0.8:0.4:7|13:0.25|0.15','far':'highpass=f=260,lowpass=f=4200,acompressor=threshold=0.12:ratio=4,aecho=0.8:0.5:90|170:0.22|0.12','ward':'highpass=f=130,lowpass=f=6000,aecho=0.8:0.6:23|41|67:0.22|0.16|0.10','weak':'highpass=f=90,lowpass=f=4500'}[place]
+    x=norm(np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f'{VOX}/{k}.wav','-af',af,'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).astype(float)); x=x[:int(2.55*SR)] if k=='d5' else x; e=len(x)/SR; RL=.03 if k=='d5' else .25; DK=.27 if place in('air','cab') and t<20 else .42; g=env([(0,1),(t-.12,1),(t,DK),(t+e,DK),(t+e+RL,1),(DUR+1,1)])
     for B in (out_,room,near): B*=g
     VO.append((x,t,v,pan)); print(k,t,round(t+e,2))
 VO=[]
 if VOX:
-    for a in (('d1_mykyta',.75,'air',.40,.25),('d2_dmytro',3.12,'air',.50,-.1),('d3_oleksa',6.25,'cab',.46,-.3),('d4_dmytro',10.1,'air',.50,-.1),('d5_oleksa',12.0,'cab',.46,-.3),('boom_mykyta',15.35,'far',.62,.2),('s1_mykyta',27.3,'air',.55,-.1),('o1_dmytro',30.95,'air',.50,.1),('l1_oleksa',52.9,'ward',.50,-.3),('k1_tetiana',59.4,'ward',.50,.3),('l2_oleksa',71.1,'ward',.50,-.3),('o2_dmytro',79.2,'weak',.45,0),('k2_tetiana',82.2,'ward',.50,.3)): voice(*a)
+    for a in (('d1',.75,'air',.40,.25),('d2',3.0,'air',.50,-.1),('d3',6.1,'cab',.46,-.3),('d4',9.68,'air',.50,-.1),('d5',11.72,'cab',.46,-.3),('boom',15.35,'far',.62,.2),('s1',27.3,'air',.55,-.1),('o1',30.95,'air',.50,.1),('l1',52.9,'ward',.50,-.3),('k1',59.2,'ward',.50,.3),('l2',71.1,'ward',.50,-.3),('o2',79.2,'weak',.45,0),('k2',82.2,'ward',.50,.3)): voice(*a)
     vb=bus(); near,keep=vb,near
     for x,t,v,p in VO:
         put(vb,x,t,v*.95,p*.6,.004,.05)
