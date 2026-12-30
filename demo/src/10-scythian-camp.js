@@ -626,47 +626,47 @@ function buildCamp(){
   ];
   const npc=(kind,pos,facing,look,o)=>{ const e=mkEnt(kind,pos.x,pos.z,facing,Object.assign({look},o||{})); campNPC.push(e); return e; };
   // men by the central fire
-  [[0.4,'Воїн','Кажуть, коли перські коні п\'ють, річки міліють.','Річки міліють, а степ лишається. Ми переживемо їх.'],[2.4,null,null,null],[4.3,null,null,null]].forEach((q,k)=>{
+  [[0.4,'Воїн',LINE('camp.voin.01'),LINE('camp.arhis.01')],[2.4,null,null,null],[4.3,null,null,null]].forEach((q,k)=>{
     const a=q[0]; const pos=C(Math.sin(a)*2.7,Math.cos(a)*2.7); npc('npc',pos,a+Math.PI,SCY[k%4],{job:'sit',who:q[1],line:q[2],reply:q[3]}); });
   // cooking: cauldron on a tripod (the cook asks for saiga meat)
   const kz=C(-7,5); bronzeCauldron(kz.x,kz.z,0.82); addFire(kz.x,kz.z,0.3,{pit:true});
-  G.cook=npc('npc',C(-7,6.15),Math.PI,WL[0],{job:'stir',who:'Жінка біля казана',line:'Аргісе! Підійди, маю до тебе справу.',quest:questSaiga});
+  G.cook=npc('npc',C(-7,6.15),Math.PI,WL[0],{job:'stir',who:'Жінка біля казана',line:LINE('camp.zhinka-bilia-kazana.01'),quest:questSaiga});
   npc('kid',C(-5.6,6.4),-2.2,SCY[2],{scale:0.55,job:'sit'});
   // water carrier walking out through the north gate and back
-  npc('npc',C(-8,8),0,WL[1],{job:'walk',path:[C(-8,8),C(-3,20),C(0,36),C(2,54),C(0,36),C(-3,20)],spd:1.5,jug:true,who:'Жінка з глеком',line:'Криниці на півдні вже засипали. Води лишилось на два дні.',reply:'Беріть воду з річки, поки можна. Південь лишимо персам сухим.'});
+  npc('npc',C(-8,8),0,WL[1],{job:'walk',path:[C(-8,8),C(-3,20),C(0,36),C(2,54),C(0,36),C(-3,20)],spd:1.5,jug:true,who:'Жінка з глеком',line:LINE('camp.zhinka-z-hlekom.01'),reply:LINE('camp.arhis.02')});
   // smith at the anvil
   const sm=C(8,7); prop.anvil(sm.x,sm.z); addFire(sm.x+1.6,sm.z+0.8,0.28,{small:true,smoke:false});
-  npc('npc',C(7.98,6.26),0,{tunic:'#4a3a30',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#3a2a20',belt:'#2a1d14',beard:'#2a1a10'},{job:'forge',tool:'hammer',anvil:sm,who:'Коваль',line:'Наконечники вже гострі. Бери скільки треба.',reply:'Візьму. Сьогодні вони знадобляться.'});
-  npc('kid',C(11.62,7.8),-Math.PI/2,SCY[1],{scale:0.58,job:'bellows',who:'Хлопчик',line:'Я теж буду ковалем. А потім вершником!',reply:'Спершу навчись тримати молот. Кінь почекає.'});
+  npc('npc',C(7.98,6.26),0,{tunic:'#4a3a30',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#3a2a20',belt:'#2a1d14',beard:'#2a1a10'},{job:'forge',tool:'hammer',anvil:sm,who:'Коваль',line:LINE('camp.koval.01'),reply:LINE('camp.arhis.03')});
+  npc('kid',C(11.62,7.8),-Math.PI/2,SCY[1],{scale:0.58,job:'bellows',who:'Хлопчик',line:LINE('camp.khlopchyk.01'),reply:LINE('camp.arhis.04')});
   // hide scraping at a drying rack
   const rk=C(-9,-6); prop.rack(rk.x,rk.z);
   npc('npc',C(-8.45,-5.42),Math.PI,WL[2],{job:'groom'});
   // archery practice outside the wagons
   const tg=archeryRange(); G.target=tg; strongmanMaul();
-  G.archer=npc('npc',C(46.6,88.6),Math.PI/2,SCY[0],{job:'archery',target:tg,who:'Лучник',line:'Три з трьох. Перс не встигне й щита підняти.',reply:'Стріляй так само, коли перс стрілятиме у відповідь.'});
+  G.archer=npc('npc',C(46.6,88.6),Math.PI/2,SCY[0],{job:'archery',target:tg,who:'Лучник',line:LINE('camp.luchnyk.01'),reply:LINE('camp.arhis.05')});
   G.archer.h.handL.add(weaponBow('#6b4024'));
   // two more archers practising at the near and the far target
   [[0,-4.5],[2,4.5]].forEach((q,i)=>{ const T=G.rangeTargets[q[0]]; const a2=npc('npc',C(46.6,88+q[1]),Math.PI/2,SCY[i+1],{job:'archery',target:T}); a2.h.handL.add(weaponBow(i?'#7a4a2a':'#5a3a20')); });
   // children chasing each other, with a dog
   const kc=C(-1,-6.5);
-  const k1=npc('kid',kc,0,SCY[2],{scale:0.6,job:'circle',center:kc,rad:3.6,spd:3.4,ang:0,who:'Хлопчик',line:'Аргісе, привези мені перську стрілу!',reply:'Привезу. Якщо не застрягне в їхньому щиті.'});
-  const k2=npc('kid',kc,0,SCY[3],{scale:0.55,job:'circle',center:kc,rad:3.6,spd:3.4,ang:2.4,who:'Дівчинка',line:'А перси справді носять золото на голові?',reply:'Носять. Але золото не зупиняє стріл.'});
+  const k1=npc('kid',kc,0,SCY[2],{scale:0.6,job:'circle',center:kc,rad:3.6,spd:3.4,ang:0,who:'Хлопчик',line:LINE('camp.khlopchyk.02'),reply:LINE('camp.arhis.06')});
+  const k2=npc('kid',kc,0,SCY[3],{scale:0.55,job:'circle',center:kc,rad:3.6,spd:3.4,ang:2.4,who:'Дівчинка',line:LINE('camp.divchynka.01'),reply:LINE('camp.arhis.07')});
   G.kids=[k1,k2];
   dogs.push(makeDog('#7a5838',k1,1.6)); dogs.push(makeDog('#2e2620',null,0));
   { const d=makeDog('#9c8460',null,0); d.stay={x:CAMP.x+3.4,z:CAMP.z+1.6}; d.pos.set(d.stay.x,0,d.stay.z); d.facing=-2.2; d.lie=true; dogs.push(d); }
   // the seer by her yurt, with willow rods
   { const SY=G.seerYurt, sw=yWorld(SY,0,-2.4), sx=sw.x, sz=sw.z;
-    G.seer=npc('npc',{x:sx,z:sz},SY.f,{tunic:'#3e3a4a',pants:'#2a2630',skin:'#d0a07c',hat:'wrap',hatC:'#5a2a3a',belt:'#d9a441'},{job:'sit',who:'Віщунка',line:'Табіті шепоче твоє ім\'я, Аргісе. Сядь біля мого вогню.',quest:questSeer});
+    G.seer=npc('npc',{x:sx,z:sz},SY.f,{tunic:'#3e3a4a',pants:'#2a2630',skin:'#d0a07c',hat:'wrap',hatC:'#5a2a3a',belt:'#d9a441'},{job:'sit',who:'Віщунка',line:LINE('camp.vishchunka.01'),quest:questSeer});
     { const fw=yWorld(SY,0,0.4); G.seerFire={x:fw.x,z:fw.z,y:SY.top}; } }
   // elders' fire on the west side
   { const ef=C(-15,-1); addFire(ef.x,ef.z,0.3,{pit:true});
-    npc('npc',C(-15,1.4),Math.PI,{tunic:'#7a6a5a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#a89a80',belt:'#6a4426',beard:'#c8c0b0'},{job:'sit',who:'Старий воїн',line:'Я бачив, як мій батько гнав таврів у гори. Тепер твоя черга, Аргісе.',reply:'Я пам\'ятаю твої історії, діду.'});
+    npc('npc',C(-15,1.4),Math.PI,{tunic:'#7a6a5a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#a89a80',belt:'#6a4426',beard:'#c8c0b0'},{job:'sit',who:'Старий воїн',line:LINE('camp.staryi-voin.01'),reply:LINE('camp.arhis.08')});
     npc('npc',C(-17.3,-2.2),0.9,{tunic:'#5a4a3a',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#5a4a3a',belt:'#2a1d14',beard:'#d8d2c4'},{job:'sit'}); }
   // the worried mother
-  G.mother=npc('npc',C(-6,-15),0.4,{tunic:'#7a3a4a',pants:'#5a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#e8dcc0',belt:'#c9a227'},{who:'Мати',line:'Аргісе, допоможи! Мій син пропав.',quest:questKid});
+  G.mother=npc('npc',C(-6,-15),0.4,{tunic:'#7a3a4a',pants:'#5a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#e8dcc0',belt:'#c9a227'},{who:'Мати',line:LINE('camp.maty.01'),quest:questKid});
   // two warriors sparring, a fletcher at work
   npc('npc',C(5,-19),-0.6,SCY[3],{job:'spar',phase:0}); npc('npc',C(3.6,-17.2),2.55,SCY[0],{job:'spar',phase:1.4});
-  npc('npc',C(-9,-20),0.6,SCY[2],{job:'sew',who:'Майстер стріл',line:'Пір\'я з орлиного крила. Така стріла сама знає, куди летіти.',reply:'Дай мені десяток таких.'});
+  npc('npc',C(-9,-20),0.6,SCY[2],{job:'sew',who:'Майстер стріл',line:LINE('camp.maister-stril.01'),reply:LINE('camp.arhis.09')});
   // cats: on a wagon cover, by the cauldron, by the smithy, by the elder's fire
   { const w=CAMP_WAGONS[3]; makeCat(w.x,groundH(w.x,w.z)+w.top,w.z,w.a,null); }
   makeCat(CAMP.x-5.8,groundH(CAMP.x-5.8,CAMP.z+4.2),CAMP.z+4.2,0.8,'#d8b48a');
@@ -674,7 +674,7 @@ function buildCamp(){
   makeCat(CAMP.x-0.42,groundH(CAMP.x-0.42,CAMP.z-2.57),CAMP.z-2.57,0.2,null);
   // herdsman leading a horse from the pen out through the north gate to the herd and back
   const ring=[C(-17,8),C(-4,18),C(1,34),C(0,48),C(0,62),C(10,72),C(0,62),C(0,48),C(1,34),C(-4,18)];
-  const hd=npc('npc',ring[0],0,SCY[1],{job:'walk',path:ring,spd:1.7,who:'Пастух',line:'Стадо відженемо на північ, за річку. Перси його не знайдуть.',reply:'Женіть швидко. Їхні вершники вже близько.'});
+  const hd=npc('npc',ring[0],0,SCY[1],{job:'walk',path:ring,spd:1.7,who:'Пастух',line:LINE('camp.pastukh.01'),reply:LINE('camp.arhis.10')});
   hd.led=makeHorse('#8a6038','#2a1a10',null); hd.led.root.position.set(ring[0].x,groundH(ring[0].x,ring[0].z),ring[0].z-2); scene.add(hd.led.root);
   // props
   [C(-9.6,7.6),C(-10.8,5.8),C(-4.6,8.8),C(-11.6,3.4)].forEach(q=>prop.sack(q.x,q.z));
@@ -701,22 +701,22 @@ function buildCamp(){
   // racers: two young riders by the pen
   G.racers=[]; [['Колаксай','#8a3a2a','#6b4428'],['Ліпоксай','#5e6e3a','#a07850']].forEach((q,k)=>{ const p=C(-2+k*3.2,-24-k*1.5);
     const e=mkEnt('scy',p.x,p.z,Math.PI*0.85,{look:Object.assign({},SCY[k*2],{tunic:q[1],beard:null}),coat:q[2],mode:'idle',who:'Юний '+q[0],name:q[0]}); G.racers.push(e); });
-  G.racers[0].who='Юний Колаксай'; G.racers[0].line='Аргісе! Маю до тебе виклик.'; G.racers[0].quest=questRace; campNPC.push(G.racers[0]);
+  G.racers[0].who='Юний Колаксай'; G.racers[0].line=LINE('camp.kolaksai.01'); G.racers[0].quest=questRace; campNPC.push(G.racers[0]);
   // ---- more people: inside the yurts and around the camp ----
   { const inY=(Y,lx,lz)=>{ const w=yWorld(Y,lx,lz); return {x:w.x,z:w.z}; }, Yf=Y=>Y.f;
     const [Y1,Y2,Y3,Y4]=G.yurts;
-    npc('npc',inY(Y1,-2.2,-2.0),Yf(Y1)+0.5,{tunic:'#8a4a5a',pants:'#5a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#e8dcc0',belt:'#d9a441'},{job:'sew',who:'Дружина Спаргапіса',line:'Він не спав усю ніч. Думає про персів.',reply:'Я принесу йому добрі вісті.'});
-    const guard=npc('npc',inY(Y1,2.3,3.6),Yf(Y1)+Math.PI*0.75,{tunic:'#5a3a24',pants:'#3e4b57',skin:'#d0a07c',hat:'hood',hatC:'#3a2a20',belt:'#c9a227',beard:'#2a1a10'},{who:'Охоронець',line:'Батько чекає тебе, Аргісе. Заходь.',reply:'Дякую, брате.'}); guard.h.handR.add(weaponSpear(2.6,'#b9bec2'));
-    npc('kid',inY(Y2,1.6,-2.2),Yf(Y2)-0.5,{tunic:'#5a2a3a',pants:'#3a3028',skin:'#e0ad86',hat:'wrap',hatC:'#3e3a4a',belt:'#d9a441'},{scale:0.72,job:'sit',who:'Учениця віщунки',line:'Я вже вмію читати дим. Він каже, що ти повернешся.',reply:'Хай твій дим не бреше.'});
-    npc('npc',inY(Y3,-2.0,-2.6),Yf(Y3)+0.4,{sex:'f',tunic:'#6a5a8a',pants:'#5a4a3a',skin:'#d9a27a',hat:'wrap',hatC:'#d8c7a3',belt:'#e0b04a'},{job:'sit',who:'Молода мати',line:'Тихо, мала спить. Перси її не розбудять, правда?',reply:'Не розбудять. Обіцяю.'});
-    npc('npc',inY(Y3,1.75,-1.7),Yf(Y3)-0.6,{tunic:'#7a6a5a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#a89a80',belt:'#6a4426',beard:'#d8d2c4'},{job:'sit',who:'Дід Табіта',line:'Мій онук Табіт уперше їде так далеко від дому. Пильнуй його, він гарячий.',reply:'Пильнуватиму, діду.'});
-    const kc=inY(Y4,0,-0.8); npc('kid',kc,0,SCY[3],{scale:0.58,job:'circle',center:kc,rad:1.9,spd:2.2,ang:0}); npc('kid',kc,0,SCY[1],{scale:0.55,job:'circle',center:kc,rad:1.9,spd:2.2,ang:3.1,who:'Дівчинка',line:'Ми граємо в персів і скіфів! Я завжди скіф.',reply:'Правильно робиш.'});
+    npc('npc',inY(Y1,-2.2,-2.0),Yf(Y1)+0.5,{tunic:'#8a4a5a',pants:'#5a4a3a',skin:'#e0ad86',hat:'wrap',hatC:'#e8dcc0',belt:'#d9a441'},{job:'sew',who:'Дружина Спаргапіса',line:LINE('camp.druzhyna-sparhapisa.01'),reply:LINE('camp.arhis.11')});
+    const guard=npc('npc',inY(Y1,2.3,3.6),Yf(Y1)+Math.PI*0.75,{tunic:'#5a3a24',pants:'#3e4b57',skin:'#d0a07c',hat:'hood',hatC:'#3a2a20',belt:'#c9a227',beard:'#2a1a10'},{who:'Охоронець',line:LINE('camp.okhoronets.01'),reply:LINE('camp.arhis.12')}); guard.h.handR.add(weaponSpear(2.6,'#b9bec2'));
+    npc('kid',inY(Y2,1.6,-2.2),Yf(Y2)-0.5,{tunic:'#5a2a3a',pants:'#3a3028',skin:'#e0ad86',hat:'wrap',hatC:'#3e3a4a',belt:'#d9a441'},{scale:0.72,job:'sit',who:'Учениця віщунки',line:LINE('camp.uchenytsia-vishchunky.01'),reply:LINE('camp.arhis.13')});
+    npc('npc',inY(Y3,-2.0,-2.6),Yf(Y3)+0.4,{sex:'f',tunic:'#6a5a8a',pants:'#5a4a3a',skin:'#d9a27a',hat:'wrap',hatC:'#d8c7a3',belt:'#e0b04a'},{job:'sit',who:'Молода мати',line:LINE('camp.moloda-maty.01'),reply:LINE('camp.arhis.14')});
+    npc('npc',inY(Y3,1.75,-1.7),Yf(Y3)-0.6,{tunic:'#7a6a5a',pants:'#4a3d30',skin:'#c99070',hat:'hood',hatC:'#a89a80',belt:'#6a4426',beard:'#d8d2c4'},{job:'sit',who:'Дід Табіта',line:LINE('camp.did-tabita.01'),reply:LINE('camp.arhis.15')});
+    const kc=inY(Y4,0,-0.8); npc('kid',kc,0,SCY[3],{scale:0.58,job:'circle',center:kc,rad:1.9,spd:2.2,ang:0}); npc('kid',kc,0,SCY[1],{scale:0.55,job:'circle',center:kc,rad:1.9,spd:2.2,ang:3.1,who:'Дівчинка',line:LINE('camp.divchynka.02'),reply:LINE('camp.arhis.16')});
     // outside
-    const gr=C(9,-40); npc('npc',gr,Math.PI*0.9,{tunic:'#d8c7a3',pants:'#8a7a5a',skin:'#d9a27a',hat:'wrap',hatC:'#30508f',belt:'#30508f',beard:'#3a2414'},{who:'Грек Ніканор',line:'Вино з Ольвії, олія, мальовані чаші! Для героя ціна особлива.',reply:'Після походу, Ніканоре. Тепер не до вина.'});
+    const gr=C(9,-40); npc('npc',gr,Math.PI*0.9,{tunic:'#d8c7a3',pants:'#8a7a5a',skin:'#d9a27a',hat:'wrap',hatC:'#30508f',belt:'#30508f',beard:'#3a2414'},{who:'Грек Ніканор',line:LINE('camp.hrek-nikanor.01'),reply:LINE('camp.arhis.17')});
     npc('npc',C(-12,-31),0.6,SCY[0],{job:'spar'}); npc('npc',C(-10.4,-29.4),3.75,SCY[2],{job:'spar'});
-    npc('npc',C(-2,46),0,WL[2],{job:'walk',path:[C(-2,46),C(-1,30),C(-3,8),C(-1,30)],spd:1.4,jug:true,who:'Жінка з кізяками',line:'Кізяки сухі, вогонь буде гарячий.',reply:'Добре, що хоч гній у нас не забере перс.'});
-    const pr=[]; for(let i=0;i<8;i++){ const a=i/8*TAU; pr.push(C(-25+Math.sin(a)*9.2,4+Math.cos(a)*9.2)); } npc('npc',pr[0],0,{tunic:'#4e5e34',pants:'#3a4650',skin:'#d9a27a',hat:'hood',hatC:'#5a3a22',belt:'#c9a227'},{job:'walk',path:pr,spd:1.6,who:'Об\'їждчик',line:'Цей сивий жеребець ще дикий. Через тиждень буде як вітер.',reply:'Через тиждень ми будемо далеко, брате.'});
-    const pk=C(14,26); const boy=npc('kid',pk,0,SCY[0],{scale:0.56,job:'circle',center:pk,rad:2.4,spd:2.6,ang:1,who:'Малий Скіл',line:'Дивись, Аргісе, моє цуценя вже гарчить на персів!',reply:'Справжній вовкодав виросте.'}); dogs.push(makeDog('#d8b48a',boy,1.1));
+    npc('npc',C(-2,46),0,WL[2],{job:'walk',path:[C(-2,46),C(-1,30),C(-3,8),C(-1,30)],spd:1.4,jug:true,who:'Жінка з кізяками',line:LINE('camp.zhinka-z-kiziakamy.01'),reply:LINE('camp.arhis.18')});
+    const pr=[]; for(let i=0;i<8;i++){ const a=i/8*TAU; pr.push(C(-25+Math.sin(a)*9.2,4+Math.cos(a)*9.2)); } npc('npc',pr[0],0,{tunic:'#4e5e34',pants:'#3a4650',skin:'#d9a27a',hat:'hood',hatC:'#5a3a22',belt:'#c9a227'},{job:'walk',path:pr,spd:1.6,who:'Об\'їждчик',line:LINE('camp.obizhdchyk.01'),reply:LINE('camp.arhis.19')});
+    const pk=C(14,26); const boy=npc('kid',pk,0,SCY[0],{scale:0.56,job:'circle',center:pk,rad:2.4,spd:2.6,ang:1,who:'Малий Скіл',line:LINE('camp.malyi-skil.01'),reply:LINE('camp.arhis.20')}); dogs.push(makeDog('#d8b48a',boy,1.1));
     // the blind singer: a hidden quest, no marker over his head
     const bp=C(-36,64); addFire(bp.x+1.6,bp.z+0.6,0.2,{pit:true,smoke:false});
     G.bard=npc('npc',bp,0.9,{tunic:'#5a4a3a',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#2a1d14',belt:'#6a4426',beard:'#e2d8c0'},{job:'sit',who:'Сліпий співець',quest:questBard}); }
@@ -724,6 +724,6 @@ function buildCamp(){
   for(let i=0;i<16;i++) sheep(CAMP.x-30+rand(-8,8),CAMP.z+90+rand(-5,5),Math.random()<0.2?'#4a3e34':'#e8e0cc');
   // the clan's horse herd grazing outside the ring
   for(let i=0;i<5;i++){ const H=makeHorse(['#6b4428','#8a6a48','#3a2a20','#a07850','#5a4030'][i],'#1a120c',null); const x=CAMP.x+18+rand(-9,9), z=CAMP.z+78+rand(-6,6); H.root.position.set(x,groundH(x,z),z); H.root.rotation.y=rand(0,TAU); scene.add(H.root); campNPC.push({grazeHorse:H}); }
-  npc('kid',C(-22,85),0.9,SCY[1],{scale:0.62,job:'sit',who:'Пастушок',line:'Вівці бояться твого коня, Аргісе. Об\'їжджай нас.',reply:'Добре, малий. Пильнуй отару.'});
+  npc('kid',C(-22,85),0.9,SCY[1],{scale:0.62,job:'sit',who:'Пастушок',line:LINE('camp.pastushok.01'),reply:LINE('camp.arhis.21')});
   dogs.push((()=>{ const d=makeDog('#b0a389',null,0); d.stay={x:CAMP.x-14,z:CAMP.z+70}; d.pos.set(d.stay.x,0,d.stay.z); return d; })());
 }

@@ -21,7 +21,7 @@ const MD_LINE=[
   [/^(home\.(zaryna|sparhapis\.04|bort\.0[1-6]|atei|palak)|return\.(lada\.[1-9]|tur\.0[4-7]|arhis\.(1[01]|15)|arshak)|crossing\.(lada|zaryna|palak)|story\.(zaryna|bort)|long-road\.(slipyi-spivets|arhis\.(05|07|08|10)))/,'warm'],
   [/^ash\.arhis\.(0[2-8]|19)|^ash\.toksaris|^starless\.(arhis|sparhapis|syvokosyi)|^forest\.syvokosyi|^forest\.arhis|^return\.sparhapis/,'grave'],
   [/^ash\.(voin|rozizd)|^starless\.(vartovyi|bort\.08|arhis\.(06|14))|^long-road\.(tabit\.0[126])/,'anger'],
-  [/^long-road\.bizhenka\.01|^remains\.pohonych|^crossing\.toksaris\.0[12]/,'fear'],[/^(ash|remains|starless|return|order|steppe)\./,'grave'],[/^work\.arhis\.(14|22|23)|^ploughmen\.arhis\.15/,'weary'],[/^(work|ploughmen|games|camplife|village)\./,'warm']];
+  [/^long-road\.bizhenka\.01|^remains\.pohonych|^crossing\.toksaris\.0[12]/,'fear'],[/^(ash|remains|starless|return|order|steppe)\./,'grave'],[/^work\.arhis\.(14|22|23)|^ploughmen\.arhis\.15/,'weary'],[/^(work|ploughmen|games|camplife|village|camp)\./,'warm']];
 const MD_WORD=[[/загину|помер|мертв|смерт|хорон|попіл|втрат|не чекай|прощав|болить|плач|кров/i,'grief'],[/рятуй|боюс|страшн|тікай|горить/i,'fear'],[/вбий|вбити|ворог|зрад|помст|дарі|стій!|до зброї|перси/i,'stern'],[/дякую|радіє|радий|сміх|смієш|співа|гарн|молодець|добрий хліб|додому|синоч|любл|ха!/i,'warm']];
 let MD_ID=null;
 function moodOf(text){ if(!MD_ID){ MD_ID=new Map(); for(const k in DLG.lines) if(!MD_ID.has(DLG.lines[k])) MD_ID.set(DLG.lines[k],k); } const id=MD_ID.get(text)||''; let n=''; for(const [re,q] of MD_LINE) if(re.test(id)){ n=q; break; } if(!n) for(const [re,q] of MD_WORD) if(re.test(text)){ n=q; break; } const m=Object.assign({},MD[n||'calm']); m.name=n||'calm';
@@ -32,7 +32,8 @@ let LIP=null; const LIP0={K:[]};
 const saidT=()=>LIP?LIP.dur-sayTimer:0, sayingNow=()=>LIP&&sayTimer>0.02&&SAYING===LIP.who&&saidT()<LIP.len+0.25;
 const whoOf=h=>h===P.h?'Аргіс':h.cfg&&h.cfg.who;
 function entSaying(who){ if(who==='Аргіс') return P; if(G.talk&&G.talk.e&&(G.talk.e.who===who||whoOf(G.talk.e.h||{})===who)) return G.talk.e; let b=null, d=16; for(const e of ents){ if(e.dead||!e.h||!(e.who===who||whoOf(e.h)===who)) continue; const l=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z); if(l<d){ d=l; b=e; } } return b; }
-{ const _s=sayShow; sayShow=function(who,text,dur){ _s(who,text,dur); LIP=lipsOf(text,sayTimer,FEAT.voiceLen(text)); LIP.who=who; LIP.dur=sayTimer; LIP.text=text; LIP.mood=moodOf(text); LIP.seed=0; for(let i=0;i<text.length;i++) LIP.seed=(LIP.seed*31+text.charCodeAt(i))%9973; LIP.e=entSaying(who); LIP.n=0; }; }
+function lipSet(who,text){ LIP=lipsOf(text,sayTimer,FEAT.voiceLen(text,who)); LIP.who=who; LIP.dur=sayTimer; LIP.text=text; LIP.mood=moodOf(text); LIP.seed=0; for(let i=0;i<text.length;i++) LIP.seed=(LIP.seed*31+text.charCodeAt(i))%9973; LIP.e=entSaying(who); LIP.n=0; }
+{ const _s=sayShow; sayShow=function(who,text,dur){ _s(who,text,dur); lipSet(who,text); }; }
 const BABBLE=lipsOf('То я йому й кажу: бери вола, доки не передумав. А він стоїть, мовчить, і тільки люлею ворушить. Ну й що ти з таким зробиш? Поїхали ми далі, аж під вечір дивимось, він за нами йде, і віл із ним.',14);
 
 /* ---------- where the eyes go ---------- */
