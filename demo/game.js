@@ -146,7 +146,7 @@ function applyQuality(level){ level=clamp(level,0,4); const prev=QUAL.level; QUA
   // the same ~1.5 M triangles even at the lowest level. Feather grass thins out (alpha cards cost the most fill on
   // integrated GPUs) and the FoliMesh shrubs stop casting shadows below the top two levels.
   { const gd=[1,1,0.75,0.55,0.4][level]; if(QUAL.grassDens!==gd){ QUAL.grassDens=gd; if(QUAL.onGrass) QUAL.onGrass(); }
-    if(level!==prev||!QUAL.shrubSh){ QUAL.shrubSh=true; const cs=level<2; scene.traverse(o=>{ if(o.isInstancedMesh&&o.material&&/^(hazel|gooseberry)_/.test(o.material.name||'')) o.castShadow=cs; }); } }
+    if(level!==prev||!QUAL.shrubSh){ QUAL.shrubSh=true; const cs=level<2; scene.traverse(o=>{ if(o.isInstancedMesh&&o.material&&/^hazel_/.test(o.material.name||'')) o.castShadow=cs; }); } }
   const sh=level<4; if(sun.castShadow!==sh) sun.castShadow=sh; QUAL.shEvery=level<=2?2:3; renderer.shadowMap.autoUpdate=QUAL.shEvery===1; renderer.shadowMap.needsUpdate=true;
   if(level!==prev) QUAL.held=0;
   finRes(); }
@@ -220,13 +220,6 @@ const SELO={x:LND.x+75,z:190,R:37,wall:33.5,gates:[-1.45,0.25],field:{x0:LND.x,x
   /* pits, the oven, the threshing floor: place and radius */ pits:[[-5,-6.5,1.3],[-1.6,-8.6,1.3],[2.2,-6.4,1.3],[5,-9,1.3],[-7.6,-10,1.3],[-9.3,-10.6,1.2],[3,10,1.7],[13.4,-8.6,3.8]],
   /* houses: place in the frame of the village, length, depth */ huts:[[-19,1,8.6,5.6,0],[-9,20.5,7.2,5.0,1],[10,20.5,6.6,4.8,1],[-9,-20.5,8.0,5.2,1],[11,-20.5,6.4,4.8,1],[1.4,-22.6,5.6,4.4,1]]}; ARENA_EXCL.push(SELO);
 /* a clear spot in the ravine: no tall grass, the ground stays as it is (act III, 67g) */
-/* a trunk: a foot spread into roots, a bend, boughs that go up into the crown; the bark is cut by long cracks */
-function trunkGeo(){ const P=[], U=[], I=[], tube=(pts,rad,ns,flare)=>{ const b=P.length/3; for(let i=0;i<pts.length;i++){ const t=i/(pts.length-1), d=new V().subVectors(pts[Math.min(i+1,pts.length-1)],pts[Math.max(i-1,0)]).normalize(), X=new V(1,0,0).addScaledVector(d,-d.x).normalize(), Z=new V().crossVectors(X,d); for(let k=0;k<=ns;k++){ const a=k/ns*Math.PI*2, r=rad(t,a), c=pts[i], cx=Math.cos(a)*r, cz=Math.sin(a)*r; P.push(c.x+X.x*cx+Z.x*cz,c.y+X.y*cx+Z.y*cz,c.z+X.z*cx+Z.z*cz); U.push(k/ns*(flare?2:1),t*(flare?2:1)); } } const w=ns+1; for(let i=0;i<pts.length-1;i++) for(let k=0;k<ns;k++){ const q=b+i*w+k; I.push(q,q+w,q+1,q+1,q+w,q+w+1); } };
-  const H=[]; for(let i=0;i<=11;i++){ const t=i/11, h=t*t*0.45+t*0.55; H.push(new V(0.07*Math.sin(h*3.1),-1.55+h*2.95,0.05*Math.sin(h*4.3+1)-0.042)); }
-  tube(H,(t,a)=>{ const f=Math.pow(Math.max(0,1-t*2.3),2.4); return (0.215-0.085*t)*(1+0.07*Math.sin(a*3+t*5)+0.04*Math.sin(a*7-t*9))+f*(0.10+0.13*Math.pow(Math.max(0,Math.cos(a*2.5+0.6)),2)); },16,true);
-  for(const [h,a,l,r] of [[0.55,0.4,1.35,0.07],[0.80,2.5,1.25,0.065],[1.0,4.4,1.3,0.075],[1.25,5.7,1.0,0.055]]){ const o=new V(0.05,h,0), q=[]; for(let i=0;i<5;i++){ const t=i/4, d=l*0.62*Math.pow(t,0.85); q.push(new V(o.x+Math.sin(a+t*0.4)*d,o.y+l*(0.35*t+0.4*t*t),o.z+Math.cos(a+t*0.4)*d)); } tube(q,t=>r*(1-0.62*t),7,false); }
-  const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P,3)); g.setAttribute('uv',new T3.Float32BufferAttribute(U,2)); g.setIndex(I); g.computeVertexNormals(); return g; }
-function barkMat(){ const mk=(hgt)=>{ const c=document.createElement('canvas'); c.width=128; c.height=256; const x=c.getContext('2d'), r=mulberry(77); x.fillStyle=hgt?'#999':'#6d5b49'; x.fillRect(0,0,128,256); for(let i=0;i<150;i++){ const u=r()*128, v=r()*256, l=26+r()*60, w=1.2+r()*3.2, d=r(); for(const o of [-128,0,128]) for(const q of [-256,0,256]){ x.strokeStyle=hgt?'rgba(0,0,0,.55)':'rgba(44,33,24,'+(0.35+d*0.35)+')'; x.lineWidth=w; x.beginPath(); x.moveTo(u+o,v+q); x.bezierCurveTo(u+o+6*(d-0.5),v+q+l*0.3,u+o-9*(d-0.5),v+q+l*0.6,u+o+4*(d-0.5),v+q+l); x.stroke(); x.strokeStyle=hgt?'rgba(255,255,255,.35)':'rgba(140,120,98,.30)'; x.lineWidth=1; x.beginPath(); x.moveTo(u+o+w*0.8,v+q); x.lineTo(u+o+w*0.8,v+q+l*0.9); x.stroke(); } } const t=new T3.CanvasTexture(c); t.wrapS=t.wrapT=T3.RepeatWrapping; if(!hgt) t.colorSpace=T3.SRGBColorSpace; t.anisotropy=4; return t; }; return new T3.MeshStandardMaterial({map:mk(false),bumpMap:mk(true),bumpScale:2.2,roughness:0.95}); }
 /* RAVSPOT: where Bort dies; (150, the near bank): the landing before the bridge on the Danube (51-scorched-steppe.js); no wild bushes in either */
 const RAVSPOT={x:-94,z:-59,R:3.8,soft:true}; ARENA_EXCL.push(RAVSPOT,{x:158,z:28,R:4.4,soft:true},{x:-140,z:-186,R:9,soft:true},{x:160,z:470,R:14,soft:true},{x:PCAMP.x,z:PCAMP.z-31,R:7.5,soft:true},{x:-63,z:143,R:12,soft:true},{x:56,z:292,R:7.5,soft:true},{x:8224.6,z:187.4,R:3.4,soft:true},{x:8227.6,z:176.5,R:4.4,soft:true},{x:49.5,z:281,R:4.6,soft:true});
 const LROAD=[{x:-8,z:-196},{x:-16,z:-120},{x:-6,z:-40},{x:-15,z:50},{x:-9,z:130},{x:-11,z:198},{x:20,z:198.5},{x:42,z:194}], LDOWN=[{x:-11,z:198},{x:-38,z:214},{x:-60,z:221},{x:-80,z:223}], WROAD=[{x:44,z:414},{x:104,z:396},{x:160,z:398},{x:236,z:392}];
@@ -336,6 +329,7 @@ function cloudify(sh,instanced){ sh.uniforms.uBurn=BURN_U.uBurn; sh.uniforms.uCl
   sh.vertexShader='varying vec2 vCloudP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+(instanced?'#ifdef USE_INSTANCING\n vCloudP=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xz;\n#else\n vCloudP=(modelMatrix*vec4(transformed,1.0)).xz;\n#endif':' vCloudP=(modelMatrix*vec4(transformed,1.0)).xz;'));
   sh.fragmentShader=CLOUD_GLSL+'\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=1.0-cloudShade(vCloudP); vec2 bq=vCloudP+vec2(sin(vCloudP.y*1.9)+sin(vCloudP.y*0.73+vCloudP.x),sin(vCloudP.x*1.7)+sin(vCloudP.x*0.81-vCloudP.y))*0.75; vec4 brn=texture2D(uBurn,'+BURN_UV('bq')+'); float ashN=texture2D(uCloudTex,vCloudP*0.0137).r*0.40+texture2D(uCloudTex,mat2(0.79,0.61,-0.61,0.79)*vCloudP*0.053).r*0.38+texture2D(uCloudTex,mat2(0.42,-0.91,0.91,0.42)*vCloudP*0.171).r*0.22; vec3 ashC=mix(vec3(0.021,0.017,0.014)*(0.6+diffuseColor.g*2.0),vec3(0.115,0.104,0.092)*(0.55+diffuseColor.g*1.6),smoothstep(0.42,0.78,ashN)*(1.0-brn.g)); diffuseColor.rgb=mix(diffuseColor.rgb,ashC,brn.r*0.93);')
     .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=vec3(1.0,0.3,0.05)*smoothstep(0.7,1.0,brn.g)*0.3+vec3(1.0,0.2,0.02)*brn.g*0.5*smoothstep(0.7,0.95,fract(sin(dot(floor(vCloudP*11.0),vec2(12.9898,78.233)))*43758.5453))*smoothstep(-0.2,0.9,sin(vCloudP.x*2.3+sin(vCloudP.y*1.7)*2.0)*sin(vCloudP.y*2.9+sin(vCloudP.x*1.3)*2.0))*1.7;').replace('#include <common>','#include <common>\nuniform sampler2D uBurn;'); }
+const LONE={trees:[],bushes:[]};
 let GRASS_UPDATE=()=>{}, RIDGE=null, GROUND_MESH=null;
 const WIND_DIR=new V(0.86,0,0.5).normalize();
 const obstacles=[];
@@ -439,20 +433,9 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     const rg=new T3.BufferGeometry(); rg.setAttribute('position',new T3.Float32BufferAttribute(pos,3)); rg.setAttribute('color',new T3.Float32BufferAttribute(col,3));
     const ridge=new T3.Mesh(rg,new T3.MeshBasicMaterial({vertexColors:true,fog:false,side:T3.DoubleSide})); ridge.renderOrder=-9; scene.add(ridge); RIDGE=ridge; }
   // forest-steppe near the ravine
-  const trunk=mat('#4a3424'), CROWNS=[], TRUNKS=[], ROCKS=[];
-  // a crown: leafy sprays standing out of a dark round heart; every normal looks away from the centre, so the light rolls over it softly
-  const crownGeo=(()=>{ const P0=[], N0=[], U0=[], C0=[], n=new V(), a=new V(), b=new V(), c=new V(), up=new V(0,1,0);
-    for(let k=0;k<46;k++){ const y=1-2*(k+0.5)/46, th=k*2.39996, rr=Math.sqrt(1-y*y); n.set(Math.cos(th)*rr,y,Math.sin(th)*rr); const lump=0.86+0.2*Math.sin(th*2+y*3), sz=rand(0.34,0.5);
-      c.copy(n).multiplyScalar(0.72*lump); c.y=c.y*0.78+0.16; a.crossVectors(up,n).normalize(); b.crossVectors(n,a); const tw=rand(0,TAU), ax=a.clone().multiplyScalar(Math.cos(tw)).addScaledVector(b,Math.sin(tw)), bx=b.clone().multiplyScalar(Math.cos(tw)).addScaledVector(a,-Math.sin(tw)).addScaledVector(n,rand(-0.5,0.5)).normalize();
-      const sh=(0.62+0.38*clamp((n.y+0.7)/1.4,0,1))*rand(0.88,1.08), q=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
-      for(const [u,v] of q){ P0.push(c.x+(ax.x*u+bx.x*v)*sz,c.y+(ax.y*u+bx.y*v)*sz,c.z+(ax.z*u+bx.z*v)*sz); N0.push(n.x,n.y*0.8+0.25,n.z); U0.push(u*0.5+0.5,v*0.5+0.5); C0.push(sh,sh,sh); } }
-    const core=new T3.IcosahedronGeometry(0.6,1), cp=core.attributes.position; for(let i=0;i<cp.count;i++){ P0.push(cp.getX(i),cp.getY(i)*0.78+0.14,cp.getZ(i)); N0.push(cp.getX(i),cp.getY(i),cp.getZ(i)); U0.push(0.5,0.5); C0.push(0.38,0.4,0.36); }
-    const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setAttribute('normal',new T3.Float32BufferAttribute(N0,3)); g.setAttribute('uv',new T3.Float32BufferAttribute(U0,2)); g.setAttribute('color',new T3.Float32BufferAttribute(C0,3)); return g; })();
-  const crownTex=canvasTex(128,128,(x,w,h)=>{ x.clearRect(0,0,w,h); for(let i=0;i<120;i++){ const a=Math.random()*TAU, r=Math.sqrt(Math.random())*w*0.43, px=w/2+Math.cos(a)*r, py=h/2+Math.sin(a)*r, v=Math.random(); x.save(); x.translate(px,py); x.rotate(a+rand(-0.8,0.8)); x.fillStyle=v<0.35?'#6f7f3a':v<0.75?'#8a9a48':'#a5ad5c'; x.beginPath(); x.ellipse(0,0,rand(6,10),rand(2.6,4.2),0,0,TAU); x.fill(); x.strokeStyle='rgba(50,60,24,.45)'; x.lineWidth=0.7; x.beginPath(); x.moveTo(-7,0); x.lineTo(7,0); x.stroke(); x.restore(); }
-    x.fillStyle='#8a9a48'; x.beginPath(); x.arc(w/2,h/2,7,0,TAU); x.fill(); });
+  const CROWNS=[], TRUNKS=[], ROCKS=[];
   // the balls of leaves are drawn together, so a grove costs a few draw calls rather than hundreds
   function bushMesh(){ const g=new T3.Object3D(); g.rotation.y=rand(0,TAU); g.isCrown=true; CROWNS.push(g); return g; }
-  function sideCrowns(c){ const a0=rand(0,TAU); for(let k=0;k<3;k++){ const q=bushMesh(), a=a0+k*2.1+rand(-0.4,0.4), r=c.scale.x*rand(0.45,0.7); q.scale.copy(c.scale).multiplyScalar(rand(0.5,0.72)); q.position.set(c.position.x+Math.sin(a)*r,c.position.y+(k===0?0.75:rand(-0.5,0.1))*c.scale.y,c.position.z+Math.cos(a)*r); } }
   function instAll(L,geo,m,tint,shadow){ if(!L.length) return; const im=new T3.InstancedMesh(geo,m,L.length); L.forEach((o,i)=>{ o.updateMatrix(); im.setMatrixAt(i,o.matrix); if(tint) im.setColorAt(i,tint()); }); im.castShadow=shadow; im.receiveShadow=true; chunkStatic(im); }
   // a bush blocks the way about as wide as its leaves reach: the leaf balls spread ~0.6 m from the centre, ~0.6 m in radius
   const bushR=b=>0.75*Math.max(b.scale.x,b.scale.z);
@@ -462,7 +445,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     const nx=0.79*side, nz=0.61*side; const off=rand(9,16);
     const x=bx+nx*off+rand(-2,2), z=bz+nz*off+rand(-2,2), y=groundH(x,z); if(Math.hypot(x-150,z-riverZ(150)+16)<21||Math.hypot(x-RAVSPOT.x,z-RAVSPOT.z)<8) continue;
     if(Math.random()<0.35){ const tr=new T3.Object3D(); TRUNKS.push(tr); tr.position.set(x,y+1.3,z); 
-      const cr=bushMesh(); cr.scale.set(1.8,1.6,1.8); cr.position.set(x,y+3.2,z); sideCrowns(cr);  obstacles.push({x,z,r:0.5}); }
+      obstacles.push({x,z,r:0.5}); }
     else { const b=bushMesh(); b.scale.set(rand(0.9,1.6),rand(0.6,1.0),rand(0.9,1.6)); b.position.set(x,y+0.4,z);  obstacles.push({x,z,r:bushR(b)}); }
   }
   // stone idols: on the lookout kurgan and on the ancestors' shrine by the road
@@ -480,7 +463,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   // groves and willows along the river banks
   for(let i=0;i<110;i++){ const x=rand(-230,230); if(Math.abs(x-FORD.x)<12) continue; const side=Math.random()<0.5?-1:1, z=riverZ(x)+side*rand(11,19), y=groundH(x,z); if(Math.hypot(x-150,z-riverZ(150)+16)<21||Math.hypot(x-RAVSPOT.x,z-RAVSPOT.z)<8) continue;
     if(Math.random()<0.4){ const tr=new T3.Object3D(); TRUNKS.push(tr); tr.position.set(x,y+1.4,z); 
-      const cr=bushMesh(); cr.scale.set(rand(1.6,2.4),rand(1.5,2.2),rand(1.6,2.4)); cr.position.set(x,y+3.4,z); sideCrowns(cr);  obstacles.push({x,z,r:0.5}); }
+      obstacles.push({x,z,r:0.5}); }
     else { const b=bushMesh(); b.scale.set(rand(1,1.8),rand(0.6,1.1),rand(1,1.8)); b.position.set(x,y+0.4,z);  obstacles.push({x,z,r:bushR(b)}); } }
   // a few lonely trees and bushes in the steppe
   for(let i=0;i<0;i++){ const x=rand(-200,200), z=rand(-180,530); if(Math.hypot(x-CAMP.x,z-CAMP.z)<100||Math.hypot(x-PCAMP.x,z-PCAMP.z)<40||trailDist(x,z)<6||Math.abs(z-riverZ(x))<14) continue; const y=groundH(x,z);
@@ -489,9 +472,10 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   for(let i=0;i<150;i++){ const x=rand(-210,210), z=rand(-200,540); if(Math.hypot(x-CAMP.x,z-CAMP.z)<60||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<26||Math.hypot(x-PCAMP.x,z-PCAMP.z)<24||Math.abs(z-riverZ(x))<10||ARENA_EXCL.some(q=>Math.hypot(x-q.x,z-q.z)<q.R+4)) continue;
     const s=new T3.Object3D(); ROCKS.push(s); s.scale.set(rand(0.3,0.9),rand(0.2,0.5),rand(0.3,0.8)); s.position.set(x,groundH(x,z),z); s.rotation.y=rand(0,TAU); }
   /* the tree over the place in the ravine: it stands behind the back of him who sits there, and its crown is above, not before the eyes */
-  { const f=0.35, x=RAVSPOT.x-Math.sin(f)*0.72, z=RAVSPOT.z-Math.cos(f)*0.72, y=groundH(x,z), tr=new T3.Object3D(); tr.position.set(x,y+1.35,z); tr.rotation.y=0.7; tr.scale.set(1.35,1.05,1.35); TRUNKS.push(tr); const cr=bushMesh(); cr.scale.set(2.2,1.7,2.2); cr.position.set(x,y+3.9,z); sideCrowns(cr); obstacles.push({x,z,r:0.4}); }
-  { const cm=new T3.MeshLambertMaterial({map:crownTex,vertexColors:true,alphaTest:0.42,side:T3.DoubleSide}); windify(cm,5); instAll(CROWNS,crownGeo,cm,()=>new T3.Color().setHSL(rand(0.12,0.24),rand(0.2,0.45),rand(0.62,0.8)),true); }
-  instAll(TRUNKS,trunkGeo(),barkMat(),null,true); instAll(ROCKS,rock,stone,null,true);
+  { const f=0.35, x=RAVSPOT.x-Math.sin(f)*0.72, z=RAVSPOT.z-Math.cos(f)*0.72, y=groundH(x,z), tr=new T3.Object3D(); tr.position.set(x,y+1.35,z); tr.rotation.y=0.7; tr.scale.set(1.35,1.05,1.35); TRUNKS.push(tr); obstacles.push({x,z,r:0.4}); }
+  /* the trees and bushes themselves are grown in 04-scenery.js, when their rules are known */
+  for(const t of TRUNKS) LONE.trees.push({x:t.position.x,z:t.position.z}); for(const c of CROWNS) LONE.bushes.push({x:c.position.x,z:c.position.z,w:Math.max(c.scale.x,c.scale.z),h:c.scale.y});
+  instAll(ROCKS,rock,stone,null,true);
 })();
 
 /* ================= Particles ================= */
@@ -564,8 +548,8 @@ function updateFires(dt,time){
 
 /* ================= Trees of the steppe valleys, grown by rule: a trunk that forks, and sprays of leaves on the outer twigs ================= */
 const TREE_T={}, TREE_N=(()=>{ try{ return /high|ultra/.test(localStorage.getItem('volya_quality')||'')?2:1; }catch(err){ return 1; } })();
-function leafTex(kind){ if(TREE_T[kind]) return TREE_T[kind]; const r=mulberry(kind.length*51), W=256; const t=TREE_T[kind]=canvasTex(W,W,(c)=>{ c.clearRect(0,0,W,W); const pal={oak:[[74,84,36],[92,100,44],[108,104,48],[58,70,30]],willow:[[112,122,88],[132,138,102],[92,106,70],[146,148,112]],poplar:[[96,106,46],[122,122,52],[80,94,40],[140,128,56]]}[kind];
-    const leaf=(x,y,a,l,w,q)=>{ c.save(); c.translate(x,y); c.rotate(a); const k=0.8+r()*0.4; c.fillStyle='rgb('+q.map(v=>Math.min(255,v*k)|0).join(',')+')'; c.beginPath(); if(kind==='oak'){ c.moveTo(0,0); for(let i=1;i<=4;i++) c.quadraticCurveTo(l*(i-0.7)/4,w*(0.9+0.3*Math.sin(i)),l*i/4,w*0.45*(1-i/5)); for(let i=4;i>=1;i--) c.quadraticCurveTo(l*(i-0.4)/4,-w*(0.9+0.3*Math.sin(i)),l*(i-1)/4,-w*0.4*(1-i/6)); } else if(kind==='willow'){ c.moveTo(0,0); c.quadraticCurveTo(l*0.45,w,l,0); c.quadraticCurveTo(l*0.45,-w,0,0); } else { c.moveTo(0,0); c.quadraticCurveTo(l*0.1,w*1.3,l*0.45,w*0.9); c.lineTo(l,0); c.lineTo(l*0.45,-w*0.9); c.quadraticCurveTo(l*0.1,-w*1.3,0,0); } c.fill(); c.strokeStyle='rgba(30,30,10,.25)'; c.lineWidth=1; c.beginPath(); c.moveTo(0,0); c.lineTo(l*0.9,0); c.stroke(); c.restore(); };
+function leafTex(kind){ if(TREE_T[kind]) return TREE_T[kind]; const r=mulberry(kind.length*51), W=256; const t=TREE_T[kind]=canvasTex(W,W,(c)=>{ c.clearRect(0,0,W,W); const pal={oak:[[74,84,36],[92,100,44],[108,104,48],[58,70,30]],willow:[[112,122,88],[132,138,102],[92,106,70],[146,148,112]],poplar:[[96,106,46],[122,122,52],[80,94,40],[140,128,56]],hazel:[[70,88,38],[88,104,46],[106,112,52],[58,76,34]]}[kind];
+    const leaf=(x,y,a,l,w,q)=>{ c.save(); c.translate(x,y); c.rotate(a); const k=0.8+r()*0.4; c.fillStyle='rgb('+q.map(v=>Math.min(255,v*k)|0).join(',')+')'; c.beginPath(); if(kind==='oak'){ c.moveTo(0,0); for(let i=1;i<=4;i++) c.quadraticCurveTo(l*(i-0.7)/4,w*(0.9+0.3*Math.sin(i)),l*i/4,w*0.45*(1-i/5)); for(let i=4;i>=1;i--) c.quadraticCurveTo(l*(i-0.4)/4,-w*(0.9+0.3*Math.sin(i)),l*(i-1)/4,-w*0.4*(1-i/6)); } else if(kind==='willow'){ c.moveTo(0,0); c.quadraticCurveTo(l*0.45,w,l,0); c.quadraticCurveTo(l*0.45,-w,0,0); } else if(kind==='hazel'){ c.moveTo(0,0); c.bezierCurveTo(l*0.05,w*1.1,l*0.55,w*1.35,l*0.86,w*0.55); c.lineTo(l,0); c.lineTo(l*0.86,-w*0.55); c.bezierCurveTo(l*0.55,-w*1.35,l*0.05,-w*1.1,0,0); } else { c.moveTo(0,0); c.quadraticCurveTo(l*0.1,w*1.3,l*0.45,w*0.9); c.lineTo(l,0); c.lineTo(l*0.45,-w*0.9); c.quadraticCurveTo(l*0.1,-w*1.3,0,0); } c.fill(); c.strokeStyle='rgba(30,30,10,.25)'; c.lineWidth=1; c.beginPath(); c.moveTo(0,0); c.lineTo(l*0.9,0); c.stroke(); c.restore(); };
     /* a spray: a few twigs from the bottom edge fanning out, leaves along them */
     for(let b=0;b<9;b++){ const a=-Math.PI/2+(b/8-0.5)*2.1, L=118+r()*70; let x=128, y=236; c.strokeStyle='rgba(70,54,36,.9)'; c.lineWidth=2.4; c.beginPath(); c.moveTo(x,y); const ex=x+Math.cos(a)*L, ey=y+Math.sin(a)*L; c.quadraticCurveTo((x+ex)/2+r()*16-8,(y+ey)/2,ex,ey); c.stroke(); const n=kind==='willow'?17:13; for(let i=2;i<=n;i++){ const u=i/n, px=x+(ex-x)*u, py=y+(ey-y)*u, s=i%2?1:-1, l=(kind==='willow'?34:kind==='oak'?32:25)*(0.75+r()*0.5); leaf(px,py,a+s*(0.5+r()*0.8),l,kind==='willow'?4.6:kind==='oak'?10:9.5,pal[(r()*4)|0]); } } });
   t.colorSpace=T3.SRGBColorSpace; return t; }
@@ -591,6 +575,17 @@ function treeParts(kind,seed){ const r=mulberry(seed*97+kind.length), K={oak:{h:
   const lm=new T3.MeshStandardMaterial({map:leafTex(kind),alphaTest:0.42,side:T3.DoubleSide,vertexColors:true,roughness:0.9,color:new T3.Color(1.45,1.45,1.3)}), bk=barkTex(), bm=new T3.MeshStandardMaterial({map:bk,bumpMap:TREE_T.relief,bumpScale:2.2,vertexColors:true,roughness:1}); windify(lm,kind==='willow'?9:12); /* the backs of the leaves are lit like the fronts: the crown is one round shape */
   const wd=lm.onBeforeCompile; lm.onBeforeCompile=function(sh,q){ wd.call(this,sh,q); sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal);'); }; lm.customProgramCacheKey=()=>'leaf'+(kind==='willow'?9:12);
   return [{geo:wood,mat:bm},{geo:mk(p,n,u,c,ix),mat:lm}]; }
+/* a hazel: many thin stems from one root that lean apart, small round leaves all the way up them. The model it had before carried leaves
+   as large as plates */
+function hazelParts(seed){ const r=mulberry(seed*131+7), P=[],N=[],U=[],C=[],I=[], p=[],n=[],u=[],c=[],ix=[], SP=[], up0=new V(0,1,0);
+  const tube=(Q,R)=>{ const o=P.length/3; Q.forEach((q,j)=>{ const t=Q[Math.min(Q.length-1,j+1)].clone().sub(Q[Math.max(0,j-1)]).normalize(), x=new V(0.3,0,1).cross(t).normalize(), y=t.clone().cross(x); for(let i=0;i<=4;i++){ const a=i/4*TAU, m=x.clone().multiplyScalar(Math.cos(a)).addScaledVector(y,Math.sin(a)); P.push(q.x+m.x*R[j],q.y+m.y*R[j],q.z+m.z*R[j]); N.push(m.x,m.y,m.z); U.push(i/4,j*0.5); const k=0.62+0.3*Math.min(1,q.y/2); C.push(k,k*0.95,k*0.86); } }); for(let j=0;j<Q.length-1;j++) for(let i=0;i<4;i++){ const q=o+j*5+i, w=q+5; I.push(q,w,q+1,q+1,w,w+1); } };
+  for(let s=0;s<11;s++){ const a=s*2.39996+r()*0.5, k=Math.sqrt((s+0.4)/11), len=2.5+r()*0.9-k*0.4, lean=0.12+0.62*k, d=new V(Math.cos(a),0,Math.sin(a)), Q=[], R=[]; for(let j=0;j<5;j++){ const v=j/4; Q.push(new V(d.x*(0.08+len*lean*v*(0.45+0.55*v))+(r()-0.5)*0.10*v,-0.12+len*v*(1-0.16*k*v),d.z*(0.08+len*lean*v*(0.45+0.55*v))+(r()-0.5)*0.10*v)); R.push(0.034*(1-0.75*v)); } tube(Q,R);
+    const cv=new T3.CatmullRomCurve3(Q); for(let j=0;j<12;j++){ const v=0.2+0.8*(j+r()*0.6)/11.6, e=cv.getPoint(Math.min(1,v)), t=cv.getTangent(Math.min(1,v)), b=j*2.4+a, side=new V(Math.cos(b),0,Math.sin(b)).multiplyScalar(0.85+(1-v)*0.5).addScaledVector(t,0.35+v*0.5).normalize(), e1=e.clone().addScaledVector(side,0.20*(1.2-v)); SP.push([e1,side]); } }
+  for(const [e,d] of SP){ const S=0.62+r()*0.30, up=d.clone().addScaledVector(up0,0.15+r()*0.3).normalize(), sd=new V(r()-0.5,(r()-0.5)*0.5,r()-0.5).cross(up).normalize(), o=p.length/3, out=new V(e.x/1.9,(e.y-1.35)/1.7,e.z/1.9), q=Math.min(1,out.length()), ao=0.42+0.58*q*q, lo=0.74+0.26*clamp(e.y/2.8,0,1), tn=0.86+r()*0.28; out.normalize();
+    for(const [a,b] of [[-0.5,0],[0.5,0],[0.5,1],[-0.5,1]]){ const v=e.clone().addScaledVector(sd,a*S).addScaledVector(up,(b-0.15)*S); p.push(v.x,Math.max(0.03,v.y),v.z); const m=out.clone().multiplyScalar(0.8).add(new V(0,0.35,0)).addScaledVector(sd,a*0.5).normalize(); n.push(m.x,m.y,m.z); u.push(a+0.5,b); const k=ao*lo*tn*(0.84+0.22*b); c.push(k*1.04,k,k*0.9); } ix.push(o,o+1,o+2,o,o+2,o+3); }
+  const mk=(P,N,U,C,I)=>{ const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P,3)); g.setAttribute('normal',new T3.Float32BufferAttribute(N,3)); g.setAttribute('uv',new T3.Float32BufferAttribute(U,2)); g.setAttribute('color',new T3.Float32BufferAttribute(C,3)); g.setIndex(I); return g; };
+  const lm=new T3.MeshStandardMaterial({name:'hazel_leaves',map:leafTex('hazel'),alphaTest:0.42,side:T3.DoubleSide,vertexColors:true,roughness:0.88,color:new T3.Color(1.35,1.4,1.2)}); windify(lm,5); const wd=lm.onBeforeCompile; lm.onBeforeCompile=function(sh,q){ wd.call(this,sh,q); sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal);'); }; lm.customProgramCacheKey=()=>'leafh';
+  const bm=new T3.MeshStandardMaterial({name:'hazel_wood',map:barkTex(),vertexColors:true,roughness:1,color:'#b0a28c'}); windify(bm,5); return [{geo:mk(P,N,U,C,I),mat:bm},{geo:mk(p,n,u,c,ix),mat:lm}]; }
 /* ===== Scenery from the Quaternius packs: pine groves, wispy grass near the camera, stone paving at the ford and the shrine ===== */
 const TEX_CACHE={};
 // the Quaternius scenery textures, one file each in textures/ (the material names in the .glb files point here)
@@ -639,9 +634,9 @@ function grassFree(x,z){ return !(inArena(x,z)||Math.hypot(x-SELO.x,z-SELO.z)<33
       if(wet<13||inArena(x,z)||trailDist(x,z)<9||Math.hypot(x-CAMP.x,z-CAMP.z)<125||Math.hypot(x-SHRINE.x,z-SHRINE.z)<14) continue;
       const k=wet<34?(Math.random()<0.62?1:2):Math.random()<0.75?0:2; L[k][(Math.random()*2)|0].push({x,y:groundH(x,z)-0.12,z,ry:rand(0,TAU),s:rand(0.8,1.25)}); obstacles.push({x,z,r:0.6}); } });
   L.forEach((q,k)=>q.forEach((l,v)=>instancedParts(T[k][v],l))); }
-// FoliMesh shrubs (one LOD each, see tools/glb-lab.html): hazel thickets on the damp terraces along the river and on the rims of the ravine,
-// gooseberry bushes on the river banks and down the ravine slopes; both sway with the feather-grass wind
-{ const HZ=modelParts(MODELS&&MODELS.hazel), GB=modelParts(MODELS&&MODELS.gooseberry);
+// shrubs grown by rule (03b-trees.js): hazel thickets on the damp terraces along the river and on the rims of the ravine,
+// low bushes on the river banks and down the ravine slopes; both sway with the feather-grass wind
+{ const HZ=[hazelParts(1),hazelParts(2)], GB=[hazelParts(3)];
   const bad=x=>(x.x<WB.x0+6||x.x>WB.x1-6||x.z<WB.z0+6||x.z>WB.z1-6||Math.abs(x.z-riverZ(x.x))<x.riv||inArena(x.x,x.z)||Math.hypot(x.x+30,x.z+150)<25||Math.hypot(x.x-RAVSPOT.x,x.z-RAVSPOT.z)<7||Math.hypot(x.x-150,x.z-riverZ(150)+16)<21||trailDist(x.x,x.z)<6||Math.hypot(x.x-CAMP.x,x.z-CAMP.z)<95||Math.hypot(x.x-PCAMP.x,x.z-PCAMP.z)<28
     ||Math.hypot(x.x-FORD.x,x.z-FORD.z)<18||Math.hypot(x.x-SHRINE.x,x.z-SHRINE.z)<14||scorchAt(x.x,x.z)>0.3);
   // late-summer leaves: each bush a little drier and warmer than the next
@@ -653,11 +648,13 @@ function grassFree(x,z){ return !(inArena(x,z)||Math.hypot(x-SELO.x,z-SELO.z)<33
     // a few thickets along each bank, plus single trees on the ravine rims
     for(let k=0;k<9;k++){ const c=bank(15,26); for(let i=0;i<4;i++){ const p={x:c.x+rand(-7,7),z:c.z+rand(-4,4),riv:14}; if(bad(p)) continue; L.push({x:p.x,y:groundH(p.x,p.z)-0.1,z:p.z,ry:rand(0,TAU),s:rand(0.7,1.05),c:tint()}); obstacles.push({x:p.x,z:p.z,r:0.8}); } }
     for(let i=0;i<7;i++){ const q=ravine(10,14), p={x:q.x,z:q.z,riv:14}; if(bad(p)) continue; L.push({x:p.x,y:groundH(p.x,p.z)-0.1,z:p.z,ry:rand(0,TAU),s:rand(0.6,0.9),c:tint()}); obstacles.push({x:p.x,z:p.z,r:0.8}); }
-    HZ.forEach(p=>windify(p.mat,6.5)); instancedParts(HZ,L); }
+    HZ.forEach((h,v)=>instancedParts(h,L.filter((_,i)=>i%2===v))); }
   if(GB.length){ const L=[];
-    for(let i=0;i<34;i++){ const q=bank(12.5,30), p={x:q.x,z:q.z,riv:12}; if(bad(p)) continue; L.push({x:p.x,y:groundH(p.x,p.z)-0.05,z:p.z,ry:rand(0,TAU),s:rand(0.8,1.25),c:tint()}); obstacles.push({x:p.x,z:p.z,r:0.5}); }
-    for(let i=0;i<16;i++){ const q=ravine(5.5,10), p={x:q.x,z:q.z,riv:12}; if(bad(p)) continue; L.push({x:p.x,y:groundH(p.x,p.z)-0.05,z:p.z,ry:rand(0,TAU),s:rand(0.8,1.2),c:tint()}); obstacles.push({x:p.x,z:p.z,r:0.5}); }
-    GB.forEach(p=>windify(p.mat,1.4)); instancedParts(GB,L); } }
+    for(let i=0;i<34;i++){ const q=bank(12.5,30), p={x:q.x,z:q.z,riv:12}; if(bad(p)) continue; L.push({x:p.x,y:groundH(p.x,p.z)-0.05,z:p.z,ry:rand(0,TAU),s:rand(0.34,0.5),c:tint()}); obstacles.push({x:p.x,z:p.z,r:0.5}); }
+    for(let i=0;i<16;i++){ const q=ravine(5.5,10), p={x:q.x,z:q.z,riv:12}; if(bad(p)) continue; L.push({x:p.x,y:groundH(p.x,p.z)-0.05,z:p.z,ry:rand(0,TAU),s:rand(0.32,0.46),c:tint()}); obstacles.push({x:p.x,z:p.z,r:0.5}); }
+    GB.forEach(h=>instancedParts(h,L)); }
+  /* lone trees and bushes on the slopes of the ravine and along the road */
+  { const O=[treeParts('oak',71),treeParts('oak',88)], A=[[],[]], B=[[],[]]; LONE.trees.forEach((t,i)=>A[i%2].push({x:t.x,y:groundH(t.x,t.z)-0.1,z:t.z,ry:rand(0,TAU),s:rand(0.55,0.75)})); LONE.bushes.forEach((b,i)=>B[i%2].push({x:b.x,y:groundH(b.x,b.z)-0.08,z:b.z,ry:rand(0,TAU),s:b.w*0.42,sy:b.h*0.62,c:tint()})); O.forEach((o,i)=>instancedParts(o,A[i])); HZ.forEach((h,i)=>instancedParts(h,B[i])); } }
 // stone paving: stepping stones across the ford, a paved square around the ancestors' idol
 { const PT=modelParts(MODELS&&MODELS.path); if(PT.length){ const L=[];
     /* the ford has no paving: river stones lie there, 61-water-fire.js */
@@ -4285,7 +4282,7 @@ function updateTOD(dt){
   FOG.copy(S.hor); scene.fog.color.copy(FOG); scene.background.copy(FOG); scene.fog.near=S.fn; scene.fog.far=S.ff;
   if(Math.abs(TOD.cur-TOD.lastSky)>0.002&&SKY_COLS){ TOD.lastSky=TOD.cur; const p=SKY_COLS.attributes.position, c=SKY_COLS.attributes.color, t=new T3.Color();
     for(let i=0;i<p.count;i++){ const y=p.getY(i)/400; if(y<0.02) t.copy(S.hor); else if(y<0.16) t.copy(S.hor).lerp(S.mid,(y-0.02)/0.14); else t.copy(S.mid).lerp(S.top,clamp((y-0.16)/0.5,0,1)); c.setXYZ(i,t.r,t.g,t.b); } c.needsUpdate=true;
-    if(RIDGE) RIDGE.material.color.copy(S.hor).lerp(S.mid,0.6).multiplyScalar(lerp(0.74,0.62,S.night));/* far hills take the colour of the air */ }
+    if(RIDGE) RIDGE.material.color.copy(S.hor).lerp(S.mid,0.4).multiplyScalar(lerp(0.84,0.66,S.night));/* far hills take the colour of the air */ }
   sun.color.copy(S.sun); sun.intensity=S.si*1.22*LUX; hemi.color.copy(S.hs); hemi.groundColor.copy(S.hg); hemi.intensity=S.hi*lerp(1.25,0.8,clamp((S.el-0.12)/0.25,0,1))*LUX;/* a low sun leaves more to the light of the sky */
   const ce=Math.cos(S.el); SUN_OFF.set(Math.sin(S.az)*ce*48,Math.sin(S.el)*48,Math.cos(S.az)*ce*48); if(SUN_OFF.y<8) SUN_OFF.y=8;
   SUN_DIR.set(Math.sin(S.az)*Math.cos(Math.min(S.el,0.5)),Math.max(0.03,Math.sin(Math.min(S.el,0.5))*0.6)-Math.max(0,S.night-0.25)*1.1/* the light goes over to the moon; the sun itself is already sinking behind the hills */,Math.cos(S.az)*Math.cos(Math.min(S.el,0.5))).normalize();
@@ -10852,7 +10849,7 @@ if(RIVER){ const m=RIVER.mesh.material; m.envMap=null; m.onBeforeCompile=sh=>{ O
 const MIRR={rt:null,cam:new T3.PerspectiveCamera(),B:new T3.Matrix4().set(0.5,0,0,0.5,0,0.5,0,0.5,0,0,0.5,0.5,0,0,0,1),pl:new T3.Plane(),v:new T3.Vector4(),q:new T3.Vector4(),k:0,n:new V(),bg:new T3.Color()};
 function mirrorDraw(){ if(CTX_LOST||window.__NORENDER||!ULTRA.on) { WF.uMirK.value=0; return; } const c=camera.position, onR=RIVER?clamp(1-(riverVd(c.x,c.z)-45)/20,0,1):0, wet=WF.uWet.value>0.15?1:0; if(!onR&&!wet){ WF.uMirK.value=0; return; }
   const y=onR?WATER_Y:groundH(P.pos.x,P.pos.z); if(!onR){ MIRR.y=MIRR.y===undefined?y:lerp(MIRR.y,y,0.15); } const Y=onR?WATER_Y:MIRR.y; if(c.y<Y+0.15){ WF.uMirK.value=0; return; }
-  const sz=renderer.getDrawingBufferSize(new T3.Vector2()), mq=TOP()===2?1:0.5, w=Math.max(2,Math.round(sz.x*mq)), h=Math.max(2,Math.round(sz.y*mq)); if(!MIRR.rt) MIRR.rt=new T3.WebGLRenderTarget(w,h,{type:T3.HalfFloatType}); else if(MIRR.rt.width!==w||MIRR.rt.height!==h) MIRR.rt.setSize(w,h);
+  const sz=renderer.getDrawingBufferSize(new T3.Vector2()).multiplyScalar(TOPK.pr/renderer.getPixelRatio()), mq=TOP()===2?1:0.5, w=Math.max(2,Math.round(sz.x*mq)), h=Math.max(2,Math.round(sz.y*mq)); if(!MIRR.rt) MIRR.rt=new T3.WebGLRenderTarget(w,h,{type:T3.HalfFloatType}); else if(MIRR.rt.width!==w||MIRR.rt.height!==h) MIRR.rt.setSize(w,h);
   /* the camera under the surface, turned upside down with the world */
   const m=MIRR.cam; camera.updateMatrixWorld(); m.position.set(c.x,2*Y-c.y,c.z); const d=camera.getWorldDirection(MIRR.n), up=new V(0,1,0).applyQuaternion(camera.quaternion); m.up.set(-up.x,up.y,-up.z); m.lookAt(c.x+d.x,2*Y-c.y-d.y,c.z+d.z); m.near=camera.near; m.far=Math.min(camera.far,ULTRA.on?6000:900); m.updateMatrixWorld(); m.projectionMatrix.copy(camera.projectionMatrix); m.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
   WF.uMirM.value.copy(MIRR.B).multiply(m.projectionMatrix).multiply(m.matrixWorldInverse);
@@ -14900,6 +14897,95 @@ function voSay(who,text){ voStop(); if(!FEAT.voiceLen(text,who)) return; const n
 /* a skipped line or a pause silences the speaker */
 setInterval(()=>{ if(VO.src&&(sayTimer<=0||G.state==='paused')) voStop(); },80);
 (()=>{ const box=document.querySelector('#pause .actions'); if(!box) return; const b=document.createElement('button'); b.className='btn ghost'; b.type='button'; const lab=()=>{ b.textContent='Голоси героїв: '+(VO.on?'увімк.':'вимк.'); }; b.addEventListener('click',()=>{ VO.on=!VO.on; if(!VO.on) voStop(); try{ localStorage.setItem('volya_vo',VO.on?'on':'off'); }catch(err){} lab(); }); lab(); box.insertBefore(b,box.lastElementChild); })();
+/* ---- lean frame: the world is measured anew only where something moved ----
+   Every frame three.js recomposed the place of each of some 15 000 objects (bones of men behind the hill, carts that have stood since the
+   beginning, sticks inside hidden rooms) and then walked over all of them again to ask what is in view. Here an object is composed only when
+   it has moved, a still group sleeps and is only looked at now and then, a hidden one waits until it is shown, and a group that is
+   out of sight and throws no shadow into it is taken out of the walk as a whole. */
+const LEAN={on:true,f:0,still:24,every:7,cull:true,n:0,skip:0,F:new T3.Frustum(),S:new T3.Sphere(),M:new T3.Matrix4(),off:[],fresh:false,busy:false};
+{ const O3=T3.Object3D.prototype, UP=O3.updateMatrixWorld, LIGHTY=o=>o.isLight||o.isCamera;
+  renderer.debug.checkShaderErrors=/[?&]debug/.test(location.search);   /* reading the log of each program made the game stand still when a new one came */
+  /* has the object moved since it was last composed here? */
+  const moved=o=>{ const p=o.position,q=o.quaternion,s=o.scale; let c=o._lc; if(!c){ c=o._lc=new Float64Array(11); c[0]=NaN; }
+    if(c[0]===p.x&&c[1]===p.y&&c[2]===p.z&&c[3]===q._x&&c[4]===q._y&&c[5]===q._z&&c[6]===q._w&&c[7]===s.x&&c[8]===s.y&&c[9]===s.z&&o._lp===o.parent) return false;
+    c[0]=p.x;c[1]=p.y;c[2]=p.z;c[3]=q._x;c[4]=q._y;c[5]=q._z;c[6]=q._w;c[7]=s.x;c[8]=s.y;c[9]=s.z;o._lp=o.parent; return true; };
+  let changed=0;
+  function walk(o,force){
+    if(!o.visible&&o._lc&&!force0){ o._late=true; return; }
+    if(o._late){ o._late=false; force=true; }
+    const f=o.updateMatrixWorld;
+    if(f!==UP&&!o.isSkinnedMesh&&!LIGHTY(o)){ f.call(o,force); return; }   /* it has a way of its own */
+    if(o.matrixAutoUpdate){ if(moved(o)){ o.updateMatrix(); } }
+    if(o.matrixWorldNeedsUpdate||force){ if(o.matrixWorldAutoUpdate!==false){ if(o.parent===null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix); } o.matrixWorldNeedsUpdate=false; force=true; changed++;
+      if(o.isCamera) o.matrixWorldInverse.copy(o.matrixWorld).invert();
+      if(o.isSkinnedMesh){ if(o.bindMode==='attached') o.bindMatrixInverse.copy(o.matrixWorld).invert(); else o.bindMatrixInverse.copy(o.bindMatrix).invert(); } }
+    const c=o.children; for(let i=0,l=c.length;i<l;i++) walk(c[i],force); }
+  let force0=false;
+  const boned=o=>{ let b=false; o.traverse(c=>{ if(c.isBone||c.isSkinnedMesh) b=true; }); return b; };
+  scene.updateMatrixWorld=function(force){ if(LEAN.fresh&&!force) return; if(!LEAN.on||force){ return UP.call(this,force); }
+    const f=++LEAN.f, L=this.children, me=P.h&&P.h.root, cx=camera.position.x, cz=camera.position.z; if(this.matrixAutoUpdate) this.updateMatrix(); if(this.matrixWorldNeedsUpdate){ this.matrixWorld.copy(this.matrix); this.matrixWorldNeedsUpdate=false; }
+    for(let i=0,l=L.length;i<l;i++){ const o=L[i]; let s=o._ln; if(!s){ s=o._ln={still:0,k:i%LEAN.every,n:-1,bone:false}; o._lp=o.parent; }
+      if(s.n!==o.children.length){ s.n=o.children.length; s.bone=boned(o); s.still=0; }
+      if(!o.visible&&o._lc){ o._late=true; continue; }
+      if(o===me){ changed=0; walk(o,false); continue; }
+      if(o._late){ s.still=0; }
+      /* a man out of sight moves his limbs for nobody: every third frame is enough */
+      if(s.bone&&s.out&&(f+s.k)%3&&!o._late) continue;
+      if(s.still>LEAN.still&&(f+s.k)%LEAN.every){ if(!moved(o)) continue; o.updateMatrix(); s.still=0; if(!s.bone) s.at=undefined; walk(o,true); continue; }
+      changed=0; walk(o,false); if(changed){ if(s.still>LEAN.still&&!s.bone) s.at=undefined; s.still=0; } else s.still++; } };
+  /* what is out of sight: whole groups, by a sphere around everything in them */
+  const V1=new V(), S1=new T3.Sphere(), BX=new T3.Box3();
+  function ball(o,s){ s.at=LEAN.f+600+(Math.random()*300|0); s.lit=false; s.heavy=0; BX.makeEmpty(); let bad=false; o.traverse(c=>{ s.heavy++; if(c.isLight||c.isCamera) s.lit=true; if(c.isPoints||c.isInstancedMesh||c.isBatchedMesh||c.frustumCulled===false&&!c.isSkinnedMesh) bad=true; if(c.isSkinnedMesh||!c.geometry||!c.geometry.attributes||!c.geometry.attributes.position) return; if(!c.geometry.boundingSphere) c.geometry.computeBoundingSphere(); S1.copy(c.geometry.boundingSphere).applyMatrix4(c.matrixWorld); if(!isFinite(S1.radius)){ bad=true; return; } V1.copy(S1.center).addScalar(S1.radius); BX.expandByPoint(V1); V1.copy(S1.center).subScalar(S1.radius); BX.expandByPoint(V1); });
+    s.bad=bad||s.lit; const m=o.matrixWorld.elements; if(s.bone){ s.r=Math.max(3.4,BX.isEmpty()?0:BX.getSize(V1).length()/2+1); s.x=s.z=0; s.y=1; if(!BX.isEmpty()){ BX.getCenter(V1); s.r=Math.max(s.r,Math.hypot(V1.x-m[12],V1.z-m[14])+s.r); } }
+    else if(BX.isEmpty()){ s.bad=true; } else { BX.getCenter(V1); s.x=V1.x-m[12]; s.y=V1.y-m[13]; s.z=V1.z-m[14]; s.r=BX.getSize(V1).length()/2+0.6; } s.off=Math.hypot(s.x||0,s.z||0); }
+  LEAN.before=function(){ if(!LEAN.on||!LEAN.cull) return; const L=scene.children, me=P.h&&P.h.root, off=LEAN.off; off.length=0; camera.updateMatrixWorld(); LEAN.M.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); LEAN.F.setFromProjectionMatrix(LEAN.M);
+    const sd=V1.copy(sun.position).sub(sun.target.position).normalize(), sx=sd.x/Math.max(0.12,sd.y), sz=sd.z/Math.max(0.12,sd.y), cast=sun.castShadow; let budget=30; LEAN.skip=0; LEAN.n=L.length; const SS=LEAN.S, G1=LEAN.F;
+    for(let i=0,l=L.length;i<l;i++){ const o=L[i]; if(!o.visible||!o.children.length||o===me||o===camera) continue; const s=o._ln; if(!s) continue;
+      if(!s.bone&&s.still<=LEAN.still){ s.out=false; continue; }   /* something in it moves: no telling how far */
+      if(s.at===undefined||s.at<LEAN.f){ if(budget--<=0){ if(s.at===undefined) continue; } else ball(o,s); }
+      if(s.bad||s.heavy<3){ s.out=false; continue; } const m=o.matrixWorld.elements, p=o.position; SS.center.set(p.x+s.x,p.y+s.y,p.z+s.z); /* a turned group keeps its things at the same reach */ SS.radius=s.r+(s.still>LEAN.still?0:s.off); let see=G1.intersectsSphere(SS);
+      /* it may still throw a shadow into the picture: the sphere is slid along the light */
+      if(!see&&cast){ const R=SS.radius, d=Math.hypot(SS.center.x-camera.position.x,SS.center.z-camera.position.z); if(d<170+R) for(let k=1;k<=8&&!see;k++){ const h=(R*1.6+2)*k/8; SS.center.set(p.x+s.x-sx*h,p.y+s.y-h*0.5,p.z+s.z-sz*h); see=G1.intersectsSphere(SS); } }
+      if(see&&s.out){ o._late=true; walk(o,true); }   /* it comes into view: at once, all of it */
+      s.out=!see; if(!see){ o.visible=false; off.push(o); LEAN.skip+=s.heavy; } } };
+  LEAN.after=function(){ const off=LEAN.off; for(let i=0;i<off.length;i++) off[i].visible=true; off.length=0; };
+  const draw=(o,k)=>{ if(!o) return; const r=o[k].bind(o); o[k]=function(a,b){ if(LEAN.busy||!LEAN.on||(o===renderer&&a!==scene)||(o===renderer&&renderer.getRenderTarget())) return r(a,b); LEAN.busy=true; scene.updateMatrixWorld(); LEAN.before(); LEAN.fresh=true; try{ return r(a,b); }finally{ LEAN.fresh=false; LEAN.after(); LEAN.busy=false; } }; };
+  draw(composer,'render'); draw(renderer,'render'); 
+  /* and a man out of sight is posed as seldom as he is measured, with the time that went by */
+  const _ap=applyPose; applyPose=function(h,p,dt){ const s=LEAN.on&&dt&&h!==P.h&&h.root&&h.root._ln; if(s&&s.out){ h._ow=(h._ow||0)+dt; if((LEAN.f+1+s.k)%3) return; dt=h._ow; } h._ow=0; return _ap(h,p,dt); }; }
+/* ---- fewer pixels, the same clear picture ----
+   A weak computer draws the world smaller, and the browser used to stretch it: stairs on every edge and a dark line along them from the
+   sharpening. Now the small picture first has its stairs smoothed (after FXAA by T. Lottes) and is then enlarged along the edges to the
+   full size of the screen (after EASU from AMD FidelityFX Super Resolution 1.0, MIT licence). */
+const UPS={on:false,aa:null,up:null,pr:1,cpr:1,use:true};
+if(composer&&renderer.capabilities.isWebGL2!==false){ const V0='varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }';
+  UPS.aa=new T3.ShaderPass({uniforms:{tDiffuse:{value:null},uRes:{value:new T3.Vector2(1,1)}},vertexShader:V0,fragmentShader:`uniform sampler2D tDiffuse; uniform vec2 uRes; varying vec2 vUv; float L(vec3 c){ return dot(c,vec3(0.299,0.587,0.114)); }
+    void main(){ vec2 p=1.0/uRes; vec3 m=texture2D(tDiffuse,vUv).rgb; float lm=L(m), a=L(texture2D(tDiffuse,vUv+vec2(-p.x,-p.y)).rgb), b=L(texture2D(tDiffuse,vUv+vec2(p.x,-p.y)).rgb), c=L(texture2D(tDiffuse,vUv+vec2(-p.x,p.y)).rgb), d=L(texture2D(tDiffuse,vUv+p).rgb);
+      float lo=min(lm,min(min(a,b),min(c,d))), hi=max(lm,max(max(a,b),max(c,d))); if(hi-lo<max(0.035,hi*0.09)){ gl_FragColor=vec4(m,1.0); return; }
+      vec2 v=vec2(-((a+b)-(c+d)),(a+c)-(b+d)); float q=max((a+b+c+d)*0.03125,0.0078125), r=1.0/(min(abs(v.x),abs(v.y))+q); v=clamp(v*r,-6.0,6.0)*p;
+      vec3 A=0.5*(texture2D(tDiffuse,vUv-v*0.16667).rgb+texture2D(tDiffuse,vUv+v*0.16667).rgb), B=A*0.5+0.25*(texture2D(tDiffuse,vUv-v*0.5).rgb+texture2D(tDiffuse,vUv+v*0.5).rgb); float lb=L(B); gl_FragColor=vec4(lb<lo||lb>hi?A:B,1.0); }`});
+  UPS.up=new T3.ShaderPass({uniforms:{tDiffuse:{value:null},uRes:{value:new T3.Vector2(1,1)},uK:{value:0.3}},vertexShader:V0,fragmentShader:`uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uK; varying vec2 vUv;
+    ivec2 lim; vec3 T(ivec2 p){ return texelFetch(tDiffuse,clamp(p,ivec2(0),lim),0).rgb; } float L(vec3 c){ return c.g+0.5*(c.r+c.b); }
+    void E(inout vec2 dir,inout float len,float w,float a,float b,float c,float d,float e){ float x=d-b, lx=clamp(abs(x)/max(max(abs(d-c),abs(c-b)),1e-5),0.0,1.0), y=e-a, ly=clamp(abs(y)/max(max(abs(e-c),abs(c-a)),1e-5),0.0,1.0); dir+=vec2(x,y)*w; len+=(lx*lx+ly*ly)*w; }
+    void S(inout vec3 C,inout float W,vec2 o,vec2 dir,vec2 k,float lob,float clp,vec3 c){ vec2 v=vec2(dot(o,dir),dot(o,vec2(-dir.y,dir.x)))*k; float d=min(dot(v,v),clp), B=0.4*d-1.0, A=lob*d-1.0; B*=B; A*=A; B=1.5625*B-0.5625; float w=A*B; C+=c*w; W+=w; }
+    void main(){ lim=ivec2(uRes)-1; vec2 P=vUv*uRes-0.5, F=floor(P), p=P-F; ivec2 f0=ivec2(F);
+      vec3 b=T(f0+ivec2(0,-1)),c=T(f0+ivec2(1,-1)),e=T(f0+ivec2(-1,0)),f=T(f0),g=T(f0+ivec2(1,0)),h=T(f0+ivec2(2,0)),i=T(f0+ivec2(-1,1)),j=T(f0+ivec2(0,1)),k=T(f0+ivec2(1,1)),l=T(f0+ivec2(2,1)),n=T(f0+ivec2(0,2)),o=T(f0+ivec2(1,2));
+      float lb=L(b),lc=L(c),le=L(e),lf=L(f),lg=L(g),lh=L(h),li=L(i),lj=L(j),lk=L(k),ll=L(l),ln=L(n),lo=L(o); vec2 D=vec2(0.0); float len=0.0;
+      E(D,len,(1.0-p.x)*(1.0-p.y),lb,le,lf,lg,lj); E(D,len,p.x*(1.0-p.y),lc,lf,lg,lh,lk); E(D,len,(1.0-p.x)*p.y,lf,li,lj,lk,ln); E(D,len,p.x*p.y,lg,lj,lk,ll,lo);
+      float r=dot(D,D); D=r<3e-5?vec2(1.0,0.0):D/sqrt(r); len*=0.5; len*=len; float st=1.0/max(abs(D.x),abs(D.y)), lob=0.5-0.29*len, clp=1.0/lob; vec2 K=vec2(1.0+(st-1.0)*len,1.0-0.5*len);
+      vec3 C=vec3(0.0); float W=0.0;
+      S(C,W,vec2(0.,-1.)-p,D,K,lob,clp,b); S(C,W,vec2(1.,-1.)-p,D,K,lob,clp,c); S(C,W,vec2(-1.,0.)-p,D,K,lob,clp,e); S(C,W,-p,D,K,lob,clp,f); S(C,W,vec2(1.,0.)-p,D,K,lob,clp,g); S(C,W,vec2(2.,0.)-p,D,K,lob,clp,h);
+      S(C,W,vec2(-1.,1.)-p,D,K,lob,clp,i); S(C,W,vec2(0.,1.)-p,D,K,lob,clp,j); S(C,W,vec2(1.,1.)-p,D,K,lob,clp,k); S(C,W,vec2(2.,1.)-p,D,K,lob,clp,l); S(C,W,vec2(0.,2.)-p,D,K,lob,clp,n); S(C,W,vec2(1.,2.)-p,D,K,lob,clp,o);
+      vec3 lo4=min(min(f,g),min(j,k)), hi4=max(max(f,g),max(j,k)); C=clamp(C/W,lo4,hi4); C=clamp(C+(C-(b+c+e+h+i+l+n+o)*0.125)*uK,lo4,hi4); gl_FragColor=vec4(C,1.0); }`});
+  composer.addPass(UPS.aa); composer.addPass(UPS.up); UPS.aa.enabled=UPS.up.enabled=false;
+  const PT=new Set();   /* dots of a fixed size are measured in the pixels of the screen: in a smaller picture they are smaller too */
+  const dots=()=>{ const k=UPS.on?UPS.pr/UPS.cpr:1; if(!PT.size||UPS.k!==k) scene.traverse(o=>{ if(o.isPoints&&o.material.isPointsMaterial) PT.add(o.material); }); UPS.k=k; for(const m of PT){ if(m.userData.sz===undefined) m.userData.sz=m.size; m.size=m.userData.sz*k; } };
+  const _aq=applyQuality; applyQuality=function(level){ _aq(level); const pr=TOPK.pr, px=Math.max(1,W*H), full=Math.min(window.devicePixelRatio||1,2,Math.sqrt(4.4e6/px)), weak=typeof DIET!=='undefined'&&DIET.weak; UPS.on=UPS.use&&!weak&&pr<full*0.97; UPS.pr=pr; UPS.cpr=UPS.on?full:pr;
+    if(renderer.getPixelRatio()!==UPS.cpr) renderer.setPixelRatio(UPS.cpr); composer.setPixelRatio(pr); UPS.up.enabled=UPS.on; UPS.aa.enabled=UPS.on&&(QUAL.level>=2||!!TOP()&&TOPK.k<0.99); const w=composer.renderTarget1.width, h=composer.renderTarget1.height; UPS.aa.uniforms.uRes.value.set(w,h); UPS.up.uniforms.uRes.value.set(w,h);
+    if(FIN){ FIN.uniforms.uRes.value.set(w,h); if(UPS.on&&FIN.uniforms.uSharp) FIN.uniforms.uSharp.value=0.12; } dots(); };
+  finRes=function(){ if(FIN) FIN.uniforms.uRes.value.set(composer.renderTarget1.width,composer.renderTarget1.height); };
+  const _da=dietApply; let was=DIET.weak; dietApply=function(){ _da(); if(DIET.weak!==was){ was=DIET.weak; applyQuality(QUAL.level); } };
+  setTimeout(()=>{ try{ applyQuality(QUAL.level); }catch(err){} },0); }
 requestAnimationFrame(frame);
 
 }
@@ -14917,7 +15003,7 @@ window.VOLYA_BOOT=function boot(){
   let lang='uk'; try{ const q=new URLSearchParams(location.search).get('lang'); if(q&&/^[a-z]{2,3}$/.test(q)){ lang=q; localStorage.setItem('volya_lang',q); } else lang=localStorage.getItem('volya_lang')||'uk'; }catch(err){}
   const getDlg=l=>fetch('dialogue/'+l+'.json').then(r=>r.ok?r.json():Promise.reject(new Error('dialogue/'+l+'.json: '+r.status)));
   const dlg=getDlg(lang).catch(err=>{ if(lang==='uk') throw err; console.warn(err); return getDlg('uk'); }).then(d=>{ window.VOLYA_DLG=d; if(d.lang) document.documentElement.lang=d.lang; });
-  const keys=['char','hero','argis','wear','people','head_m','head_f','dress','bare','horse','fauna','wild','dog','sheep','rock','cow','grassS','grassT','path','archeryTarget','stoneHammer','hazel','gooseberry','moves','fight','legs'];
+  const keys=['char','hero','argis','wear','people','head_m','head_f','dress','bare','horse','fauna','wild','dog','sheep','rock','cow','grassS','grassT','path','archeryTarget','stoneHammer','moves','fight','legs'];
   const prog=new Array(keys.length).fill(0);
   const done=()=>{ if(++n<keys.length||started) return; started=true; expr.then(()=>dlg).then(()=>start(out.char&&out.horse?out:null),failed); };
   // the shapes of the face are a small file of numbers, not a model; without it the faces only blink and open the mouth
