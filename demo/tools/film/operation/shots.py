@@ -214,12 +214,28 @@ def mouthset():
     return None
 
 # ---------- they turn him over: he is let down from his side on to his chest, the back with the wound comes up ----------
+def softgleam():
+    """wet blood mirrored every seam of the body as a straight bright edge, as if a sheet went into him: its gleam follows a smoothed back"""
+    from scipy.spatial import cKDTree; from scipy.sparse import coo_matrix,diags; me=BODY.data; n=len(me.vertices); P=np.array([v.co for v in me.vertices]); Q=np.array([v.normal for v in me.vertices]); pr=cKDTree(P).query_pairs(.045,output_type='ndarray'); w_=np.exp(-(np.linalg.norm(P[pr[:,0]]-P[pr[:,1]],axis=1)/.022)**2)*((Q[pr[:,0]]*Q[pr[:,1]]).sum(1)>.2)
+    A=coo_matrix((np.r_[w_,w_,np.ones(n)],(np.r_[pr[:,0],pr[:,1],np.arange(n)],np.r_[pr[:,1],pr[:,0],np.arange(n)])),shape=(n,n)).tocsr(); A=diags(1/np.asarray(A.sum(1)).ravel())@A
+    for _ in range(7): Q=A@Q; Q/=np.maximum(np.linalg.norm(Q,axis=1,keepdims=True),1e-6)
+    tr_=cKDTree(P)
+    for o in [BODY]+INK:
+        q=np.array([v.co for v in o.data.vertices]); d,i=tr_.query(q,k=4); k=1/(d+1e-4); N_=(Q[i]*k[...,None]).sum(1); N_/=np.linalg.norm(N_,axis=1,keepdims=True); a=o.data.attributes.new('sn','FLOAT_VECTOR','POINT'); a.data.foreach_set('vector',N_.astype(np.float32).ravel()); o.data.attributes.new('gl','FLOAT','POINT').data.foreach_set('value',(.40*np.clip((np.hypot(q[:,0]-WC.x,q[:,1]-WC.y)-.047)/.035,0,1)).astype(np.float32))
+        for mt in o.data.materials:
+            if mt is None or not mt.get('bl') or mt.get('sg'): continue
+            mt['sg']=1; t=mt.node_tree; at=t.nodes.new('ShaderNodeAttribute'); at.attribute_name='sn'; vt=t.nodes.new('ShaderNodeVectorTransform'); vt.vector_type='NORMAL'; vt.convert_from='OBJECT'; vt.convert_to='WORLD'; t.links.new(at.outputs['Vector'],vt.inputs[0])
+            for b in [x for x in t.nodes if x.type=='BUMP' and not x.inputs['Normal'].is_linked and any(l.from_node.type=='TEX_IMAGE' and l.from_node.image==BL.im for l in x.inputs['Height'].links)]: t.links.new(vt.outputs[0],b.inputs['Normal'])
+    for mt in bpy.data.materials:
+        if mt.get('bl'):
+            for x in mt.node_tree.nodes:
+                if x.type=='BSDF_PRINCIPLED' and any(l.from_node.type=='VALTORGB' for l in x.inputs['Base Color'].links): ag=mt.node_tree.nodes.new('ShaderNodeAttribute'); ag.attribute_name='gl'; mt.node_tree.links.new(ag.outputs['Fac'],x.inputs['Specular IOR Level']); x.inputs['Coat Weight'].default_value=0
 def turn_init():
     global EMP,ZT,TV; before=set(bpy.data.objects); hb=set(before); prone(); WD.set(.0046); bloodbase(); BL.push()
     fo=bpy.data.objects['face_Олесь']; bm=bmesh.new(); bm.from_mesh(fo.data); mw=fo.matrix_world; bmesh.ops.delete(bm,geom=[v for v in bm.verts if (mw@v.co).y>-.515],context='VERTS'); bm.to_mesh(fo.data); bm.free()   # his new head comes with the skin of the shoulders: it must not lie over the back
     g['light']('AREA',(-1.5,.55,1.85),7,.45,(1,.94,.86),(0,-.30,1.08))
     [o for o in bpy.data.objects if o.type=='LIGHT'][0].data.energy=17
-    EMP=bpy.data.objects.new('turn',None); col.objects.link(EMP); P=np.array([v.co for v in BODY.data.vertices]); TV=P[(np.abs(P[:,0])<.185)&(P[:,1]>-.50)&(P[:,1]<-.02)]; ZT=TV[:,2].min()
+    softgleam(); EMP=bpy.data.objects.new('turn',None); col.objects.link(EMP); P=np.array([v.co for v in BODY.data.vertices]); TV=P[(np.abs(P[:,0])<.185)&(P[:,1]>-.50)&(P[:,1]<-.02)]; ZT=TV[:,2].min()
     roll=[BODY]+INK+HAIR+list(WD.o if isinstance(WD.o,(list,tuple)) else [WD.o])+[bpy.data.objects['reliefbox']]+[o for o in bpy.data.objects if o not in hb and o.type in('CURVES','CURVE','MESH') and o.name.lower().startswith(('hair_олесь','face_олесь','eye'))]
     print('new',[o.name+':'+o.type for o in bpy.data.objects if o not in hb],flush=True); bpy.context.view_layer.update(); done=set()
     for o in roll:
