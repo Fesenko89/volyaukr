@@ -33,7 +33,7 @@ function cfBusy(){ if(CF.t===G.time) return CF.n; CF.t=G.time; let n=0;
       if(!atk){ if(e.ind.classList.contains('atk')) e.ind.classList.remove('atk','unb'); continue; }
       const s=toScreen(e.pos.x,e.pos.y+(e.kind==='rider'?3.4:2.7),e.pos.z), on=s.z<1&&s.nx>-1&&s.nx<1&&s.ny>-1&&s.ny<1;
       if(on){ if(e.ind.classList.contains('atk')){ e.ind.classList.remove('atk','unb'); e.ind.hidden=true; } continue; }
-      const q=edgePoint(s); e.ind.hidden=false; e.ind.classList.add('atk'); e.ind.classList.toggle('unb',e.kind==='officer'&&e.atk==='heavy');
+      const q=edgePoint(s); e.ind.hidden=false; e.ind.classList.add('atk'); e.ind.classList.toggle('unb',e.sw?!!(e.sw.atk&&e.sw.atk.unb):e.kind==='officer'&&e.atk==='heavy');
       e.ind.style.left=q.x+'px'; e.ind.style.top=q.y+'px'; e.ind.style.transform='rotate('+q.rot+'rad)'; } }; }
 
 // ---------- input buffer: dodge and block ----------

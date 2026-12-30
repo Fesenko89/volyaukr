@@ -153,8 +153,6 @@ FEAT.polish=function(dt,real){
   if(D.on&&D.spect.length>3&&(D.foe.cstate==='broken'||D.beat&&D.beat.t>0)&&Math.random()<real*1.5) crowdThrow();
   // the finale shot orbits the fallen opponent
   if(G.cine&&G.cine.finale){ const F=G.cine.finale, a=F.a0+G.cine.t*0.55; G.cine.pos.set(F.c0.x+Math.sin(a)*4.2,F.c0.y+1.3+G.cine.t*0.25,F.c0.z+Math.cos(a)*4.2); if(G.cine.t>=G.cine.dur) G.cine=null; } };
-(function bloodButton(){ const box=document.querySelector('#pause .actions'); if(!box) return; const b=document.createElement('button'); b.className='btn ghost'; b.type='button';
-  const lab=()=>{ b.textContent='Кров: '+(POL.blood?'увімкнено':'вимкнено'); }; b.addEventListener('click',()=>{ POL.blood=!POL.blood; try{ localStorage.setItem('volya_blood',POL.blood?'1':'0'); }catch(err){} lab(); }); lab(); box.insertBefore(b,box.lastElementChild); })();
 
 /* ---------- stances read on the body: aggressive leans in with the blade high, defensive stands behind the shield ---------- */
 const _fp2=FEAT.footPose;

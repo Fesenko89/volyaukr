@@ -182,4 +182,4 @@ FEAT.prologue=function(then){ if(window.NO_PROLOGUE||NET.on){ then(); return; } 
 { const _t=todTargetForPhase; todTargetForPhase=function(){ return PRO.on?G.dayT:_t(); }; }
 FEAT.oles=PRO;
 if(/[?&]chapter=return/.test(location.search)){ const box=document.querySelector('#title .actions'), sb=document.querySelector('#startBtn'), b=document.createElement('button'); b.className='btn ghost'; b.type='button'; b.textContent='Перевірка: Епілог'; box.appendChild(b); b.addEventListener('click',()=>{ sb.click(); setTimeout(()=>{ if(PRO.pend){ clearTimeout(PRO.pend); PRO.pend=0; filmWait(false); filmFree(); olDark(0,0.4); } if(SCN.on) sceneDrop(); borShow(true); FEAT.epilogue(()=>showWin()); },60); }); }
-if(!LOADED&&!window.NO_PROLOGUE&&!/[?&]chapter=/.test(location.search)) addEventListener('load',()=>setTimeout(filmFetch,2500));
+if(!LOADED&&!window.VOLYA_TEST&&!window.NO_PROLOGUE&&!/[?&]chapter=/.test(location.search)) addEventListener('load',()=>setTimeout(filmFetch,2500));

@@ -10,13 +10,13 @@ const SW={hint:false, A:{
     pair:{st:'S_p_t',W:0.55,from:3.2,reach:3.6,arc:0.7,dmg:20,l:3,rec:0.25,next:'pair2',w:2}, pair2:{st:'S_p_H',W:0.44,from:9,reach:3.7,arc:0.7,dmg:24,l:4,rec:1.0},
     late:{st:'S_p_H',W:1.12,from:4.7,reach:3.9,arc:0.6,dmg:32,l:8.5,rec:1.15,w:2},
     low:{st:'S_p_k',W:0.74,from:3.0,reach:3.4,arc:1.5,dmg:20,l:1,rec:0.9,w:1.5},
-    bash:{st:'S_B2',W:0.5,from:2.1,reach:2.2,arc:0.9,dmg:12,l:5,rec:0.8,unb:1,push:4,w:2}},
+    bash:{st:'S_B2',W:0.5,from:2.7,reach:2.2,arc:0.9,dmg:12,l:5,rec:0.8,unb:1,push:4,w:2}},
   sentry:{
     cut:{st:'S_a_r',W:0.52,from:2.4,reach:2.6,arc:1.1,dmg:20,l:3,rec:0.7,w:2},
     three:{st:'S_a_r',W:0.5,from:2.4,reach:2.6,arc:1.1,dmg:16,l:3,rec:0.12,next:'three2',w:2.5}, three2:{st:'S_a_l',W:0.34,from:9,reach:2.6,arc:1.1,dmg:16,l:3,rec:0.15,next:'three3'}, three3:{st:'S_a_o',W:0.62,from:9,reach:2.8,arc:1.0,dmg:26,l:4,rec:1.1},
     leap:{st:'S_a_t',W:0.82,from:4.8,reach:2.8,arc:0.7,dmg:27,l:10,rec:1.05,w:2},
     great:{st:'S_a_H',W:1.18,from:2.7,reach:2.9,arc:0.9,dmg:36,l:4,rec:1.2,unb:1,w:1.4}}}};
-const swSoul=e=>e.hostile&&(e.kind==='spear'||e.kind==='sentry')&&!e.dead&&!e.champ&&!e.net&&!e.down&&!e.held&&!e.body&&!e.broken&&!G.duelOn&&!NET.on&&!G.truce&&!P.mounted&&!P.dead&&G.endT<0&&!(e.sleepT>0&&e.sleepT>1.5)&&!SH.watch.includes(e)&&(G.alarm||G.night&&NIGHT.alarmed||SH.ep&&SH.ep.alarm||e.kind==='spear'&&!stealth())&&!SWIM.on&&!SCN.on&&_shd(e.pos,P.pos)<(e.kind==='spear'?30:44);
+const swSoul=e=>e.hostile&&(e.kind==='spear'||e.kind==='sentry'||e.kind==='officer')&&!e.dead&&!e.champ&&!e.net&&!e.down&&!e.held&&!e.body&&!e.broken&&!G.duelOn&&!NET.on&&!G.truce&&!P.mounted&&!P.dead&&G.endT<0&&!(e.sleepT>0&&e.sleepT>1.5)&&!SH.watch.includes(e)&&(G.alarm||G.night&&NIGHT.alarmed||SH.ep&&SH.ep.alarm||(e.kind==='spear'||e.kind==='officer')&&!stealth())&&!SWIM.on&&!SCN.on&&_shd(e.pos,P.pos)<(e.kind==='spear'?30:44);
 function swWake(e){ e.sw={side:Math.random()<0.5?-1:1,sT:0,guard:0,row:0,k:0,far:rand(3.6,4.8),atk:null}; e.po=100; e.h.stance=true; e.state='idle'; e.cd=rand(0.6,1.4); const hp=e.kind==='spear'?62:50; if(e.hp<hp&&e.hp===e.maxHp){ e.hp=e.maxHp=hp; } if(e.kind==='sentry'&&!e.h.handR.children.some(o=>o.visible&&o.userData.sword)){ const s=weaponSword('#b9bec2','#8a6a2a'); s.userData.sword=true; e.h.handR.add(s); }
   if(!SW.hint&&!isTouch){ SW.hint=true; toast('Навіть один воїн небезпечний. Чекай його удару: ПКМ у мить удару парирує, C ухиляє, а тоді бий'); } }
 function swSleep(e){ e.sw=null; e.h.stance=false; if(e.h.clip&&e.h.clip.sw) e.h.clip=null; if(e.state==='windup'||e.state==='strike'||e.state==='recover') e.state='idle'; if(e.ring) e.ring.visible=false; }
@@ -46,10 +46,10 @@ function swFoe(e,dt){ if(!e.sw) swWake(e); const S=e.sw, p=basePose(); e.flash=M
   if(sp){ e.pos.x+=mx*sp*dt; e.pos.z+=mz*sp*dt; e.phase+=dt*sp*2.2; if(!e.h.clip) walkInto(p,e.phase,sp>3.2?1.3:1); }
   if(!e.h.clip){ if(e.kind==='spear'){ p.aLx=S.guard>0?-1.5:-0.95; } else { if(e.torch) { p.aLx=-1.1; p.aLz=0.4; } if(S.guard>0){ p.aRx=-1.35; p.aRz=0.5; } } }
   e.pos.x+=e.kb.x*dt; e.pos.z+=e.kb.z*dt; e.kb.multiplyScalar(Math.exp(-7*dt)); e.pos.y=floorAt(e.pos.x,e.pos.z); if(FEAT.entPose) FEAT.entPose(e,p,dt); applyPose(e.h,p,dt); e.root.position.copy(e.pos); e.root.rotation.y=e.facing; setFlash(e.h,e.flash*0.9,false); if(e.ring&&e.ring.visible) e.ring.position.set(e.pos.x,e.pos.y+0.06,e.pos.z); }
-{ const _u=updateEnt; updateEnt=function(e,dt){ if(e.kind==='spear'||e.kind==='sentry'){ if(swSoul(e)&&!(e.stun>0)){ const was=SPOS; SPOS=e.pos; try{ return swFoe(e,dt); } finally{ SPOS=was; } } if(e.sw&&!(e.stun>0)) swSleep(e); else if(e.stun>0&&e.h.clip&&e.h.clip.sw){ e.h.clip=null; e.state='idle'; } } return _u(e,dt); };
+{ const _u=updateEnt; updateEnt=function(e,dt){ if(e.kind==='spear'||e.kind==='sentry'||e.kind==='officer'){ if(swSoul(e)&&!(e.stun>0)){ const was=SPOS; SPOS=e.pos; try{ return swFoe(e,dt); } finally{ SPOS=was; } } if(e.sw&&!(e.stun>0)) swSleep(e); else if(e.stun>0&&e.h.clip&&e.h.clip.sw){ e.h.clip=null; e.state='idle'; } } return _u(e,dt); };
   /* what a blow of Argis does to such a man */
   const _d=damageEnt; damageEnt=function(e,dmg,fx,fz,src,proj){ const S=e&&e.sw; if(!S||e.dead||src!=='player'||proj&&proj.g) return _d(e,dmg,fx,fz,src,proj); const st=e.state, t=e.t, heavy=!!(proj&&(proj.heavy||proj.guardBreak)), rip=!!(proj&&proj.riposte), front=Math.abs(angDiff(e.facing,Math.atan2(fx-e.pos.x,fz-e.pos.z)))<1.15, open=e.stun>0||rip;
-    S.brk=0; const cover=e.kind==='sentry'&&front&&!open&&st==='idle'&&S.guard>0;
+    S.brk=0; const cover=e.kind!=='spear'&&front&&!open&&st==='idle'&&S.guard>0;
     if(!open) e.po-=heavy?62:cover?26:20; if(cover&&!heavy){ dmg*=0.12; sfx.block(); sparkBurst(e.pos.x+Math.sin(e.facing)*0.5,e.pos.y+1.35,e.pos.z+Math.cos(e.facing)*0.5,7,1,0.9,0.7,3); floatText(e.pos.x,e.pos.y+2.7,e.pos.z,'Відбив','block'); S.row=0; if(e.cd>0.35) e.cd=0.35; }
     else { dmg*=rip?0.95:e.stun>0?0.72:st==='recover'?0.7:0.48; if(!open&&++S.row>=2){ S.row=0; S.guard=1.1; S.hop=0.26; } }
     _d(e,dmg,fx,fz,src,proj); if(e.dead) return;

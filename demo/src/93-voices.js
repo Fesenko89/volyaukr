@@ -21,4 +21,3 @@ function voSay(who,text){ voStop(); if(!FEAT.voiceLen(text,who)) return; const n
 { const _uc=updateCamera; updateCamera=function(real){ if(ASK.open&&sayTimer>0) sayTimer=Math.max(0,sayTimer-real); _uc(real); }; }
 /* a skipped line or a pause silences the speaker */
 setInterval(()=>{ if(VO.src&&(sayTimer<=0||G.state==='paused')) voStop(); },80);
-(()=>{ const box=document.querySelector('#pause .actions'); if(!box) return; const b=document.createElement('button'); b.className='btn ghost'; b.type='button'; const lab=()=>{ b.textContent='Голоси героїв: '+(VO.on?'увімк.':'вимк.'); }; b.addEventListener('click',()=>{ VO.on=!VO.on; if(!VO.on) voStop(); try{ localStorage.setItem('volya_vo',VO.on?'on':'off'); }catch(err){} lab(); }); lab(); box.insertBefore(b,box.lastElementChild); })();
