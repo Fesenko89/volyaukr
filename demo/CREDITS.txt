@@ -39,6 +39,10 @@
 
 Синтезовано програмою ukrainian-tts (https://github.com/robinhad/ukrainian-tts, ліцензія MIT) голосами «Дмитро», «Микита», «Олекса» й «Тетяна». Це не записи акторів. Репліки й наголоси лежать у `tools/voice/rh.py`.
 
+## Голоси героїв у грі (`voices/*.mp3`)
+
+Синтезовано тією самою програмою ukrainian-tts (ліцензія MIT) голосами «Дмитро», «Микита», «Олекса», «Тетяна» й «Лада» та їхніми сумішами. Це не записи акторів. Мелодію окликів і питань та паузи між реченнями додано програмою Praat (parselmouth). Репліки з наголосами: `tools/voice/lines.json`, скрипти: `tools/voice/scenes.py`.
+
 ## Як зібрати наново
 
 `python3 -I tools/sound/build_sounds.py <0ad> <free-sfx-library> <теки Kenney>`

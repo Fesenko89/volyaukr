@@ -133,30 +133,10 @@ FEAT.fxUpdate=function(dt){
   for(const c of SMOKECOL){ c.t+=dt; if(Math.hypot(c.x-camera.position.x,c.z-camera.position.z)>330) continue; const k=c.t<120?1:Math.max(0,1-(c.t-120)/60); if(Math.random()<dt*7*k){ const y=groundH(c.x,c.z)+2; bigSmoke.emit(c.x+rand(-1.5,1.5),y,c.z+rand(-1.5,1.5),WIND_DIR.x*rand(1,2.5)+rand(-0.5,0.5),rand(4,6.5),WIND_DIR.z*rand(1,2.5)+rand(-0.5,0.5),rand(9,13),0.2,0.18,0.17,-0.12); } }
 };
 
-/* ---------- 4. Voices: Ukrainian speech synthesis when the system has it, otherwise murmured syllables; battle shouts ---------- */
-const VOICE={mode:'off'   /* the system's robot voice is heard only by those who switch it on */,uk:null,ready:false};
-try{ const m=localStorage.getItem('volya_voice'); if(m) VOICE.mode=m; }catch(err){}
-function pickVoice(){ try{ const vs=speechSynthesis.getVoices(); VOICE.uk=vs.find(v=>/^uk/i.test(v.lang))||null; VOICE.ready=true; }catch(err){} }
-try{ if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; } }catch(err){}
-const FEMALE=/Аміт|савромат|вождин|віщун|мати|жінк|дружин|пастушк|бабус|дівчин|ткал|доярк|сестр|Табіті|Апі|Зарин|Лада|Жниц|Пекарк|Мілк/i, KIDS=/малий|скіла|хлоп|пастушок|дит|Палак|Атей/i;
-function speakerKind(who){ if(!who) return 'm'; if(KIDS.test(who)) return 'k'; if(FEMALE.test(who)) return 'f'; if(/старійшин|спаргап|старий|ойор|коваль|співець/i.test(who)) return 'o'; return 'm'; }
+/* ---------- 4. Voices: the spoken lines are files, see 93-voices.js; the robot voice of the system and the synthesised shouts are gone ---------- */
 function formant(){ }
-// battle cries removed: only the main cast speaks, through speech synthesis
 function shout(){ }
-FEAT.shout=shout;
-const MAIN_CAST=/^(Аргіс|Спаргапіс|Табіт|Борт|Аршак|Токсаріс|Мисливець)$/;
-const ARGIS_MAIN=new Set(["Зроблю. Ведіть рід на північ.", "Ось вони. Стали на привал біля старого шляху. Обоз у колі возів.", "Попереду стіна щитів. Щити дивляться на північ, отже бити треба збоку.", "Ця криниця поїла й наших коней. Тепер вона не дасть води нікому.", "Обоз горить. Тепер вони кинуться за мною. Веду їх у балку, до лісу.", "Вони тікають. Хай розкажуть своєму цареві про степ.", "Одним ворогом менше.", "Іди. Тут тобі нічого не знайти, крім смерті.", "Іди до свого царя. Скажи йому: степ бачить кожен ваш крок.", "Ось і курган предків. Звідти буде видно весь степ.", "Без коней перс не воїн. Чекайте тут. Піду пішки, так тихіше.", "Тихо, коники, тихо... За мною.", "Собаки! Тихіше, пішки й повільно.", "Верхи мене почують. Далі пішки.", "Женемо їх до роду. На світанку будемо вдома.", "Фуражири! Без них перси залишаться без сіна й зерна.", "Звідусіль дим. Наші палять пасовища, щоб чужинцю не лишилось трави."]);
-FEAT.voice=function(who,text,dur){ if(VOICE.mode==='off'||!MAIN_CAST.test(String(who||'').trim())) return; if(String(who).trim()==='Аргіс'&&!ARGIS_MAIN.has(text)) return;
-  try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(err){}
-  if(VOICE.mode!=='babble'&&VOICE.uk&&window.speechSynthesis){ try{ const u=new SpeechSynthesisUtterance(text.replace(/[«»]/g,'')); u.voice=VOICE.uk; u.lang=VOICE.uk.lang; const k=speakerKind(who);
-      u.pitch={m:0.72,o:0.55,f:1.15,k:1.6}[k]; u.rate=clamp(text.length/Math.max(1.5,(dur||3)-0.3)/15,0.9,1.35); u.volume=muted?0:0.9; speechSynthesis.speak(u); return; }catch(err){} }
-  };
-FEAT.voiceStop=function(){ try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(err){} };
-(function voiceButton(){ const box=document.querySelector('#pause .actions'); if(!box) return; const b=document.createElement('button'); b.className='btn ghost'; b.type='button';
-  if(VOICE.mode==='babble') VOICE.mode='auto';
-  const lab=()=>{ b.textContent='Голоси: '+(VOICE.mode==='off'?'вимкнено':VOICE.uk?'головні герої':'нема українського голосу в системі'); };
-  b.addEventListener('click',()=>{ VOICE.mode=VOICE.mode==='off'?'auto':'off'; try{ localStorage.setItem('volya_voice',VOICE.mode); }catch(err){} lab(); if(VOICE.mode!=='off') FEAT.voice('Аргіс','Степ слухає.',2); });
-  lab(); setInterval(lab,3000); box.insertBefore(b,box.lastElementChild); })();
+FEAT.shout=shout; FEAT.voice=function(){}; FEAT.voiceStop=function(){};
 
 /* ---------- 5. Sounds of the world ---------- */
 const AMB={t:0,next:{}};

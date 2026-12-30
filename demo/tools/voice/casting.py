@@ -1,0 +1,3 @@
+from voice_core import mixv
+mixv('m1',{'mykyta':.55,'dmytro':.45}); mixv('t1',{'oleksa':.55,'mykyta':.45}); mixv('a1',{'dmytro':.65,'mykyta':.35}); mixv('k1',{'oleksa':.6,'dmytro':.4}); mixv('f1',{'tetiana':.6,'lada':.4})
+V=dict(arhis=('oleksa',.92),sparhapis=('m1',.88),bort=('dmytro',1.0),elder=('mykyta',.86),tur=('mykyta',.86),lada=('lada',1.0),litopys=('dmytro',.92),tabit=('t1',1.03),arshak=('a1',.96),toksaris=('k1',1.0),zaryna=('tetiana',.97),palak=('lada',1.2),ata=('f1',.86),syvokosyi=('mykyta',.90),voin=('oleksa',1.0),visnyk=('t1',.97),rozizd=('mykyta',1.0),rider=('a1',1.0),vartovyi=('mykyta',1.02),bahadata=('k1',1.05))
