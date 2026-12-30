@@ -200,16 +200,22 @@ def cossack(h,sample,strand,bv,r,helmet,k,G,floor):
         P2,N2,_=sample(9000,lambda c:(c[:,1]>1.71)&(c[:,0]>-.03)&(c[:,0]<.062)&(c[:,2]<.080)); z=P2[:,2]; lo=np.interp(z,[-.085,-.05,.04,.066],[-.004,-.016,-.020,-.012]); hi=np.interp(z,[-.085,-.05,.0,.04,.066],[.030,.050,.056,.044,.020]); ok=(P2[:,0]>lo)&(P2[:,0]<hi)&(P2[:,1]>np.interp(z,[-.1,-.06,.0,.05,.07],[1.745,1.755,1.765,1.765,1.768])); p,q=P2[ok][:int(520*min(1,max(k,.6)))],N2[ok][:int(520*min(1,max(k,.6)))]; i=np.arange(len(p)); f=np.clip((p[:,2]+.085)/.155,0,1); n=34; d=np.stack([1.+0*f,.25+0*f,.55-1.0*f],1)+r.normal(0,.04,(len(i),3)); L=(.375 if not helmet else .285)+(.07 if not helmet else .03)*r.rand(len(i))-(p[:,0]+.02)*.8; g=lock(p,q,d,L,.0008+.0045*r.rand(len(i)),n,.60,np.ones((1,3)),0,.60)
         lie=G[1]>-.6
         if lie: # he lies: the lock slides off the crown and stays on the pillow
-            L=L*.9; d=np.stack([.35+0*f,.95+0*f,.0*f],1)+r.normal(0,.10,(len(i),3)); g=lock(p,q,d,L,.0008+.0060*r.rand(len(i)),n,.42,np.ones((1,3)),0,.35); t=np.linspace(0,1,n); w=np.interp(t,[0,.3,.8,1],[0,.05,.55,.62])[None,:,None]; g=g*(1-w)+g.mean(0)[None]*w
-            if floor is not None: a_=np.maximum(0,.0015+.012*r.rand(len(g))[:,None]-((g-floor[0])@floor[1])); g=g+a_[:,:,None]*floor[1]
+            # he is on his side: it slides over the crown along the skin, down to the pillow, and lies there in one long lock going back
+            up=-G; L=.33+.06*r.rand(len(i)); P_=p-q*.0005; D=vn(np.stack([-1+0*f,.16+0*f,-.55-.25*f],1)+q*.25+r.normal(0,.03,(len(i),3))); lay_=.0008+.0050*r.rand(len(i)); st=(L/(n-1))[:,None]; g=[P_]
+            for a in range(1,n):
+                u_=a/(n-1); C,N1=skin_(P_); near=np.linalg.norm(P_-C,axis=1)<.02; D=np.where(near[:,None],D-N1*((D*N1).sum(1)*.85)[:,None],D); D=vn(D+G[None]*.16+np.array([0,.135,-.20])[None]*min(1,u_*2.2)); P_=P_+D*st; C,N1=skin_(P_); s_=((P_-C)*N1).sum(1); s_=np.where(np.linalg.norm(P_-C,axis=1)>.03,1.,s_); P_=P_+N1*np.maximum(0,lay_*min(1,u_*5)-s_)[:,None]
+                if floor is not None: a_=np.maximum(0,.0012+lay_*1.6-((P_-floor[0])@floor[1])); P_=P_+a_[:,None]*up; D=np.where((a_>0)[:,None],vn(D-up*np.minimum(0,D@up)[:,None]),D)
+                g.append(P_)
+            g=np.stack(g,1); t=np.linspace(0,1,n); w=np.interp(t,[0,.15,.5,1],[0,.05,.55,.72])[None,:,None]; g=g*(1-w)+g.mean(0)[None]*w
+            if floor is not None: a_=np.maximum(0,.0012+.009*r.rand(len(g))[:,None]-((g-floor[0])@floor[1])); g=g+a_[:,:,None]*floor[1]
         if lie:
-            for a in range(30): g[:,2:-1]=(g[:,1:-2]+g[:,2:-1]*2+g[:,3:])/4
+            for a in range(10): g[:,2:-1]=(g[:,1:-2]+g[:,2:-1]*2+g[:,3:])/4
         t=np.linspace(0,1,n); w=np.interp(t,[0,.10,.42,1],[0,.05,.78,.90])[None,:]*(0 if lie else 1); zz=np.interp(t,[0,.3,.6,1],[.0,.010,.018,.034]); xs=g[:,:,0].mean(0)
         g[:,:,2]=g[:,:,2]*(1-w)+w*(zz[None]+(g[:,:,2]-g[:,:,2].mean(0)[None])*.12); w2=np.interp(t,[0,.38,.6,1],[0,.0,.8,.9])[None,:]*(0 if lie else 1); g[:,:,0]=g[:,:,0]*(1-w2)+w2*(xs[None]+(g[:,:,0]-xs[None])*.3)
         ly=.0010+.0050*r.rand(len(g))
         for a in range(1,n): C,N1=skin_(g[:,a]); s_=((g[:,a]-C)*N1).sum(1); s_=np.where(np.linalg.norm(g[:,a]-C,axis=1)>.03,1.,s_); g[:,a]+=N1*np.maximum(0,ly-s_)[:,None]
         for a in range(8): g[:,2:-1]=(g[:,1:-2]+g[:,2:-1]*2+g[:,3:])/4
-        grow(p,q,g,44 if not lie else 60,.0019 if not lie else .0027,.000056,.45 if not lie else .85); fr=fr|True
+        grow(p,q,g,44 if not lie else 60,.0019 if not lie else .0046,.000056 if not lie else .000050,.45 if not lie else .30); fr=fr|True
     if not helmet and ST!='B':
         i=np.where(fr)[0][:int(300*min(1,k))]; p,q=P[i],N[i]; f=np.clip((p[:,2]+.022)/.09,0,1); c_=np.floor(r.rand(len(i))*3); d=np.stack([.95+0*f,.30+0*f,.05+.80*f],1)+r.normal(0,.04,(len(i),3)); L=(.142+.026*r.rand(len(i)))*(1-.10*f); g=lock(p,q,d,L,.0010+.0080*r.rand(len(i))**1.3,n,.62,np.ones((1,3)),0,.55); w=np.clip((np.linspace(0,1,n)-.25)/.75,0,1)[None,:]**1.3*.62; md=g.mean(0)[None]; md=md+np.array([0,0,.012])*w[:,:,None]; g[:,:,2]=g[:,:,2]*(1-w)+w*md[:,:,2]
         for a in range(1,n): C,N1=skin_(g[:,a]); s_=((g[:,a]-C)*N1).sum(1); g[:,a]+=N1*np.maximum(0,.0010+.0065*r.rand(len(g))*0+.0045*np.linspace(0,1,len(g))-s_)[:,None]

@@ -125,11 +125,14 @@ const _bpA=new V(0,1,0), _bpD=new V(); function bowPull(g,d,full){ const U=g.use
 let SPARA=null;
 function sparaMesh(){ if(!SPARA){ const t=canvasTex(256,512,(c,w,h)=>{ c.fillStyle='#4a3322'; c.fillRect(0,0,w,h); const n=22; for(let i=0;i<n;i++){ const x=8+i*(w-16)/n; for(let y=14;y<h-14;y+=4){ const v=Math.abs(((y/64)%2)-1)*n*0.5, k=Math.abs(i-n/2), show=((k+v)%6)<4.1; if(!show) continue; const g=c.createLinearGradient(x,0,x+9,0); g.addColorStop(0,'#6f5836'); g.addColorStop(0.45,i%2?'#b79c6a':'#a88b58'); g.addColorStop(1,'#5a4429'); c.fillStyle=g; c.fillRect(x,y,9,4.2); } } c.fillStyle='rgba(60,38,22,.9)'; c.fillRect(0,0,w,13); c.fillRect(0,h-13,w,13); c.strokeStyle='#c9b48a'; c.lineWidth=2; c.setLineDash([7,6]); c.strokeRect(6,6,w-12,h-12); });
     const g=new T3.BoxGeometry(0.66,1.24,0.035,10,1,1), p=g.attributes.position; for(let i=0;i<p.count;i++) p.setZ(i,p.getZ(i)-0.55*p.getX(i)*p.getX(i)); g.computeVertexNormals(); SPARA=[g,new T3.MeshStandardMaterial({map:t,roughness:0.9})]; } return new T3.Mesh(SPARA[0],SPARA[1]); }
-const _spA=new T3.Quaternion(), _spB=new T3.Quaternion(), _spF=new V(), _spP=new V(), _spS=new V(), _spU=new V(0,1,0);
+const _spA=new T3.Quaternion(), _spB=new T3.Quaternion(), _spF=new V(), _spP=new V(), _spS=new V(), _spU=new V(0,1,0), _spL=new T3.Quaternion().setFromEuler(new T3.Euler(-0.08,0.3,0.05,'YXZ'));
 function shield(color,wicker){
   if(wicker){ const s=sparaMesh(); s.position.set(0.05,-0.45,0.2); s.castShadow=true; const up=s.updateMatrixWorld; s.updateMatrixWorld=function(f){ const p=this.parent, o=this.userData.of; if(o&&p){ if(o.anim==='Death') this.quaternion.identity(); else { o.root.getWorldQuaternion(_spB); p.matrixWorld.decompose(_spP,_spA,_spS); _spP.y-=0.17; _spP.addScaledVector(_spF.set(0,0,1).applyQuaternion(_spB),0.13); this.position.copy(p.worldToLocal(_spP)); this.quaternion.copy(_spA.invert().multiply(_spB)); } } up.call(this,f); }; return s; }
   const s=new T3.Mesh(new T3.BoxGeometry(0.62,1.0,0.07),mat(color)); s.position.set(0.05,-0.45,0.2); s.castShadow=true;
-  const b=new T3.Mesh(new T3.IcosahedronGeometry(0.1,0),mat('#c9a227')); b.position.z=0.05; s.add(b); return s;
+  const b=new T3.Mesh(new T3.IcosahedronGeometry(0.1,0),mat('#c9a227')); b.position.z=0.05; s.add(b);
+  /* a board on the left forearm stands upright before the body whatever the hand does; when he is down it lies with the arm */
+  const up=s.updateMatrixWorld; s.updateMatrixWorld=function(f){ const p=this.parent, o=this.userData.of; if(o&&p){ if(o.anim==='Death') this.quaternion.identity(); else { o.root.getWorldQuaternion(_spB); _spB.multiply(_spL); p.matrixWorld.decompose(_spP,_spA,_spS); _spP.y-=0.06; _spP.addScaledVector(_spF.set(0,0,1).applyQuaternion(_spB),0.1); this.position.copy(p.worldToLocal(_spP)); this.quaternion.copy(_spA.invert().multiply(_spB)); } } up.call(this,f); };
+  return s;
 }
 function basePose(){return {aLx:0,aLz:0.1,aRx:-0.35,aRz:-0.1,uy:0,ux:0,bx:0,by:0,bz:0,lL:0,lR:0,bry:0};}
 function walkInto(p,phase,amt){ if(SKEL){ p.walk=amt; return; } const s=Math.sin(phase); p.lL=s*0.75*amt; p.lR=-s*0.75*amt; p.aLx+=-s*0.5*amt; p.by=Math.abs(Math.cos(phase))*0.07*amt; p.ux+=0.1*amt;}

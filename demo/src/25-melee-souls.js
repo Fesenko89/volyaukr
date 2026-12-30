@@ -315,7 +315,7 @@ FEAT.trainLate=function(kind){ if(!c0train()||!D.missAt) return; const dt2=G.clo
 function trainHitFb(e,dmg,front){ floatText(e.pos.x,e.pos.y+2.8,e.pos.z,String(Math.round(dmg)),''); sparkBurst(e.pos.x,e.pos.y+2,e.pos.z,6,1,0.75,0.35,3); if(e.cstate==='atk'&&e.atk&&e.atk.stage==='wind'){ trainMsg('Удар у замах: ворог не зупиняється. Краще парируй або чекай відкриття','#f2c040'); } }
 (function campFoes(){
   const sp=DUELS.spar, e=spawnFoe(sp,{tunic:'#4a5a3a',pants:'#3a3028',skin:'#c99070',hat:'hood',hatC:'#3a2a1a',belt:'#c9a227',beard:'#c8c0b0'},{});
-  e.hostile=false; e.facing=Math.PI*0.2; e.h.handR.add(woodSword()); const sh=shield('#8a6a3e'); if(e.h.armMount){ sh.position.set(0.06,0.27,0.18); e.h.armMount.add(sh); } else e.h.armL.add(sh);
+  e.hostile=false; e.facing=Math.PI*0.2; e.h.handR.add(woodSword()); const sh=shield('#8a6a3e'); sh.userData.of=e.h; if(e.h.armMount){ sh.position.set(0.06,0.27,0.18); e.h.armMount.add(sh); } else e.h.armL.add(sh);
   sp.spect=spawnSpect(sp,[SCY[0],SCY[1],SCY[2]],5);
   const fi=DUELS.fist, t=spawnFoe(fi,{tunic:'#6a3a22',pants:'#4a3d30',skin:'#d9a27a',hat:'wrap',hatC:'#5a3a22',belt:'#6a4426',beard:'#3a2412',bare:true,brawn:1},{scale:1.16}); t.hostile=false; t.facing=-0.6;
   fi.spect=spawnSpect(fi,[SCY[1],SCY[2],SCY[0]],6);

@@ -305,7 +305,7 @@ function setAvWeapon(e,lo){ const N=e.net; if(N.lo===lo) return; N.lo=lo; const 
   for(const k of ['wR','bow','sh']) if(N[k]){ N[k].parent&&N[k].parent.remove(N[k]); N[k]=null; }
   N.wR=L.w==='fists'?null:L.w==='sagaris'?netAxe():L.w==='spear'?weaponSpear(2.3,'#b9bec2'):weaponSword('#cfd3d6','#e0b04a'); if(N.wR) e.h.handR.add(N.wR);
   if(L.bow){ N.bow=weaponBow('#9a6434'); e.h.handL.add(N.bow); N.bow.visible=false; }
-  if(L.shield){ N.sh=shield('#8a6a3e'); if(e.h.armMount){ N.sh.position.set(0.06,0.27,0.18); e.h.armMount.add(N.sh); } else e.h.armL.add(N.sh); } }
+  if(L.shield){ N.sh=shield('#8a6a3e'); N.sh.userData.of=e.h; if(e.h.armMount){ N.sh.position.set(0.06,0.27,0.18); e.h.armMount.add(N.sh); } else e.h.armL.add(N.sh); } }
 function mkAvatar(peer,st){ const p=Array.isArray(st.p)?st.p:[NETA.x,0,NETA.z,0];
   const e=mkEnt('net',+p[0]||NETA.x,+p[2]||NETA.z,+p[3]||0,{hostile:true,hp:100,look:netLook(NET_COLS.includes(st.c)?st.c:'#8e3b24')});
   e.net={peer,lo:null,tx:e.pos.x,ty:e.pos.y,tz:e.pos.z,vx:0,vz:0,h:e.facing,at:performance.now(),f:0,hsMax:-1,rsMax:-1,arMax:-1,koSeq:-1,s:-1,dg:-1,n:'',first:true};
