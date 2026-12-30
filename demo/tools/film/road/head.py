@@ -13,6 +13,8 @@ WHO['інший']=dict(WHO['Старший'],mix={**WHO['Старший']['mix']
 WHO['Водій']=dict(WHO['Старший'],mix={**WHO['Старший']['mix'],AGE%'young':.62,AGE%'old':.38,'head/head-square':0,'head/head-round':.5,'nose/nose-hump-incr':0,'chin/chin-width-incr':.45,'cheek/*-cheek-bones-incr':.05},skin=(.50,.285,.19),iris=((.16,.205,.215),(.34,.40,.38)),age=.55,mel=.85)
 WHO['Стрілець']=dict(WHO['Олесь'],mix={**WHO['Олесь']['mix'],'head/head-oval':0,'head/head-rectangular':.5,'nose/nose-scale-vert-incr':.35,'nose/nose-hump-incr':.4,'cheek/*-cheek-bones-incr':.45},skin=(.50,.29,.195),iris=((.115,.085,.05),(.27,.20,.11)),age=.28,mel=.93)
 WHO['Лікар']=dict(WHO['Старший'],mix={**WHO['Старший']['mix'],AGE%'young':.62,AGE%'old':.38,'head/head-square':0,'head/head-oval':.3,'nose/nose-hump-incr':.15,'eyebrows/eyebrows-trans-down':.05},skin=(.52,.30,.205),iris=((.115,.085,.05),(.27,.20,.11)),age=.6,mel=.78)
+# Олесь as on the site: heavy jaw, low straight brows, brown eyes, long moustache, the shaven head with an oseledets
+WHO['Олесь']=dict(mix={AGE%'young':.60,AGE%'old':.40,'macrodetails/universal-male-young-averagemuscle-averageweight':1,'head/head-fat-decr':.30,'head/head-square':.30,'head/head-rectangular':.22,'chin/chin-width-incr':.28,'chin/chin-prominent-incr':.45,'chin/chin-bones-incr':.25,'chin/chin-height-incr':.10,'chin/chin-cleft-incr':.25,'cheek/*-cheek-bones-incr':.60,'cheek/*-cheek-inner-decr':.60,'cheek/*-cheek-volume-decr':.30,'nose/nose-hump-incr':.22,'nose/nose-width2-incr':.20,'nose/nose-scale-vert-incr':.12,'nose/nose-point-down':.10,'mouth/mouth-scale-horiz-incr':.12,'mouth/mouth-upperlip-volume-decr':.20,'mouth/mouth-laugh-lines-in':.45,'eyes/*-eye-height2-incr':.10,'eyes/*-eye-bag-incr':.35,'eyes/*-eye-eyefold-down':.55,'forehead/forehead-temple-decr':.15,'eyebrows/eyebrows-trans-down':.42,'eyebrows/eyebrows-trans-forward':.30,'neck/neck-scale-horiz-incr':.35},skin=(.475,.262,.162),iris=((.055,.030,.015),(.135,.072,.034)),age=.46,mel=.97,red=.12,cossack=True)
 FA='macrodetails/caucasian-female-%s'
 WHO['Лікарка']=dict(mix={FA%'young':.80,FA%'old':.20,'macrodetails/universal-female-young-averagemuscle-averageweight':1,'head/head-oval':.4,'eyes/*-eye-height2-incr':.35,'cheek/*-cheek-bones-incr':.2},skin=(.58,.355,.255),iris=((.10,.15,.11),(.27,.33,.22)),age=.25,mel=.62,red=.35,bare=True)
 def spread(mix):
@@ -23,6 +25,8 @@ def spread(mix):
             else: print('no shape',q,flush=True)
     return o
 EXP={'open':{E+'mouth-open':1},'shutL':{E+'eye-left-closure':1},'shutR':{E+'eye-right-closure':1},'smile':{E+'mouth-corner-puller':1},'part':{E+'mouth-part-later':1},'round':{E+'mouth-pursing':1},'frown':{E+'eyebrows-left-down':1,E+'eyebrows-right-down':1},'worry':{E+'eyebrows-left-inner-up':1,E+'eyebrows-right-inner-up':1},'slit':{E+'eye-left-slit':1,E+'eye-right-slit':1},'up':{E+'eyebrows-left-up':1,E+'eyebrows-right-up':1},'press':{E+'mouth-compression':1},'pain':{E+'mouth-retraction':1}}
+def hairline(P):
+    x=np.abs(P[:,0]); z=P[:,2]; l=np.where(z>.035,1.768-.004*np.clip((x-.03)/.02,0,1),np.where(z>.008,1.768-.052*np.clip((.035-z)/.020,0,1),np.where(z>-.030,1.716,np.clip(1.716-(-.030-z)*1.4,1.625,9)))); return np.where((x>.066)&(z>.002)&(z<.020),1.672,l)
 class Head:
     def __init__(s,who,link,low=5.75,wide=1.9):
         s.who=who; s.W=WHO.get(who,WHO['інший']); P,U,F,FT,G=mh.base(); X=mh.shape(spread(s.W['mix'])); jl=np.unique(np.concatenate([F[i] for i in np.where(G=='joint-l-eye')[0]])); jr=np.unique(np.concatenate([F[i] for i in np.where(G=='joint-r-eye')[0]])); s.o=(X[jl].mean(0)+X[jr].mean(0))/2; s.to=lambda x:(x-s.o)*SC+EYE
@@ -34,7 +38,7 @@ class Head:
             s.D[n]=(d[idx]*SC).astype(f4)
         lip=np.zeros(len(X))
         for q in('mouth/mouth-lowerlip-volume-incr','mouth/mouth-upperlip-volume-incr'): i,v=mh.target(q); a=np.linalg.norm(v,axis=1); lip[i]=np.maximum(lip[i],np.clip(a/np.percentile(a,80),0,1))
-        me=bpy.data.meshes.new('face_'+who); me.from_pydata(s.bl(s.X).tolist(),[],s.F); me.shade_smooth(); s.me=me; at=lambda n,v: me.attributes.new(n,'FLOAT','POINT').data.foreach_set('value',v.astype(f4)); at('lip',lip[idx]); me.attributes.new('rest','FLOAT_VECTOR','POINT').data.foreach_set('vector',s.X.astype(f4).ravel()); inn=np.zeros(len(idx)); 
+        me=bpy.data.meshes.new('face_'+who); me.from_pydata(s.bl(s.X).tolist(),[],s.F); me.shade_smooth(); s.me=me; at=lambda n,v: me.attributes.new(n,'FLOAT','POINT').data.foreach_set('value',v.astype(f4)); at('lip',lip[idx]); at('crop',np.clip((s.X[:,1]-hairline(s.X))/.010+.3,0,1)*~((np.abs(s.X[:,0])>.0765)&(s.X[:,2]>-.042)&(s.X[:,2]<.006)&(s.X[:,1]<1.722))); me.attributes.new('rest','FLOAT_VECTOR','POINT').data.foreach_set('vector',s.X.astype(f4).ravel()); inn=np.zeros(len(idx)); 
         # the inside of the mouth: what no ray from outside meets
         body=[f for f,g in zip(s.F,gi) if g==0]; s.bv=BVHTree.FromPolygons([V(v) for v in s.X.tolist()],body)
         me.polygons.foreach_set('material_index',gi.astype(np.int32)); s.ob=bpy.data.objects.new('face_'+who,me); link(s.ob); s.lip=lip[idx]; s.LS={}
@@ -69,6 +73,7 @@ def skin(N,H,setp):
     c=n.mixc(c,(W['skin'][0]*.55,W['skin'][1]*.45,W['skin'][2]*.52),mt('MULTIPLY',spot(.029,1.6825,.016,.006),.40)); c=n.mixc(c,(.30,.13,.085),mt('MULTIPLY',n.ramp(m2,[(.56,0),(.70,1)]),.42))
     # the shadow of the razor
     ln=mt('ADD',1.6215,mt('MULTIPLY',mt('SUBTRACT',ax,.026),.95)); sh=n.ramp(mt('MULTIPLY',mt('SUBTRACT',ln,Y),100),[(0,0),(.9,1)]); mu=mt('MULTIPLY',spot(0,1.6455,.027,.006),1.); sh=mt('MINIMUM',mt('ADD',sh,mu),1.); sh=mt('MULTIPLY',mt('MULTIPLY',sh,front if not W.get('bare') else 0.),n.ramp(Y,[(1.535,0),(1.565,1)])); st=n.ramp(nz(1500,1),[(.45,0),(.62,1)]); c=n.mixc(c,(.205,.150,.125),mt('MULTIPLY',sh,mt('ADD',.22,mt('MULTIPLY',st,.22))))
+    if W.get('cossack'): cr=n.add('ShaderNodeAttribute'); cr.attribute_name='crop'; c=n.mixc(c,(.155,.118,.100),mt('MULTIPLY',cr.outputs['Fac'],mt('ADD',.42,mt('MULTIPLY',st,.28))))
     lp=n.add('ShaderNodeAttribute'); lp.attribute_name='lip'; lm=mt('MULTIPLY',n.ramp(lp.outputs['Fac'],[(.25,0),(.85,1)]),.52); c=n.mixc(c,(.40,.155,.125) if W['age']<.5 else (.33,.135,.11),lm)
     dirt=mt('MULTIPLY',n.ramp(nz(24,7,.65),[(.50,0),(.72,1)]),getattr(H,'dirt',.34)); c=n.mixc(c,(.085,.062,.045),dirt); n.n_dirt=dirt
     ao=n.add('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value=.006; ao.samples=4; c=n.mixc(n.mixc((.17,.055,.035),c,n.ramp(ao.outputs['AO'],[(.15,.35),(.65,1)])),c,.35); ins=n.add('ShaderNodeAttribute'); ins.attribute_name='inside'; c=n.mixc(c,(.16,.035,.028),ins.outputs['Fac']); n.k(c,b.inputs['Base Color'])
@@ -103,7 +108,7 @@ def teeth(N,setp):
 
 class Hair:
     """every hair on its own: brows, lashes, moustache, stubble or beard, the cropped head. Grown at rest, carried by the skin under the root"""
-    def __init__(h,H,link,helmet=True,k=1.):
+    def __init__(h,H,link,helmet=True,k=1.,grav=(0,-1,0),floor=None):
         h.H=H; r=h.r=np.random.RandomState(11); h.P=[];h.R=[];h.B=[]; X=H.X; W=H.W; old=W['age']>.5; from scipy.spatial import cKDTree; h.tree=cKDTree(X); bv=H.bv
         T=[]; 
         for f in H.body:
@@ -120,8 +125,8 @@ class Hair:
                 Q.append(q)
             h.add(np.array([list(q) for q in Q],f4),rad*np.linspace(1,.25,n),0)
         # brows
-        P,Nn,_=sample(int(16000*k),lambda c:(np.abs(c[:,0])>.006)&(np.abs(c[:,0])<.066)&(c[:,1]>1.700)&(c[:,1]<1.735)&(c[:,2]>.05)); x=np.abs(P[:,0]); u=(x-.0125)/.0445; cen=1.7112+.0050*np.sin(np.clip(u*1.15,0,1)*math.pi*.60)-.0036*np.clip(u-.76,0,1)/.24; th=(.0066 if not old else .0072)*(1-.40*np.clip(u,0,1)**2)*np.clip((u+.06)/.12,.35,1); g=np.exp(-((P[:,1]-cen)/th/.62)**2*1.); ok=(u>0)&(u<1)&(r.rand(len(P))<g*.85+.02)
-        for p,nn,uu,c0 in zip(P[ok],Nn[ok],u[ok],cen[ok]): sd=np.sign(p[0]); strand(p,nn,(sd*(.25+.85*uu),(.95-1.35*uu)-(p[1]-c0)*110*min(1,uu*3),0),(.0088-.0025*uu)*r.uniform(.6,1.1)*(1.25 if old else 1),(sd*.4,-.28,0),.20,.00006,6,.0005)
+        P,Nn,_=sample(int((27000 if W.get('cossack') else 16000)*k),lambda c:(np.abs(c[:,0])>.006)&(np.abs(c[:,0])<.066)&(c[:,1]>1.700)&(c[:,1]<1.735)&(c[:,2]>.05)); x=np.abs(P[:,0]); u=(x-.0125)/.0445; cen=1.7112+.0050*np.sin(np.clip(u*1.15,0,1)*math.pi*.60)-.0036*np.clip(u-.76,0,1)/.24; cen=cen-(.0022+.0020*np.clip(1-u*1.6,0,1) if W.get('cossack') else 0); th=(.0066 if not old else .0072)*(1.30 if W.get('cossack') else 1)*(1-.40*np.clip(u,0,1)**2)*np.clip((u+.06)/.12,.35,1); g=np.exp(-((P[:,1]-cen)/th/.62)**2*1.); ok=(u>0)&(u<1)&(r.rand(len(P))<g*.85+.02)
+        for p,nn,uu,c0 in zip(P[ok],Nn[ok],u[ok],cen[ok]): sd=np.sign(p[0]); strand(p,nn,(sd*(.25+.85*uu),(.95-1.35*uu)*(.45 if W.get('cossack') else 1)-(p[1]-c0)*110*min(1,uu*3),0),(.0088-.0025*uu)*r.uniform(.6,1.1)*(1.25 if old else 1),(sd*.4,-.28,0),.20,.00006,6,.0005)
         # lashes, on the edge of the lid
         for q,n,L,upw in(('up',150,.0078,1),('low',85,.0045,-1)):
             Y,D=H.LS[q]; o=np.argsort(Y[:,0]); x0,x1=Y[:,0].min()+.0015,Y[:,0].max()-.0006; py=np.polyfit(Y[:,0]-H.eL[0],Y[:,1],4); pz=np.polyfit(Y[:,0]-H.eL[0],Y[:,2],4)
@@ -129,16 +134,17 @@ class Hair:
                 for i in range(int(n)):
                     x=x0+(x1-x0)*(i+r.rand())/n; a=np.array([x,np.polyval(py,x-H.eL[0]),np.polyval(pz,x-H.eL[0])+.0002]); f=(x-H.eL[0])/.014; l=L*r.uniform(.65,1.1)*(.7+.3*min(1,max(0,f+.8))); t=np.linspace(0,1,6)[:,None]; out=np.array([.38*f+r.normal(0,.07),0,.85]); C=a+t*l*out+t**1.8*l*np.array([0,.62*upw,-.12])+(t*(1-t))*l*np.array([0,-.35*upw,0]); C[:,0]*=sg; w=np.linalg.norm(Y-a,axis=1); j=np.argsort(w)[:3]; wt=1/(w[j]+1e-4); wt/=wt.sum(); h.add(C.astype(f4),(.000055 if upw>0 else .000035)*np.linspace(1,.2,6),(q,sg,j,wt))
         # moustache
-        mp,mn,ml=sample(int((15000 if not old else 15000)*k),lambda c:(np.abs(c[:,0])<.036)&(c[:,1]>1.622)&(c[:,1]<1.658)&(c[:,2]>.05)); x=np.abs(mp[:,0]); u=x/.031; top=1.6525-.0125*u**1.6; bot=1.6385-.0125*np.clip(u-.35,0,1)**1.2-.004*(u>1); g=np.clip((top-mp[:,1])/.0025,0,1)*np.clip((mp[:,1]-bot)/.0015,0,1)*np.clip((1.05-u)/.12,0,1)*np.where(x<.0022,.45,1); g=g*(0 if W.get('bare') else 1); ok=(r.rand(len(mp))<g*(.62 if not old else .8))&(ml<.45)
+        mp,mn,ml=sample(int((15000 if not old else 15000)*k),lambda c:(np.abs(c[:,0])<.036)&(c[:,1]>1.622)&(c[:,1]<1.658)&(c[:,2]>.05)); x=np.abs(mp[:,0]); u=x/.031; top=1.6525-.0125*u**1.6; bot=1.6385-.0125*np.clip(u-.35,0,1)**1.2-.004*(u>1); g=np.clip((top-mp[:,1])/.0025,0,1)*np.clip((mp[:,1]-bot)/.0015,0,1)*np.clip((1.05-u)/.12,0,1)*np.where(x<.0022,.45,1); g=g*(0 if W.get('bare') or W.get('cossack') else 1); ok=(r.rand(len(mp))<g*(.62 if not old else .8))&(ml<.45)
         for p,nn in zip(mp[ok],mn[ok]): sd=np.sign(p[0]); uu=abs(p[0])/.031; tf=np.random.RandomState(int(uu*11)+20*int(sd>0)+40*int(p[1]*400)); strand(p,nn,(sd*(.25+.75*uu)+tf.normal(0,.12),-1,.05),r.uniform(.0050,.0098)*(1.15 if old else .95),(sd*.15,-.30,-.25),.30+.16*r.rand(),.000058,6,.0008)
         # jaw: three days without a razor, or a beard of a week cut close
         bp,bn,bl=sample(int((20000 if not old else 34000)*k),lambda c:(c[:,1]>1.535)&(c[:,1]<1.70)&(c[:,2]>-.012)&(np.abs(c[:,0])<.095)); x=np.abs(bp[:,0]); line=1.634+1.05*np.clip(x-.040,0,1)+.0028*np.sin(x*300); g=np.clip((line-bp[:,1])/.007,0,1)*np.clip((bp[:,1]-1.545)/.012,0,1); near=np.clip((np.abs(x)-.0265)/.004,0,1); mth=(bp[:,1]>1.612)&(x<.032); g=np.where(mth,g*near*.8,g); g=np.where((bp[:,1]>1.600)&(bp[:,1]<=1.612)&(x>.008)&(x<.024),g*.45,g); g=g*(0 if W.get('bare') else 1); ok=(r.rand(len(bp))<g)&(bl<.12)
         for p,nn in zip(bp[ok],bn[ok]):
             ax=abs(p[0]); L=r.uniform(.0009,.0019) if not old else r.uniform(.0045,.0085)*(1-.45*min(1,ax/.075)); strand(p,nn,(p[0]*3,-1,.18),L,(-p[0]*2,-.15,.1),.65 if not old else .42,.000036 if not old else .000055,3 if not old else 5,.0003)
         # the head: cut short, a little longer on top
-        sp,sn,_=sample(int((34000 if helmet else 110000)*k),lambda c:(c[:,1]>1.655)&((c[:,1]<1.765) if helmet else (c[:,1]<9))); x=np.abs(sp[:,0]); z=sp[:,2]; line=np.where(z>.035,1.768-.004*np.clip((x-.03)/.02,0,1),np.where(z>.008,1.768-.052*np.clip((.035-z)/.020,0,1),np.where(z>-.030,1.716,np.clip(1.716-(-.030-z)*1.4,1.625,9)))); line=np.where((x>.066)&(z>.002)&(z<.020),1.672,line); ear=(x>.0765)&(z>-.042)&(z<.006)&(sp[:,1]<1.722); g=np.clip((sp[:,1]-line)/.006+.35,0,1); ok=(r.rand(len(sp))<g)&~ear
+        sp,sn,_=sample(int((34000 if helmet else 110000)*k),lambda c:(c[:,1]>1.655)&((c[:,1]<1.765) if helmet else (c[:,1]<9))); x=np.abs(sp[:,0]); z=sp[:,2]; line=np.where(z>.035,1.768-.004*np.clip((x-.03)/.02,0,1),np.where(z>.008,1.768-.052*np.clip((.035-z)/.020,0,1),np.where(z>-.030,1.716,np.clip(1.716-(-.030-z)*1.4,1.625,9)))); line=np.where((x>.066)&(z>.002)&(z<.020),1.672,line); ear=(x>.0765)&(z>-.042)&(z<.006)&(sp[:,1]<1.722); g=np.clip((sp[:,1]-line)/.006+.35,0,1); ok=(r.rand(len(sp))<g)&~ear&(not W.get('cossack'))
         for p,nn in zip(sp[ok],sn[ok]):
             top=max(0,min(1,(p[1]-1.758)/.02)); strand(p,nn,(p[0]*2*top,-.7*(1-top)+.2*top,(-1.+.5*(1-top)) if p[2]>-.05 or top>.3 else -.1),(.0040+.0028*r.rand())*(1-top)+(.012+.010*r.rand())*top,(0,-.5*top,0),.55*(1-top)+.45*top,.00006,4 if top<.4 else 6,.0006+.003*top*r.rand())
+        if W.get('cossack'): cossack(h,sample,strand,bv,r,helmet,k,np.array(grav,float),floor)
         n=[len(p) for p in h.P]; hc=bpy.data.hair_curves.new('hair_'+H.who); hc.add_curves(n); h.X0=np.concatenate(h.P); ra=hc.attributes.new('radius','FLOAT','POINT'); ra.data.foreach_set('value',np.concatenate(h.R).astype(f4)); m=bpy.data.materials.new('hr'+H.who); m.use_nodes=True; t=m.node_tree; b=t.nodes.new('ShaderNodeBsdfHairPrincipled'); b.parametrization='MELANIN'; b.inputs['Melanin'].default_value=W['mel']; b.inputs['Melanin Redness'].default_value=W['red']; b.inputs['Roughness'].default_value=.34; b.inputs['Radial Roughness'].default_value=.45; b.inputs['Random Color'].default_value=.30 if not old else .75; t.links.new(b.outputs[0],next(q for q in t.nodes if q.type=='OUTPUT_MATERIAL').inputs[0]); hc.materials.append(m); h.ob=bpy.data.objects.new('hair_'+H.who,hc); link(h.ob); h.hc=hc; h.ob.parent=H.ob; h.ob.matrix_parent_inverse=M(); h.ob.matrix_basis=C4
         root=np.array([p[0] for p in h.P]); d,j=h.tree.query(root,k=4); w=1/(d+1e-4); h.j=j; h.w=(w/w.sum(1)[:,None])[:,:,None]; h.n=np.array(n); h.set({}); print(H.who,'hairs',len(n),flush=True)
     def add(h,Q,r,b): h.P.append(Q); h.R.append(r); h.B.append(b)
@@ -155,3 +161,41 @@ class Hair:
                 m=n if sg>0 else {'shutL':'shutR','shutR':'shutL'}.get(n,n); m={'shutR':'shutL','shutL':'shutR'}.get(n,n) if sg<0 else n; e=e+(h.H.LS[q][1][m][j]*wt[:,None]).sum(0)*w
             e[0]*=sg; dr[i]=e
         Y=h.X0+np.repeat(dr,h.n,0); h.hc.attributes['position'].data.foreach_set('vector',Y.astype(f4).ravel()); h.hc.update_tag()
+
+def cossack(h,sample,strand,bv,r,helmet,k,G,floor):
+    """the shaven head: a shadow of stubble; an oseledets from the brow to the crown, combed over to the left, its back part hanging down the neck; the long moustache"""
+    G=G/np.linalg.norm(G); vn=lambda a: a/(np.linalg.norm(a,axis=1,keepdims=True)+1e-9)
+    def skin_(P):
+        N=np.zeros_like(P); C=np.zeros_like(P)
+        for i,p in enumerate(P):
+            c,n,_,_=bv.find_nearest(V(p)); C[i]=c; N[i]=n
+        return C,N
+    def lock(roots,nrm,d0,L,lay,n,turn,wav,rad,hug=.0,keep=1.):
+        """guides grow together; each step bends to its pull and keeps its own height over the skin"""
+        m=len(roots); P=roots-nrm*.0005; D=vn(d0+nrm*.35); Q=[P]; st=(L/(n-1))[:,None]
+        for i in range(1,n):
+            u=i/(n-1); pull=G[None]*(turn*u**1.1+.05); D=vn(D+pull+wav*np.sin(u*7+roots[:,:1]*300)*.05); q=P+D*st; C,N=skin_(q); s_=((q-C)*N).sum(1); s_=np.where(np.linalg.norm(q-C,axis=1)>.03,1.,s_); need=lay*min(1,u*4); up=np.maximum(0,need-s_)[:,None]; q=q+N*up; pl=np.clip((s_-need)/1.,0,.05)*hug*(s_<.045)*max(0,1-max(0,u-.62)/.3); q=q-N*pl[:,None]; on=(s_<need+.004)[:,None]; D=np.where(on,vn(D-N*np.minimum(0,(D*N).sum(1,keepdims=True))),D)
+            if floor is not None: a=np.maximum(0,.0015+lay*.6-((q-floor[0])@floor[1])); q=q+a[:,None]*floor[1]; D=np.where((a>0)[:,None],vn(D-floor[1]*np.minimum(0,D@floor[1])[:,None]),D)
+            P=q; Q.append(P)
+        return np.stack(Q,1)
+    def grow(roots,nrm,g,per,spread,rad,tip):
+        """round every guide a tuft of single hairs, drawn together towards the tip"""
+        m,n,_=g.shape; u=np.linspace(0,1,n)
+        for a in range(m):
+            for _ in range(per):
+                o=r.normal(0,1,3)*spread; w=1-(1-tip)*u; w=w*(1+.25*np.sin(u*9+r.rand()*6)*u); Lk=r.uniform(.78,1.0) if r.rand()<.8 else r.uniform(.45,.8); t=u*Lk*(n-1); i=np.minimum(t.astype(int),n-2); f=(t-i)[:,None]; q=g[a][i]*(1-f)+g[a][i+1]*f+o*w[:,None]+r.normal(0,.0009,3)*(u**2)[:,None]*2; h.add(q.astype(f4),rad*r.uniform(.75,1.15)*np.linspace(1,.35,n)**.7,0)
+    # stubble of the head
+    P,N,_=sample(int((26000 if helmet else 60000)*k),lambda c:(c[:,1]>1.625)&((c[:,1]<1.775) if helmet else (c[:,1]<9))); ear=(np.abs(P[:,0])>.0765)&(P[:,2]>-.042)&(P[:,2]<.006)&(P[:,1]<1.722); ok=(r.rand(len(P))<np.clip((P[:,1]-hairline(P))/.008+.3,0,1))&~ear
+    for p,nn in zip(P[ok],N[ok]): strand(p,nn,(p[0]*2,-.5,-.6),r.uniform(.0009,.0018),(0,0,0),.75,.000040,3,.0004)
+    # the oseledets
+    P,N,_=sample(9000,lambda c:(c[:,1]>1.70)&(np.abs(c[:,0]-.004)<.040)&(c[:,2]<.080)); z=P[:,2]; wd=np.interp(z,[-.085,-.06,-.01,.035,.062,.070],[.010,.021,.027,.029,.022,.0]); top=(P[:,1]>np.interp(z,[-.1,-.06,.0,.05],[1.755,1.775,1.79,1.765])); ok=(np.abs(P[:,0]-.004)<wd)&top; P,N=P[ok],N[ok]
+    fr=P[:,2]>-.030+r.normal(0,.012,len(P)); n=20
+    if not helmet:
+        i=np.where(fr)[0][:int(300*min(1,k))]; p,q=P[i],N[i]; f=np.clip((p[:,2]+.022)/.09,0,1); c_=np.floor(r.rand(len(i))*3); d=np.stack([.95+0*f,.30+0*f,.05+.80*f],1)+r.normal(0,.04,(len(i),3)); L=(.142+.026*r.rand(len(i)))*(1-.10*f); g=lock(p,q,d,L,.0010+.0080*r.rand(len(i))**1.3,n,.62,np.ones((1,3)),0,.55); w=np.clip((np.linspace(0,1,n)-.25)/.75,0,1)[None,:]**1.3*.62; md=g.mean(0)[None]; md=md+np.array([0,0,.012])*w[:,:,None]; g[:,:,2]=g[:,:,2]*(1-w)+w*md[:,:,2]
+        for a in range(1,n): C,N1=skin_(g[:,a]); s_=((g[:,a]-C)*N1).sum(1); g[:,a]+=N1*np.maximum(0,.0010+.0065*r.rand(len(g))*0+.0045*np.linspace(0,1,len(g))-s_)[:,None]
+        g[:,:,1]-=.020*w*(r.rand(len(g))[:,None]); grow(p,q,g,46,.0019,.000055,.30)
+    i=np.where(~fr)[0][:int(170*max(.6,min(1,k)))]; p,q=P[i],N[i]; d=np.stack([-p[:,0]*6,.05+0*p[:,0],-1+0*p[:,0]],1)+r.normal(0,.04,(len(i),3)); L=.255+.045*r.rand(len(i)); g=lock(p,q,d,L,.0010+.0065*r.rand(len(i)),26,.55,np.ones((1,3)),0,.60)
+    u=np.linspace(0,1,26)[None,:]; w=np.clip((u-.30)/.4,0,1); g[:,:,0]=g[:,:,0]*(1-.35*w)+.35*w*g[:,:,0].mean(0)[None]; grow(p,q,g,42 if not helmet else 30,.0021,.000056,.38)
+    # the moustache
+    P,N,ml=sample(9000,lambda c:(np.abs(c[:,0])<.034)&(c[:,1]>1.624)&(c[:,1]<1.660)&(c[:,2]>.05)); x=np.abs(P[:,0]); u=x/.031; top=1.6545-.0095*u**1.6; bot=1.6375-.0125*np.clip(u-.35,0,1)**1.2; ok=(P[:,1]<top)&(P[:,1]>bot)&(u<1)&(ml<.40)&(x>.0008); P,N=P[ok][:int(520*max(.5,k))],N[ok][:int(520*max(.5,k))]; x=np.abs(P[:,0]); u=x/.031; sd=np.sign(P[:,0]); G0=G.copy(); G=np.array([0,-1.,0]); fl=floor; floor=None
+    d=np.stack([sd*(.55+.75*u),-.72+.28*u,.10+0*u],1)+r.normal(0,.09,(len(P),3)); L=(.0135+.033*np.clip(u*1.15,0,1)**1.3)*r.uniform(.72,1.12,len(P)); g=lock(P,N,d,L,.0008+.0042*r.rand(len(P))*(1.1-.45*u),12,.30,np.ones((1,3)),0); w=np.linspace(0,1,12)[None,:]**1.4*np.clip((u-.30)/.4,0,1)[:,None]*.72; tp=np.array([(g[sd*q>0]*1.)[:, :,:].mean(0) if (sd*q>0).any() else g.mean(0) for q in(1,-1)]); g=g*(1-w[:,:,None])+np.where((sd>0)[:,None,None],tp[0][None],tp[1][None])*w[:,:,None]+np.stack([sd*.007,-.013+0*sd,0*sd],1)[:,None,:]*w[:,:,None]; G=G0; floor=fl; grow(P,N,g,14,.0009,.000048,.25)

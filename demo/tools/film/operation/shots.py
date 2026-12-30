@@ -230,8 +230,43 @@ def softgleam():
         if mt.get('bl'):
             for x in mt.node_tree.nodes:
                 if x.type=='BSDF_PRINCIPLED' and any(l.from_node.type=='VALTORGB' for l in x.inputs['Base Color'].links): ag=mt.node_tree.nodes.new('ShaderNodeAttribute'); ag.attribute_name='gl'; mt.node_tree.links.new(ag.outputs['Fac'],x.inputs['Specular IOR Level']); x.inputs['Coat Weight'].default_value=0
+class RollSheet:
+    """the sheet over his hips while he is rolled: in every frame it is laid anew over the body as it lies then, so it cannot cut into him; its edge is turned back in a soft fold"""
+    NU=220
+    def __init__(s):
+        old=g['OB']['m0'][0]; old.hide_render=old.hide_viewport=True; s.prof=[(.105,.0165),(.095,.0150),(.07,.0135),(.04,.0132),(.015,.0135),(.004,.0125),(-.002,.0095),(-.002,.0062),(.004,.0036),(.015,.0030),(.03,.0035)]+[(.03+.62*(i/34)**1.1,.0040) for i in range(1,35)]
+        nv=len(s.prof); s.o=mesh('rollsheet',[(0,0,0)]*((s.NU+1)*nv),grid(s.NU,nv-1),old.data.materials[0]); s.o.data.shade_smooth(); uv=s.o.data.uv_layers.new(name='UV'); T=np.empty(len(s.o.data.loops),np.int32); s.o.data.loops.foreach_get('vertex_index',T); uv.data.foreach_set('uv',np.stack([(T%(s.NU+1))/s.NU*1.1,(T//(s.NU+1))/nv*.8],1).astype(np.float32).ravel()); q=s.o.modifiers.new('t','SOLIDIFY'); q.thickness=.0012; q.offset=1; q=s.o.modifiers.new('s','SUBSURF'); q.levels=0; q.render_levels=1
+        dg=bpy.context.evaluated_depsgraph_get(); B=[]
+        for o in [BODY]+[q for q in bpy.data.objects if q.type=='MESH' and q is not BODY and q.parent and q.parent==BODY.parent and q.name in('m7','m8','m9')]:
+            if o.hide_render: continue
+            print('under',o.name,flush=True)
+            e=o.evaluated_get(dg); me=e.to_mesh(); q=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',q); q=q.reshape(-1,3); q=np.concatenate([q,np.array([v.co for v in o.data.vertices],np.float32)]); me.calc_loop_triangles(); T=np.empty(len(me.loop_triangles)*3,np.int32); me.loop_triangles.foreach_get('vertices',T); A=q[:len(me.vertices)][T.reshape(-1,3)]; e.to_mesh_clear(); A=A[(A[:,:,1].max(1)>-.25)&(A[:,:,1].min(1)<.9)]
+            for i_ in range(9): # points all over the faces, not only their corners
+                for j_ in range(9-i_): B.append(A[:,0]*(i_/8)+A[:,1]*(j_/8)+A[:,2]*(1-(i_+j_)/8))
+        s.B=np.concatenate(B).astype(float); s.B=s.B[np.unique(np.round(s.B/.006).astype(int),axis=0,return_index=True)[1]]; print('sheet over',len(s.B),flush=True); c_=old.data.color_attributes; c_=np.mean([q.color[:] for q in c_[0].data],0) if len(c_) else (.5,.6,.58,1); print('sheet colour',c_,[a.name for a in old.data.attributes],flush=True); s.o.data.color_attributes.new('Col','FLOAT_COLOR','POINT').data.foreach_set('color',np.tile(np.array(c_,np.float32),len(s.o.data.vertices)))
+        r=np.random.RandomState(11); s.w=[(r.uniform(3,15),r.uniform(-7,7),r.uniform(0,6.28),r.uniform(.4,1)) for _ in range(16)]; s.Y=np.arange(-.12,.76,.02)
+    def lay(s):
+        from scipy.ndimage import gaussian_filter1d as gf; W=np.array(BODY.matrix_world); P=s.B@W[:3,:3].T+W[:3,3]; zt=ZT-.004; X=np.linspace(-.58,.58,s.NU+1); H=[]
+        for y in s.Y:
+            q=P[(np.abs(P[:,1]-y)<.022)&(P[:,2]>zt)&(np.abs(P[:,0])<.44)]; 
+            if len(q)<4: H.append(H[-1]); continue
+            a,b=q[:,0].min(),q[:,0].max(); q=np.concatenate([q[:,[0,2]],[[a-.075,zt],[b+.075,zt]]]); q=q[np.lexsort((q[:,1],q[:,0]))]; h=[]
+            for c_ in q:
+                while len(h)>1 and (h[-1][0]-h[-2][0])*(c_[1]-h[-2][1])-(h[-1][1]-h[-2][1])*(c_[0]-h[-2][0])>=0: h.pop()
+                h.append(c_)
+            h=np.array(h)
+            # it hangs between the body and the table, not like a tent
+            m0=h[:,0]>=a-.075-1e-6; m1=h[:,0]<=b+.075+1e-6; H.append(np.interp(X,h[m0&m1][:,0],h[m0&m1][:,1],left=zt,right=zt))
+        H=np.array(H); H=np.maximum(gf(H,1.2,axis=0),H-.004); H=np.maximum(gf(H,2.0,axis=1),H-.002); return X,H
+    def put(s,t):
+        X,H=s.lay(); from scipy.interpolate import RegularGridInterpolator as RG; f=RG((s.Y,X),H,bounds_error=False,fill_value=None); e=H[5]; L=np.concatenate([[0],np.cumsum(np.hypot(np.diff(X),np.diff(e)))]); U=np.linspace(0,L[-1],s.NU+1); xu=np.interp(U,L,X); u=U-np.interp(X[np.argmax(e)],X,L); P=[]
+        edge=-.018+.007*np.sin(u*9+1)+.004*np.sin(u*23+2)
+        for y,off in s.prof:
+            yy=y+edge*(1-sm(.0,.45,y)); z=f(np.stack([yy,xu],1)); d=.004; gx=(f(np.stack([yy,np.clip(xu+d,-.58,.58)],1))-f(np.stack([yy,np.clip(xu-d,-.58,.58)],1)))/(2*d); gy=(f(np.stack([yy+d,xu],1))-f(np.stack([yy-d,xu],1)))/(2*d); n=np.stack([-gx,-gy,1+0*gx],1); n/=np.linalg.norm(n,axis=1,keepdims=True)
+            wv=sum(a*np.maximum(0,np.sin(u*k*2.2+y*l+p))**3 for k,l,p,a in s.w)/16; wr=.020*wv*(.35+.65*sm(.0,.16,y))+.0018*np.sin(u*31+y*40)*np.sin(y*27+u*9); P.append(np.stack([xu,yy,z],1)+n*(off+np.maximum(wr,-.001))[:,None])
+        setco(s.o,[tuple(q) for q in np.concatenate(P)]); s.o.data.update()
 def turn_init():
-    global EMP,ZT,TV; before=set(bpy.data.objects); hb=set(before); prone(); WD.set(.0046); bloodbase(); BL.push()
+    global EMP,ZT,TV,RSH; before=set(bpy.data.objects); hb=set(before); prone(); WD.set(.0046); bloodbase(); BL.push()
     fo=bpy.data.objects['face_Олесь']; bm=bmesh.new(); bm.from_mesh(fo.data); mw=fo.matrix_world; bmesh.ops.delete(bm,geom=[v for v in bm.verts if (mw@v.co).y>-.515],context='VERTS'); bm.to_mesh(fo.data); bm.free()   # his new head comes with the skin of the shoulders: it must not lie over the back
     g['light']('AREA',(-1.5,.55,1.85),7,.45,(1,.94,.86),(0,-.30,1.08))
     [o for o in bpy.data.objects if o.type=='LIGHT'][0].data.energy=17
@@ -247,8 +282,9 @@ def turn_init():
             for l in list(t.links):
                 if l.from_node.type=='NEW_GEOMETRY' and l.from_socket.name=='Position': to=l.to_socket; t.links.remove(l); tc=t.nodes.new('ShaderNodeTexCoord'); tc.object=EMP; t.links.new(tc.outputs['Object'],to)
                 elif l.from_node.type=='NEW_GEOMETRY' and l.from_socket.name=='True Normal' and l.to_node.type=='SEPXYZ': to=l.to_socket; fr=l.from_socket; t.links.remove(l); vt=t.nodes.new('ShaderNodeVectorTransform'); vt.vector_type='NORMAL'; vt.convert_from='WORLD'; vt.convert_to='OBJECT'; t.links.new(fr,vt.inputs[0]); t.links.new(vt.outputs[0],to)
+    bpy.context.view_layer.update(); RSH=RollSheet()
 def turn_at(t):
-    th=math.radians(key(t,[(0,(103,)),(.25,(101,)),(1.05,(76,)),(1.35,(69,)),(2.2,(22,)),(3,(0,))])[0]); c=V((0,0,1.045)); Rr=M.Rotation(-th,4,'Y'); A=np.array(Rr.to_3x3()); z=((TV-np.array(c))@A.T)[:,2].min(); W=M.Translation((.03*th/2.06,0,ZT-z))@Rr@M.Translation(-c); EMP.matrix_world=W; R3=Rr.to_3x3()
+    th=math.radians(key(t,[(0,(103,)),(.25,(101,)),(1.05,(76,)),(1.35,(69,)),(2.2,(22,)),(3,(0,))])[0]); c=V((0,0,1.045)); Rr=M.Rotation(-th,4,'Y'); A=np.array(Rr.to_3x3()); z=((TV-np.array(c))@A.T)[:,2].min(); W=M.Translation((.03*th/2.06,0,ZT-z))@Rr@M.Translation(-c); EMP.matrix_world=W; bpy.context.view_layer.update(); RSH.put(t); R3=Rr.to_3x3()
     def on(med,sd,x,y,f,n,dz=.010): r=restat(med,sd,W@V((x,y,top(x,y)+dz)),R3@V(f),R3@V(n)); return r
     dl=on(doc,'L',.150,-.42,(-.80,.10,-.45),(-.1,.05,-1)); dl['pole']=(.5,-.9,-.5); dr=on(doc,'R',.145,-.17,(-.80,-.10,-.45),(-.1,-.05,-1),.010+.12*sm(2.3,2.7,t)); dr['pole']=(.6,.8,-.6)
     k=th/2.06; doc.pose(dict(at=(.47-.03*k,-.28),yaw=-math.radians(88),lean=.46+.30*k,neck=(.58,-.05,0),R=dr,L=dl,breath=.006*math.sin(t*2)))
