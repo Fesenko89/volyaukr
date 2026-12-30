@@ -1,2 +1,0 @@
-# where the drawing lies on the back: exec by X=
-P=np.array([v.co for v in INK[0].data.vertices]); u=np.array([l.uv for l in INK[0].data.uv_layers[0].data]); vi=np.array([l.vertex_index for l in INK[0].data.loops]); A_=np.c_[u,np.ones(len(u))]; ok=(u>0.05).all(1)&(u<.95).all(1); C_,_,_,_=np.linalg.lstsq(A_[ok],P[vi][ok],rcond=None); print('MAP',C_.round(3).tolist(),'extent uv',u.min(0).round(2),u.max(0).round(2),flush=True)

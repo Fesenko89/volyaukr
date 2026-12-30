@@ -80,7 +80,7 @@ def cloth(k):
     if 'felt' in nm_: base=n.mixc(base,(.20,.17,.14),n.ramp(nz(55,6),[(.45,0),(.75,.45)])); nr=n.bump(nz(900,5),.6,.0010,n.bump(nz(120,6),.5,.0022)); setp(b,Sheen_Weight=.55,Sheen_Roughness=.5)
     elif 'caftan' in nm_ or 'trousers' in nm_: nr=n.bump(nz(1500,3),.45,.0005,n.bump(nz(230,6),.40,.0012,nr) if nr else n.bump(nz(230,6),.4,.0012)); base=n.mixc(base,(.07,.05,.035),n.ramp(nz(16,6),[(.52,0),(.8,.45)])); setp(b,Sheen_Weight=.22)
     elif 'gold' in nm_ or (mt or 0)>.4: b.inputs['Metallic'].default_value=1; base=n.mixc((.72,.45,.17),(.36,.19,.06),n.ramp(nz(70,6),[(.45,0),(.72,.8)])); b.inputs['Roughness'].default_value=.30; nr=n.bump(nz(240,4),.35,.0006)
-    elif m['mat']=='coat': nr=n.bump(nz(420,4,(1,1,.25)),.5,.0012); b.inputs['Roughness'].default_value=.46; base=n.mixc(base,(.03,.015,.008),n.ramp(nz(9,5),[(.5,0),(.8,.35)]))
+    elif m['mat']=='coat': nr=n.bump(nz(420,4,(1,1,.25)),.5,.0012); b.inputs['Roughness'].default_value=.52; setp(b,Sheen_Weight=.25); base=n.mixc(base,(.03,.015,.008),n.ramp(nz(9,5),[(.5,0),(.8,.35)]))
     elif 'skin' in nm_: setp(b,Subsurface_Weight=.15,Subsurface_Scale=.005); b.inputs['Roughness'].default_value=.5; nr=n.bump(nz(900,3),.3,.0004,nr) if nr else None
     else: nr=n.bump(nz(180,5),.4,.0010,nr) if nr else n.bump(nz(180,5),.4,.0010)
     if nm_=='hero_skin':   # what shows between the coat and its collar is the shirt under it
@@ -98,11 +98,9 @@ for k,m in J['meta'].items():
         if m['m'].get('inst'):
             im=np.fromfile(f'{D}/{k}.im',f4).reshape(-1,16); o.hide_render=True
             for z in im: q=o.copy(); link(q); q.hide_render=False; OBJ[k+str(id(q))]=(q,('i',k,z))
-TIP=lambda n,v: w.math(n,'POWER',w.math(n,'SUBTRACT',1.,v) if MFLIP else v,1.6)
 def mane():
     """the mane: the cards of the game cut into hairs, by the triangles they are made of"""
-    global MFLIP; k='m1'; o=OBJ[k][0]; UVm=np.fromfile(f'{D}/{k}.uv',f4).reshape(-1,2); Rm=np.fromfile(f'{D}/{k}.rest',f4).reshape(-1,3); print('mane uv',UVm.min(0),UVm.max(0),'v~y',np.corrcoef(UVm[:,1],Rm[:,1])[0,1]); MFLIP=not ((np.corrcoef(UVm[:,1],Rm[:,1])[0,1]>0)==(not J['tex'].get('x',{}).get('flip',False))); o.data.materials.clear(); n=c.N('mane'); b=n.b; b.inputs['Base Color'].default_value=(.016,.009,.006,1); b.inputs['Roughness'].default_value=.6
-    uv=n.add('ShaderNodeUVMap'); x=n.add('ShaderNodeSeparateXYZ'); n.k(uv.outputs[0],x.inputs[0]); mt=w.math; U_,V_=x.outputs[0],x.outputs[1]; mp=n.add('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1,.035,1); n.k(uv.outputs[0],mp.inputs[0]); q=n.add('ShaderNodeTexNoise'); q.inputs['Scale'].default_value=float(os.environ.get('MS','60')); q.inputs['Detail'].default_value=3; n.k(mp.outputs[0],q.inputs['Vector']); tip=TIP(n,V_); a=n.ramp(mt(n,'SUBTRACT',q.outputs[0],mt(n,'MULTIPLY',tip,.42)),[(.30,0),(.36,1)]); n.k(a,b.inputs['Alpha']); n.k(n.mixc((.010,.006,.004),(.045,.026,.016),q.outputs[0]),b.inputs['Base Color']); o.data.materials.append(n.m)
+    k='m1'; o=OBJ[k][0]; o.data.materials.clear(); n=c.N('mane'); b=n.b; b.inputs['Base Color'].default_value=(.016,.009,.006,1); b.inputs['Roughness'].default_value=.55; setp(b,Anisotropic=.7) if 0 else None; o.data.materials.append(n.m)
 mane()
 NOI={}
 def things(t):
