@@ -317,11 +317,14 @@ function groundTex(){
 }
 // a feather grass plant: thin leaves arching out of one root, silver plumes above them
 function grassTex(){
-  return canvasTex(256,256,(x,w,h)=>{ x.clearRect(0,0,w,h); x.lineCap='round';
+  return canvasTex(512,512,(x,w,h)=>{ x.clearRect(0,0,w,h); x.lineCap='round';
     const bez=(a,b,c,t)=>(1-t)*(1-t)*a+2*t*(1-t)*b+t*t*c;
-    for(let i=0;i<58;i++){ const s=rand(-1,1), bx=w*0.5+s*26+rand(-8,8), ex=bx+s*rand(30,84), top=h*rand(0.30,0.78), g=x.createLinearGradient(0,h,0,top), v=Math.random(); g.addColorStop(0,'#5d5836'); g.addColorStop(1,v<0.45?'#a8a164':v<0.8?'#c2b079':'#8b9252'); x.strokeStyle=g; x.lineWidth=rand(2.0,3.4); x.beginPath(); x.moveTo(bx,h); x.quadraticCurveTo(bx+s*14,top,ex,top+rand(0,26)); x.stroke(); }
-    for(let i=0;i<21;i++){ const s=(i+0.5)/10.5-1+rand(-0.1,0.1), bx=w*0.5+s*20, ex=bx+s*rand(40,88)+rand(-6,10), top=8+s*s*46+rand(0,64), cx=bx+s*10, cy=top+50; x.strokeStyle='#a89a66'; x.lineWidth=2.2; x.beginPath(); x.moveTo(bx,h); x.quadraticCurveTo(cx,cy,ex,top); x.stroke();
-      const n=54; for(let k=0;k<n;k++){ const t=0.52+0.48*k/n, px=bez(bx,cx,ex,t), py=bez(h,cy,top,t), l=0.7+1.9*Math.sin(Math.PI*Math.min(1,k/n*0.9+0.08)), d=k%2?1:-1; x.strokeStyle=k%3?'#d9c89c':'#bda877'; x.lineWidth=1.5; x.beginPath(); x.moveTo(px,py); x.lineTo(px+d*l*0.8,py-l*1.15); x.stroke(); } } });
+    /* a leaf is widest near the root and runs out into a hair */
+    const blade=(P,w0,w1,col)=>{ x.fillStyle=col; x.beginPath(); const L=[], R=[]; for(let i=0;i<=14;i++){ const t=i/14, px=bez(P[0],P[2],P[4],t), py=bez(P[1],P[3],P[5],t), qx=bez(P[0],P[2],P[4],t+0.02)-px, qy=bez(P[1],P[3],P[5],t+0.02)-py, l=Math.hypot(qx,qy)||1, r=(w0+(w1-w0)*t)*0.5; L.push([px-qy/l*r,py+qx/l*r]); R.push([px+qy/l*r,py-qx/l*r]); } x.moveTo(...L[0]); for(const q of L) x.lineTo(...q); for(const q of R.reverse()) x.lineTo(...q); x.fill(); };
+    for(let i=0;i<92;i++){ const s=rand(-1,1), bx=w*0.5+s*46+rand(-14,14), ex=bx+s*rand(60,172), top=h*rand(0.32,0.82), g=x.createLinearGradient(0,h,0,top), v=Math.random(); g.addColorStop(0,'#575234'); g.addColorStop(1,v<0.45?'#a39c66':v<0.8?'#b8a878':'#858b52'); blade([bx,h,bx+s*28,top,ex,top+rand(0,56)],rand(4.0,5.8),1.8,g); }
+    /* the plume: long hairs that lie along the stem, thick in the middle, a thread at the end */
+    for(let i=0;i<17;i++){ const s=(i+0.5)/8.5-1+rand(-0.14,0.14), bx=w*0.5+s*36, ex=bx+s*rand(90,196)+rand(-20,34), top=14+s*s*110+rand(0,150), cx=bx+s*16, cy=top+rand(20,70); blade([bx,h,cx,cy,ex,top],3.2,2.4,'#a0925f');
+      const n=34, X=t=>bez(bx,cx,ex,t), Y=t=>bez(h,cy,top,t); for(let k=0;k<n;k++){ const f=k/n, t=0.56+0.40*f, px=X(t), py=Y(t), tx=X(t+0.03)-px, ty=Y(t+0.03)-py, l=Math.hypot(tx,ty)||1, L=24+12*Math.sin(Math.PI*f), o=(0.6+3.6*Math.sin(Math.PI*Math.min(1,f*0.9+0.08)))*rand(0.6,1)*(k%2?1:-1); x.strokeStyle=k%5===0?'#b9a77c':k%3?'#d9ccaa':'#cbbd97'; x.lineWidth=rand(1.5,2.1); x.beginPath(); x.moveTo(px,py); x.quadraticCurveTo(px+tx/l*L*0.45-ty/l*o,py+ty/l*L*0.45+tx/l*o,px+tx/l*L-ty/l*o*0.75,py+ty/l*L+tx/l*o*0.75); x.stroke(); } } });
 }
 function tuftGeo(){
   const parts=[0,Math.PI/2,Math.PI,3*Math.PI/2].map(r=>{ const g=new T3.PlaneGeometry(1.3,1.1); g.translate(0,0.55,0); g.rotateY(r); return g.toNonIndexed(); });
@@ -399,7 +402,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   // grass is streamed in 16 m cells around the camera, so the whole long steppe stays covered without a huge instance count
   const GR=7, CELL=16, SLOTS=(GR*2+1)*(GR*2+1), PER=Math.floor(N/SLOTS);
   const grass=new T3.InstancedMesh(tuftGeo(),gmat,SLOTS*PER); grass.frustumCulled=false;
-  const d=new T3.Object3D(); const gc=[new T3.Color('#d9cdaa'),new T3.Color('#bfbb93'),new T3.Color('#e2d8bc'),new T3.Color('#c9b488')], gReed=[new T3.Color('#6a7048'),new T3.Color('#565f3c')];
+  const d=new T3.Object3D(); const gc=[new T3.Color('#d9cdaa'),new T3.Color('#bfbb93'),new T3.Color('#e2d8bc'),new T3.Color('#c4b494')], gReed=[new T3.Color('#6a7048'),new T3.Color('#565f3c')];
   const zero=new T3.Matrix4().makeScale(0,0,0);
   const seeded=sd=>()=>{ sd=(Math.imul(sd,1664525)+1013904223)|0; return (sd>>>0)/4294967296; };
   // every cell keeps its tufts here; only those of the cells in front of the camera go to the graphics card
@@ -607,7 +610,7 @@ function hazelParts(seed){ const r=mulberry(seed*131+7), P=[],N=[],U=[],C=[],I=[
 /* ===== Scenery from the Quaternius packs: pine groves, wispy grass near the camera, stone paving at the ford and the shrine ===== */
 const TEX_CACHE={};
 // the Quaternius scenery textures, one file each in textures/ (the material names in the .glb files point here)
-const TEX_FILES={Bark_NormalTree:'textures/Bark_NormalTree.jpg',Leaves_Pine:'textures/Leaves_Pine.png',Grass:'textures/Grass.jpg',PathRocks:'textures/PathRocks.jpg'};
+const TEX_FILES={Bark_NormalTree:'textures/Bark_NormalTree.jpg',Leaves_Pine:'textures/Leaves_Pine.png',PathRocks:'textures/PathRocks.jpg'};
 function texByName(name){ if(TEX_CACHE[name]!==undefined) return TEX_CACHE[name]; const url=TEX_FILES[name]; if(!url){ TEX_CACHE[name]=null; return null; }
   const t=new T3.Texture(); t.flipY=false; t.colorSpace=T3.SRGBColorSpace; t.wrapS=t.wrapT=T3.RepeatWrapping; t.anisotropy=4; TEX_CACHE[name]=t;
   const done=img=>{ t.image=img; t.needsUpdate=true; }, viaImg=()=>{ const im=new Image(); im.onload=()=>done(im); im.src=url; };
@@ -684,10 +687,17 @@ const VSEC={k:'',s:-1,h:0,v:new V()};
 function viewSec(){ const d=camera.getWorldDirection(VSEC.v), st=Math.PI/9; VSEC.s=Math.abs(d.y)>0.72?-1:Math.round(Math.atan2(d.x,d.z)/st); VSEC.h=Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect)+st*0.5+0.12; return VSEC.s+'|'+Math.round(VSEC.h*10); }
 function secSees(x,z,px,pz,r){ if(VSEC.s===-1) return true; const dx=x-px, dz=z-pz, D=Math.hypot(dx,dz); if(D<r*1.6) return true; const a=angDiff(VSEC.s*Math.PI/9,Math.atan2(dx,dz)); return Math.abs(a)<VSEC.h+Math.asin(Math.min(1,r/D)); }
 let WISPY_UPDATE=()=>{}, WISPY_SET=[];
-{ const GS=modelParts(MODELS&&MODELS.grassS), GT=modelParts(MODELS&&MODELS.grassT);
-  if(GS.length&&GT.length){ const CELL=16, GR=3, SL=(GR*2+1)*(GR*2+1), PER=isTouch?2:4, zero=new T3.Matrix4().makeScale(0,0,0), o=new T3.Object3D(), col=new T3.Color();
-    const tint=['#b3a894','#a59d8b','#9aa088','#bbb09c'];
-    const mk=(p,H)=>{ const m=p.mat; m.color.set('#ffffff'); windify(m,H); const im=new T3.InstancedMesh(p.geo,m,SL*PER); im.frustumCulled=false; im.receiveShadow=true; im.castShadow=false; im.setColorAt(0,col.set('#fff')); im.userData.M=new Float32Array(SL*PER*16); im.userData.C=new Float32Array(SL*PER*3); scene.add(im); return im; };
+/* a tussock of the dry steppe grown here: narrow leaves that arch out of one root, darker and greener below, straw at the tips; the tall one is
+   couch grass, with a few stalks that carry an ear */
+function tussockGeo(n,ears,h0,h1,out,wd,seed){ const P0=[], N=[], C=[], I=[], r=mulberry(seed), c=new T3.Color(), K=[['#5a5531','#968b56','#cdbf92'],['#56603a','#878c50','#b9b37c'],['#64573a','#a18f61','#d6c69c']].map(q=>q.map(x=>new T3.Color(x)));
+  for(let b=0;b<n+ears;b++){ const ear=b>=n, a=b*2.39996+r()*0.6, d=Math.sqrt(r())*0.11, h=(ear?1.08:h0+(h1-h0)*r())*(ear?h1*(0.9+0.2*r()):1), o=(ear?0.35:0.5+0.7*r())*out, la=a+(r()-0.5)*0.7, wa=la+Math.PI/2+(r()-0.5)*0.9, w=ear?wd*0.42:wd*(0.75+0.5*r()), S=ear?7:4, q=K[ear?2:(r()*3)|0], sx=Math.sin(a)*d, sz=Math.cos(a)*d, dr=ear?0.10:0.22+0.30*r(), v0=P0.length/3;
+    for(let i=0;i<=S;i++){ const t=i/S, x=sx+Math.sin(la)*o*t*t, z=sz+Math.cos(la)*o*t*t, y=h*(t-dr*t*t*t), e=ear?(t<0.68?1:t<0.95?3.4*Math.sin((t-0.62)*8.6):0.5):1-Math.pow(t,1.7)*0.96; c.copy(q[0]).lerp(q[1],Math.min(1,t*1.8)).lerp(q[2],Math.max(0,t*1.7-0.7)).multiplyScalar(0.62+0.38*Math.min(1,t*2.2));
+      for(const s of [-1,1]){ P0.push(x+Math.sin(wa)*w*e*s,y,z+Math.cos(wa)*w*e*s); N.push(Math.sin(la)*0.35,0.93,Math.cos(la)*0.35); C.push(c.r,c.g,c.b); } if(i<S){ const k=v0+i*2; I.push(k,k+1,k+2,k+1,k+3,k+2); } } }
+  const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setAttribute('normal',new T3.Float32BufferAttribute(N,3)); g.setAttribute('color',new T3.Float32BufferAttribute(C,3)); g.setIndex(I); return g; }
+{ const tm=()=>{ const m=new T3.MeshStandardMaterial({vertexColors:true,side:T3.DoubleSide,roughness:1}); return m; }, GS=[{geo:tussockGeo(46,0,0.34,0.62,0.34,0.0062,411),mat:tm()}], GT=[{geo:tussockGeo(34,7,0.55,1.02,0.42,0.0080,977),mat:tm()}];
+  { const CELL=16, GR=3, SL=(GR*2+1)*(GR*2+1), PER=isTouch?2:4, zero=new T3.Matrix4().makeScale(0,0,0), o=new T3.Object3D(), col=new T3.Color();
+    const tint=['#f0e8d4','#ddd5c0','#d2dabb','#fbf2de'];
+    const mk=(p,H)=>{ const m=p.mat; m.color.set('#ffffff'); windify(m,H); const wd=m.onBeforeCompile; m.onBeforeCompile=function(sh,q){ wd.call(this,sh,q); sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal);'); }; m.customProgramCacheKey=()=>'tussock'+H; const im=new T3.InstancedMesh(p.geo,m,SL*PER); im.frustumCulled=false; im.receiveShadow=true; im.castShadow=false; im.setColorAt(0,col.set('#fff')); im.userData.M=new Float32Array(SL*PER*16); im.userData.C=new Float32Array(SL*PER*3); scene.add(im); return im; };
     const meshes=[mk(GS[0],1.0),mk(GT[0],1.6)]; WISPY_SET=meshes;
     const seeded=sd=>()=>{ sd=(Math.imul(sd,1664525)+1013904223)|0; return (sd>>>0)/4294967296; };
     const slotCell=new Array(SL).fill(null), cellSlot=new Map(); let lastC=null;
@@ -15656,7 +15666,7 @@ window.VOLYA_BOOT=function boot(){
   let lang='uk'; try{ const q=new URLSearchParams(location.search).get('lang'); if(q&&/^[a-z]{2,3}$/.test(q)){ lang=q; localStorage.setItem('volya_lang',q); } else lang=localStorage.getItem('volya_lang')||'uk'; }catch(err){}
   const getDlg=l=>fetch('dialogue/'+l+'.json').then(r=>r.ok?r.json():Promise.reject(new Error('dialogue/'+l+'.json: '+r.status)));
   const dlg=getDlg(lang).catch(err=>{ if(lang==='uk') throw err; console.warn(err); return getDlg('uk'); }).then(d=>{ window.VOLYA_DLG=d; if(d.lang) document.documentElement.lang=d.lang; });
-  const keys=['char','hero','argis','wear','people','head_m','head_f','dress','bare','horse','fauna','wild','dog','sheep','rock','cow','grassS','grassT','path','archeryTarget','stoneHammer','moves','fight','legs'];
+  const keys=['char','hero','argis','wear','people','head_m','head_f','dress','bare','horse','fauna','wild','dog','sheep','rock','cow','path','archeryTarget','stoneHammer','moves','fight','legs'];
   const prog=new Array(keys.length).fill(0);
   const done=()=>{ if(++n<keys.length||started) return; started=true; expr.then(()=>dlg).then(()=>start(out.char&&out.horse?out:null),failed); };
   // the shapes of the face are a small file of numbers, not a model; without it the faces only blink and open the mouth

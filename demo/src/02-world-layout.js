@@ -90,11 +90,14 @@ function groundTex(){
 }
 // a feather grass plant: thin leaves arching out of one root, silver plumes above them
 function grassTex(){
-  return canvasTex(256,256,(x,w,h)=>{ x.clearRect(0,0,w,h); x.lineCap='round';
+  return canvasTex(512,512,(x,w,h)=>{ x.clearRect(0,0,w,h); x.lineCap='round';
     const bez=(a,b,c,t)=>(1-t)*(1-t)*a+2*t*(1-t)*b+t*t*c;
-    for(let i=0;i<58;i++){ const s=rand(-1,1), bx=w*0.5+s*26+rand(-8,8), ex=bx+s*rand(30,84), top=h*rand(0.30,0.78), g=x.createLinearGradient(0,h,0,top), v=Math.random(); g.addColorStop(0,'#5d5836'); g.addColorStop(1,v<0.45?'#a8a164':v<0.8?'#c2b079':'#8b9252'); x.strokeStyle=g; x.lineWidth=rand(2.0,3.4); x.beginPath(); x.moveTo(bx,h); x.quadraticCurveTo(bx+s*14,top,ex,top+rand(0,26)); x.stroke(); }
-    for(let i=0;i<21;i++){ const s=(i+0.5)/10.5-1+rand(-0.1,0.1), bx=w*0.5+s*20, ex=bx+s*rand(40,88)+rand(-6,10), top=8+s*s*46+rand(0,64), cx=bx+s*10, cy=top+50; x.strokeStyle='#a89a66'; x.lineWidth=2.2; x.beginPath(); x.moveTo(bx,h); x.quadraticCurveTo(cx,cy,ex,top); x.stroke();
-      const n=54; for(let k=0;k<n;k++){ const t=0.52+0.48*k/n, px=bez(bx,cx,ex,t), py=bez(h,cy,top,t), l=0.7+1.9*Math.sin(Math.PI*Math.min(1,k/n*0.9+0.08)), d=k%2?1:-1; x.strokeStyle=k%3?'#d9c89c':'#bda877'; x.lineWidth=1.5; x.beginPath(); x.moveTo(px,py); x.lineTo(px+d*l*0.8,py-l*1.15); x.stroke(); } } });
+    /* a leaf is widest near the root and runs out into a hair */
+    const blade=(P,w0,w1,col)=>{ x.fillStyle=col; x.beginPath(); const L=[], R=[]; for(let i=0;i<=14;i++){ const t=i/14, px=bez(P[0],P[2],P[4],t), py=bez(P[1],P[3],P[5],t), qx=bez(P[0],P[2],P[4],t+0.02)-px, qy=bez(P[1],P[3],P[5],t+0.02)-py, l=Math.hypot(qx,qy)||1, r=(w0+(w1-w0)*t)*0.5; L.push([px-qy/l*r,py+qx/l*r]); R.push([px+qy/l*r,py-qx/l*r]); } x.moveTo(...L[0]); for(const q of L) x.lineTo(...q); for(const q of R.reverse()) x.lineTo(...q); x.fill(); };
+    for(let i=0;i<92;i++){ const s=rand(-1,1), bx=w*0.5+s*46+rand(-14,14), ex=bx+s*rand(60,172), top=h*rand(0.32,0.82), g=x.createLinearGradient(0,h,0,top), v=Math.random(); g.addColorStop(0,'#575234'); g.addColorStop(1,v<0.45?'#a39c66':v<0.8?'#b8a878':'#858b52'); blade([bx,h,bx+s*28,top,ex,top+rand(0,56)],rand(4.0,5.8),1.8,g); }
+    /* the plume: long hairs that lie along the stem, thick in the middle, a thread at the end */
+    for(let i=0;i<17;i++){ const s=(i+0.5)/8.5-1+rand(-0.14,0.14), bx=w*0.5+s*36, ex=bx+s*rand(90,196)+rand(-20,34), top=14+s*s*110+rand(0,150), cx=bx+s*16, cy=top+rand(20,70); blade([bx,h,cx,cy,ex,top],3.2,2.4,'#a0925f');
+      const n=34, X=t=>bez(bx,cx,ex,t), Y=t=>bez(h,cy,top,t); for(let k=0;k<n;k++){ const f=k/n, t=0.56+0.40*f, px=X(t), py=Y(t), tx=X(t+0.03)-px, ty=Y(t+0.03)-py, l=Math.hypot(tx,ty)||1, L=24+12*Math.sin(Math.PI*f), o=(0.6+3.6*Math.sin(Math.PI*Math.min(1,f*0.9+0.08)))*rand(0.6,1)*(k%2?1:-1); x.strokeStyle=k%5===0?'#b9a77c':k%3?'#d9ccaa':'#cbbd97'; x.lineWidth=rand(1.5,2.1); x.beginPath(); x.moveTo(px,py); x.quadraticCurveTo(px+tx/l*L*0.45-ty/l*o,py+ty/l*L*0.45+tx/l*o,px+tx/l*L-ty/l*o*0.75,py+ty/l*L+tx/l*o*0.75); x.stroke(); } } });
 }
 function tuftGeo(){
   const parts=[0,Math.PI/2,Math.PI,3*Math.PI/2].map(r=>{ const g=new T3.PlaneGeometry(1.3,1.1); g.translate(0,0.55,0); g.rotateY(r); return g.toNonIndexed(); });
@@ -172,7 +175,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   // grass is streamed in 16 m cells around the camera, so the whole long steppe stays covered without a huge instance count
   const GR=7, CELL=16, SLOTS=(GR*2+1)*(GR*2+1), PER=Math.floor(N/SLOTS);
   const grass=new T3.InstancedMesh(tuftGeo(),gmat,SLOTS*PER); grass.frustumCulled=false;
-  const d=new T3.Object3D(); const gc=[new T3.Color('#d9cdaa'),new T3.Color('#bfbb93'),new T3.Color('#e2d8bc'),new T3.Color('#c9b488')], gReed=[new T3.Color('#6a7048'),new T3.Color('#565f3c')];
+  const d=new T3.Object3D(); const gc=[new T3.Color('#d9cdaa'),new T3.Color('#bfbb93'),new T3.Color('#e2d8bc'),new T3.Color('#c4b494')], gReed=[new T3.Color('#6a7048'),new T3.Color('#565f3c')];
   const zero=new T3.Matrix4().makeScale(0,0,0);
   const seeded=sd=>()=>{ sd=(Math.imul(sd,1664525)+1013904223)|0; return (sd>>>0)/4294967296; };
   // every cell keeps its tufts here; only those of the cells in front of the camera go to the graphics card

@@ -1,7 +1,7 @@
 /* ===== Scenery from the Quaternius packs: pine groves, wispy grass near the camera, stone paving at the ford and the shrine ===== */
 const TEX_CACHE={};
 // the Quaternius scenery textures, one file each in textures/ (the material names in the .glb files point here)
-const TEX_FILES={Bark_NormalTree:'textures/Bark_NormalTree.jpg',Leaves_Pine:'textures/Leaves_Pine.png',Grass:'textures/Grass.jpg',PathRocks:'textures/PathRocks.jpg'};
+const TEX_FILES={Bark_NormalTree:'textures/Bark_NormalTree.jpg',Leaves_Pine:'textures/Leaves_Pine.png',PathRocks:'textures/PathRocks.jpg'};
 function texByName(name){ if(TEX_CACHE[name]!==undefined) return TEX_CACHE[name]; const url=TEX_FILES[name]; if(!url){ TEX_CACHE[name]=null; return null; }
   const t=new T3.Texture(); t.flipY=false; t.colorSpace=T3.SRGBColorSpace; t.wrapS=t.wrapT=T3.RepeatWrapping; t.anisotropy=4; TEX_CACHE[name]=t;
   const done=img=>{ t.image=img; t.needsUpdate=true; }, viaImg=()=>{ const im=new Image(); im.onload=()=>done(im); im.src=url; };
@@ -78,10 +78,17 @@ const VSEC={k:'',s:-1,h:0,v:new V()};
 function viewSec(){ const d=camera.getWorldDirection(VSEC.v), st=Math.PI/9; VSEC.s=Math.abs(d.y)>0.72?-1:Math.round(Math.atan2(d.x,d.z)/st); VSEC.h=Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect)+st*0.5+0.12; return VSEC.s+'|'+Math.round(VSEC.h*10); }
 function secSees(x,z,px,pz,r){ if(VSEC.s===-1) return true; const dx=x-px, dz=z-pz, D=Math.hypot(dx,dz); if(D<r*1.6) return true; const a=angDiff(VSEC.s*Math.PI/9,Math.atan2(dx,dz)); return Math.abs(a)<VSEC.h+Math.asin(Math.min(1,r/D)); }
 let WISPY_UPDATE=()=>{}, WISPY_SET=[];
-{ const GS=modelParts(MODELS&&MODELS.grassS), GT=modelParts(MODELS&&MODELS.grassT);
-  if(GS.length&&GT.length){ const CELL=16, GR=3, SL=(GR*2+1)*(GR*2+1), PER=isTouch?2:4, zero=new T3.Matrix4().makeScale(0,0,0), o=new T3.Object3D(), col=new T3.Color();
-    const tint=['#b3a894','#a59d8b','#9aa088','#bbb09c'];
-    const mk=(p,H)=>{ const m=p.mat; m.color.set('#ffffff'); windify(m,H); const im=new T3.InstancedMesh(p.geo,m,SL*PER); im.frustumCulled=false; im.receiveShadow=true; im.castShadow=false; im.setColorAt(0,col.set('#fff')); im.userData.M=new Float32Array(SL*PER*16); im.userData.C=new Float32Array(SL*PER*3); scene.add(im); return im; };
+/* a tussock of the dry steppe grown here: narrow leaves that arch out of one root, darker and greener below, straw at the tips; the tall one is
+   couch grass, with a few stalks that carry an ear */
+function tussockGeo(n,ears,h0,h1,out,wd,seed){ const P0=[], N=[], C=[], I=[], r=mulberry(seed), c=new T3.Color(), K=[['#5a5531','#968b56','#cdbf92'],['#56603a','#878c50','#b9b37c'],['#64573a','#a18f61','#d6c69c']].map(q=>q.map(x=>new T3.Color(x)));
+  for(let b=0;b<n+ears;b++){ const ear=b>=n, a=b*2.39996+r()*0.6, d=Math.sqrt(r())*0.11, h=(ear?1.08:h0+(h1-h0)*r())*(ear?h1*(0.9+0.2*r()):1), o=(ear?0.35:0.5+0.7*r())*out, la=a+(r()-0.5)*0.7, wa=la+Math.PI/2+(r()-0.5)*0.9, w=ear?wd*0.42:wd*(0.75+0.5*r()), S=ear?7:4, q=K[ear?2:(r()*3)|0], sx=Math.sin(a)*d, sz=Math.cos(a)*d, dr=ear?0.10:0.22+0.30*r(), v0=P0.length/3;
+    for(let i=0;i<=S;i++){ const t=i/S, x=sx+Math.sin(la)*o*t*t, z=sz+Math.cos(la)*o*t*t, y=h*(t-dr*t*t*t), e=ear?(t<0.68?1:t<0.95?3.4*Math.sin((t-0.62)*8.6):0.5):1-Math.pow(t,1.7)*0.96; c.copy(q[0]).lerp(q[1],Math.min(1,t*1.8)).lerp(q[2],Math.max(0,t*1.7-0.7)).multiplyScalar(0.62+0.38*Math.min(1,t*2.2));
+      for(const s of [-1,1]){ P0.push(x+Math.sin(wa)*w*e*s,y,z+Math.cos(wa)*w*e*s); N.push(Math.sin(la)*0.35,0.93,Math.cos(la)*0.35); C.push(c.r,c.g,c.b); } if(i<S){ const k=v0+i*2; I.push(k,k+1,k+2,k+1,k+3,k+2); } } }
+  const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setAttribute('normal',new T3.Float32BufferAttribute(N,3)); g.setAttribute('color',new T3.Float32BufferAttribute(C,3)); g.setIndex(I); return g; }
+{ const tm=()=>{ const m=new T3.MeshStandardMaterial({vertexColors:true,side:T3.DoubleSide,roughness:1}); return m; }, GS=[{geo:tussockGeo(46,0,0.34,0.62,0.34,0.0062,411),mat:tm()}], GT=[{geo:tussockGeo(34,7,0.55,1.02,0.42,0.0080,977),mat:tm()}];
+  { const CELL=16, GR=3, SL=(GR*2+1)*(GR*2+1), PER=isTouch?2:4, zero=new T3.Matrix4().makeScale(0,0,0), o=new T3.Object3D(), col=new T3.Color();
+    const tint=['#f0e8d4','#ddd5c0','#d2dabb','#fbf2de'];
+    const mk=(p,H)=>{ const m=p.mat; m.color.set('#ffffff'); windify(m,H); const wd=m.onBeforeCompile; m.onBeforeCompile=function(sh,q){ wd.call(this,sh,q); sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal);'); }; m.customProgramCacheKey=()=>'tussock'+H; const im=new T3.InstancedMesh(p.geo,m,SL*PER); im.frustumCulled=false; im.receiveShadow=true; im.castShadow=false; im.setColorAt(0,col.set('#fff')); im.userData.M=new Float32Array(SL*PER*16); im.userData.C=new Float32Array(SL*PER*3); scene.add(im); return im; };
     const meshes=[mk(GS[0],1.0),mk(GT[0],1.6)]; WISPY_SET=meshes;
     const seeded=sd=>()=>{ sd=(Math.imul(sd,1664525)+1013904223)|0; return (sd>>>0)/4294967296; };
     const slotCell=new Array(SL).fill(null), cellSlot=new Map(); let lastC=null;
