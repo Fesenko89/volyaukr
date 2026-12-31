@@ -366,18 +366,24 @@ let _stoneT=null; function stoneTex(){ if(_stoneT) return _stoneT; const mk=lum=
     x.fillStyle=lum?'#9a9a9a':'#cdc9c2'; x.fillRect(0,0,w,h); for(let i=0;i<70;i++) dot(r()*w,r()*h,12+r()*34,(r()<0.5?'rgba(70,64,56,':'rgba(255,250,240,')+(0.05+0.06*r())+')'); for(let i=0;i<5200;i++){ const d=r(); dot(r()*w,r()*h,0.4+r()*r()*1.5,d<0.45?'rgba(52,48,44,'+(0.07+0.24*r())+')':d<0.86?'rgba(255,252,246,'+(0.16+0.3*r())+')':'rgba(170,128,104,0.3)'); }
     x.lineCap='round'; for(let i=0;i<5;i++){ let X=r()*w, Y=r()*h, a=r()*6.28; x.strokeStyle='rgba(48,44,40,'+(0.25+0.25*r())+')'; x.lineWidth=0.7+r()*0.7; x.beginPath(); x.moveTo(X,Y); for(let k=0;k<14;k++){ a+=(r()-0.5)*0.9; X+=Math.cos(a)*6; Y+=Math.sin(a)*6; x.lineTo(X,Y); } x.stroke(); }
     if(!lum) for(let i=0;i<9;i++){ const X=r()*w, Y=r()*h, R=4+r()*9, c=r()<0.7?'196,198,172':'186,160,96'; for(let k=0;k<26;k++){ const a=r()*6.28, d=R*Math.sqrt(r()); dot(X+Math.cos(a)*d,Y+Math.sin(a)*d,0.8+r()*2,'rgba('+c+',0.4)'); } } },!lum); const t=mk(false), b=mk(true); for(const q of [t,b]) q.wrapS=q.wrapT=T3.RepeatWrapping; return _stoneT={t,b}; }
-const stoneMat=(color,rough)=>{ const q=stoneTex(), m=new T3.MeshStandardMaterial({color,vertexColors:true,roughness:rough||0.96}); /* laid from three sides, so that it is stretched nowhere */
+const stoneMat=(color,rough,grain)=>{ const gk=(grain||0.42).toFixed(2); const q=stoneTex(), m=new T3.MeshStandardMaterial({color,vertexColors:true,roughness:rough||0.96}); /* laid from three sides, so that it is stretched nowhere */
   m.onBeforeCompile=sh=>{ sh.uniforms.uStA={value:q.t}; sh.uniforms.uStB={value:q.b}; sh.vertexShader='varying vec3 vStP; varying vec3 vStN;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
   vStN=objectNormal; vec3 stS=vec3(1.0);
 #ifdef USE_INSTANCING
   stS=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)); vStP=transformed*mix(vec3(1.0),stS/max(stS.x,stS.z),0.8)*0.42+instanceMatrix[3].zxz*0.31;
 #else
-  vStP=transformed*0.42+modelMatrix[3].zxz*0.31;
+  vStP=transformed*${gk}+modelMatrix[3].zxz*0.31;
 #endif`);
     sh.fragmentShader='uniform sampler2D uStA; uniform sampler2D uStB; varying vec3 vStP; varying vec3 vStN; float stH=0.0;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   { vec3 w=pow(abs(normalize(vStN)),vec3(4.0)); w/=w.x+w.y+w.z; diffuseColor.rgb*=(texture2D(uStA,vStP.zy)*w.x+texture2D(uStA,vStP.xz)*w.y+texture2D(uStA,vStP.xy)*w.z).rgb; stH=texture2D(uStB,vStP.zy).r*w.x+texture2D(uStB,vStP.xz).r*w.y+texture2D(uStB,vStP.xy).r*w.z; }`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-  { vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition), r1=cross(sy,normal), r2=cross(normal,sx); float dt=dot(sx,r1); float far=1.0-smoothstep(8.0,22.0,length(vViewPosition)); vec3 gr=sign(dt)*(dFdx(stH)*r1+dFdy(stH)*r2)*0.007*far; normal=normalize(abs(dt)*normal-gr); }`); }; m.customProgramCacheKey=()=>'stone2'; return m; };
-const ROCK_GEO=stoneGeo(3,3), ROCK_SMALL=stoneGeo(8,2), COBBLES=[1,2,5,6,9].map(q=>stoneGeo(q,2));
+  { vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition), r1=cross(sy,normal), r2=cross(normal,sx); float dt=dot(sx,r1); float far=1.0-smoothstep(8.0,22.0,length(vViewPosition)); vec3 gr=sign(dt)*(dFdx(stH)*r1+dFdy(stH)*r2)*0.007*far; normal=normalize(abs(dt)*normal-gr); }`); }; m.customProgramCacheKey=()=>'stone2'+gk; return m; };
+const ROCK_GEO=stoneGeo(3,3), ROCK_SMALL=stoneGeo(8,2), COBBLES=[1,2,5,6,9].map(q=>stoneGeo(q,2)), COBS=COBBLES.map(q=>q.clone().translate(0,-0.4,0)), GRAN_M=new Map();
+/* one loose stone about r wide each way from its middle, in the granite of a given shade */
+function fieldStone(r,color,i){ let m=GRAN_M.get(color); if(!m) GRAN_M.set(color,m=stoneMat(color)); const o=new T3.Mesh(COBS[i%5],m); o.scale.setScalar(r*1.1); o.castShadow=o.receiveShadow=true; return o; }
+/* the loose stones of a group become one body: one draw instead of fifty */
+function packStones(g){ const L=[]; g.traverse(o=>{ if(o.isMesh&&COBS.includes(o.geometry)) L.push(o); }); if(L.length<2) return; g.updateMatrixWorld(true); const inv=new T3.Matrix4().copy(g.matrixWorld).invert(), M=new T3.Matrix4(), P0=[], N=[], C=[], I=[];
+  for(const o of L){ const q=o.geometry.clone().applyMatrix4(M.multiplyMatrices(inv,o.matrixWorld)), c=o.material.color, b=P0.length/3, col=q.attributes.color.array; for(const v of q.attributes.position.array) P0.push(v); for(const v of q.attributes.normal.array) N.push(v); for(let i=0;i<col.length;i+=3) C.push(col[i]*c.r,col[i+1]*c.g,col[i+2]*c.b); for(const v of q.index.array) I.push(b+v); q.dispose(); o.removeFromParent(); }
+  const q=new T3.BufferGeometry(); q.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); q.setAttribute('normal',new T3.Float32BufferAttribute(N,3)); q.setAttribute('color',new T3.Float32BufferAttribute(C,3)); q.setIndex(I); let m=GRAN_M.get('pack'); if(!m) GRAN_M.set('pack',m=stoneMat('#ffffff',0.96,1.5)); const o=new T3.Mesh(q,m); o.castShadow=o.receiveShadow=true; g.add(o); }
 (function buildWorld(){
   /* one grid for both lands: the rows of the second follow the rows of the first, and the strip between them is left out */
   const SX=isTouch?160:240, SZ=isTouch?266:400, g=new T3.PlaneGeometry(480,800,SX,SZ*2+1); { const q=g.attributes.position, uv=g.attributes.uv, ix=g.index; for(let r=0;r<(SZ+1)*2;r++) for(let k=0;k<=SX;k++){ const i=r*(SX+1)+k, two=r>SZ, zz=(two?r-SZ-1:r)/SZ; q.setXYZ(i,k/SX*480-240+(two?LND.x:0),0,zz*800-240); uv.setXY(i,k/SX,1-zz); } for(let k=0;k<SX*6;k++) ix.setX(SZ*SX*6+k,(SZ+1)*(SX+1)); }
@@ -2025,7 +2031,7 @@ const prop={
     { const w=new T3.CylinderGeometry(0.74,0.8,1.02,24,4,true,-0.1,Math.PI*0.95), q=w.attributes.position; for(let i=0;i<q.count;i++) if(q.getY(i)>0.5) q.setY(i,0.5-0.07*(1+Math.sin(q.getX(i)*8+q.getZ(i)*5))-0.12*Math.abs(Math.sin(Math.atan2(q.getX(i),q.getZ(i))*0.5+0.6)));
       for(const s of [1,0.86]){ const c=M(rough(w.clone(),0.03),new T3.MeshStandardMaterial({color:s<1?'#4a372a':'#8d6a4c',roughness:1,side:T3.DoubleSide}),hx,0.51,hz,0,-0.35); c.scale.set(s,1,s); } }
     const coal=mat('#1c1714'), ember=new T3.MeshBasicMaterial({color:new T3.Color(0.95,0.17,0.02)}); for(let i=0;i<34;i++){ const a=i*2.4, r=0.46*Math.sqrt(i/34); M(new T3.DodecahedronGeometry(rand(0.05,0.09),0),i%3?coal:ember,hx+Math.sin(a)*r,0.5+rand(0,0.05),hz+Math.cos(a)*r,rand(0,3),rand(0,3)); }
-    for(let i=0;i<9;i++) M(new T3.DodecahedronGeometry(rand(0.12,0.2),0),mat('#857a6a'),hx+Math.sin(i*0.7)*0.9,0.07,hz+Math.cos(i*0.7)*0.9,rand(0,3),rand(0,3));
+    for(let i=0;i<9;i++) { const q=M(COBS[i%5],stoneMat('#a2988a'),hx+Math.sin(i*0.7)*0.9,0.07,hz+Math.cos(i*0.7)*0.9,rand(-0.2,0.2),rand(0,6)); q&&q.scale&&q.scale.setScalar(rand(0.14,0.22)); }
     /* the blast pipe and the stand of the bellows; the bags themselves are made in 54-camp-life.js, they breathe */
     M(new T3.CylinderGeometry(0.05,0.09,0.75,10),clay2,hx+1.02,0.36,hz,0,0,Math.PI/2-0.22); M(new T3.BoxGeometry(0.5,0.1,0.62),oak,hx+1.52,0.12,hz);
     /* charcoal heap and basket */
@@ -2379,7 +2385,7 @@ function bronzeCauldron(x,z,sc){
 const OATH_STONE={dz:-2.55,h:0.86};
 function altar(x,z){
   const g=new T3.Group(), r=mulberry(41), R2=(a,b)=>a+(b-a)*r(), add=(geo,m,X,Y,Z,rx,ry,rz)=>{ const o=new T3.Mesh(geo,m); o.position.set(X,Y,Z); o.rotation.set(rx||0,ry||0,rz||0); o.castShadow=true; g.add(o); return o; };
-  const stones=['#736b5c','#635b4e','#7e7565'].map(mat), rod=['#6a5038','#7c6244','#5a4330'].map(mat), stone=(X,Y,Z,a,b,c)=>{ const o=add(new T3.DodecahedronGeometry(0.5,0),stones[(r()*3)|0],X,Y,Z,R2(-0.12,0.12),R2(0,6),R2(-0.12,0.12)); o.scale.set(a,b,c); return o; };
+  const stones=['#988f80','#867d6f','#a39a8a'], rod=['#6a5038','#7c6244','#5a4330'].map(mat), stone=(X,Y,Z,a,b,c)=>{ const o=fieldStone(1,stones[(r()*3)|0],Math.round(Math.abs(X*37+Y*51+Z*23))); o.position.set(X,Y,Z); o.rotation.set(R2(-0.12,0.12),R2(0,6),R2(-0.12,0.12)); o.scale.set(a*0.56,b*0.72,c*0.56); g.add(o); return o; };
   // the footing: two courses of field stones round a square
   for(const [H,S,n] of [[0.1,1.12,6],[0.27,1.0,5]]) for(let k=0;k<4;k++) for(let i=0;i<n;i++){ const t=(i+R2(0.35,0.65))/n*2-1, c=k*Math.PI/2, X=t*S, Z=S; stone(X*Math.cos(c)+Z*Math.sin(c),H,Z*Math.cos(c)-X*Math.sin(c),R2(0.36,0.5),R2(0.2,0.28),R2(0.34,0.46)); }
   add(new T3.BoxGeometry(1.95,0.34,1.95),mat('#5a4a36'),0,0.17,0);
@@ -2394,10 +2400,16 @@ function altar(x,z){
   const tailM=new T3.MeshStandardMaterial({color:'#2a1c14',roughness:0.95}), gold=new T3.MeshStandardMaterial({color:'#d9a441',metalness:0.8,roughness:0.35});
   for(const s of [-1,1]){ const X=s*1.3, Z=1.05; add(new T3.CylinderGeometry(0.032,0.045,3.1,7),rod[2],X,1.55,Z,0.03,0,s*-0.03); add(new T3.SphereGeometry(0.075,10,7),gold,X+s*0.045,3.13,Z+0.045); add(new T3.TorusGeometry(0.075,0.018,6,14).rotateX(Math.PI/2),gold,X+s*0.04,2.98,Z+0.04); for(let i=0;i<9;i++){ const a=i/9*TAU, c=add(new T3.ConeGeometry(0.035,R2(0.75,1.0),5).translate(0,-0.45,0),tailM,X+s*0.04+Math.sin(a)*0.05,2.95,Z+0.04+Math.cos(a)*0.05); c.rotation.set(-0.1*Math.cos(a),0,0.1*Math.sin(a)); } }
   // the skull of a sacrificed ox at the foot
-  { const b=mat('#d6cbb0'), k=new T3.Group(); const S=(geo,X,Y,Z,rx,ry,rz,sx,sy,sz)=>{ const o=new T3.Mesh(geo,b); o.position.set(X,Y,Z); o.rotation.set(rx||0,ry||0,rz||0); if(sx) o.scale.set(sx,sy,sz); o.castShadow=true; k.add(o); }; S(new T3.SphereGeometry(0.13,10,8),0,0.16,0,0,0,0,1.05,0.8,0.95); S(new T3.CylinderGeometry(0.055,0.11,0.32,8),0,0.12,0.21,Math.PI/2-0.12); for(const s of [-1,1]){ const C=new T3.CatmullRomCurve3([[0.1,0.2,0],[0.24,0.24,-0.02],[0.33,0.34,0.02],[0.31,0.46,0.06]].map(q=>new V(q[0]*s,q[1],q[2]))); S(new T3.TubeGeometry(C,8,0.026,6),0,0,0); } k.position.set(0.95,0.02,-1.45); k.rotation.y=Math.PI-0.5; g.add(k); }
+  { const b=mat('#cfc3a6'), hr=mat('#5d5142'), dk=mat('#2a221a'), k=new T3.Group(); const S=(geo,X,Y,Z,rx,ry,rz,m)=>{ const o=new T3.Mesh(geo,m||b); o.position.set(X,Y,Z); o.rotation.set(rx||0,ry||0,rz||0); o.castShadow=true; k.add(o); };
+    /* from the poll to the end of the nose: how far along, half the width, half the height, the middle */ const R=[[-0.13,0.075,0.055,0.165],[-0.10,0.108,0.080,0.170],[-0.03,0.112,0.088,0.172],[0.04,0.106,0.080,0.160],[0.09,0.088,0.070,0.148],[0.15,0.062,0.058,0.130],[0.24,0.052,0.046,0.108],[0.32,0.056,0.036,0.088],[0.37,0.046,0.022,0.078],[0.385,0.012,0.008,0.076]], n=18, P0=[], I=[];
+    R.forEach(q=>{ for(let i=0;i<n;i++){ const a=i/n*TAU, c=Math.cos(a), s=Math.sin(a), sq=1-0.10*Math.pow(Math.sin(2*a),2), ridge=c>0.3?0.10*Math.pow(Math.max(0,1-Math.abs(s)*2.2),2):0; P0.push(s*q[1]*(c<-0.4?0.82:1),q[3]+(c*sq+ridge*0.4)*q[2],q[0]); } }); for(let j=0;j<R.length-1;j++) for(let i=0;i<n;i++){ const p=j*n+i, q=j*n+(i+1)%n; I.push(p,q,p+n,q,q+n,p+n); } P0.push(0,0.165,-0.135); for(let i=0;i<n;i++) I.push(R.length*n,(i+1)%n,i);
+    const g0=new T3.BufferGeometry(); g0.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g0.setAttribute('uv',new T3.Float32BufferAttribute(P0.filter((_,i)=>i%3!==1),2)); g0.setIndex(I); g0.computeVertexNormals(); S(g0,0,0,0);
+    for(const s of [-1,1]){ S(new T3.SphereGeometry(0.034,12,8).scale(0.5,1,1.15),s*0.092,0.172,0.052,0,s*0.25,0,dk); S(new T3.TorusGeometry(0.036,0.0095,6,14).rotateY(Math.PI/2).scale(1,1,1.15),s*0.098,0.172,0.052,0,s*0.25,0); S(new T3.SphereGeometry(0.018,10,6).scale(0.6,0.5,1.9),s*0.017,0.108,0.335,0.25,0,0,dk);
+      const C=new T3.CatmullRomCurve3([[0.09,0.205,-0.075],[0.17,0.215,-0.085],[0.27,0.235,-0.05],[0.34,0.31,0.0],[0.345,0.41,0.03]].map(q=>new V(q[0]*s,q[1],q[2]))), t=new T3.TubeGeometry(C,16,0.034,9), p=t.attributes.position, c=new V(); for(let j=0;j<=16;j++){ C.getPointAt(j/16,c); const w=j===16?0.04:1.05-0.82*Math.pow(j/16,1.5)+0.03*Math.sin(j*2.6); for(let i=0;i<=9;i++){ const q=j*10+i; p.setXYZ(q,c.x+(p.getX(q)-c.x)*w,c.y+(p.getY(q)-c.y)*w,c.z+(p.getZ(q)-c.z)*w); } } t.computeVertexNormals(); S(t,0,0,0,0,0,0,hr); }
+    k.position.set(0.95,0.02,-1.45); k.rotation.y=Math.PI-0.5; g.add(k); }
   // the oath stone
-  stone(-0.3,0.34,OATH_STONE.dz,0.48,0.86,0.62); stone(0.3,0.34,OATH_STONE.dz,0.46,0.86,0.6); { const o=add(new T3.CylinderGeometry(0.54,0.58,0.15,9),stones[0],0,OATH_STONE.h-0.075,OATH_STONE.dz,0,0.3,0); o.scale.z=0.7; }
-  g.position.set(x,groundH(x,z),z); (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x,z,r:1.55},{x,z:z+OATH_STONE.dz,r:0.72}); return g;
+  for(const q of [-1,1]){ const o=stone(q*0.3,0,OATH_STONE.dz,0.46,1,0.62), b=(o.geometry.boundingBox||(o.geometry.computeBoundingBox(),o.geometry.boundingBox)); o.rotation.x=o.rotation.z=0; o.scale.y=(OATH_STONE.h-0.09+0.14)/(b.max.y-b.min.y); o.position.y=-0.14-b.min.y*o.scale.y; } /* from under the ground to the foot of the slab */ { const q=new T3.CylinderGeometry(0.53,0.56,0.15,30,3), p=q.attributes.position, C=[]; for(let i=0;i<p.count;i++){ const X=p.getX(i), Y=p.getY(i), Z=p.getZ(i), a=Math.atan2(X,Z), w=1+0.05*Math.sin(a*3+1)+0.035*Math.sin(a*5+2)+0.02*Math.sin(a*11)-0.03*(Math.abs(Y)>0.07?1:0); p.setXYZ(i,X*w,Y+(Y<0.05?0.02*Math.sin(X*9+Z*7):0),Z*w); const f=Y>0?1:0.72; C.push(f,f,f); } q.setAttribute('color',new T3.Float32BufferAttribute(C,3)); q.computeVertexNormals(); const o=add(q,stoneMat('#a69d8e',0.95,1.5),0,OATH_STONE.h-0.075,OATH_STONE.dz,0,0.3,0); o.receiveShadow=true; o.scale.z=0.7; }
+  packStones(g); g.position.set(x,groundH(x,z),z); (STATIC_G||(STATIC_G=[])).push(g); scene.add(g); obstacles.push({x,z,r:1.55},{x,z:z+OATH_STONE.dz,r:0.72}); return g;
 }
 /* an upright loom: the warp hangs from the top beam and is pulled straight by clay rings, the cloth grows from the top down;
    wool in a basket, balls of dyed yarn, finished cloth on a stand */
@@ -5653,7 +5665,7 @@ function decorMore(c){ if(c._decor2) return; c._decor2=true; const A=c.arena, g=
   // darker trodden rim of the sand and a few stones
   const edge=new T3.Mesh(new T3.RingGeometry(A.R-0.15,A.R+0.45,48).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:'#7a6242',roughness:1,polygonOffset:true,polygonOffsetFactor:-1}));
   edge.position.set(A.x,y0+0.05,A.z); edge.receiveShadow=true; g.add(edge);
-  for(let i=0;i<10;i++){ const p=at(rand(0,TAU),A.R+rand(0.3,1.2)); const st=new T3.Mesh(new T3.DodecahedronGeometry(rand(0.08,0.18),0),mat('#8a8070')); put(st,p.x,p.z,0.05); }
+  for(let i=0;i<10;i++){ const p=at(rand(0,TAU),A.R+rand(0.3,1.2)); const st=fieldStone(rand(0.09,0.2),'#a59b8b',i); put(st,p.x,p.z,0.05); }
   // entrance: two posts and a crossbar facing the camp (or the Persian camp)
   const src=c.key==='persian'?PCAMP:CAMP, ea=Math.atan2(src.x-A.x,src.z-A.z);
   for(const sd of [-1,1]){ const p=at(ea+sd*0.16,A.R+1.2); const po=new T3.Mesh(new T3.CylinderGeometry(0.09,0.11,2.8,6),mat('#4a3020')); put(po,p.x,p.z,1.4); }

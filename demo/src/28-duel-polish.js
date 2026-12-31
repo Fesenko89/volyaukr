@@ -171,7 +171,7 @@ function decorMore(c){ if(c._decor2) return; c._decor2=true; const A=c.arena, g=
   // darker trodden rim of the sand and a few stones
   const edge=new T3.Mesh(new T3.RingGeometry(A.R-0.15,A.R+0.45,48).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({color:'#7a6242',roughness:1,polygonOffset:true,polygonOffsetFactor:-1}));
   edge.position.set(A.x,y0+0.05,A.z); edge.receiveShadow=true; g.add(edge);
-  for(let i=0;i<10;i++){ const p=at(rand(0,TAU),A.R+rand(0.3,1.2)); const st=new T3.Mesh(new T3.DodecahedronGeometry(rand(0.08,0.18),0),mat('#8a8070')); put(st,p.x,p.z,0.05); }
+  for(let i=0;i<10;i++){ const p=at(rand(0,TAU),A.R+rand(0.3,1.2)); const st=fieldStone(rand(0.09,0.2),'#a59b8b',i); put(st,p.x,p.z,0.05); }
   // entrance: two posts and a crossbar facing the camp (or the Persian camp)
   const src=c.key==='persian'?PCAMP:CAMP, ea=Math.atan2(src.x-A.x,src.z-A.z);
   for(const sd of [-1,1]){ const p=at(ea+sd*0.16,A.R+1.2); const po=new T3.Mesh(new T3.CylinderGeometry(0.09,0.11,2.8,6),mat('#4a3020')); put(po,p.x,p.z,1.4); }
