@@ -29,10 +29,6 @@ const QNAMES={auto:'авто',high:'висока',medium:'середня',low:'�
       if(/Intel|UHD|Iris|Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Radeon\(TM\) Graphics|Vega/i.test(name)) lv=2; if(/SwiftShader|llvmpipe/i.test(name)) lv=4; }catch(err){}
     if((window.devicePixelRatio||1)>=2&&W*H>2000000) lv=Math.max(lv,1); }
   applyQuality(Math.max(CTX_FLOOR,lv-1)); })();
-(function qualityButton(){ const box=document.querySelector('#pause .actions'); if(!box) return; const b=document.createElement('button'); b.className='btn ghost'; b.type='button';
-  const lab=()=>{ b.textContent='Графіка: '+QNAMES[QUAL.mode]+(QUAL.mode==='auto'?' ('+['висока','висока-','середня','низька','мінімальна'][QUAL.level]+')':''); };
-  b.addEventListener('click',()=>{ QUAL.mode={auto:'max',max:'ultra',ultra:'high',high:'medium',medium:'low',low:'weak',weak:'auto'}[QUAL.mode]||'auto'; if(TOP()&&isTouch) QUAL.mode='high'; SETS.q=QUAL.mode; topReset(); try{ localStorage.setItem('volya_quality',QUAL.mode); }catch(err){} applyQuality(QUAL.mode==='auto'?0:QLEVEL[QUAL.mode]); dietApply(); lab(); });
-  lab(); setInterval(lab,2000); box.insertBefore(b,box.lastElementChild); })();
 setTimeout(function warmShaders(){ try{ const tmp=[WX.rain,WX.bolt,WX.cap].filter(Boolean), was=tmp.map(o=>o.visible); tmp.forEach(o=>o.visible=true);
     const arc=new T3.Mesh(ARC_GEO,new T3.MeshBasicMaterial({color:'#fff2d8',transparent:true,opacity:0.5,side:T3.DoubleSide,blending:T3.AdditiveBlending,depthWrite:false,fog:false})); arc.position.copy(camera.position); scene.add(arc);
     // compile every material in the world, not just what the title camera sees: culled chunks, far groves and hidden props

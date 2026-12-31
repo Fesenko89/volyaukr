@@ -17,7 +17,7 @@ const sway=(e,name,k)=>{ const c=CMOVES['C_'+name]; return ((G.clock*(k||1)+e.ph
 function sitClip(e){ if(e.talking) return 'SitTalk'; const s=Math.floor((G.clock+e.phase0*11)/11), r=Math.abs(Math.sin(s*12.9898+e.phase0*78.233)*43758.5453)%1; return r<0.3?'SitTalk':r<0.62&&campFire(e)?'SitWarm':'SitIdle'; }
 const CJOB={ sit:e=>[sitClip(e)], eat:e=>[e.talking||Math.sin(G.clock*0.35+e.phase0*2.1)>0.55?'SitTalk':'SitEat'], sew:e=>[e.talking?'SitTalk':'SitSew'], drum:e=>['SitDrum',(G.clock*1.43/2)%1], mourn:e=>['SitMourn'],
   milk:e=>['Milk'], scrape:e=>['Scrape'], feltRoll:e=>['Felt',(G.clock*1.5/TAU)%1], quern:e=>['Quern'], forge:e=>e.restT>0?null:['Hammer',e.cf||0], bellows:e=>['Bellows',(G.clock/1.7)%1], chop:e=>['Chop',e.cf||0], stir:e=>['Stir'], weave:e=>['Weave'], spin:e=>['Spin'], groom:e=>['Groom'], dance:e=>['Dance',(G.clock*0.7)%1],
-  chat:e=>{ const g=e.grp; if(!g||g.laughT>0) return null; const sp=((G.clock/4.5+g.seed)|0)%g.m.length; return e.gi===sp?['Talk']:e.gi%2?['Fold']:null; } };
+  chat:e=>{ const g=e.grp; if(!g||g.laughT>0) return null; const sp=chatSp(g); return e.gi===sp?['Talk']:e.gi%2?['Fold']:null; } };
 const freeHands=e=>!e.h.handR.children.length&&!e.h.handL.children.length;
 function campMove(e,p){ const h=e.h; if(!h||!h.real||h.riding||e.H||e.react||e.asleep||(e.kind!=='npc'&&e.kind!=='kid'&&e.kind!=='elder')) return null; if((p.walk||0)>0.05||p.bx<-0.4) return null;
   let j=e.job; if(j==='sched'){ j=null; for(const s of e.sched) if(G.campT>=s.from||s===e.sched[0]) j=s.job; }

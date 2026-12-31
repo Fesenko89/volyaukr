@@ -240,7 +240,9 @@ FEAT.idlePose=function(h,p){ if(h.clip||h.riding||h.stance) return; const hero=h
 const CHATS=[];
 function chatGroup(cx,cz,n,looks){ const G0={c:{x:cx,z:cz},m:[],seed:rand(0,10),laughT:0}; for(let i=0;i<n;i++){ const a=i/n*TAU+rand(-0.2,0.2), x=cx+Math.sin(a)*1.1, z=cz+Math.cos(a)*1.1;
     const e=mkEnt('npc',x,z,Math.atan2(cx-x,cz-z),{look:looks[i%looks.length],job:'chat',grp:G0,gi:i}); campNPC.push(e); G0.m.push(e); } CHATS.push(G0); return G0; }
-FJOBS.chat=(e,p,dt)=>{ const g=e.grp, n=g.m.length, sp=((G.clock/4.5+g.seed)|0)%n, t=G.clock;
+/* who speaks now: one of those who are here; -1 when only one is left and there is nobody to speak to */
+function chatSp(g){ let n=0; for(const e of g.m) if(e.job==='chat'&&!e.asleep) n++; if(n<2) return -1; let k=((G.clock/4.5+g.seed)|0)%n; for(const e of g.m) if(e.job==='chat'&&!e.asleep&&k--===0) return e.gi; return -1; }
+FJOBS.chat=(e,p,dt)=>{ const g=e.grp, sp=chatSp(g), t=G.clock;
   e.facing=turnTo(e.facing,Math.atan2(g.c.x-e.pos.x,g.c.z-e.pos.z),2*dt);
   if(g.laughT>0){ p.ux=-0.12+Math.abs(Math.sin(t*9))*0.08; p.by=Math.abs(Math.sin(t*9))*0.03; p.aLx=-0.6; p.aRx=-0.6; return null; }
   if(e.gi===sp){ p.aRx=-1.0+Math.sin(t*2.7+e.gi)*0.45; p.aRz=-0.3+Math.sin(t*1.9)*0.2; p.aLx=-0.5+Math.max(0,Math.sin(t*1.3))*-0.6; p.uy=Math.sin(t*0.9)*0.15; p.hy=Math.sin(t*0.6)*0.4; }
@@ -292,7 +294,7 @@ FEAT.raining=()=>WX.storm>0.35;
 // ---------- per frame ----------
 const _post24=FEAT.post; FEAT.post=function(real){ _post24(real);
   codexTick(real); animalHabits(real);
-  for(const g of CHATS){ g.laughT=Math.max(0,g.laughT-real); if(Math.random()<real*0.05&&g.laughT<=0&&g.m.every(e=>!e.asleep)){ g.laughT=1.4; ambient('laugh',g.c.x,g.c.z,45,1); } }
+  for(const g of CHATS){ g.laughT=Math.max(0,g.laughT-real); if(Math.random()<real*0.05&&g.laughT<=0&&g.m.every(e=>!e.asleep)&&g.m.filter(e=>e.job==="chat").length>1){ g.laughT=1.4; ambient('laugh',g.c.x,g.c.z,45,1); } }
   if(G.state==='play'){ if(TRIZNA&&Math.hypot(TRIZNA.x-camera.position.x,TRIZNA.z-camera.position.z)<70&&dayPart(G.dayT)!=='night'){ AMB.next.lament=(AMB.next.lament||4)-real; if(AMB.next.lament<=0){ AMB.next.lament=rand(14,22); ambient('lament',TRIZNA.fx,TRIZNA.fz,70,1.2); } } }
   // wet ground and steam over the fires in the rain
   const s=WX.storm; RAIN.wet=clamp(RAIN.wet+(s>0.3?real/25:-real/140),0,1);   // the ground shader reads it, 61-water-fire.js

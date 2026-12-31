@@ -1,5 +1,9 @@
 <!doctype html><html lang="uk"><head><script async src="https://www.googletagmanager.com/gtag/js?id=G-DDBP5R3S1B"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-DDBP5R3S1B');</script><meta name="description" content="ВОЛЯ · Шлях воїна — браузерне демо бойової системи."><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Воля · Шлях воїна</title>
+<script>
+/* demo/test/: the version for testers. Its saves lie apart from the player's own: what it writes goes under other names */
+if(/[?&]test=1\b/.test(location.search)){ window.VOLYA_TEST=true; try{ const R=window.localStorage, K='tester:', own=/^volya_(save|start|where|bag|tst|codex|lore|kurgans)/; const st={getItem(k){ const v=R.getItem(K+k); return v!==null||own.test(k)?v:R.getItem(k); },setItem(k,v){ R.setItem(K+k,v); },removeItem(k){ R.removeItem(K+k); },key(i){ return R.key(i); },clear(){},get length(){ return R.length; }}; Object.defineProperty(window,'localStorage',{value:st,configurable:true}); }catch(e){ console.warn('tester storage',e); } }
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Ruslan+Display&display=swap">
@@ -296,6 +300,7 @@ body.asking .qmark,body.asking .talkmk,body.asking .sidemk,body.asking .ind,body
       <div><kbd>R</kbd><span>сісти на коня або зійти; здалеку — покликати коня свистом</span></div>
       <div><kbd>H</kbd><span>нагодувати коня просом; набрати проса можна в мішках біля загону</span></div>
       <div><kbd>Esc</kbd><span>пауза і звільнити мишу</span></div>
+      <div><kbd>⚙</kbd><span>усі клавіші можна змінити під себе: «Налаштування», розділ «Клавіші»</span></div>
     </div>
     <div class="controls" id="ctlTouch" hidden>
       <div><span>Джойстик: кінь</span></div>
@@ -428,7 +433,7 @@ body.asking .qmark,body.asking .talkmk,body.asking .sidemk,body.asking .ind,body
 
 
 
-<script src="game.js?v=255" onload="VOLYA_LOAD.code()"></script>
+<script src="game.js?v=256" onload="VOLYA_LOAD.code()"></script>
 <script type="importmap">
 {
   "imports": {
