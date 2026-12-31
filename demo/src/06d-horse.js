@@ -33,11 +33,11 @@ function horseHair(mane){ const m=new T3.MeshStandardMaterial({color:hairTone(ma
       .replace('#include <normal_fragment_begin>','float faceDirection=1.0; vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;').replace('#include <lights_fragment_end>',horseShine('diffuseColor.rgb*0.9+0.012','22.0')); };
   m.customProgramCacheKey=()=>'horse|hair'; m.defines=Object.assign({},m.defines,{USE_UV:''}); return m; }
 // harness: the felt cloth, the leather of the saddle, stitched straps and gold roundels share one picture
-function horseTack(cloth){ const key=cloth||'#7a2c20'; if(HORSE_CLOTHS.has(key)) return HORSE_CLOTHS.get(key); const base=new T3.Color(key).lerp(new T3.Color('#4a2a1c'),0.35), css='#'+base.getHexString(), fr=animalFeltTex(css,'#c08a3a','#d9cbac').image;
+function horseTack(cloth){ const key=cloth||'#7a2c20'; if(HORSE_CLOTHS.has(key)) return HORSE_CLOTHS.get(key); const base=new T3.Color(key).lerp(new T3.Color('#4a2a1c'),0.35), css='#'+base.getHexString(), fr=animalFeltTex(css,'#9a7440','#b3a284').image;
   const map=canvasTex(1024,1024,(x,w,h)=>{ const Y=v=>h*(1-v); x.fillStyle=css; x.fillRect(0,0,w,h/2);
     // the cloth hangs over both sides: a frieze along each lower edge, lozenges between
     const lo=h*0.115; x.drawImage(fr,0,0,585,128,0,h/2-lo,w,lo); x.save(); x.translate(0,lo); x.scale(1,-1); x.drawImage(fr,0,0,585,128,0,0,w,lo); x.restore();
-    for(let a=0;a<9;a++) for(let b=0;b<3;b++){ const X=(a+0.5)*w/9, YY=h/4+(b-1)*h*0.085; for(const [s,c] of [[34,'#1c0d08'],[29,'#c08a3a'],[19,css],[11,'#d9cbac']]){ x.fillStyle=c; x.beginPath(); x.moveTo(X-s,YY); x.lineTo(X,YY-s*0.9); x.lineTo(X+s,YY); x.lineTo(X,YY+s*0.9); x.fill(); } }
+    for(let a=0;a<9;a++) for(let b=0;b<3;b++){ const X=(a+0.5)*w/9, YY=h/4+(b-1)*h*0.085; for(const [s,c] of [[34,'#1c0d08'],[29,'#9a7440'],[19,css],[11,'#a8977a']]){ x.fillStyle=c; x.beginPath(); x.moveTo(X-s,YY); x.lineTo(X,YY-s*0.9); x.lineTo(X+s,YY); x.lineTo(X,YY+s*0.9); x.fill(); } }
     x.fillStyle='#c08a3a'; x.fillRect(0,0,10,h/2); x.fillRect(w-10,0,10,h/2); x.fillStyle='#1c0d08'; x.fillRect(10,0,4,h/2); x.fillRect(w-14,0,4,h/2);
     // straps: dark leather with a stitch along each edge
     x.fillStyle='#4a2a1a'; x.fillRect(0,h/2,w,h/2); x.fillStyle='#3a2014'; x.fillRect(0,Y(0.485),w,Y(0.27)-Y(0.485)); x.strokeStyle='#b89a6c'; x.lineWidth=7; x.setLineDash([26,18]); for(const v of [0.43,0.32]){ x.beginPath(); x.moveTo(0,Y(v)); x.lineTo(w,Y(v)); x.stroke(); } x.setLineDash([]);

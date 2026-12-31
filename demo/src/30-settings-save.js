@@ -131,14 +131,14 @@ CODEX.push({id:'persians',t:'Перське військо',s:'Геродот, V
 
 // ---------- the gifts of Idanthyrsus (Herodotus IV.131-132): a bird, a mouse, a frog and five arrows ----------
 function giftProps(){ const g=new T3.Group(); let fifth=null;
-  /* a piece of plain undyed felt with an uneven edge: what lies on it is what matters */
-  const FG=new T3.CircleGeometry(1,64).rotateX(-Math.PI/2), fq=FG.attributes.position; for(let i=1;i<fq.count;i++){ const a=Math.atan2(fq.getZ(i),fq.getX(i)), c=Math.cos(a), n=Math.sin(a), k=1/Math.pow(Math.abs(c)**5+Math.abs(n)**5,0.2)*(1+0.025*Math.sin(a*7+1)+0.018*Math.sin(a*13)); fq.setXYZ(i,c*k*0.68,0.004*Math.sin(a*9),n*k*0.46); } FG.computeVertexNormals();
-  const cloth=new T3.Mesh(FG,new T3.MeshStandardMaterial({map:canvasTex(256,256,(c,w,h)=>{ c.fillStyle='#9c8c72'; c.fillRect(0,0,w,h); for(let k=0;k<5200;k++){ const x=Math.random()*w, y=Math.random()*h, a=Math.random()*TAU, l=4+Math.random()*10; c.strokeStyle=Math.random()<0.5?'rgba(52,40,26,.13)':'rgba(236,222,196,.13)'; c.beginPath(); c.moveTo(x,y); c.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l); c.stroke(); } }),roughness:1})); cloth.position.y=0.02; g.add(cloth);
+  /* a plain undyed cloth, laid straight: what lies on it is what matters */
+  const FG=new T3.PlaneGeometry(1.4,0.95,14,10).rotateX(-Math.PI/2);
+  const cloth=new T3.Mesh(FG,new T3.MeshStandardMaterial({map:canvasTex(256,256,(c,w,h)=>{ c.fillStyle='#9c8c72'; c.fillRect(0,0,w,h); for(let k=0;k<5200;k++){ const x=Math.random()*w, y=Math.random()*h, a=Math.random()*TAU, l=4+Math.random()*10; c.strokeStyle=Math.random()<0.5?'rgba(52,40,26,.13)':'rgba(236,222,196,.13)'; c.beginPath(); c.moveTo(x,y); c.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l); c.stroke(); } c.strokeStyle='rgba(74,58,40,.75)'; c.lineWidth=3; c.strokeRect(9,9,w-18,h-18); }),roughness:1})); cloth.position.y=0.02; g.add(cloth);
   /* a lark, a mouse and a pond frog, from wild.glb */
   const bird=new T3.Group(), mouse=new T3.Group(), frog=new T3.Group(), wings=[]; g.add(bird,mouse,frog); wildPart('lark',bird,'bird'); for(const sg of [-1,1]) wings.push(wildPart('lark_wing',bird,'bird',sg)); wildPart('mouse',mouse,'small'); wildPart('frog',frog,'wet');
   bird.position.set(-0.34,0.024,0.16); bird.rotation.y=0.5; bird.scale.setScalar(1.25); mouse.position.set(-0.10,0.024,0.27); mouse.rotation.y=0.6; mouse.scale.setScalar(1.15); frog.position.set(0.12,0.024,0.25); frog.rotation.y=-0.3; frog.scale.setScalar(1.15);
   for(let i=0;i<5;i++){ const ar=new T3.Group(); const shf=new T3.Mesh(new T3.CylinderGeometry(0.008,0.008,0.7,4),mat(i===4?'#cdb473':'#a08060')); shf.rotation.z=Math.PI/2; ar.add(shf); if(i===4) for(const q of [-0.2,-0.02,0.16]){ const kn=new T3.Mesh(new T3.CylinderGeometry(0.0105,0.0105,0.014,6),mat('#97783f')); kn.rotation.z=Math.PI/2; kn.position.x=q; ar.add(kn); } const hd=new T3.Mesh(new T3.ConeGeometry(0.018,0.06,3),new T3.MeshStandardMaterial({color:'#b88a3a',metalness:0.7,roughness:0.35})); hd.rotation.z=-Math.PI/2; hd.position.x=0.38; ar.add(hd); const fl=new T3.Mesh(new T3.BoxGeometry(0.1,0.01,0.03),mat(['#e8dcc0','#2a1d14','#b8443a'][i%3])); fl.position.x=-0.3; ar.add(fl); ar.position.set(0.3,0.02,-0.25+i*0.06); ar.rotation.y=rand(-0.1,0.1); g.add(ar); fifth=ar; }
-  g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); return {g,bird,wings,frog,fifth}; }
+  g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); return {g,cloth,bird,wings,frog,fifth}; }
 /* the king's audience tent after the reliefs of Persepolis: a canopy with bands of rosettes and walking lions, a netted fringe, turned posts,
    a high-backed throne with turned legs on lion's paws and a footstool */
 function royalTent(x,z,face){ const g=new T3.Group(), gold=new T3.MeshStandardMaterial({color:'#d0a044',metalness:0.8,roughness:0.36}), add=(geo,m,px,py,pz,par)=>{ const o=new T3.Mesh(geo,m); o.position.set(px,py,pz); (par||g).add(o); return o; };
@@ -182,7 +182,7 @@ function giftsScene(done){ if(GIFTS.on) return; GIFTS.on=true; G.night=false; G.
   const sx0=tx+fx*26, sz0=tz+fz*26, hx=tx+fx*5, hz=tz+fz*5;
   const her=mkEnt('npc',sx0,sz0,face+Math.PI,{look:{tunic:'#6a3a24',pants:'#3e4b57',skin:'#d9a27a',hat:'hood',hatC:'#4a3020',belt:'#c9a227',beard:'#3a2414'},job:'herald',who:'Вісник Іданфірса'}); her.herald={x:hx,z:hz,back:{x:sx0,z:sz0},state:'in'};
   const H=makeHorse('#6b4428','#1a120c','#8e2f22'); H.root.position.set(sx0+2,groundH(sx0+2,sz0),sz0); H.root.rotation.y=face+Math.PI; scene.add(H.root);
-  const gp=giftProps(); gp.g.visible=false; gp.g.position.set(tx+fx*3.6,groundH(tx+fx*3.6,tz+fz*3.6)+0.02,tz+fz*3.6); gp.g.rotation.y=face; scene.add(gp.g); GIFTS.gp=gp;
+  const gp=giftProps(); gp.g.visible=false; gp.g.position.set(tx+fx*3.6,groundH(tx+fx*3.6,tz+fz*3.6)+0.02,tz+fz*3.6); gp.g.rotation.y=face; scene.add(gp.g); { const q=gp.cloth.geometry.attributes.position, o=gp.g.position; for(let i=0;i<q.count;i++) q.setY(i,groundH(o.x+q.getX(i)*Math.cos(face)+q.getZ(i)*Math.sin(face),o.z-q.getX(i)*Math.sin(face)+q.getZ(i)*Math.cos(face))-o.y+0.012); gp.cloth.geometry.computeVertexNormals(); } GIFTS.gp=gp;
   GIFTS.cast=[dar,gob,her,...guards]; GIFTS.horse=H;
   const y=groundH(tx,tz); G.cine={t:0,dur:99,pos:new V(tx+fx*9+6,y+3.2,tz+fz*9+3),look:new V(tx+fx*3,y+1.4,tz+fz*3)};
   banner('Світанок','Табір Дарія, кілька днів по тому',3.2); if(DEEDS.ash){ gp.fifth.visible=false; rgStart(her); }

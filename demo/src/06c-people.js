@@ -41,12 +41,13 @@ function personParts(c){ const f=c.sex==='f'||(c.sex!=='m'&&WOMAN_RE.test(c.who|
   const pers=c.hat==='tiara'||c.hat==='kidaris', old=typeof c.beard==='string'&&hair.r>0.45&&hair.g>0.4, rich=/c9a227|e0b04a|d9a441/i.test(c.belt||''), who=c.who||'', smith=/ковал/i.test(who), greek=!f&&!!c.greek||!f&&/Ніканор|Клеон|Мілтіад|Гістіей|Лісій|Чужинець|Іонієць/.test(who), cook=/казан|кухар|Доярка/i.test(who), poor=!!c.plain||!!c.neur;
   /* the ploughmen dress otherwise than the riders: linen to the ankle and a kerchief for women, a shirt and a bare head for men, no pointed caps */
   /* Hellenes: a long linen chiton, bare legs, sandals, short hair; trousers were for barbarians */
+  if(greek) tun.multiply(C('#f0e4cc'));   // linen, not chalk
   const cut=greek?(c.greek?'':'_long'):c.farm?(f||c.kid?'':is(0.5)?'_mid':''):f?(c.kid||!is(0.32)?'':'_short'):pers?'_long':c.kid?'':smith?'_mid':old&&is(0.6)?'_long':is(0.3)?'_mid':'';
   const pat=poor||greek?0:pers?(is(0.3)?5:0):is(f?0.72:0.6)?(rich&&is(0.45)?1:one(f?[3,5,4,2,3]:[2,4,3,6,5])):0;
   let over=''; if(!bare&&!pers&&!smith&&!poor&&!c.farm&&!greek){ const q=r(); over=f?(q<0.2?'fur':q<0.4?'cape':''):(q<0.24?'fur':q<0.38?'cape':q<0.56&&!c.kid&&cut!=='_long'?'cloak':''); }
   if(c.neur) over='fur';   /* the men of the forest: a wolf skin over dark wool, no pointed caps */
-  const dark=c.neur?C(one(['#77736a','#5f5a52','#8a857a'])):C(one(FURS)), wool=C(one(CLOAKS)), tr=one(TRIMS), trim=greek?null:poor||c.hat==='tiara'?tun.clone().multiplyScalar(0.6):tr?C(tr):null;
-  put(bare?'skin_bare':'skin',sk); put('eyes'); put('brows',hair.clone().multiplyScalar(0.55)); put('caftan'+(bare?'_bare':cut),tun,pat); put('trousers',greek?sk:C(c.pants),!greek&&!pers&&is(0.4)?one([2,3,4]):0); put('leather',C(c.boots||greek&&'#9a7048'||one(['#6b442a','#54341f','#7d5636','#3e2c20']))); if(!greek) put('trim'+(bare?'_bare':cut),trim); if(rich&&!bare&&(!pers||c.hat==='kidaris'||c.hatC==='#d8b050')) put('gold',C('#e8b84a'));
+  const dark=c.neur?C(one(['#77736a','#5f5a52','#8a857a'])):C(one(FURS)), wool=C(one(CLOAKS)), tr=one(TRIMS), trim=greek?tun.clone().multiply(C('#c9b08a')):poor||c.hat==='tiara'?tun.clone().multiplyScalar(0.6):tr?C(tr):null;
+  put(bare?'skin_bare':'skin',sk); put('eyes'); put('brows',hair.clone().multiplyScalar(0.55)); put('caftan'+(bare?'_bare':cut),tun,pat); put('trousers',greek?sk:C(c.pants),!greek&&!pers&&is(0.4)?one([2,3,4]):0); put('leather',C(c.boots||greek&&'#9a7048'||one(['#6b442a','#54341f','#7d5636','#3e2c20']))); put('trim'+(bare?'_bare':cut),trim); if(rich&&!bare&&(!pers||c.hat==='kidaris'||c.hatC==='#d8b050')) put('gold',C('#e8b84a'));
   if(over==='fur') put('fur',dark,7); if(over==='cape') put('cape',is(0.5)?dark:wool,L.length&&is(0.5)?7:0); if(over==='cloak'){ put('cloak',wool,is(0.4)?6:is(0.4)?5:0); put('cloaktrim',trim); }
   if(smith&&!bare||(f&&!cut&&!c.kid&&(cook||is(0.35)))){ const s=f?'':'_mid'; put('apron'+s,smith?C('#7a5434'):is(0.5)?C('#d8c8a4'):wool,smith?0:one([0,5,3])); put('aprontrim'+s,smith?C('#8a6a4a'):trim); }
   const cap=C(c.hatC||'#8a6238'), hat=(k,col)=>{ put('felt'+k,col||cap); put('captrim'+k,k==='_round'&&!poor?dark:trim); };
