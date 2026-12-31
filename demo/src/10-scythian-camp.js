@@ -115,7 +115,7 @@ const DOGLOD=[], DOG_FACE={m:null};
 /* the long coat of a herdsman's dog lies in locks: each grows from the ridge backwards and down, covers the root of the next one and ends in a point.
    dogLock gives x: how high this lock stands here (root to tip), y: its own shade, z: how near the middle of the lock */
 const DOG_LOCK=`vec3 dogLock(vec3 P,vec3 N,float across,float along){ const vec3 L=vec3(0.0,0.59,-0.807), C=vec3(0.0,0.807,0.59); vec2 a=vec2(P.x,dot(P,C)), n=vec2(N.x,dot(N,C)); float l=dot(P,L); n/=max(length(n),0.3); vec2 t=vec2(-n.y,n.x); a+=t*0.00045*sin(l*900.0+a.x*700.0); a*=across; vec2 c=floor(a), f=fract(a)-0.5; float h=fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453), u=l*along+h*7.0, k=floor(u), v=fract(u), h2=fract(sin(k*17.3+h*91.7)*24634.6); float d=abs(dot(f,t))+0.25*(1.0-min(1.0,length(n))); return vec3(smoothstep(0.0,0.45,v)*(1.0-0.55*smoothstep(0.62,1.0,v)),h2,1.0-2.0*d); }\n`;
-function dogCoat(color){ const c=new T3.Color(color), y=(c.r+c.g+c.b)/3; c.lerp(new T3.Color(y*0.98,y*1.02,y*0.85),0.28).multiplyScalar(1.7); c.r=c.r*0.86+0.020; c.g+=0.019; c.b+=0.016; const m=new T3.MeshStandardMaterial({vertexColors:true,side:T3.DoubleSide,color:c}); furry(m,2600,0); const prev=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ prev.call(this,sh,r); sh.fragmentShader=DOG_LOCK+sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n { float w=1.0-smoothstep(0.25,0.9,length(fwidth(vFP))*1500.0); vec3 q=dogLock(vFP,normalize(vFN),1500.0,420.0); diffuseColor.rgb*=mix(1.0,(0.72+0.42*q.x)*(0.86+0.28*q.y)*(0.80+0.30*q.z),w); }'); }; m.customProgramCacheKey=()=>'dogcoat'; return m; }
+function dogCoat(color){ const c=new T3.Color(color), y=(c.r+c.g+c.b)/3; c.lerp(new T3.Color(y*0.98,y*1.02,y*0.85),0.28).multiplyScalar(1.7); c.r=c.r*0.86+0.020; c.g+=0.019; c.b+=0.016; const m=new T3.MeshStandardMaterial({vertexColors:true,side:T3.DoubleSide,color:c}); furry(m,2600,0); const prev=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ prev.call(this,sh,r); sh.fragmentShader=DOG_LOCK+sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n { float w=(1.0-smoothstep(0.25,0.9,length(fwidth(vFP))*1500.0))*smoothstep(0.10,0.42,vColor.a); vec3 q=dogLock(vFP,normalize(vFN),1500.0,420.0); diffuseColor.rgb*=mix(1.0,(0.72+0.42*q.x)*(0.86+0.28*q.y)*(0.80+0.30*q.z),w); }'); }; m.customProgramCacheKey=()=>'dogcoat'; return m; }
 /* hair on the dogs near the eye: thin skins of the same coat one above another, each keeping only the hairs that reach that high; the hair lies back and hangs */
 const DOG_SHELLS=LITE?0:7;
 function dogHair(color,k){ const m=dogCoat(color), t=(k+1)/DOG_SHELLS, prev=m.onBeforeCompile; m.side=T3.FrontSide; m.onBeforeCompile=function(sh,r){ prev.call(this,sh,r); sh.uniforms.uShell={value:t};
@@ -148,6 +148,13 @@ function makeDogProc(color,follow,off){
   const pos=new V(CAMP.x+rand(-6,6),0,CAMP.z+rand(-6,6));
   return {g,legs,tail,follow,off,pos,phase:0,facing:0,wander:{x:pos.x,z:pos.z},t:0};
 }
+/* a dog goes round people, fires and wagons; true = the place he wants is taken, he stops beside it */
+function dogRoom(d,ux,uz,st,l){ let full=false;
+  const by=(x,z,r)=>{ const R=r+0.38, vx=d.pos.x-x, vz=d.pos.z-z, q=vx*vx+vz*vz; if(q>=R*R) return; const m=Math.sqrt(q)||0.01, nx=vx/m, nz=vz/m; if(l<R+0.6&&-(nx*ux+nz*uz)>0.8) full=true;
+    const s=(-nz*ux+nx*uz)>=0?1:-1; d.pos.x+=nx*Math.min(R-m,st+0.03)-nz*s*st; d.pos.z+=nz*Math.min(R-m,st+0.03)+nx*s*st; };
+  for(const e of ents) if(!e.dead&&e!==d.follow&&Math.abs(e.pos.x-d.pos.x)<1.6&&Math.abs(e.pos.z-d.pos.z)<1.6) by(e.pos.x,e.pos.z,0.42);
+  for(const o of obstacles) if(Math.abs(o.x-d.pos.x)<o.r+0.5&&Math.abs(o.z-d.pos.z)<o.r+0.5&&!(d.stay&&Math.hypot(d.stay.x-o.x,d.stay.z-o.z)<o.r+0.4)) by(o.x,o.z,o.r*0.9);
+  return full; }
 function updateDogs(dt){ dogLod();
   for(const c of cats) c.mixer.update(dt*c.ts);
   for(const d of dogs){
@@ -158,7 +165,7 @@ function updateDogs(dt){ dogLod();
     else if(d.stay){ tx=d.stay.x; tz=d.stay.z; }
     else { d.t-=dt; if(d.t<=0){ d.t=rand(2,5); d.wander={x:CAMP.x+rand(-10,10),z:CAMP.z+rand(-10,10)}; } tx=d.wander.x; tz=d.wander.z; }
     const dx=tx-d.pos.x, dz=tz-d.pos.z, l=Math.hypot(dx,dz); let sp=0;
-    if(l>0.4){ sp=Math.min(l*2,d.chase>0?11:d.follow?4.5:2.2); d.pos.x+=dx/l*sp*dt; d.pos.z+=dz/l*sp*dt; d.facing=turnTo(d.facing,Math.atan2(dx,dz),6*dt); }
+    if(l>0.4){ sp=Math.min(l*2,d.chase>0?11:d.follow?4.5:2.2); const ox=d.pos.x, oz=d.pos.z; d.pos.x+=dx/l*sp*dt; d.pos.z+=dz/l*sp*dt; if(dogRoom(d,dx/l,dz/l,sp*dt,l)){ d.pos.x=ox; d.pos.z=oz; sp=0; d.t=Math.min(d.t||0,0.8); } else d.facing=turnTo(d.facing,Math.atan2(d.pos.x-ox,d.pos.z-oz),6*dt); }
     if(d.skel){ d.play(d.act?d.act:d.barkT>0?'Attack':sp<0.25?(d.lie?'Idle_2_HeadLow':(d.idleAnim||'Idle')):sp<2.4?'Walk':'Gallop'); if(d.barkT>0) d.barkT-=dt; d.mixer.update(dt*(sp<0.25?1:sp<2.4?clamp(sp/1.4,0.6,1.8):clamp(sp/4,0.7,1.5))); d.g.position.set(d.pos.x,groundH(d.pos.x,d.pos.z),d.pos.z); d.g.rotation.y=d.facing; continue; }
     d.phase+=dt*sp*4; const a=Math.min(1,sp/3)*0.8;
     d.legs[0].rotation.x=Math.sin(d.phase)*a; d.legs[1].rotation.x=Math.sin(d.phase+Math.PI)*a; d.legs[2].rotation.x=Math.sin(d.phase+Math.PI)*a; d.legs[3].rotation.x=Math.sin(d.phase)*a;

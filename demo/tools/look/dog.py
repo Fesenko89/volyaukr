@@ -19,6 +19,7 @@ for p in J['meshes'][0]['primitives']:
     OP.append(IN(acc(A['POSITION'])*1000.)); OW.append(w)
 OP, OW = np.concatenate(OP), np.concatenate(OW); keep_ = ~((OP[:, 1] > 17.5) & (OP[:, 2] < -9.5)) & (OW[:, [i for i, q in enumerate(JN) if q.startswith(('Ear', 'Tail'))]].sum(1) < .3); OP, OW = OP[keep_], OW[keep_]
 TAIL = [(0, 17.4, -9.6), (0, 16.0, -12.6), (0, 13.3, -14.9), (0, 10.6, -16.2), (0, 8.6, -17.6), (0, 7.8, -19.0)]
+PAWS = ((2.40, 10.4), (2.64, -10.3)); TOES = ((-.70, .72), (-.245, 1.10), (.245, 1.10), (.70, .72))
 HO = np.array([0, -1.5, -2.3])   # the head sits closer to the withers than the skull bone
 def dog(P):
     x = np.abs(P[..., 0]); Q = np.stack([x, P[..., 1], P[..., 2]], -1)
@@ -29,13 +30,14 @@ def dog(P):
     d = smin(d, cap(P, (0, 18.3, 6.0), (0, 17.6, -6), .75, .7), 1.6)                      # back line
     d = smin(d, cap(P, (0, 17.0, 7.6), (0, 22.4, 13.0), 2.75, 1.85), 1.8); d = smin(d, cap(P, (0, 14.6, 9.8), (0, 20.6, 13.8), 2.2, 1.45), 1.6)   # neck
     d = smin(d, chain(Q, [(1.55, 18.0, 6.6), (2.15, 13.4, 9.6)], [1.35, 1.35]), 1.0); d = smin(d, chain(Q, [(2.15, 13.4, 9.6), (2.45, 10.6, 7.5)], [1.45, 1.10]), .9)
-    d = smin(d, chain(Q, [(2.45, 10.7, 7.5), (2.40, 7.4, 8.4), (2.38, 4.1, 9.2), (2.38, 1.7, 9.9)], [1.15, .98, .85, .77], .10), .7); d = smin(d, ell(Q, (2.45, 10.9, 6.9), (.55, .75, .6)), .5)
+    d = smin(d, chain(Q, [(2.45, 10.7, 7.5), (2.42, 7.6, 8.15), (2.38, 4.4, 8.75), (2.38, 1.6, 9.45)], [1.20, .97, .76, .70], .3), .7); d = smin(d, ell(Q, (2.45, 10.9, 6.7), (.50, .80, .62)), .5)     # one straight column from the elbow to the paw, only narrowing
     d = smin(d, ell(Q, (2.05, 13.6, -5.9), (1.45, 4.0, 3.2), -.30), 1.2); d = smin(d, chain(Q, [(2.1, 15.6, -6.6), (2.55, 11.4, -4.0)], [1.9, 1.35]), 1.0)
-    d = smin(d, chain(Q, [(2.55, 11.4, -4.2), (2.62, 9.0, -8.2), (2.62, 6.3, -11.9)], [1.50, 1.18, .80], .12), .7); d = smin(d, chain(Q, [(2.62, 6.7, -12.6), (2.62, 3.9, -11.7), (2.62, 1.5, -10.9)], [.76, .72, .76], .10), .45)
-    for (cx, cz) in ((2.40, 10.5), (2.64, -10.2)):
-        paw = ell(Q, (cx, .95, cz), (.92, .80, 1.25))
-        for t, zz in ((-.62, .95), (-.21, 1.28), (.21, 1.28), (.62, .95)): paw = smin(paw, ell(Q, (cx+t, .62, cz+zz), (.30, .50, .58)), .16)
-        d = smin(d, paw, .45)
+    d = smin(d, chain(Q, [(2.55, 11.4, -4.2), (2.62, 9.2, -7.6), (2.62, 6.6, -11.6)], [1.50, 1.16, .66], .12), .7); d = smin(d, cap(Q, (2.60, 10.0, -8.6), (2.62, 7.35, -12.9), .56, .40), .55)      # the shank and its sinew
+    d = smin(d, cap(Q, (2.62, 7.25, -12.75), (2.62, 5.9, -12.1), .50, .66), .35); d = smin(d, chain(Q, [(2.62, 6.2, -12.0), (2.62, 3.9, -11.5), (2.62, 1.6, -10.9)], [.70, .60, .66], .10), .35)      # the point of the hock
+    for (cx, cz) in PAWS:
+        paw = smin(ell(Q, (cx, .92, cz-.15), (.90, .82, 1.10)), ell(Q, (cx, .45, cz-.35), (.66, .42, .60)), .2); toes = None
+        for t, zz in TOES: q = smin(cap(Q, (cx+t*.92, 1.02, cz+zz-.45), (cx+t, .80, cz+zz+.18), .34, .33), ell(Q, (cx+t*1.06, .45, cz+zz+.42), (.30, .40, .42)), .14); toes = q if toes is None else smin(toes, q, .03)
+        d = smin(d, smin(paw, toes, .16), .40)
     d = smin(d, chain(P, TAIL, [1.05, 1.0, 1.05, 1.05, .80, .16], .15), 1.0)
     return head(P-HO, d, Q-HO)
 def head(P, d, Q):
@@ -49,7 +51,7 @@ def head(P, d, Q):
 def fur(P):   # the coat in short tufts, lying back
     q = np.stack([P[:, 0], P[:, 1]+.35*P[:, 2], P[:, 2]*.42-.30*P[:, 1]], 1); a = .6*noise(q, 3.4, 1)+.55*noise(q, 6.3, 4); ruff = sm(5, 9, P[:, 2])*sm(15.5, 12.5, P[:, 2])*(P[:, 1] > 11); tail = 1.*(P[:, 2] < -11)*(P[:, 1] > 7.6)*(np.abs(P[:, 0]) < 1.6); keep = sm(9, 13, P[:, 1])*(1-sm(13.5, 15.5, P[:, 2])); return a*(.13*keep+.16*ruff+.18*tail)+.22*ruff
 def coatlen(P):   # how long the hair is, 0..1: the game grows it in shells
-    y, z = P[:, 1], P[:, 2]-HO[2]; l = .10+.62*sm(8.0, 12.5, y); l += .28*sm(4, 9, z)*sm(17, 14, z)*(y > 11); l = np.where((z < -8.6) & (y > 7.6) & (np.abs(P[:, 0]) < 1.7), .95, l); l = l*(1-.86*sm(15.6, 18.4, z)*(y > 17)); return np.clip(l*(1+.35*noise(P, 1.1, 8)), .06, 1)
+    y, z = P[:, 1], P[:, 2]-HO[2]; l = .10+.62*sm(8.0, 12.5, y); l += .28*sm(4, 9, z)*sm(17, 14, z)*(y > 11); l = np.where((z < -8.6) & (y > 7.6) & (np.abs(P[:, 0]) < 1.7), .95, l); l = np.maximum(l, .62*sm(4.6, 7, y)*sm(11, 9, y)*np.maximum(sm(8.0, 7.1, z+HO[2]+.27*(y-7))*(z+HO[2] > 4), sm(-9.0, -10.2, z+HO[2]-.9*(y-9))*(z+HO[2] < -6)*(np.abs(P[:, 0]) > 1.7))); l = l*(1-.86*sm(15.6, 18.4, z)*(y > 17)); return np.clip(l*(1+.35*noise(P, 1.1, 8)), .06, 1)
 def smooth_w(P):
     W = np.zeros((len(P), NB))
     for i in range(0, len(P), 400):
@@ -71,13 +73,20 @@ def coat(P, N, f):
     ao = np.clip(.5+.5*np.mean([(f(P+N*r)/r) for r in (.7, 1.6)], 0), .35, 1); C *= .50+.50*ao
     C *= 1-.8*np.exp(-((hy-(23.60+.014*(hz-21)**2))/.09)**2)*(hx > .3)*(hz > 18.8)*(hz < 23.2)*(hx < 1.7)
     C *= 1-.75*np.exp(-(np.hypot(hy-25.52, hz-19.95)/.58)**4)*(hx > .75)                                           # lids
-    C *= 1+.22*n2; return np.clip(np.stack([C, C*.985, C*.95], 1)*.5, 0, 1)
+    for cx, cz in PAWS:      # the dirt between the toes
+        for t in (-.47, 0, .47): C *= 1-.50*np.exp(-((x-cx-t)/.085)**2)*sm(1.5, 1.1, y)*sm(cz+.35, cz+.75, z)*(z < cz+2.4)
+    C *= 1-.35*sm(.35, .10, y); C *= 1+.22*n2; return np.clip(np.stack([C, C*.985, C*.95], 1)*.5, 0, 1)
 def body(h, hh):
     CUT = 14.9; V, N, F = nets(dog, (-4.8, .02, -20), (4.8, 27.4, 22.8), h); L = []; c = V[F].mean(1); m = c[:, 2] < CUT+h*.6; F1 = F[m]
     V2, N2, F2 = nets(dog, (-4.0, 18.6, CUT-hh*3), (4.0, 27.2, 22.6), hh); c2 = V2[F2].mean(1); F2 = F2[c2[:, 2] > CUT]
     # the chest under the head belongs to the body
     low = c[:, 2] >= CUT+h*.6; F1 = np.concatenate([F1, F[low & (c[:, 1] < 18.7+h)]])
-    for v, nn, f in ((V, N, F1), (V2, N2, F2)): u = np.unique(f); r = np.full(len(v), -1); r[u] = np.arange(len(u)); p, q = v[u], nn[u]; L.append((p, q, r[f], coat(p, q, dog), smooth_w(p)))
+    parts = [(V, N, F1), (V2, N2, F2)]
+    if h < .5:   # the feet close up: toes, knuckles, the wrist and the hock
+        FT = 5.3; hf = .19; c1 = V[F1].mean(1); parts[0] = (V, N, F1[c1[:, 1] > FT-h*.6])
+        for z0, z1 in ((6.6, 13.2), (-14.2, -7.2)):
+            for sd in (-1, 1): lo_, hi_ = (sd*4.2 if sd < 0 else .9), (-.9 if sd < 0 else 4.2); v, nn, f = nets(dog, (lo_, .02, z0), (hi_, FT+.6, z1), hf); parts.append((v, nn, f[v[f].mean(1)[:, 1] < FT+hf]))
+    for v, nn, f in parts: u = np.unique(f); r = np.full(len(v), -1); r[u] = np.arange(len(u)); p, q = v[u], nn[u]; L.append((p, q, r[f], coat(p, q, dog), smooth_w(p)))
     out = []
     for p, q, f, c, w in L: p = p+q*fur(p)[:, None]*(1 if len(p) else 1); out.append((p, q, f, c, w))
     return out
@@ -86,9 +95,9 @@ def face():
     for v, nn, f, c in eyes(HO, (1.10, 25.50, 19.80), .345, (.75, .02, 1), '#5a3614', pr=.50): L.append((v, nn, f, c*.8, np.tile(H, (len(v), 1))))
     nz = lambda P0: (lambda P: smin(ell(P, (0, 24.55, 23.92), (.56, .44, .42)), ell(np.stack([np.abs(P[..., 0]), P[..., 1], P[..., 2]], -1), (.30, 24.42, 23.98), (.28, .30, .34)), .12))(P0-HO); V, N, F = nets(nz, HO+(-.8, 23.9, 23.0), HO+(.8, 25.2, 24.6), .11); C = np.tile(hexc('#1a1412'), (len(V), 1)); ns = np.hypot(np.abs(V[:, 0])-.27, V[:, 1]-24.42-HO[1]) < .12; C[ns & (V[:, 2] > 24.1+HO[2])] = hexc('#050404'); L.append((V, N, F, C, np.tile(H, (len(V), 1))))
     for s in (-1, 1):
-        for cx, cz in ((2.40, 10.5), (2.64, -10.2)):
-            for t, zz in ((-.62, .95), (-.21, 1.28), (.21, 1.28), (.62, .95)):
-                a = (s*(cx+t), .52, cz+zz+.42); b = (s*(cx+t), .20, cz+zz+.86); V, N, F = nets(lambda P: cap(P, a, b, .13, .05), np.array(a)-(.25, .5, .3), np.array(b)+(.25, .5, .3), .12); L.append((V, N, F, np.tile(hexc('#2a221c'), (len(V), 1)), smooth_w(V)))
+        for cx, cz in PAWS:
+            for t, zz in TOES:
+                a = (s*(cx+t*1.06), .52, cz+zz+.70); b = (s*(cx+t*1.08), .16, cz+zz+1.08); V, N, F = nets(lambda P: cap(P, a, b, .13, .05), np.array(a)-(.25, .5, .3), np.array(b)+(.25, .5, .3), .12); L.append((V, N, F, np.tile(hexc('#2a221c'), (len(V), 1)), smooth_w(V)))
     return L
 out = bytearray(); views, accs = [], []
 def new(a, ct, ty, norm=False, target=None, mm=False, stride=None):

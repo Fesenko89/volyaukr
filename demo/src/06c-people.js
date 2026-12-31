@@ -34,7 +34,7 @@ const FURS=['#6a4a34','#94734e','#cdb98f','#46352a','#a98a68','#d8cfbc'], CLOAKS
 function personParts(c){ const f=c.sex==='f'||(c.sex!=='m'&&WOMAN_RE.test(c.who||'')), C=x=>new T3.Color(x), tun=C(c.tunic), L=[], put=(n,col,pat)=>L.push([n,col||C('#ffffff'),pat||0]);
   const r=mulberry(c._v||1), bare=!!c.bare&&!f, is=p=>r()<p, one=a=>a[(r()*a.length)|0];
   tun.offsetHSL((r()-0.5)*0.05,(r()-0.5)*0.1,(r()-0.5)*0.05);
-  { const g=tun.r*0.3+tun.g*0.59+tun.b*0.11; tun.lerp(new T3.Color(g*1.15,g,g*0.8),0.32); }   // plant dyes, not paint
+  { const g=tun.r*0.3+tun.g*0.59+tun.b*0.11; tun.lerp(new T3.Color(g*1.15,g,g*0.8),c.hat==='tiara'?0.55:c.hat==='kidaris'?0.12:0.38); }   // plant dyes, not paint
   const base=C('#d9a27a'), sk=C(c.skin||'#d9a27a'); sk.setRGB(Math.min(1,sk.r/base.r*0.92),Math.min(1,sk.g/base.g*0.84),Math.min(1,sk.b/base.b*0.78)); { const q=mulberry((c._v||1)*7+3), t=SKINS[(q()*SKINS.length)|0], l=0.94+q()*0.1; if(!c.skin||f||q()<0.6) sk.setRGB(Math.min(1,sk.r*t[0]*l),Math.min(1,sk.g*t[1]*l),Math.min(1,sk.b*t[2]*l)); if(f){ sk.r=Math.min(1,sk.r*1.04); sk.g=Math.min(1,sk.g*1.12); sk.b=Math.min(1,sk.b*1.2); } }
   const hair=C(typeof c.beard==='string'?c.beard:c.hair||(f?['#5a3a22','#8a5c34','#3a2414','#a87c48','#7a3e22','#6a4a2c']:['#3a2414','#5a3a22','#2a1c14','#7a5230'])[((c._v||1)>>>5)%(f?6:4)]);
   if(hair.r<0.35) hair.multiplyScalar(1.5); else hair.b*=0.8;
@@ -42,11 +42,11 @@ function personParts(c){ const f=c.sex==='f'||(c.sex!=='m'&&WOMAN_RE.test(c.who|
   /* the ploughmen dress otherwise than the riders: linen to the ankle and a kerchief for women, a shirt and a bare head for men, no pointed caps */
   /* Hellenes: a long linen chiton, bare legs, sandals, short hair; trousers were for barbarians */
   const cut=greek?(c.greek?'':'_long'):c.farm?(f||c.kid?'':is(0.5)?'_mid':''):f?(c.kid||!is(0.32)?'':'_short'):pers?'_long':c.kid?'':smith?'_mid':old&&is(0.6)?'_long':is(0.3)?'_mid':'';
-  const pat=poor||greek?0:pers?one([1,3,1,5]):is(f?0.72:0.6)?(rich&&is(0.45)?1:one(f?[3,5,4,2,3]:[2,4,3,6,5])):0;
+  const pat=poor||greek?0:pers?(is(0.3)?5:0):is(f?0.72:0.6)?(rich&&is(0.45)?1:one(f?[3,5,4,2,3]:[2,4,3,6,5])):0;
   let over=''; if(!bare&&!pers&&!smith&&!poor&&!c.farm&&!greek){ const q=r(); over=f?(q<0.2?'fur':q<0.4?'cape':''):(q<0.24?'fur':q<0.38?'cape':q<0.56&&!c.kid&&cut!=='_long'?'cloak':''); }
   if(c.neur) over='fur';   /* the men of the forest: a wolf skin over dark wool, no pointed caps */
-  const dark=c.neur?C(one(['#77736a','#5f5a52','#8a857a'])):C(one(FURS)), wool=C(one(CLOAKS)), tr=one(TRIMS), trim=greek?null:poor?tun.clone().multiplyScalar(0.7):tr?C(tr):null;
-  put(bare?'skin_bare':'skin',sk); put('eyes'); put('brows',hair.clone().multiplyScalar(0.55)); put('caftan'+(bare?'_bare':cut),tun,pat); put('trousers',greek?sk:C(c.pants),!greek&&!pers&&is(0.4)?one([2,3,4]):0); put('leather',C(c.boots||greek&&'#9a7048'||one(['#6b442a','#54341f','#7d5636','#3e2c20']))); if(!greek) put('trim'+(bare?'_bare':cut),trim); if(rich&&!bare) put('gold',C('#e8b84a'));
+  const dark=c.neur?C(one(['#77736a','#5f5a52','#8a857a'])):C(one(FURS)), wool=C(one(CLOAKS)), tr=one(TRIMS), trim=greek?null:poor||c.hat==='tiara'?tun.clone().multiplyScalar(0.6):tr?C(tr):null;
+  put(bare?'skin_bare':'skin',sk); put('eyes'); put('brows',hair.clone().multiplyScalar(0.55)); put('caftan'+(bare?'_bare':cut),tun,pat); put('trousers',greek?sk:C(c.pants),!greek&&!pers&&is(0.4)?one([2,3,4]):0); put('leather',C(c.boots||greek&&'#9a7048'||one(['#6b442a','#54341f','#7d5636','#3e2c20']))); if(!greek) put('trim'+(bare?'_bare':cut),trim); if(rich&&!bare&&(!pers||c.hat==='kidaris'||c.hatC==='#d8b050')) put('gold',C('#e8b84a'));
   if(over==='fur') put('fur',dark,7); if(over==='cape') put('cape',is(0.5)?dark:wool,L.length&&is(0.5)?7:0); if(over==='cloak'){ put('cloak',wool,is(0.4)?6:is(0.4)?5:0); put('cloaktrim',trim); }
   if(smith&&!bare||(f&&!cut&&!c.kid&&(cook||is(0.35)))){ const s=f?'':'_mid'; put('apron'+s,smith?C('#7a5434'):is(0.5)?C('#d8c8a4'):wool,smith?0:one([0,5,3])); put('aprontrim'+s,smith?C('#8a6a4a'):trim); }
   const cap=C(c.hatC||'#8a6238'), hat=(k,col)=>{ put('felt'+k,col||cap); put('captrim'+k,k==='_round'&&!poor?dark:trim); };
@@ -57,8 +57,8 @@ function personParts(c){ const f=c.sex==='f'||(c.sex!=='m'&&WOMAN_RE.test(c.who|
 function weave(sh){ /* under a lowered arm the cloth is drawn into a web whose light still thinks it lies elsewhere: there the true side of the cloth decides */
   sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n { vec3 gn=normalize(cross(dFdx(-vViewPosition),dFdy(-vViewPosition))); float gd=dot(normal,gn); normal=normalize(mix(normal,gn,smoothstep(0.45,-0.05,gd))); }');
   sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-  { vec2 q=vMapUv*5.0, fw=fwidth(q); float pid=floor((1.0-vColor.a)*25.5+0.5), aa=max(fw.x,fw.y), k=0.0, e=aa*1.2+0.015; if(pid>0.5){ vec2 c=abs(fract(q)-0.5); float l=c.x+c.y; vec3 b=diffuseColor.rgb; float g=dot(vColor.rgb,vec3(0.3,0.59,0.11)); vec3 s=mix(b*1.9+0.04,b*0.5,smoothstep(0.06,0.12,g));
-    if(pid<1.5){ vec2 o=abs(fract(vec2(q.x+0.5*mod(floor(q.y),2.0),q.y))-0.5); k=1.0-smoothstep(0.17,0.17+e,o.x+o.y); s=vec3(0.86,0.60,0.20); }
+  { vec2 q=vMapUv*5.0, fw=fwidth(q); float pid=floor((1.0-vColor.a)*25.5+0.5), aa=max(fw.x,fw.y), k=0.0, e=aa*1.2+0.015; if(pid>0.5){ vec2 c=abs(fract(q)-0.5); float l=c.x+c.y; vec3 b=diffuseColor.rgb; float g=dot(vColor.rgb,vec3(0.3,0.59,0.11)); vec3 s=mix(b*1.5+0.02,b*0.62,smoothstep(0.06,0.12,g));
+    if(pid<1.5){ vec2 o=abs(fract(vec2(q.x+0.5*mod(floor(q.y),2.0),q.y))-0.5); k=1.0-smoothstep(0.17,0.17+e,o.x+o.y); s=vec3(0.62,0.45,0.19); }
     else if(pid<2.5) k=(1.0-smoothstep(0.13,0.13+e,c.x))*0.8;
     else if(pid<3.5) k=max(1.0-smoothstep(0.05,0.05+e,abs(l-0.5)),1.0-smoothstep(0.14,0.14+e,l));
     else if(pid<4.5) k=(1.0-smoothstep(0.13,0.13+e,abs(fract(q.y+c.x)-0.5)))*0.75;

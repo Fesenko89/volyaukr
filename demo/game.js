@@ -1298,7 +1298,7 @@ const FURS=['#6a4a34','#94734e','#cdb98f','#46352a','#a98a68','#d8cfbc'], CLOAKS
 function personParts(c){ const f=c.sex==='f'||(c.sex!=='m'&&WOMAN_RE.test(c.who||'')), C=x=>new T3.Color(x), tun=C(c.tunic), L=[], put=(n,col,pat)=>L.push([n,col||C('#ffffff'),pat||0]);
   const r=mulberry(c._v||1), bare=!!c.bare&&!f, is=p=>r()<p, one=a=>a[(r()*a.length)|0];
   tun.offsetHSL((r()-0.5)*0.05,(r()-0.5)*0.1,(r()-0.5)*0.05);
-  { const g=tun.r*0.3+tun.g*0.59+tun.b*0.11; tun.lerp(new T3.Color(g*1.15,g,g*0.8),0.32); }   // plant dyes, not paint
+  { const g=tun.r*0.3+tun.g*0.59+tun.b*0.11; tun.lerp(new T3.Color(g*1.15,g,g*0.8),c.hat==='tiara'?0.55:c.hat==='kidaris'?0.12:0.38); }   // plant dyes, not paint
   const base=C('#d9a27a'), sk=C(c.skin||'#d9a27a'); sk.setRGB(Math.min(1,sk.r/base.r*0.92),Math.min(1,sk.g/base.g*0.84),Math.min(1,sk.b/base.b*0.78)); { const q=mulberry((c._v||1)*7+3), t=SKINS[(q()*SKINS.length)|0], l=0.94+q()*0.1; if(!c.skin||f||q()<0.6) sk.setRGB(Math.min(1,sk.r*t[0]*l),Math.min(1,sk.g*t[1]*l),Math.min(1,sk.b*t[2]*l)); if(f){ sk.r=Math.min(1,sk.r*1.04); sk.g=Math.min(1,sk.g*1.12); sk.b=Math.min(1,sk.b*1.2); } }
   const hair=C(typeof c.beard==='string'?c.beard:c.hair||(f?['#5a3a22','#8a5c34','#3a2414','#a87c48','#7a3e22','#6a4a2c']:['#3a2414','#5a3a22','#2a1c14','#7a5230'])[((c._v||1)>>>5)%(f?6:4)]);
   if(hair.r<0.35) hair.multiplyScalar(1.5); else hair.b*=0.8;
@@ -1306,11 +1306,11 @@ function personParts(c){ const f=c.sex==='f'||(c.sex!=='m'&&WOMAN_RE.test(c.who|
   /* the ploughmen dress otherwise than the riders: linen to the ankle and a kerchief for women, a shirt and a bare head for men, no pointed caps */
   /* Hellenes: a long linen chiton, bare legs, sandals, short hair; trousers were for barbarians */
   const cut=greek?(c.greek?'':'_long'):c.farm?(f||c.kid?'':is(0.5)?'_mid':''):f?(c.kid||!is(0.32)?'':'_short'):pers?'_long':c.kid?'':smith?'_mid':old&&is(0.6)?'_long':is(0.3)?'_mid':'';
-  const pat=poor||greek?0:pers?one([1,3,1,5]):is(f?0.72:0.6)?(rich&&is(0.45)?1:one(f?[3,5,4,2,3]:[2,4,3,6,5])):0;
+  const pat=poor||greek?0:pers?(is(0.3)?5:0):is(f?0.72:0.6)?(rich&&is(0.45)?1:one(f?[3,5,4,2,3]:[2,4,3,6,5])):0;
   let over=''; if(!bare&&!pers&&!smith&&!poor&&!c.farm&&!greek){ const q=r(); over=f?(q<0.2?'fur':q<0.4?'cape':''):(q<0.24?'fur':q<0.38?'cape':q<0.56&&!c.kid&&cut!=='_long'?'cloak':''); }
   if(c.neur) over='fur';   /* the men of the forest: a wolf skin over dark wool, no pointed caps */
-  const dark=c.neur?C(one(['#77736a','#5f5a52','#8a857a'])):C(one(FURS)), wool=C(one(CLOAKS)), tr=one(TRIMS), trim=greek?null:poor?tun.clone().multiplyScalar(0.7):tr?C(tr):null;
-  put(bare?'skin_bare':'skin',sk); put('eyes'); put('brows',hair.clone().multiplyScalar(0.55)); put('caftan'+(bare?'_bare':cut),tun,pat); put('trousers',greek?sk:C(c.pants),!greek&&!pers&&is(0.4)?one([2,3,4]):0); put('leather',C(c.boots||greek&&'#9a7048'||one(['#6b442a','#54341f','#7d5636','#3e2c20']))); if(!greek) put('trim'+(bare?'_bare':cut),trim); if(rich&&!bare) put('gold',C('#e8b84a'));
+  const dark=c.neur?C(one(['#77736a','#5f5a52','#8a857a'])):C(one(FURS)), wool=C(one(CLOAKS)), tr=one(TRIMS), trim=greek?null:poor||c.hat==='tiara'?tun.clone().multiplyScalar(0.6):tr?C(tr):null;
+  put(bare?'skin_bare':'skin',sk); put('eyes'); put('brows',hair.clone().multiplyScalar(0.55)); put('caftan'+(bare?'_bare':cut),tun,pat); put('trousers',greek?sk:C(c.pants),!greek&&!pers&&is(0.4)?one([2,3,4]):0); put('leather',C(c.boots||greek&&'#9a7048'||one(['#6b442a','#54341f','#7d5636','#3e2c20']))); if(!greek) put('trim'+(bare?'_bare':cut),trim); if(rich&&!bare&&(!pers||c.hat==='kidaris'||c.hatC==='#d8b050')) put('gold',C('#e8b84a'));
   if(over==='fur') put('fur',dark,7); if(over==='cape') put('cape',is(0.5)?dark:wool,L.length&&is(0.5)?7:0); if(over==='cloak'){ put('cloak',wool,is(0.4)?6:is(0.4)?5:0); put('cloaktrim',trim); }
   if(smith&&!bare||(f&&!cut&&!c.kid&&(cook||is(0.35)))){ const s=f?'':'_mid'; put('apron'+s,smith?C('#7a5434'):is(0.5)?C('#d8c8a4'):wool,smith?0:one([0,5,3])); put('aprontrim'+s,smith?C('#8a6a4a'):trim); }
   const cap=C(c.hatC||'#8a6238'), hat=(k,col)=>{ put('felt'+k,col||cap); put('captrim'+k,k==='_round'&&!poor?dark:trim); };
@@ -1321,8 +1321,8 @@ function personParts(c){ const f=c.sex==='f'||(c.sex!=='m'&&WOMAN_RE.test(c.who|
 function weave(sh){ /* under a lowered arm the cloth is drawn into a web whose light still thinks it lies elsewhere: there the true side of the cloth decides */
   sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n { vec3 gn=normalize(cross(dFdx(-vViewPosition),dFdy(-vViewPosition))); float gd=dot(normal,gn); normal=normalize(mix(normal,gn,smoothstep(0.45,-0.05,gd))); }');
   sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-  { vec2 q=vMapUv*5.0, fw=fwidth(q); float pid=floor((1.0-vColor.a)*25.5+0.5), aa=max(fw.x,fw.y), k=0.0, e=aa*1.2+0.015; if(pid>0.5){ vec2 c=abs(fract(q)-0.5); float l=c.x+c.y; vec3 b=diffuseColor.rgb; float g=dot(vColor.rgb,vec3(0.3,0.59,0.11)); vec3 s=mix(b*1.9+0.04,b*0.5,smoothstep(0.06,0.12,g));
-    if(pid<1.5){ vec2 o=abs(fract(vec2(q.x+0.5*mod(floor(q.y),2.0),q.y))-0.5); k=1.0-smoothstep(0.17,0.17+e,o.x+o.y); s=vec3(0.86,0.60,0.20); }
+  { vec2 q=vMapUv*5.0, fw=fwidth(q); float pid=floor((1.0-vColor.a)*25.5+0.5), aa=max(fw.x,fw.y), k=0.0, e=aa*1.2+0.015; if(pid>0.5){ vec2 c=abs(fract(q)-0.5); float l=c.x+c.y; vec3 b=diffuseColor.rgb; float g=dot(vColor.rgb,vec3(0.3,0.59,0.11)); vec3 s=mix(b*1.5+0.02,b*0.62,smoothstep(0.06,0.12,g));
+    if(pid<1.5){ vec2 o=abs(fract(vec2(q.x+0.5*mod(floor(q.y),2.0),q.y))-0.5); k=1.0-smoothstep(0.17,0.17+e,o.x+o.y); s=vec3(0.62,0.45,0.19); }
     else if(pid<2.5) k=(1.0-smoothstep(0.13,0.13+e,c.x))*0.8;
     else if(pid<3.5) k=max(1.0-smoothstep(0.05,0.05+e,abs(l-0.5)),1.0-smoothstep(0.14,0.14+e,l));
     else if(pid<4.5) k=(1.0-smoothstep(0.13,0.13+e,abs(fract(q.y+c.x)-0.5)))*0.75;
@@ -2028,7 +2028,7 @@ const DOGLOD=[], DOG_FACE={m:null};
 /* the long coat of a herdsman's dog lies in locks: each grows from the ridge backwards and down, covers the root of the next one and ends in a point.
    dogLock gives x: how high this lock stands here (root to tip), y: its own shade, z: how near the middle of the lock */
 const DOG_LOCK=`vec3 dogLock(vec3 P,vec3 N,float across,float along){ const vec3 L=vec3(0.0,0.59,-0.807), C=vec3(0.0,0.807,0.59); vec2 a=vec2(P.x,dot(P,C)), n=vec2(N.x,dot(N,C)); float l=dot(P,L); n/=max(length(n),0.3); vec2 t=vec2(-n.y,n.x); a+=t*0.00045*sin(l*900.0+a.x*700.0); a*=across; vec2 c=floor(a), f=fract(a)-0.5; float h=fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453), u=l*along+h*7.0, k=floor(u), v=fract(u), h2=fract(sin(k*17.3+h*91.7)*24634.6); float d=abs(dot(f,t))+0.25*(1.0-min(1.0,length(n))); return vec3(smoothstep(0.0,0.45,v)*(1.0-0.55*smoothstep(0.62,1.0,v)),h2,1.0-2.0*d); }\n`;
-function dogCoat(color){ const c=new T3.Color(color), y=(c.r+c.g+c.b)/3; c.lerp(new T3.Color(y*0.98,y*1.02,y*0.85),0.28).multiplyScalar(1.7); c.r=c.r*0.86+0.020; c.g+=0.019; c.b+=0.016; const m=new T3.MeshStandardMaterial({vertexColors:true,side:T3.DoubleSide,color:c}); furry(m,2600,0); const prev=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ prev.call(this,sh,r); sh.fragmentShader=DOG_LOCK+sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n { float w=1.0-smoothstep(0.25,0.9,length(fwidth(vFP))*1500.0); vec3 q=dogLock(vFP,normalize(vFN),1500.0,420.0); diffuseColor.rgb*=mix(1.0,(0.72+0.42*q.x)*(0.86+0.28*q.y)*(0.80+0.30*q.z),w); }'); }; m.customProgramCacheKey=()=>'dogcoat'; return m; }
+function dogCoat(color){ const c=new T3.Color(color), y=(c.r+c.g+c.b)/3; c.lerp(new T3.Color(y*0.98,y*1.02,y*0.85),0.28).multiplyScalar(1.7); c.r=c.r*0.86+0.020; c.g+=0.019; c.b+=0.016; const m=new T3.MeshStandardMaterial({vertexColors:true,side:T3.DoubleSide,color:c}); furry(m,2600,0); const prev=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ prev.call(this,sh,r); sh.fragmentShader=DOG_LOCK+sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n { float w=(1.0-smoothstep(0.25,0.9,length(fwidth(vFP))*1500.0))*smoothstep(0.10,0.42,vColor.a); vec3 q=dogLock(vFP,normalize(vFN),1500.0,420.0); diffuseColor.rgb*=mix(1.0,(0.72+0.42*q.x)*(0.86+0.28*q.y)*(0.80+0.30*q.z),w); }'); }; m.customProgramCacheKey=()=>'dogcoat'; return m; }
 /* hair on the dogs near the eye: thin skins of the same coat one above another, each keeping only the hairs that reach that high; the hair lies back and hangs */
 const DOG_SHELLS=LITE?0:7;
 function dogHair(color,k){ const m=dogCoat(color), t=(k+1)/DOG_SHELLS, prev=m.onBeforeCompile; m.side=T3.FrontSide; m.onBeforeCompile=function(sh,r){ prev.call(this,sh,r); sh.uniforms.uShell={value:t};
@@ -2061,6 +2061,13 @@ function makeDogProc(color,follow,off){
   const pos=new V(CAMP.x+rand(-6,6),0,CAMP.z+rand(-6,6));
   return {g,legs,tail,follow,off,pos,phase:0,facing:0,wander:{x:pos.x,z:pos.z},t:0};
 }
+/* a dog goes round people, fires and wagons; true = the place he wants is taken, he stops beside it */
+function dogRoom(d,ux,uz,st,l){ let full=false;
+  const by=(x,z,r)=>{ const R=r+0.38, vx=d.pos.x-x, vz=d.pos.z-z, q=vx*vx+vz*vz; if(q>=R*R) return; const m=Math.sqrt(q)||0.01, nx=vx/m, nz=vz/m; if(l<R+0.6&&-(nx*ux+nz*uz)>0.8) full=true;
+    const s=(-nz*ux+nx*uz)>=0?1:-1; d.pos.x+=nx*Math.min(R-m,st+0.03)-nz*s*st; d.pos.z+=nz*Math.min(R-m,st+0.03)+nx*s*st; };
+  for(const e of ents) if(!e.dead&&e!==d.follow&&Math.abs(e.pos.x-d.pos.x)<1.6&&Math.abs(e.pos.z-d.pos.z)<1.6) by(e.pos.x,e.pos.z,0.42);
+  for(const o of obstacles) if(Math.abs(o.x-d.pos.x)<o.r+0.5&&Math.abs(o.z-d.pos.z)<o.r+0.5&&!(d.stay&&Math.hypot(d.stay.x-o.x,d.stay.z-o.z)<o.r+0.4)) by(o.x,o.z,o.r*0.9);
+  return full; }
 function updateDogs(dt){ dogLod();
   for(const c of cats) c.mixer.update(dt*c.ts);
   for(const d of dogs){
@@ -2071,7 +2078,7 @@ function updateDogs(dt){ dogLod();
     else if(d.stay){ tx=d.stay.x; tz=d.stay.z; }
     else { d.t-=dt; if(d.t<=0){ d.t=rand(2,5); d.wander={x:CAMP.x+rand(-10,10),z:CAMP.z+rand(-10,10)}; } tx=d.wander.x; tz=d.wander.z; }
     const dx=tx-d.pos.x, dz=tz-d.pos.z, l=Math.hypot(dx,dz); let sp=0;
-    if(l>0.4){ sp=Math.min(l*2,d.chase>0?11:d.follow?4.5:2.2); d.pos.x+=dx/l*sp*dt; d.pos.z+=dz/l*sp*dt; d.facing=turnTo(d.facing,Math.atan2(dx,dz),6*dt); }
+    if(l>0.4){ sp=Math.min(l*2,d.chase>0?11:d.follow?4.5:2.2); const ox=d.pos.x, oz=d.pos.z; d.pos.x+=dx/l*sp*dt; d.pos.z+=dz/l*sp*dt; if(dogRoom(d,dx/l,dz/l,sp*dt,l)){ d.pos.x=ox; d.pos.z=oz; sp=0; d.t=Math.min(d.t||0,0.8); } else d.facing=turnTo(d.facing,Math.atan2(d.pos.x-ox,d.pos.z-oz),6*dt); }
     if(d.skel){ d.play(d.act?d.act:d.barkT>0?'Attack':sp<0.25?(d.lie?'Idle_2_HeadLow':(d.idleAnim||'Idle')):sp<2.4?'Walk':'Gallop'); if(d.barkT>0) d.barkT-=dt; d.mixer.update(dt*(sp<0.25?1:sp<2.4?clamp(sp/1.4,0.6,1.8):clamp(sp/4,0.7,1.5))); d.g.position.set(d.pos.x,groundH(d.pos.x,d.pos.z),d.pos.z); d.g.rotation.y=d.facing; continue; }
     d.phase+=dt*sp*4; const a=Math.min(1,sp/3)*0.8;
     d.legs[0].rotation.x=Math.sin(d.phase)*a; d.legs[1].rotation.x=Math.sin(d.phase+Math.PI)*a; d.legs[2].rotation.x=Math.sin(d.phase+Math.PI)*a; d.legs[3].rotation.x=Math.sin(d.phase)*a;
@@ -6915,28 +6922,54 @@ CODEX.push({id:'persians',t:'Перське військо',s:'Геродот, V
 
 // ---------- the gifts of Idanthyrsus (Herodotus IV.131-132): a bird, a mouse, a frog and five arrows ----------
 function giftProps(){ const g=new T3.Group(); let fifth=null;
-  const cloth=new T3.Mesh(new T3.PlaneGeometry(1.6,1.1).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({map:SADDLE_TEX||animalFeltTex('#8e2f22','#d9a441','#e8dcc0'),roughness:1})); cloth.position.y=0.02; g.add(cloth);
+  /* a piece of plain undyed felt with an uneven edge: what lies on it is what matters */
+  const FG=new T3.CircleGeometry(1,64).rotateX(-Math.PI/2), fq=FG.attributes.position; for(let i=1;i<fq.count;i++){ const a=Math.atan2(fq.getZ(i),fq.getX(i)), c=Math.cos(a), n=Math.sin(a), k=1/Math.pow(Math.abs(c)**5+Math.abs(n)**5,0.2)*(1+0.025*Math.sin(a*7+1)+0.018*Math.sin(a*13)); fq.setXYZ(i,c*k*0.68,0.004*Math.sin(a*9),n*k*0.46); } FG.computeVertexNormals();
+  const cloth=new T3.Mesh(FG,new T3.MeshStandardMaterial({map:canvasTex(256,256,(c,w,h)=>{ c.fillStyle='#9c8c72'; c.fillRect(0,0,w,h); for(let k=0;k<5200;k++){ const x=Math.random()*w, y=Math.random()*h, a=Math.random()*TAU, l=4+Math.random()*10; c.strokeStyle=Math.random()<0.5?'rgba(52,40,26,.13)':'rgba(236,222,196,.13)'; c.beginPath(); c.moveTo(x,y); c.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l); c.stroke(); } }),roughness:1})); cloth.position.y=0.02; g.add(cloth);
   /* a lark, a mouse and a pond frog, from wild.glb */
   const bird=new T3.Group(), mouse=new T3.Group(), frog=new T3.Group(), wings=[]; g.add(bird,mouse,frog); wildPart('lark',bird,'bird'); for(const sg of [-1,1]) wings.push(wildPart('lark_wing',bird,'bird',sg)); wildPart('mouse',mouse,'small'); wildPart('frog',frog,'wet');
   bird.position.set(-0.34,0.024,0.16); bird.rotation.y=0.5; bird.scale.setScalar(1.25); mouse.position.set(-0.10,0.024,0.27); mouse.rotation.y=0.6; mouse.scale.setScalar(1.15); frog.position.set(0.12,0.024,0.25); frog.rotation.y=-0.3; frog.scale.setScalar(1.15);
   for(let i=0;i<5;i++){ const ar=new T3.Group(); const shf=new T3.Mesh(new T3.CylinderGeometry(0.008,0.008,0.7,4),mat(i===4?'#cdb473':'#a08060')); shf.rotation.z=Math.PI/2; ar.add(shf); if(i===4) for(const q of [-0.2,-0.02,0.16]){ const kn=new T3.Mesh(new T3.CylinderGeometry(0.0105,0.0105,0.014,6),mat('#97783f')); kn.rotation.z=Math.PI/2; kn.position.x=q; ar.add(kn); } const hd=new T3.Mesh(new T3.ConeGeometry(0.018,0.06,3),new T3.MeshStandardMaterial({color:'#b88a3a',metalness:0.7,roughness:0.35})); hd.rotation.z=-Math.PI/2; hd.position.x=0.38; ar.add(hd); const fl=new T3.Mesh(new T3.BoxGeometry(0.1,0.01,0.03),mat(['#e8dcc0','#2a1d14','#b8443a'][i%3])); fl.position.x=-0.3; ar.add(fl); ar.position.set(0.3,0.02,-0.25+i*0.06); ar.rotation.y=rand(-0.1,0.1); g.add(ar); fifth=ar; }
   g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); return {g,bird,wings,frog,fifth}; }
-function royalTent(x,z,face){ const g=new T3.Group(), gold=new T3.MeshStandardMaterial({color:'#e0b04a',metalness:0.85,roughness:0.28}), pole=mat('#5a3e26');
-  const stripe=canvasTex(128,64,(c,w,h)=>{ for(let i=0;i<8;i++){ c.fillStyle=i%2?'#e8dcc0':'#5a2a6a'; c.fillRect(i*16,0,16,h); } c.fillStyle='#d9a441'; c.fillRect(0,h-10,w,10); for(let i=0;i<16;i++){ c.beginPath(); c.moveTo(i*8,h-10); c.lineTo(i*8+4,h); c.lineTo(i*8+8,h-10); c.fill(); } });
-  for(const sx of [-3,3]) for(const sz of [-2.4,2.4]){ const p2=new T3.Mesh(new T3.CylinderGeometry(0.08,0.1,3.4,8),pole); p2.position.set(sx,1.7,sz); g.add(p2); const fn=new T3.Mesh(new T3.SphereGeometry(0.14,8,6),gold); fn.position.set(sx,3.5,sz); g.add(fn); }
-  const roof=new T3.Mesh(new T3.BoxGeometry(6.6,0.1,5.4),new T3.MeshStandardMaterial({map:stripe,roughness:0.9})); roof.position.y=3.4; g.add(roof);
-  for(const sz of [-2.7,2.7]){ const v=new T3.Mesh(new T3.PlaneGeometry(6.6,0.7),new T3.MeshStandardMaterial({map:stripe,roughness:0.9,side:T3.DoubleSide})); v.position.set(0,3.05,sz); g.add(v); } for(const sx of [-3.3,3.3]){ const v=new T3.Mesh(new T3.PlaneGeometry(5.4,0.7),new T3.MeshStandardMaterial({map:stripe,roughness:0.9,side:T3.DoubleSide})); v.position.set(sx,3.05,0); v.rotation.y=Math.PI/2; g.add(v); }
-  const back=new T3.Mesh(new T3.PlaneGeometry(6,3),new T3.MeshStandardMaterial({color:'#4a2050',roughness:0.95,side:T3.DoubleSide})); back.position.set(0,1.6,-2.4); g.add(back);
-  const rug=new T3.Mesh(new T3.PlaneGeometry(5.6,4.6).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({map:canvasTex(128,128,(c,w,h)=>{ c.fillStyle='#7a1f2a'; c.fillRect(0,0,w,h); c.strokeStyle='#d9a441'; c.lineWidth=6; c.strokeRect(8,8,w-16,h-16); c.lineWidth=2; c.strokeRect(20,20,w-40,h-40); c.fillStyle='#2a3a6a'; for(let i=0;i<4;i++) for(let j=0;j<4;j++){ c.beginPath(); c.arc(34+i*20,34+j*20,6,0,TAU); c.fill(); } }),roughness:1})); rug.position.y=0.03; g.add(rug);
-  const throne=new T3.Group(); const seat=new T3.Mesh(new T3.BoxGeometry(1.1,0.5,0.8),gold); seat.position.y=0.5; throne.add(seat); const bk=new T3.Mesh(new T3.BoxGeometry(1.1,1.2,0.12),gold); bk.position.set(0,1.1,-0.36); throne.add(bk); const st=new T3.Mesh(new T3.BoxGeometry(0.8,0.15,0.5),gold); st.position.set(0,0.08,0.55); throne.add(st); throne.position.set(0,0,-1.4); g.add(throne);
-  g.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } }); g.position.set(x,groundH(x,z),z); g.rotation.y=face; scene.add(g); return g; }
+/* the king's audience tent after the reliefs of Persepolis: a canopy with bands of rosettes and walking lions, a netted fringe, turned posts,
+   a high-backed throne with turned legs on lion's paws and a footstool */
+function royalTent(x,z,face){ const g=new T3.Group(), gold=new T3.MeshStandardMaterial({color:'#d0a044',metalness:0.8,roughness:0.36}), add=(geo,m,px,py,pz,par)=>{ const o=new T3.Mesh(geo,m); o.position.set(px,py,pz); (par||g).add(o); return o; };
+  const turned=(p,n)=>new T3.LatheGeometry(p.map(q=>new T3.Vector2(q[0],q[1])),n||14), cloth=(t,c)=>new T3.MeshStandardMaterial({map:t||null,color:c||'#ffffff',roughness:0.95,side:T3.DoubleSide});
+  const rosette=(c,x,y,r,k1,k2)=>{ c.fillStyle=k1||'#a98a58'; for(let k=0;k<8;k++){ const a=k*TAU/8; c.beginPath(); c.ellipse(x+Math.cos(a)*r*0.55,y+Math.sin(a)*r*0.55,r*0.46,r*0.24,a,0,TAU); c.fill(); } c.fillStyle=k2||'#4c2a22'; c.beginPath(); c.arc(x,y,r*0.22,0,TAU); c.fill(); };
+  const lion=(c,x,y,s,d)=>{ c.save(); c.translate(x,y); c.scale(s*d,s); c.fillStyle='#b3935c'; c.strokeStyle='#b3935c'; c.lineCap='round'; c.beginPath(); c.ellipse(0,0,15,5.2,-0.04,0,TAU); c.fill(); c.beginPath(); c.ellipse(13,-3.4,7,7.4,0.2,0,TAU); c.fill(); c.beginPath(); c.ellipse(20,-5.5,5,3.8,0.25,0,TAU); c.fill(); c.lineWidth=3; for(const l of [[-12,2,-16,14],[-9,2,-6,14],[9,3,7,14],[13,2,19,14]]){ c.beginPath(); c.moveTo(l[0],l[1]); c.lineTo((l[0]+l[2])/2-1,8); c.lineTo(l[2],l[3]); c.lineTo(l[2]+3,l[3]); c.stroke(); } c.lineWidth=2; c.beginPath(); c.moveTo(-14,-2); c.quadraticCurveTo(-24,2,-22,-8); c.stroke(); c.fillStyle='#4c2a22'; c.beginPath(); c.arc(21,-6.6,0.9,0,TAU); c.fill(); c.restore(); };
+  const frieze=canvasTex(1024,128,(c,w,h)=>{ c.fillStyle='#4c2a22'; c.fillRect(0,0,w,h); c.fillStyle='#a98a58'; for(const y of [8,96]) c.fillRect(0,y,w,3);
+    for(let i=0;i<8;i++) lion(c,i<4?70+i*118:1024-70-(i-4)*118,50,1.35,i<4?1:-1); c.strokeStyle='#b3935c'; c.lineWidth=5; c.beginPath(); c.arc(512,52,11,0,TAU); c.stroke(); for(const d of [-1,1]) for(let k=0;k<4;k++){ c.beginPath(); c.moveTo(512+d*12,46+k*4); c.lineTo(512+d*(50-k*7),42+k*6); c.stroke(); } });
+  const fringe=canvasTex(512,64,(c,w,h)=>{ c.clearRect(0,0,w,h); c.strokeStyle='#94794e'; c.lineWidth=2; for(let i=-2;i<34;i++) for(const d of [-1,1]){ c.beginPath(); c.moveTo(i*16,0); c.lineTo(i*16+d*32,36); c.stroke(); } for(let i=0;i<32;i++){ c.fillStyle='#94794e'; c.fillRect(i*16+5,34,6,26); c.beginPath(); c.arc(i*16+8,35,4,0,TAU); c.fill(); } });
+  const net=new T3.MeshStandardMaterial({map:fringe,alphaTest:0.4,roughness:0.9,side:T3.DoubleSide}), weave=canvasTex(256,256,(c,w,h)=>{ c.fillStyle='#8f7f68'; c.fillRect(0,0,w,h); for(let y=0;y<h;y+=2){ c.fillStyle='rgba(0,0,0,'+(0.05+0.05*Math.random())+')'; c.fillRect(0,y,w,1); } }); weave.wrapS=weave.wrapT=T3.RepeatWrapping; weave.repeat.set(3,1.5);
+  // posts: a bell foot, rings, a slender shaft and a bud on top
+  const wood=new T3.MeshStandardMaterial({color:'#4e3524',roughness:0.72}), post=turned([[0,0],[0.17,0],[0.16,0.06],[0.10,0.20],[0.12,0.24],[0.075,0.29],[0.06,1.2],[0.085,1.24],[0.085,1.29],[0.058,1.34],[0.052,2.6],[0.08,2.64],[0.10,2.72],[0.055,2.80],[0.05,3.44],[0.09,3.50],[0.11,3.60],[0.07,3.72],[0,3.84]]);
+  for(const sx of [-3,3]) for(const sz of [-2.4,2.4]) { add(post,wood,sx,0,sz); add(new T3.SphereGeometry(0.115,12,9),gold,sx,3.6,sz).scale.y=1.25; }
+  // the roof hangs between the posts; the edges droop a little
+  const RG=new T3.PlaneGeometry(6.5,5.3,26,20).rotateX(-Math.PI/2), rp=RG.attributes.position, sag=(x,z)=>3.46-0.20*(1-(x/3.25)**2)*(1-(z/2.65)**2)-0.05*(1-(x/3.25)**2)-0.05*(1-(z/2.65)**2); for(let i=0;i<rp.count;i++) rp.setY(i,sag(rp.getX(i),rp.getZ(i))); RG.computeVertexNormals(); add(RG,cloth(weave),0,0,0);
+  const side=(w,h,m,top,px,pz,ry,k)=>{ const G2=new T3.PlaneGeometry(w,h,36,3), q=G2.attributes.position; for(let i=0;i<q.count;i++){ const u=q.getX(i)/w*2, d=(h/2-q.getY(i))/h; q.setY(i,q.getY(i)-0.05*(1-u*u)); q.setZ(i,k*d*Math.sin(u*19+1)); } G2.computeVertexNormals(); const o=add(G2,m,px,top-h/2,pz); o.rotation.y=ry; };
+  const fm=cloth(frieze); for(const s of [-1,1]){ for(const q of [[0,s*2.66,s>0?0:Math.PI,6.5],[s*3.26,0,s*Math.PI/2,5.32]]){ side(q[3],0.62,fm,3.47,q[0],q[1],q[2],0.015); side(q[3],0.34,net,2.87,q[0],q[1],q[2],0.03); } }
+  // the curtain behind the throne falls in folds, two more are drawn back to the posts
+  const fold=(w,h,n,px,pz,ry,tie)=>{ const G2=new T3.PlaneGeometry(w,h,n*8,14), q=G2.attributes.position; for(let i=0;i<q.count;i++){ const u=q.getX(i)/w+0.5, y=(q.getY(i)+h/2)/h, n2=tie?1-0.72*Math.exp(-(((y-0.42)/0.24)**2))-0.25*sstep(0.42,0,y):1, a=u*n*TAU; q.setX(i,(tie?(u-0.5)*n2+0.5*(1-n2)*tie:u-0.5)*w); q.setZ(i,(0.055+0.05*(1-y))*Math.sin(a)+0.02*Math.sin(a*2.3+y*4)); } G2.computeVertexNormals(); const o=add(G2,cloth(null,tie?'#8a7a62':'#4a2e34'),px,h/2+0.02,pz); o.rotation.y=ry; };
+  function sstep(a,b,v){ v=Math.min(1,Math.max(0,(v-a)/(b-a))); return v*v*(3-2*v); }
+  fold(5.9,3.3,13,0,-2.42,0,0); for(const s of [-1,1]){ fold(0.9,3.2,5,s*2.55,2.42,0,s); add(new T3.TorusGeometry(0.16,0.03,6,14).rotateX(Math.PI/2),gold,s*2.86,1.38,2.42); }
+  const rug=new T3.Mesh(new T3.PlaneGeometry(5.6,4.6,28,23).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({map:canvasTex(512,420,(c,w,h)=>{ c.fillStyle='#4a2822'; c.fillRect(0,0,w,h); c.fillStyle='#3a3430'; c.fillRect(26,26,w-52,h-52); c.fillStyle='#5e3029'; c.fillRect(62,62,w-124,h-124); c.strokeStyle='#8a7048'; c.lineWidth=3; for(const m of [8,26,62]) c.strokeRect(m,m,w-2*m,h-2*m); for(let i=0;i<14;i++) for(const y of [44,h-44]) rosette(c,44+i*(w-88)/13,y,8,'#7d6a4c','#3a3430'); for(let i=1;i<11;i++) for(const x of [44,w-44]) rosette(c,x,44+i*(h-88)/11,8,'#7d6a4c','#3a3430'); for(let k=0;k<9000;k++){ c.fillStyle=Math.random()<0.5?'rgba(0,0,0,.10)':'rgba(255,230,190,.06)'; c.fillRect(Math.random()*w,Math.random()*h,1,3); } }),roughness:1})); { const q=rug.geometry.attributes.position, c=Math.cos(face), n=Math.sin(face), y0=groundH(x,z); for(let i=0;i<q.count;i++){ const a=q.getX(i), b=q.getZ(i); q.setY(i,groundH(x+a*c+b*n,z-a*n+b*c)-y0); } rug.geometry.computeVertexNormals(); } rug.position.y=0.045; g.add(rug);   // it lies on the ground as the ground lies
+  // the throne: turned legs, lion's paws, a tall straight back with a rolled top, a cushion; the footstool in front
+  const T=new T3.Group(), leg=h=>turned([[0,0],[0.055,0],[0.055,0.03],[0.035,0.05],[0.05,0.085],[0.03,0.11],[0.042,0.15],[0.03,0.19],[0.045,h*0.62],[0.05,h*0.66],[0.032,h*0.72],[0.045,h*0.86],[0.04,h],[0,h]].map(q=>[q[0],Math.min(q[1],h)]),12), paw=(px,pz,k)=>{ const o=add(new T3.SphereGeometry(0.065*k,10,8),gold,px,0.05*k,pz+0.03*k,T); o.scale.set(1,0.8,1.35); for(const t of [-1,0,1]) add(new T3.SphereGeometry(0.024*k,7,6),gold,px+t*0.036*k,0.03*k,pz+0.105*k,T); };
+  for(const sx of [-0.5,0.5]) for(const sz of [-0.36,0.36]){ paw(sx,sz,1.15); add(leg(0.56),gold,sx,0.07,sz,T); }
+  for(const sz of [-0.36,0.36]) add(new T3.CylinderGeometry(0.03,0.03,1,8).rotateZ(Math.PI/2),gold,0,0.30,sz,T); for(const sx of [-0.5,0.5]) add(new T3.CylinderGeometry(0.03,0.03,0.72,8).rotateX(Math.PI/2),gold,sx,0.30,0,T);
+  const box=(w,h,d,r)=>{ const s=new T3.Shape(), a=w/2-r, b=h/2-r; s.absarc(a,b,r,0,Math.PI/2); s.absarc(-a,b,r,Math.PI/2,Math.PI); s.absarc(-a,-b,r,Math.PI,Math.PI*1.5); s.absarc(a,-b,r,Math.PI*1.5,TAU); return new T3.ExtrudeGeometry(s,{depth:d-2*r,bevelThickness:r,bevelSize:r*0.8,bevelSegments:3,curveSegments:5}).translate(0,0,-d/2+r); };
+  add(box(1.08,0.09,0.80,0.02),gold,0,0.645,0,T); add(box(0.98,0.10,0.72,0.045),cloth(null,'#8a2030'),0,0.71,0.01,T);
+  for(const sx of [-0.5,0.5]) add(turned([[0.032,0],[0.036,0.5],[0.05,0.53],[0.032,0.57],[0.032,1.08],[0.055,1.14],[0,1.2]],10),gold,sx,0.66,-0.37,T);
+  add(box(0.92,0.92,0.05,0.02),new T3.MeshStandardMaterial({color:'#7c1f2c',roughness:0.9}),0,1.20,-0.37,T); for(const y of [0.72,1.68]) add(new T3.CylinderGeometry(0.036,0.036,1.02,10).rotateZ(Math.PI/2),gold,0,y,-0.37,T); for(let i=0;i<5;i++) for(let j=0;j<5;j++) add(new T3.SphereGeometry(0.022,8,5),gold,-0.36+i*0.18,0.84+j*0.18,-0.343,T);
+  for(const sx of [-0.30,0.30]) for(const sz of [0.60,0.86]){ paw(sx,sz,0.6); } add(box(0.80,0.07,0.42,0.02),gold,0,0.115,0.73,T); add(box(0.72,0.03,0.36,0.014),cloth(null,'#5e2c2a'),0,0.155,0.73,T);
+  T.position.set(0,0.02,-1.4); g.add(T);
+  g.traverse(o=>{ if(o.isMesh){ o.castShadow=o.material!==net; o.receiveShadow=true; } }); g.position.set(x,groundH(x,z),z); g.rotation.y=face; scene.add(g); return g; }
 const GIFTS={on:false,t:0,step:0};
 function giftsScene(done){ if(GIFTS.on) return; GIFTS.on=true; G.night=false; G.phase='gifts'; G.dayT=0.15; TOD.cur=0.15; TOD.target=0.15; if(typeof susEl!=='undefined') susEl.hidden=true;
   const face=Math.PI, tx=PCAMP.x, tz=PCAMP.z-30; const tent=royalTent(tx,tz,face); GIFTS.tent=tent;
   const fx=Math.sin(face), fz=Math.cos(face); // the open front of the tent, toward the herald
-  const dar=mkEnt('npc',tx-fx*0.7,tz-fz*0.7,face,{look:{tunic:'#5a1f5a',pants:'#d8c79a',skin:'#c99070',hat:'kidaris',hatC:'#e8dcc0',belt:'#e0b04a',beard:'#1d1712',torque:true},who:'Дарій'});
+  const dar=mkEnt('npc',tx+fx*0.05,tz+fz*0.05,face,{look:{tunic:'#66205e',pants:'#d8c79a',skin:'#c99070',hat:'kidaris',hatC:'#e8dcc0',belt:'#e0b04a',beard:'#1d1712',torque:true},who:'Дарій'});
   const gob=mkEnt('npc',tx+fx*0.8+2.0,tz+fz*0.8,face-0.5,{look:{tunic:'#30508f',pants:'#d8c79a',skin:'#c99070',hat:'tiara',hatC:'#ece3cf',belt:'#c9a227',beard:'#2a1d14'},who:'Гобрій'});
-  const guards=[-2.6,2.6].map((sx,i)=>{ const e=mkEnt('npc',tx+fx*1.6+(i?2.9:-2.9),tz+fz*1.6,face,{look:Object.assign({},PERS_LOOK,{tunic:'#7a1f2a'}),who:'Безсмертний'}); e.h.handR.add(weaponSpear(2.2,'#b9bec2','#e0b04a')); const s2=shield('#b08a4a',true); e.h.armL&&e.h.armL.add(s2); try{ persGear(e); }catch(err){} return e; });
+  const guards=[-2.6,2.6].map((sx,i)=>{ const e=mkEnt('npc',tx+(i?3.25:-3.25),tz+fz*3.05,face,{look:Object.assign({},PERS_LOOK,{tunic:'#7a1f2a'}),who:'Безсмертний'}); e.h.handR.add(weaponSpear(2.2,'#b9bec2','#e0b04a')); const s2=shield('#b08a4a',true); e.h.armL&&e.h.armL.add(s2); try{ persGear(e); }catch(err){} return e; });
   const sx0=tx+fx*26, sz0=tz+fz*26, hx=tx+fx*5, hz=tz+fz*5;
   const her=mkEnt('npc',sx0,sz0,face+Math.PI,{look:{tunic:'#6a3a24',pants:'#3e4b57',skin:'#d9a27a',hat:'hood',hatC:'#4a3020',belt:'#c9a227',beard:'#3a2414'},job:'herald',who:'Вісник Іданфірса'}); her.herald={x:hx,z:hz,back:{x:sx0,z:sz0},state:'in'};
   const H=makeHorse('#6b4428','#1a120c','#8e2f22'); H.root.position.set(sx0+2,groundH(sx0+2,sz0),sz0); H.root.rotation.y=face+Math.PI; scene.add(H.root);
@@ -6946,11 +6979,11 @@ function giftsScene(done){ if(GIFTS.on) return; GIFTS.on=true; G.night=false; G.
   banner('Світанок','Табір Дарія, кілька днів по тому',3.2); if(DEEDS.ash){ gp.fifth.visible=false; rgStart(her); }
   GIFTS.wait=()=>{ GIFTS.step=1;
     G.cine.pos.set(tx+fx*6.5-3.5,y+2.2,tz+fz*6.5+2.5); G.cine.look.set(tx+fx*3.6,y+0.6,tz+fz*3.6);
-    const near=()=>{ G.cine.pos.set(tx+0.55,y+1.68,tz+fz*0.75); G.cine.look.set(tx-0.18,y+1.6,tz-fz*0.7); };
+    const near=()=>{ G.cine.pos.set(tx+0.55,y+1.68,tz+fz*1.5); G.cine.look.set(tx-0.18,y+1.6,tz+fz*0.05); };
     lines([['Вісник Іданфірса',LINE('settings-save.visnyk-idanfirsa.01'),3.4],['Вісник Іданфірса',LINE('settings-save.visnyk-idanfirsa.02'),5]],()=>(DEEDS.ash?rgArrow:(q=>q()))(()=>{ near(); lines([...(DEEDS.ash?[['Літопис',LINE('remains.litopys.02'),4.6]]:[]),
       ['Дарій',LINE('settings-save.darii.01'),6],
       ['Дарій',LINE('settings-save.darii.02'),3.8]],()=>{
-      her.herald.state='out'; G.cine.pos.set(tx+fx*4-4,y+2.0,tz+fz*4+1.5); G.cine.look.set(tx+fx*0.8+2.0,y+1.5,tz+fz*0.8);
+      her.herald.state='out'; G.cine.pos.set(tx-1.9,y+1.85,tz+fz*2.1); G.cine.look.set(tx+fx*0.8+2.0,y+1.5,tz+fz*0.8);
       lines([['Гобрій',LINE('settings-save.hobrii.01'),3],['Гобрій',LINE('settings-save.hobrii.02'),6.4],['Гобрій',LINE('settings-save.hobrii.03'),4.2]],()=>{
         G.cine.pos.set(tx+fx*14,y+9,tz+fz*14+8); G.cine.look.set(tx,y+1,tz);
         lines([['Літопис',LINE('settings-save.litopys.01'),5]],()=>{ for(const e of GIFTS.cast) try{ removeEnt(e); }catch(err){} scene.remove(GIFTS.horse.root); scene.remove(gp.g); G.cine=null; GIFTS.on=false; GIFTS.done=true; obstacles.push({x:tx,z:tz,r:3.2}); G.phase='end'; done(); }); }); }); })); }; }
