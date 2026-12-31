@@ -45,6 +45,9 @@ bones and materials.
 shapes each (old, thin, heavy, square, steppe, hook-nosed...) and hair in cards. The game (`src/06c2-heads.js`) mixes a face of its own for every person,
 blinks, and moves the lips of whoever is speaking. Real heads are worn only near the camera.
 
+`python years.py m|f IN.glb OUT.glb` (numpy, OpenCV, scipy) goes over what `heads.py` made: sunburn, blush, lips, lids, and in the alpha of the skin
+the height of the lines of age, which the game shows on each person as deep as the years ask.
+
 `dress.sh` runs `dress.py` (the cloth simulation of each cut of the caftan) and `dress_fit.py` writes `dress.glb`: the caftans with folds and everything worn
 over them. These too are used only near the camera; farther off people keep the light clothes of `people.glb`.
 
