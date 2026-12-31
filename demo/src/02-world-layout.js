@@ -127,9 +127,30 @@ const LONE={trees:[],bushes:[]};
 let GRASS_UPDATE=()=>{}, RIDGE=null, GROUND_MESH=null;
 const WIND_DIR=new V(0.86,0,0.5).normalize();
 const obstacles=[];
-const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh=null; MODELS.rock.scene.updateMatrixWorld(true); MODELS.rock.scene.traverse(o=>{ if(!mesh&&o.isMesh) mesh=o; }); if(!mesh) return null;
-  const g=mesh.geometry.clone(); g.applyMatrix4(mesh.matrixWorld); g.computeBoundingBox(); const b=g.boundingBox, c=new V(), sz=new V(); b.getCenter(c); b.getSize(sz);
-  g.translate(-c.x,-b.min.y-0.25*sz.y,-c.z); const k=2/Math.max(sz.x,sz.y,sz.z); g.scale(k,k,k); g.computeVertexNormals(); return g; }catch(err){ return null; } })();
+/* a stone that water, ice or feet have worn: a ball pressed by a few planes, its edges rounded, no two seeds alike. As wide as 2, a quarter of it under the ground */
+function stoneGeo(seed,det){ const g0=new T3.IcosahedronGeometry(1,det), p=g0.attributes.position, h=k=>{ const v=Math.sin(seed*127.1+k*311.7)*43758.5453; return v-Math.floor(v); }, CUT=Array.from({length:7},(_,k)=>{ const a=h(k)*6.2832, y=h(k+20)*1.5-0.6, q=Math.sqrt(Math.max(0,1-Math.min(1,y*y))), l=Math.hypot(q,y); return [Math.cos(a)*q/l,y/l,Math.sin(a)*q/l,0.60+0.26*h(k+40)]; }), M=new Map(), P0=[], I=[], f1=1.7+h(60), f2=h(61)*6, f3=h(62)*6;
+  for(let i=0;i<p.count;i++){ let x=p.getX(i), y=p.getY(i), z=p.getZ(i); const key=Math.round(x*400)+','+Math.round(y*400)+','+Math.round(z*400); let j=M.get(key); if(j===undefined){ j=P0.length/3; M.set(key,j); const n=1+0.13*Math.sin(x*f1*1.6+f2)*Math.cos(z*f1*1.9+f3)+0.06*Math.sin(y*4.3+x*3.1+f3)+0.022*Math.sin(x*9+f2)*Math.sin(z*11+y*8+f3); x*=n; y*=n; z*=n;
+      for(const c of CUT){ const d=x*c[0]+y*c[1]+z*c[2]-c[3]; if(d>-0.08){ const t=(d+0.08)*(d>0.08?1:(d+0.08)/0.32)*0.93; x-=c[0]*t; y-=c[1]*t; z-=c[2]*t; } } P0.push(x,y,z); } I.push(j); }
+  const g=new T3.BufferGeometry(); g.setAttribute('position',new T3.Float32BufferAttribute(P0,3)); g.setIndex(I); g.computeBoundingBox(); const b=g.boundingBox, c=new V(), sz=new V(); b.getCenter(c); b.getSize(sz); g.translate(-c.x,-b.min.y-0.25*sz.y,-c.z); const k=2/Math.max(sz.x,sz.y,sz.z); g.scale(k,k,k); g.computeVertexNormals();
+  const q=g.attributes.position, U=[]; for(let i=0;i<q.count;i++){ const x=q.getX(i), y=q.getY(i), z=q.getZ(i); U.push(x*0.42+z*0.30+y*0.12,y*0.50-x*0.17+z*0.24); } g.setAttribute('uv',new T3.Float32BufferAttribute(U,2));
+  const C=[], N=g.attributes.normal; /* earth at the foot, a little moss where the rain stays */ for(let i=0;i<q.count;i++){ const y=q.getY(i), f=0.58+0.42*clamp((y+0.12)/0.42,0,1), m=clamp((N.getY(i)-0.55)*1.6,0,1)*clamp(0.5+0.9*Math.sin(q.getX(i)*3.1+f2)*Math.cos(q.getZ(i)*3.7+f3),0,1)*0.45; C.push(f*(1-0.30*m),f*(1-0.17*m),f*(1-0.48*m)); } g.setAttribute('color',new T3.Float32BufferAttribute(C,3)); return g; }
+/* its skin: grains of granite, a few veins, pale rounds of lichen */
+let _stoneT=null; function stoneTex(){ if(_stoneT) return _stoneT; const mk=lum=>canvasTex(256,256,(x,w,h)=>{ let s=77; const r=()=>{ s=(Math.imul(s,1664525)+1013904223)|0; return (s>>>0)/4294967296; }, dot=(X,Y,R,c)=>{ x.fillStyle=c; for(const a of [-w,0,w]) for(const b of [-h,0,h]){ if(X+a<-R||X+a>w+R||Y+b<-R||Y+b>h+R) continue; x.beginPath(); x.arc(X+a,Y+b,R,0,6.2832); x.fill(); } };
+    x.fillStyle=lum?'#9a9a9a':'#cdc9c2'; x.fillRect(0,0,w,h); for(let i=0;i<70;i++) dot(r()*w,r()*h,12+r()*34,(r()<0.5?'rgba(70,64,56,':'rgba(255,250,240,')+(0.05+0.06*r())+')'); for(let i=0;i<5200;i++){ const d=r(); dot(r()*w,r()*h,0.4+r()*r()*1.5,d<0.45?'rgba(52,48,44,'+(0.07+0.24*r())+')':d<0.86?'rgba(255,252,246,'+(0.16+0.3*r())+')':'rgba(170,128,104,0.3)'); }
+    x.lineCap='round'; for(let i=0;i<5;i++){ let X=r()*w, Y=r()*h, a=r()*6.28; x.strokeStyle='rgba(48,44,40,'+(0.25+0.25*r())+')'; x.lineWidth=0.7+r()*0.7; x.beginPath(); x.moveTo(X,Y); for(let k=0;k<14;k++){ a+=(r()-0.5)*0.9; X+=Math.cos(a)*6; Y+=Math.sin(a)*6; x.lineTo(X,Y); } x.stroke(); }
+    if(!lum) for(let i=0;i<9;i++){ const X=r()*w, Y=r()*h, R=4+r()*9, c=r()<0.7?'196,198,172':'186,160,96'; for(let k=0;k<26;k++){ const a=r()*6.28, d=R*Math.sqrt(r()); dot(X+Math.cos(a)*d,Y+Math.sin(a)*d,0.8+r()*2,'rgba('+c+',0.4)'); } } },!lum); const t=mk(false), b=mk(true); for(const q of [t,b]) q.wrapS=q.wrapT=T3.RepeatWrapping; return _stoneT={t,b}; }
+const stoneMat=(color,rough)=>{ const q=stoneTex(), m=new T3.MeshStandardMaterial({color,vertexColors:true,roughness:rough||0.96}); /* laid from three sides, so that it is stretched nowhere */
+  m.onBeforeCompile=sh=>{ sh.uniforms.uStA={value:q.t}; sh.uniforms.uStB={value:q.b}; sh.vertexShader='varying vec3 vStP; varying vec3 vStN;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  vStN=objectNormal; vec3 stS=vec3(1.0);
+#ifdef USE_INSTANCING
+  stS=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)); vStP=transformed*mix(vec3(1.0),stS/max(stS.x,stS.z),0.8)*0.42+instanceMatrix[3].zxz*0.31;
+#else
+  vStP=transformed*0.42+modelMatrix[3].zxz*0.31;
+#endif`);
+    sh.fragmentShader='uniform sampler2D uStA; uniform sampler2D uStB; varying vec3 vStP; varying vec3 vStN; float stH=0.0;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  { vec3 w=pow(abs(normalize(vStN)),vec3(4.0)); w/=w.x+w.y+w.z; diffuseColor.rgb*=(texture2D(uStA,vStP.zy)*w.x+texture2D(uStA,vStP.xz)*w.y+texture2D(uStA,vStP.xy)*w.z).rgb; stH=texture2D(uStB,vStP.zy).r*w.x+texture2D(uStB,vStP.xz).r*w.y+texture2D(uStB,vStP.xy).r*w.z; }`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+  { vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition), r1=cross(sy,normal), r2=cross(normal,sx); float dt=dot(sx,r1); float far=1.0-smoothstep(8.0,22.0,length(vViewPosition)); vec3 gr=sign(dt)*(dFdx(stH)*r1+dFdy(stH)*r2)*0.007*far; normal=normalize(abs(dt)*normal-gr); }`); }; m.customProgramCacheKey=()=>'stone2'; return m; };
+const ROCK_GEO=stoneGeo(3,3), ROCK_SMALL=stoneGeo(8,2), COBBLES=[1,2,5,6,9].map(q=>stoneGeo(q,2));
 (function buildWorld(){
   /* one grid for both lands: the rows of the second follow the rows of the first, and the strip between them is left out */
   const SX=isTouch?160:240, SZ=isTouch?266:400, g=new T3.PlaneGeometry(480,800,SX,SZ*2+1); { const q=g.attributes.position, uv=g.attributes.uv, ix=g.index; for(let r=0;r<(SZ+1)*2;r++) for(let k=0;k<=SX;k++){ const i=r*(SX+1)+k, two=r>SZ, zz=(two?r-SZ-1:r)/SZ; q.setXYZ(i,k/SX*480-240+(two?LND.x:0),0,zz*800-240); uv.setXY(i,k/SX,1-zz); } for(let k=0;k<SX*6;k++) ix.setX(SZ*SX*6+k,(SZ+1)*(SX+1)); }
@@ -191,7 +212,7 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
     for(let k=0;k<PER;k++){ const x=(cx+r())*CELL, z=(cz+r())*CELL, i=base+cnt; const ra=r(), rb=r(), rc=r(), rd=r(), re=r(), rf=r();
       if(k>=keep) continue;   // thinned by the quality level (same seeds, so the kept tufts stay put)
       const vd=riverVd(x,z), reed=vd>7.5&&vd<11.5&&Math.abs(x-FORD.x)>8;
-      if(!reed&&(STEP_ON()||vd<12||Math.hypot(x-SELO.x,z-SELO.z)<36&&rf<0.9||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-CAMP.x+85,z-CAMP.z-55)<10.5||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))) continue;
+      if(!reed&&(STEP_ON()||vd<12||Math.hypot(x-SELO.x,z-SELO.z)<36||scorchAt(x,z)>0.3||Math.hypot(x-CAMP.x,z-CAMP.z)<72||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<19||Math.hypot(x-CAMP.x+85,z-CAMP.z-55)<10.5||Math.hypot(x-PCAMP.x,z-PCAMP.z)<20||trailDist(x,z)<1.8||Math.hypot(x-SHRINE.x,z-SHRINE.z)<8.5||inArena(x,z))) continue;
       d.position.set(x,groundH(x,z)-0.05,z); d.rotation.set((ra-0.5)*0.24,rb*TAU,(rc-0.5)*0.24);
       const ts=(reed?1.25:0.62)+rd*0.75, tw=reed?1:1.12; d.scale.set(ts*tw*(0.9+re*0.4),ts*(reed?1.3:0.72+rf*0.4),ts*tw*(0.9+re*0.4)); d.updateMatrix(); d.matrix.toArray(GM,i*16);
       t.copy(reed?gReed[k%2]:gc[k%4]).multiplyScalar(0.72+rf*0.25).toArray(GCOL,i*3); cnt++; } GCNT[slot]=cnt; }
@@ -262,13 +283,13 @@ const ROCK_GEO=(function(){ try{ if(!MODELS||!MODELS.rock) return null; let mesh
   // a few lonely trees and bushes in the steppe
   for(let i=0;i<0;i++){ const x=rand(-200,200), z=rand(-180,530); if(Math.hypot(x-CAMP.x,z-CAMP.z)<100||Math.hypot(x-PCAMP.x,z-PCAMP.z)<40||trailDist(x,z)<6||Math.abs(z-riverZ(x))<14) continue; const y=groundH(x,z);
     const b=bushMesh(); b.scale.set(rand(1.2,2.2),rand(0.7,1.3),rand(1.2,2.2)); b.position.set(x,y+0.5,z);  }
-  const rock=ROCK_GEO||new T3.DodecahedronGeometry(1,0);
+  const rock=ROCK_GEO;
   for(let i=0;i<150;i++){ const x=rand(-210,210), z=rand(-200,540); if(Math.hypot(x-CAMP.x,z-CAMP.z)<60||Math.hypot(x-CAMP.x-80,z-CAMP.z+12)<26||Math.hypot(x-PCAMP.x,z-PCAMP.z)<24||Math.abs(z-riverZ(x))<10||ARENA_EXCL.some(q=>Math.hypot(x-q.x,z-q.z)<q.R+4)) continue;
     const s=new T3.Object3D(); ROCKS.push(s); s.scale.set(rand(0.3,0.9),rand(0.2,0.5),rand(0.3,0.8)); s.position.set(x,groundH(x,z),z); s.rotation.y=rand(0,TAU); }
   /* the tree over the place in the ravine: it stands behind the back of him who sits there, and its crown is above, not before the eyes */
   { const f=0.35, x=RAVSPOT.x-Math.sin(f)*0.72, z=RAVSPOT.z-Math.cos(f)*0.72, y=groundH(x,z), tr=new T3.Object3D(); tr.position.set(x,y+1.35,z); tr.rotation.y=0.7; tr.scale.set(1.35,1.05,1.35); TRUNKS.push(tr); obstacles.push({x,z,r:0.4}); }
   /* the trees and bushes themselves are grown in 04-scenery.js, when their rules are known */
   for(const t of TRUNKS) LONE.trees.push({x:t.position.x,z:t.position.z}); for(const c of CROWNS) LONE.bushes.push({x:c.position.x,z:c.position.z,w:Math.max(c.scale.x,c.scale.z),h:c.scale.y});
-  instAll(ROCKS,rock,stone,null,true);
+  instAll(ROCKS,rock,stoneMat('#a39c8e'),null,true);
 })();
 

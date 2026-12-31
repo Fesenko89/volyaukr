@@ -51,7 +51,7 @@ function addFire(x,z,scale,opts){
 }
 const SCORCH_F=SCORCH.filter(s=>s[1]<300).map(s=>addFire(s[0],s[1],1.3,{}));
 // lost boy's spot: a few rocks and a bush on the western steppe
-{ const st=mat('#8f887b'), rk=ROCK_GEO||new T3.DodecahedronGeometry(1,0); for(let i=0;i<5;i++){ const x=LOSTK.x+rand(-4,4), z=LOSTK.z+rand(-4,4); const r=new T3.Mesh(rk,st); r.scale.set(rand(0.6,1.3),rand(0.4,0.9),rand(0.6,1.2)); r.position.set(x,groundH(x,z),z); r.castShadow=true; scene.add(r); } }
+{ const st=stoneMat('#a39c8e'), rk=ROCK_GEO; for(let i=0;i<5;i++){ const x=LOSTK.x+rand(-4,4), z=LOSTK.z+rand(-4,4); const r=new T3.Mesh(rk,st); r.scale.set(rand(0.6,1.3),rand(0.4,0.9),rand(0.6,1.2)); r.position.set(x,groundH(x,z),z); r.castShadow=true; scene.add(r); } }
 const EMBER_N={v:0};   // 0 by day, 1 at night: sparks are rare, and rarer still in the sun
 function updateFires(dt,time){
   embers.update(dt); FIRE_T.value=time; FIRE_WIND.value.set(WIND_DIR.x,WIND_DIR.z).multiplyScalar(0.45+0.6*(STORM_U?STORM_U.value:0)); logMat.emissiveIntensity=0.55+0.25*Math.sin(time*3.1)+0.12*Math.sin(time*11.3);

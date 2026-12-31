@@ -115,6 +115,7 @@ class Medic:
         nk=shell(48,8,neckf,gown,'neck',.002); nk.vertex_groups['Head'].name='Chest'
         # the knitted band of the neck, sewn over the edge
         nr=len(NECK); cc_=sum(NECK,V())/nr; pr=[(-.0045,-.0125),(.0045,-.011),(.0075,-.003),(.0060,.0045),(.0005,.0070),(-.0050,.0045),(-.0065,-.003)]; P=[]
+        pr=[(a_*.5,b_*.6) for a_,b_ in pr] if __import__('os').environ.get('SHOT','').startswith('ep') or __import__('sys').argv[1].startswith('ep') else pr
         for (ou,h_) in pr:
             for p in NECK: d=(p-cc_); d.z=0; d.normalize(); P.append(p+d*(ou+.004)+V((0,0,h_+.002)))
         me=bpy.data.meshes.new('band'); m_=len(pr); me.from_pydata(P,[],[(i*nr+k,i*nr+(k+1)%nr,((i+1)%m_)*nr+(k+1)%nr,((i+1)%m_)*nr+k) for i in range(m_) for k in range(nr)]); me.materials.append(gown); [setattr(p,'use_smooth',True) for p in me.polygons]; o=bpy.data.objects.new(s.name+'band',me); bpy.context.scene.collection.objects.link(o); g=o.vertex_groups.new(name='Chest'); g.add(range(len(P)),1,'REPLACE'); a=o.modifiers.new('a','ARMATURE'); a.object=s.arm; o.parent=s.arm; q=o.modifiers.new('s','SUBSURF'); q.render_levels=2; s.extra.append(o)
@@ -125,7 +126,7 @@ class Medic:
         s.parts+=s.extra
     def visage(s,who):
         """a real head under the cap and the mask: skin, eyes, lids, brows"""
-        import numpy as np,sys; sys.path.insert(0,'/tmp/claude-0/s/902522923698/scratchpad/film/rd'); import head as HD; from mathutils.bvhtree import BVHTree; g=s.G; N,sp=g['N'],g['setp']; link=bpy.context.scene.collection.objects.link; s.HD=HD; H=s.H=HD.Head(who,link,5.05,1.75); H.dirt=.02; tm,to=HD.teeth(N,sp); a=HD.skin(N,H,sp).m; [H.me.materials.append(q) for q in(a,a,tm,to)]; HD.eyes(N,H,sp,link); _l=__import__('os').environ.get('SHOT')=='lean'; _l and H.W.update(mel=.90,red=.25); s.hair=HD.Hair(H,link,helmet=True,k=1. if _l else .6)
+        import numpy as np,sys; sys.path.insert(0,'/tmp/claude-0/s/902522923698/scratchpad/film/rd'); import head as HD; from mathutils.bvhtree import BVHTree; g=s.G; N,sp=g['N'],g['setp']; link=bpy.context.scene.collection.objects.link; s.HD=HD; H=s.H=HD.Head(who,link,5.05,1.75); H.dirt=.02; tm,to=HD.teeth(N,sp); a=HD.skin(N,H,sp).m; [H.me.materials.append(q) for q in(a,a,tm,to)]; who=='Лікарка' and H.W.update(iris=((.060,.045,.026),(.150,.115,.070))); HD.eyes(N,H,sp,link); _l=__import__('os').environ.get('SHOT')=='lean'; _l and H.W.update(mel=.90,red=.25); s.hair=HD.Hair(H,link,helmet=True,k=1. if _l else .6)
         if _l: _r=s.hair.hc.attributes['radius'].data; _q=np.empty(len(_r),np.float32); _r.foreach_get('value',_q); _r.foreach_set('value',_q*1.2)
         s.d=V((0,-.0040,.0005)); o=H.ob; y=H.X[:,1]
         he=np.clip((y-1.545)/.05,0,1); ch=np.clip((1.535-y)/.04,0,1); 
@@ -134,7 +135,7 @@ class Medic:
         m=o.modifiers.new('a','ARMATURE'); m.object=s.arm; o.modifiers.move(len(o.modifiers)-1,0); o.parent=s.arm; s.extra.append(o); s.look(0,first=True); Q=[tuple(v) for v in (H.bl(H.X)+np.array(s.d)).tolist()]; return BVHTree.FromPolygons(Q,H.body)
     def look(s,t,first=False,yaw=0,pitch=-.30):
         """eyes on the work, a blink now and then"""
-        import numpy as np; H=s.H; u=(t+(1.1 if s.name=='D' else 2.3))%3.1; bl=max(0,1-abs(u-1.)/.09); lid=max(.20,min(1,bl*1.2)); e=dict(shutL=lid,shutR=lid,slit=.10,frown=.30) if __import__('os').environ.get('SHOT')!='lean' else dict(shutL=max(.20,bl*1.2 if bl*1.2<1 else 1),shutR=max(.20,bl*1.2 if bl*1.2<1 else 1),frown=.04,worry=.45); Y=H.pose(**e); H.me.vertices.foreach_set('co',(H.bl(Y)+np.array(s.d)).astype(np.float32).ravel()); H.me.update(); s.HD.gaze(H,yaw,pitch); s.hair.set(e)
+        import numpy as np; H=s.H; u=(t+(1.1 if s.name=='D' else 2.3))%3.1; bl=max(0,1-abs(u-1.)/.09); lid=max(.20,min(1,bl*1.2)); e=dict(shutL=lid,shutR=lid,slit=.10,frown=.30) if __import__('os').environ.get('SHOT')!='lean' else dict(shutL=max(.20,bl*1.2 if bl*1.2<1 else 1),shutR=max(.20,bl*1.2 if bl*1.2<1 else 1),frown=.04,worry=.45); e.update(getattr(s,'sayE',{})); Y=H.pose(**e); H.me.vertices.foreach_set('co',(H.bl(Y)+np.array(s.d)).astype(np.float32).ravel()); H.me.update(); s.HD.gaze(H,yaw,pitch); s.hair.set(e)
         if first: return
         A=s.W['Head']@s.rest['Head'].inverted()@M.Translation(s.d); s.hair.ob.parent=None if __import__('os').environ.get('SHOT')=='lean' else s.hair.ob.parent; s.hair.ob.matrix_world=A@M(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1))) if __import__('os').environ.get('SHOT')=='lean' else A
         for o,_ in H.eyes: B=o.matrix_basis.copy(); o.parent=None; o.matrix_world=A@B

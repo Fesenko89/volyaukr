@@ -106,18 +106,7 @@ def bun():
     """her own hair, combed back to a knot; no cap and no mask here"""
     for o in bpy.data.objects:
         if o.name.startswith(('Ncap','Nmask','Nst')): hide(o)
-    H=nur.H; X=H.X; r=np.random.RandomState(5); bv=H.bv; T=np.array([(f[0],f[a],f[a+1]) for f in H.body for a in range(1,len(f)-1)]); A=X[T]; c=A.mean(1); nn=np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0]); ar=np.linalg.norm(nn,axis=1); nn/=ar[:,None]+1e-12; ax=np.abs(c[:,0]); z=c[:,2]
-    line=np.interp(z,[-.12,-.05,-.035,0,.02,.045,.075],[1.635,1.650,1.690,1.700,1.725,1.752,1.766])+.004*np.sin(ax*160); ok=(c[:,1]>line)&~((ax>.0765)&(z>-.042)&(z<.006)&(c[:,1]<1.722)); q=np.where(ok)[0]; t=q[r.choice(len(q),30000,p=ar[q]/ar[q].sum())]; u=r.rand(len(t),2); u=np.where((u.sum(1)>1)[:,None],1-u,u); P=(A[t]*np.stack([1-u.sum(1),u[:,0],u[:,1]],1)[:,:,None]).sum(1); N1=nn[t]
-    h_=bv.ray_cast(V((0,1.728,-.4)),V((0,0,1))); B=np.array(h_[0]); print('knot',B.round(3),flush=True); C0=np.array([0,1.715,-.010]); n=14; out=[]
-    for p,q in zip(P,N1):
-        a=p-C0; b=B-C0; la,lb=np.linalg.norm(a),np.linalg.norm(b); a/=la; b=b/lb; om=math.acos(max(-1,min(1,a@b))); lay=.003+.0075*r.rand(); Q_=[p-q*.0005]; jit=r.normal(0,.010,3)
-        for i in range(1,n):
-            u_=i/(n-1); d=(math.sin((1-u_)*om)*a+math.sin(u_*om)*b)/max(1e-5,math.sin(om)) if om>.02 else b; d=d+jit*math.sin(u_*3.14); d/=np.linalg.norm(d); h=bv.ray_cast(V((C0+d*.3).tolist()),V((-d).tolist())); k=(np.array(h[0]) if h[0] else C0+d*.1); Q_.append(k+d*lay*min(1,u_*4)*(1+.35*math.sin(u_*3.14)))
-        out.append(np.array(Q_))
-    K=B+np.array([0,.002,.004])
-    for i in range(9000): # the knot: turns of hair one over another
-        R_=r.uniform(.012,.030); a0=r.rand()*6.28; h_=r.normal(0,.010); w=r.uniform(1.2,2.6); s=np.linspace(0,1,n); an=a0+w*s; rr=R_+.003*np.sin(s*5+i); z_=.020*np.sqrt(np.clip(1-(rr/.036)**2,0,1))*(1 if i%2 else .8)+h_*.35; out.append(np.stack([K[0]+np.cos(an)*rr*1.05,K[1]+np.sin(an)*rr,K[2]-z_],1))
-    hc=bpy.data.hair_curves.new('bun'); hc.add_curves([n]*len(out)); hc.attributes['position'].data.foreach_set('vector',np.concatenate(out).astype(np.float32).ravel()); hc.attributes.new('radius','FLOAT','POINT').data.foreach_set('value',np.tile(.000075*np.linspace(1,.6,n),len(out)).astype(np.float32)); mt=bpy.data.materials.new('hairn'); mt.use_nodes=True; b=mt.node_tree.nodes.new('ShaderNodeBsdfHairPrincipled'); b.parametrization='MELANIN'; b.inputs['Melanin'].default_value=.62; b.inputs['Melanin Redness'].default_value=.45; b.inputs['Roughness'].default_value=.30; b.inputs['Random Color'].default_value=.35; mt.node_tree.links.new(b.outputs[0],next(q for q in mt.node_tree.nodes if q.type=='OUTPUT_MATERIAL').inputs[0]); hc.materials.append(mt); o=bpy.data.objects.new('bun',hc); col.objects.link(o); o.parent=nur.hair.ob; nur.parts.append(o); return o
+    import nurse2; nurse2.face(nur); nur.hair.hc.materials[0].node_tree.nodes; return nurse2.bun(nur,col)
 # ---------- outside ----------
 def field(detail=1):
     """ripe wheat to the horizon, a line of poles, a shelter belt; the plain is lower than the sill"""
@@ -233,6 +222,14 @@ def nurse(T,lookat,at=(.88,-.72),yaw=-1.62,lean=.12,neck=(.30,0,0)):
     l=dict(T=T+PH.matrix_world.to_3x3()@gr['T'],rot=Rl,off=(0,0,0),g=gr['g'],pole=(.25,-.55,-1)); RR=low('R',at,yaw); pd=dict(at=at,yaw=yaw,z=FL,lean=lean+.012*math.sin(CLK*1.65),neck=(neck[0]+.012*math.sin(CLK*.9),neck[1]+.012*math.sin(CLK*.61),neck[2]),L=l,R=RR); nur.pose(pd)
     # the free hand goes on along the line of its forearm, a little bent in, the palm to the thigh
     q=lambda n: nur.W[n].to_translation(); fa=(q('Fist.R')-q('LowerArm.R')).normalized(); RR['rot']=frame(fa+V((-.10,0,0)),V((math.cos(yaw)-.35*math.sin(yaw),math.sin(yaw)+.35*math.cos(yaw),0)),'R'); RR['T']=q('Fist.R'); nur.pose(pd); Rh=nur.W['Fist.L'].to_quaternion().to_matrix(); Rp=Rh@gr['R'].to_3x3().transposed(); PH.matrix_world=M.Translation(nur.W['Fist.L'].to_translation()-Rp@gr['T'])@Rp.to_4x4()
+SCRB=None
+def nurse_down(t):
+    global SCRB; import scrubs
+    at,yaw=(.86,-.34),-1.95; k=sm(2.3,3.6,t); hide(PH); [hide(c) for c in PH.children]
+    pd=dict(at=at,yaw=yaw,z=FL,lean=.05+.012*math.sin(CLK*1.65),neck=(.30+.05*k,.10-.04*k,.03*k),L=low('L',at,yaw),R=low('R',at,yaw))
+    if SCRB is None:
+        n=N('tee'); cc_,nr_=g['cloth'](n,(.62,.62,.60),2.2); n.k(cc_,n.b.inputs['Base Color']); n.k(nr_,n.b.inputs['Normal']); p0=dict(pd,lean=.05,neck=(.32,.08,.01)); nur.pose(p0); SCRB=scrubs.make(nur,yaw,FL,m['nur'][0],n.m,FILM+'/op/scrub.npy')
+    nur.pose(pd); scrubs.follow(SCRB,nur)
 EYE_=V((.10,-.615,1.05))
 def ep1_at(t):
     m_=max(0,sum(a*math.exp(-((t-c)/.10)**2) for c,a in((.15,.7),(.42,.9),(.80,.8),(1.30,.7),(1.62,.8),(1.95,.7),(2.25,.9),(2.55,.7),(2.85,.8)))); nur.sayE=dict(open=.14*m_,part=.10*m_); k=t/7; VIS and VIS.set(.05,0,shutL=.35,shutR=.36,part=.05); nurse(V((.50,-.60,1.38)),EYE_); ho=hand(3,t,.002); shoot((lerp(1.72,1.50,k)+ho[0],lerp(1.95,1.62,k)+ho[1],FL+lerp(1.72,1.58,k)+ho[2]),(-.30,-.28,FL+1.06),60,(.1,-.4,1.1),stop=5.6)
@@ -292,8 +289,9 @@ def ep3_at(t):
     ho=hand(5,t,.0012); shoot((lerp(-.30,-.08,k)+ho[0],lerp(.36,.13,k)+ho[1],lerp(1.86,1.68,k)+ho[2]),(lerp(.02,.06,k),lerp(-.23,-.275,k),1.15),lerp(42,36,k),(.075,-.275,1.17),stop=4)
 def ep4_at(t):
     """his face on the pillow; then she, who did not understand"""
-    sc.view_settings.exposure=.35+.60*(t<2.3); m_=math.exp(-((t-2.56)/.11)**2)+.8*math.exp(-((t-2.78)/.10)**2); nur.sayE=dict(open=.10*m_,part=.10*m_+.03,round=.45*math.exp(-((t-2.80)/.12)**2),worry=.45+.25*sm(2.3,3.0,t)); s_=say4(t); VIS and VIS.set(.05,-.05,open=.17*s_,part=.10*s_+.04,round=.2*s_*max(0,math.sin(t*9)),shutL=lid(t,.42),shutR=lid(t,.43),worry=.2); ho=hand(6,t,.0012)
+    sc.view_settings.exposure=.35+.60*(t<2.3); m_=math.exp(-((t-2.56)/.11)**2)+.8*math.exp(-((t-2.78)/.10)**2); nur.sayE=dict(open=.10*m_,part=.10*m_+.03,round=.45*math.exp(-((t-2.80)/.12)**2),worry=.30+.12*sm(2.3,3.0,t)*0+.10,**({} if t<2.3 else dict(shutL=max(.33,lid(t,.33)),shutR=max(.33,lid(t,.33))))); s_=say4(t); VIS and VIS.set(.05,-.05,open=.17*s_,part=.10*s_+.04,round=.2*s_*max(0,math.sin(t*9)),shutL=lid(t,.42),shutR=lid(t,.43),worry=.2); ho=hand(6,t,.0012)
     nurse(V((.54,-.24,1.30)),V((.9,-.5,1.7)),at=(.86,-.34),yaw=-1.95,lean=.08,neck=(.30,.10,0))
+    if t>=2.3: nurse_down(t)
     if t<2.3: k=t/2.3; shoot((lerp(.64,.60,k)+ho[0],-.90+ho[1],1.09+ho[2]),(.04,-.70,1.02),lerp(38,35,k),(.12,-.70,1.02),stop=3.2)
     else: k=(t-2.3)/3.9; shoot((-.42+ho[0],-.95+ho[1],1.30+ho[2]),(.80,-.34,FL+lerp(1.56,1.55,k)),lerp(34,31,k),(.80,-.34,FL+1.5),stop=3.2)
 def say4(t): return max(0,sum(a*math.exp(-((t-c)/w)**2) for c,w,a in((.12,.09,.7),(.40,.10,.8),(.72,.10,.7),(1.08,.13,.9))))
