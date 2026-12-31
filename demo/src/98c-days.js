@@ -25,7 +25,7 @@ const DLOAD={ wood:k=>{ for(let i=0;i<7;i++) k.add(new T3.CylinderGeometry(0.032
   strap:k=>{ for(let i=0;i<4;i++) k.add(new T3.TorusGeometry(0.13-0.012*i,0.011,5,22).rotateX(Math.PI/2),i%2?'#4a2e1a':'#63402a',0,0.02*i-0.02,0); k.add(new T3.TorusGeometry(0.035,0.008,5,12),'#a88a4a',0.13,0.02,0); },
   arrows:k=>{ for(let i=0;i<9;i++) k.add(new T3.CylinderGeometry(0.005,0.005,0.7,4).rotateZ(Math.PI/2),'#a88a5c',0,0.012*((i*5)%4),0.012*(i%5-2)); k.add(new T3.TorusGeometry(0.034,0.007,4,10).rotateY(Math.PI/2),'#5a3a22',0,0.015,0); },
   bread:k=>{ k.add(new T3.CylinderGeometry(0.18,0.13,0.07,14),'#9a7a4c'); for(let i=0;i<3;i++) k.add(new T3.SphereGeometry(0.085,12,8),'#b07a3c',[-0.07,0.07,0][i],0.06,[-0.03,-0.03,0.07][i],0,0,0,1,0.5,1); },
-  fish:k=>{ k.add(new T3.CylinderGeometry(0.19,0.14,0.13,14),'#8d7148'); for(let i=0;i<4;i++) k.add(new T3.SphereGeometry(0.05,10,8),i%2?'#8f9a9c':'#76848a',0.03*(i-1.5),0.08+0.01*i,0.03*(i%2),0,0.3*i,0,2.6,0.7,0.8); },
+  fish:k=>{ k.add(new T3.CylinderGeometry(0.19,0.14,0.13,14),'#8d7148'); const q=wildGeo('fish_carp'); for(let i=0;i<4;i++) k.add(q?q.geometry:new T3.SphereGeometry(0.05,10,8).scale(0.6,0.8,2.6),['#8a7a52','#76848a','#7f7a5c','#8f9a9c'][i],0.05*(i-1.5),0.085+0.012*(i%2),0.02*(i%2),0,i%2?0.25:3.3,1.35,0.62,0.62,0.62); },
   hay:k=>{ const r=mulberry(5); for(let i=0;i<70;i++){ const a=r()*TAU, q=r()*0.15; k.rod(new V(-0.3-r()*0.12,Math.sin(a)*q,Math.cos(a)*q),new V(0.3+r()*0.12,Math.sin(a+1)*q,Math.cos(a+1)*q),0.006,['#c9b27c','#b39a60','#d8c690'][i%3],3); } } };
 const DMAT=new T3.MeshStandardMaterial({vertexColors:true,roughness:0.95});
 const DGRIP={wood:0.24,hide:0.22,sack:0.16,jar:0.15,yarn:0.19,strap:0.12,arrows:0.2,bread:0.18,fish:0.19,hay:0.25};

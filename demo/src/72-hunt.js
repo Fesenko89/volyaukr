@@ -5,7 +5,7 @@
    The Scythians do not keep swine and do not offer them (Herodotus IV.63), but the wild boar is cut on their hilts and quivers.
    ====================================================================== */
 const wildGeo=n=>{ const F=ANIM.wild&&ANIM.wild.scene, o=F&&F.getObjectByName(n); return o||null; };
-const WILD_M={}; function wildMat(k){ if(!WILD_M[k]){ const m=new T3.MeshStandardMaterial({vertexColors:true,side:k==='boar'||k==='fur'?T3.FrontSide:T3.DoubleSide}); if(k==='boar') m.side=T3.DoubleSide; WILD_M[k]=furry(m,k==='boar'?44:k==='fur'?60:34,0); } return WILD_M[k]; }
+const WILD_M={}; function wildMat(k){ if(!WILD_M[k]){ const m=new T3.MeshStandardMaterial({vertexColors:true,side:k==='boar'||k==='fur'?T3.FrontSide:T3.DoubleSide}); if(k==='boar') m.side=T3.DoubleSide; m.roughness=k==='wet'?0.52:0.9; if(k==='small'||k==='wet'){ WILD_M[k]=m; return m; } WILD_M[k]=furry(m,k==='boar'?44:k==='fur'?60:34,0); } return WILD_M[k]; }
 function wildPart(n,to,k,s){ const o=wildGeo(n); const g=new T3.Group(); if(!o) return g; const m=new T3.Mesh(o.geometry,wildMat(k)); m.castShadow=true; m.receiveShadow=true; g.add(m); g.position.copy(o.position); if(s<0){ g.position.x*=-1; m.scale.x=-1; } to.add(g); return g; }
 /* a four-legged beast out of parts; the legs have a shoulder and a knee, the step is as long as the way it goes, so no foot slides */
 function makeQuad(kind,buck){ const g=new T3.Group(), body=new T3.Group(), k=kind==='boar'?'boar':'fur', L=[]; g.add(body); wildPart(kind+'_body',body,k); const hd=wildPart(kind+'_head',body,k); if(buck){ const h=wildPart('saiga_horns',hd,k); h.position.set(0,0,0); }

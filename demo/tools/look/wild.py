@@ -77,7 +77,7 @@ def wing(name,span,ch,c_in,c_tip,cover,n_in,n_out,at,tip):
     part(name+'_wo',(a,0,0),*L)
 def bleg(name,at,up,low,r,col,toe):
     part(name+'_leg',at,skin(lambda P:smin(chain(P,[(0,0.03,0),(0,-up,-0.02)],[r*2.6,r*1.1],0.01),smin(chain(P,[(0,-up,-0.02),(0,-up-low,0.0)],[r,r*0.85],0.004),E(P,[chain(P,[(0,-up-low,0),(q[0]*toe,-up-low-r*0.2,q[1]*toe)],[r*0.9,r*0.5],0.003) for q in((-0.45,0.85),(0,1),(0.45,0.85))],0.004),0.004),0.006),(-toe*0.6-r,-up-low-r*1.5,-0.05-r*2),(toe*0.6+r,0.03+r*3,toe+r*2),r*0.62,lambda V,N:np.where((V[:,1]<-up*0.75)[:,None],hexc('#8a7a58')*(0.8+0.3*noise(V,90))[:,None],col*np.ones((len(V),1)))))
-RU,RD,BL,WH,GR=map(hexc,('#b4703a','#7a4522','#1d1512','#ece4d4','#a9a6a0'))
+RU,RD,BL,WH,GR=map(hexc,('#86613e','#5f3f25','#1d1512','#ece4d4','#84827d'))
 # the bustard cock: the heaviest bird that flies; a grey neck, a rusty barred back, a white belly
 def bu_col(o):
     def c(V,N):
@@ -116,4 +116,5 @@ def pcol(yb):
 o=(0,0.252,0.088); bird_ground('partridge',0.52,(0.150,0.066,0.112,0.064),[(0,0.180,0.055),(0,0.235,0.080)],[0.036,0.021],o,pcol(0),bhc(o,PR,hexc('#7a7668')),[PB,PB*0.85,PB*0.75],[PB*0.5,BL,PB*0.4],PR*0.9,PR*0.6,0,0)
 bird_air('partridge_air',0.52,(0.060,0.057,0.112),[(0,0.012,0.08),(0,0.030,0.135)],[0.036,0.022],(0,0.036,0.152),pcol(0),bhc((0,0.036,0.152),PR,hexc('#7a7668')),PR*0.9,PR*0.6,0,hexc('#8a7a68'))
 wing('partridge',0.27,0.105,PB*0.9,PB*0.6,PB,8,8,(0.036,0.022,0.030),PB*0.45); bleg('partridge',(0.026,0.105,-0.005),0.035,0.066,0.0044,PB*0.8,0.026)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'small.py')).read())
 w=src[src.index('def write(path):'):src.rindex('write(sys.argv[1])')].replace("nodes.append(dict(name=n,","nodes.append(dict(name=n,translation=[float(v) for v in AT[n]],").replace("generator='fauna.py'","generator='wild.py'"); exec(w); write(sys.argv[1])
