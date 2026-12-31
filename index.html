@@ -23,15 +23,18 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="home.css">
 </head>
-<body>
+<body class="home">
 
     <header id="top" class="home-header">
+        <div class="glassbar">
+        <nav class="top-nav"><a href="index.html" class="active" data-translate="navHome">Головна</a><a href="play.html" data-translate="navPlay">Грати демо</a><a href="scythia.html" data-translate="navScythia">Скіфія</a><a href="roadmap.html" data-translate="navRoadmap">Дорожня карта</a><a href="vacancies.html" data-translate="navJoin">Команда</a></nav>
         <nav class="language-switcher" aria-label="Мова / Language">
             <button type="button" data-lang="uk">Українська</button>
             <button type="button" data-lang="en">English</button>
         </nav>
-        <nav class="top-nav"><a href="index.html" class="active" data-translate="navHome">Головна</a><a href="play.html" data-translate="navPlay">Грати демо</a><a href="scythia.html" data-translate="navScythia">Скіфія</a><a href="roadmap.html" data-translate="navRoadmap">Дорожня карта</a><a href="vacancies.html" data-translate="navJoin">Команда</a></nav>
+        </div>
         <div class="header-content fullscreen-hero">
             <h1 data-translate="mainHeading">ВОЛЯ</h1>
             <p data-translate="heroSubtitle">Одна кров. Один народ. Тисячоліття боротьби.<br>3D action-adventure про історію України — від Трипілля до сьогодення.</p>
@@ -43,10 +46,103 @@
     </header>
 
     <main>
+        <section id="demo" class="demo-section">
+            <div class="shots">
+                <img src="assets/shot_1.jpg" alt="" class="shot-main">
+                <img src="assets/shot_2.jpg" alt="" loading="lazy">
+                <img src="assets/shot_3.jpg" alt="" loading="lazy">
+            </div>
+            <div class="demo-body">
+                <h2 data-translate="demoHeading">Демо «Шлях воїна»: п'ять актів скіфської війни</h2>
+                <p data-translate="demoText">Демо працює просто в браузері, без встановлення. Ви Аргіс, син старійшини. Щоліта ви їздите за Дніпро по хліб до орачів, аж доки через Дунай не переходить військо Дарія. Тоді вам велять спалити поля, які вас годували.</p>
+                <ul class="check-list">
+                <li data-translate="demoPoint1">Сюжет на п'ять актів із виборами, що змінюють долю села й ваших людей</li>
+                <li data-translate="demoPoint2">Кінний бій, стрільба з лука на скаку, нічний рейд</li>
+                <li data-translate="demoPoint3">Двобої, де серія ударів залежить від стійки й руху</li>
+                <li data-translate="demoPoint4">Онлайн-арена: акінак, сагаріс, спис, меч, дротики, лук, кулаки</li>
+                <li data-translate="demoPoint5">Розмови, у яких можна писати своїми словами</li>
+                </ul>
+                <a href="play.html" class="main-cta-button" data-translate="demoButton">Грати демо</a>
+                <p class="note" data-translate="demoNote">Потрібен комп'ютер із клавіатурою та мишею. Текст демо поки що лише українською.</p>
+            </div>
+        </section>
+
         <section id="about">
             <h2 data-translate="aboutHeading">Проєкт «ВОЛЯ»</h2>
             <p data-translate="aboutText1"><span class="highlight">ВОЛЯ</span> — лінійна 3D action-adventure, у якій ви проживаєте ключові епохи української історії очима тих, хто в них жив: воїнів, цілительок, майстрів, розвідників. Кожна епоха — окремий світ зі своїми героями, ворогами й правилами бою. Ми працюємо з істориками, щоб одяг, зброя, побут і події були якомога достовірнішими.</p>
             <p data-translate="aboutText2">Гра виходитиме модулями — епоха за епохою. Перший модуль, <strong>«Шлях воїна»</strong>, переносить у скіфський степ близько 513 року до н. е., коли на скіфів пішов походом перський цар Дарій. Кожен модуль ми доводимо до ладу разом із гравцями: випускаємо демо, слухаємо відгуки, вдосконалюємо. Героїв пов'язує кров і пам'ять роду — нитка, що тягнеться від трипільського поселення до сучасного окопу.</p>
+        </section>
+
+        <section id="eras">
+            <h2 id="eras-h" data-translate="erasHeading">Епохи «ВОЛІ»</h2>
+            <p data-translate="erasIntro">Гра охопить сім епох: <strong>Трипілля, скіфську добу, давніх слов'ян, Київську Русь, козацьку добу, ХХ століття і сучасність</strong>. Це дуже різні світи — з різною зброєю, ворогами й способом життя, — але в кожному з них хтось із роду обирає між власним спокоєм і свободою свого народу.</p>
+            <ol class="era-strip" tabindex="0" aria-labelledby="eras-h">
+                <li><a href="roadmap.html"><img src="assets/image_503f29.jpg" alt="" data-translate-alt="altTrypilliaImage" loading="lazy"><h3 data-translate="roadmapTrypilliaTitle">Трипілля: «Поклик серця»</h3></a></li>
+                <li class="now"><a href="roadmap.html"><img src="assets/scythians_era_image.jpg" alt="" data-translate-alt="altScythiansImage" loading="lazy"><h3 data-translate="roadmapScythiansTitle">Скіфська доба: «Шлях воїна»</h3></a></li>
+                <li><a href="roadmap.html"><img src="assets/image_sloviani.jpg" alt="" data-translate-alt="altSlavsImage" loading="lazy"><h3 data-translate="roadmapSlavsTitle">Давні слов'яни: «Сила єднання»</h3></a></li>
+                <li><a href="roadmap.html"><img src="assets/image_kievska_rus.jpg" alt="" data-translate-alt="altKyivanRusImage" loading="lazy"><h3 data-translate="roadmapKyivanRusTitle">Київська Русь: «Земля героїв»</h3></a></li>
+                <li><a href="roadmap.html"><img src="assets/image_cossacks.jpg" alt="" data-translate-alt="altCossackImage" loading="lazy"><h3 data-translate="roadmapCossackTitle">Козацька доба: «Вільний дух»</h3></a></li>
+                <li><a href="roadmap.html"><img src="assets/image_upa.jpg" alt="" data-translate-alt="alt20thCenturyImage" loading="lazy"><h3 data-translate="roadmap20thCenturyTitle">ХХ століття: «Шлях до незалежності»</h3></a></li>
+                <li><a href="roadmap.html"><img src="assets/image_present_day.jpg" alt="" data-translate-alt="altModernEraImage" loading="lazy"><h3 data-translate="roadmapModernEraTitle">Сучасність: «Загартована воля»</h3></a></li>
+            </ol>
+            <p data-translate="erasSummary">Кожна епоха — окремий розділ великої саги, а спадок кожного предка відгукнеться у фіналі. Порядок виходу та вміст епох — на сторінці <a href="roadmap.html">дорожньої карти</a>.</p>
+        </section>
+
+        <section id="heroes">
+            <h2 data-translate="heroesHeading">Герої: від пращурів до нащадка</h2>
+            <div class="image-container">
+                <a class="hero-card" href="oles_backstory.html">
+                    <img src="assets/image_e66d9d.jpg" alt="Олесь, сучасний воїн" data-translate-alt="altOles" class="hero-image" loading="lazy">
+                    <p class="image-description" data-translate="heroOlesDescription"><strong>Олесь</strong> — наш сучасник, розвідник. Останній нащадок роду, якому пам'ять крові відкриває життя пращурів.</p>
+                    <span class="hero-more" data-translate="learnMoreOles">Історія Олеся →</span>
+                </a>
+                <a class="hero-card" href="zoryana_backstory.html">
+                    <img src="assets/image_610fbc.jpg" alt="Зоряна, трипільська цілителька" data-translate-alt="altZoryana" class="hero-image" loading="lazy">
+                    <p class="image-description" data-translate="heroZoryanaDescription"><strong>Зоряна</strong> — трипільська цілителька. Та, з якої почався рід і перший поклик Волі.</p>
+                    <span class="hero-more" data-translate="learnMoreZoryana">Історія Зоряни →</span>
+                </a>
+                <a class="hero-card" href="argis_backstory.html">
+                    <img src="assets/image_50ac3f.jpg?v=2" alt="Аргіс, скіфський воїн" data-translate-alt="altArgis" class="hero-image" loading="lazy">
+                    <p class="image-description" data-translate="heroArgisDescription"><strong>Аргіс</strong> — скіфський вершник і розвідник, син старійшини. Герой першого модуля «Шлях воїна».</p>
+                    <span class="hero-more" data-translate="learnMoreArgis">Історія Аргіса →</span>
+                </a>
+                <a class="hero-card" href="radym_backstory.html">
+                    <img src="assets/image_e4f08e.jpg" alt="Радим, слов'янський гончар" data-translate-alt="altRadym" class="hero-image" loading="lazy">
+                    <p class="image-description" data-translate="heroRadymDescription"><strong>Радим</strong> — слов'янський гончар, який словом, а не мечем згуртував племена проти набігів.</p>
+                    <span class="hero-more" data-translate="learnMoreRadym">Історія Радима →</span>
+                </a>
+                <a class="hero-card" href="volodymyr_backstory.html">
+                    <img src="assets/image_ac3072.jpg" alt="Володимир, воєвода Русі" data-translate-alt="altVolodymyr" class="hero-image" loading="lazy">
+                    <p class="image-description" data-translate="heroVolodymyrDescription"><strong>Володимир</strong> — воєвода ранньої Русі, оборонець південного порубіжжя від печенігів.</p>
+                    <span class="hero-more" data-translate="learnMoreVolodymyr">Історія Володимира →</span>
+                </a>
+                <a class="hero-card" href="miroslav_backstory.html">
+                    <img src="assets/image_miroslav.jpg" alt="Мирослав, дружинник-посланець" data-translate-alt="altMyroslav" class="hero-image" loading="lazy">
+                    <p class="image-description" data-translate="heroMyroslavDescription"><strong>Мирослав</strong> — дружинник і посланець, що зупинив братовбивчу битву князів перед половецькою загрозою.</p>
+                    <span class="hero-more" data-translate="learnMoreMyroslav">Історія Мирослава →</span>
+                </a>
+                <a class="hero-card" href="sviatoslav_backstory.html">
+                    <img src="assets/image_sviatoslav.jpg" alt="Святослав, богатир" data-translate-alt="altSviatoslav" class="hero-image" loading="lazy">
+                    <p class="image-description" data-translate="heroSviatoslavDescription"><strong>Святослав</strong> — богатир, який стояв до останнього на Калці в 1223 році.</p>
+                    <span class="hero-more" data-translate="learnMoreSviatoslav">Історія Святослава →</span>
+                </a>
+                <a class="hero-card" href="ivan_backstory.html">
+                    <img src="assets/image_ivan.jpg" alt="Іван, запорозький козак" data-translate-alt="altIvan" class="hero-image" loading="lazy">
+                    <p class="image-description" data-translate="heroIvanDescription"><strong>Іван</strong> — рядовий запорожець доби Сагайдачного, учасник походу на Кафу.</p>
+                    <span class="hero-more" data-translate="learnMoreIvan">Історія Івана →</span>
+                </a>
+                <a class="hero-card" href="orest_backstory.html">
+                    <img src="assets/image_orest.jpg" alt="Орест, полковник-розвідник" data-translate-alt="altOrest" class="hero-image" loading="lazy">
+                    <p class="image-description" data-translate="heroOrestDescription"><strong>Орест</strong> — полковник-розвідник, що боровся за єдність Гетьманщини на Чорній раді 1663 року.</p>
+                    <span class="hero-more" data-translate="learnMoreOrest">Історія Ореста →</span>
+                </a>
+                <a class="hero-card" href="kalyna_backstory.html">
+                    <img src="assets/image_kalyna.jpg" alt="Калина, повстанець УПА" data-translate-alt="altKalyna" class="hero-image" loading="lazy">
+                    <p class="image-description" data-translate="heroKalynaDescription"><strong>Калина</strong> — старий повстанець УПА, чий спокій тримав молодий загін у першому бою.</p>
+                    <span class="hero-more" data-translate="learnMoreKalyna">Історія Калини →</span>
+                </a>
+            </div>
+            <p class="section-summary" data-translate="heroesSummary">Усі герої — один рід, а Олесь — його нащадок у наші дні. Через пам'ять крові він бачить життя пращурів, а ви їх проживаєте: у кожного героя своя епоха, свій стиль бою і своя ціна свободи.</p>
         </section>
 
         <section id="features">
@@ -77,85 +173,6 @@
                     <p data-translate="feature6Text">Гра постійно оновлюватиметься: персонажі розвиватимуться, сюжетні лінії поглиблюватимуться, а історичні деталі уточнюватимуться за новими дослідженнями. <span class="highlight">Канонічною вважається остання випущена версія гри.</span></p>
                 </li>
             </ul>
-        </section>
-
-        <section id="demo" class="demo-section">
-            <div class="demo-body">
-                <h2 data-translate="demoHeading">Демо «Шлях воїна»: п'ять актів скіфської війни</h2>
-                <p data-translate="demoText">Демо працює просто в браузері, без встановлення. Ви Аргіс, син старійшини. Щоліта ви їздите за Дніпро по хліб до орачів, аж доки через Дунай не переходить військо Дарія. Тоді вам велять спалити поля, які вас годували.</p>
-                <ul class="check-list">
-                <li data-translate="demoPoint1">Сюжет на п'ять актів із виборами, що змінюють долю села й ваших людей</li>
-                <li data-translate="demoPoint2">Кінний бій, стрільба з лука на скаку, нічний рейд</li>
-                <li data-translate="demoPoint3">Двобої, де серія ударів залежить від стійки й руху</li>
-                <li data-translate="demoPoint4">Онлайн-арена: акінак, сагаріс, спис, меч, дротики, лук, кулаки</li>
-                <li data-translate="demoPoint5">Розмови, у яких можна писати своїми словами</li>
-                </ul>
-                <a href="play.html" class="main-cta-button" data-translate="demoButton">Грати демо</a>
-                <p class="note" data-translate="demoNote">Потрібен комп'ютер із клавіатурою та мишею. Текст демо поки що лише українською.</p>
-            </div>
-        </section>
-
-        <section id="heroes">
-            <h2 data-translate="heroesHeading">Герої: від пращурів до нащадка</h2>
-            <div class="image-container">
-                <div class="hero-card">
-                    <a href="oles_backstory.html"><img src="assets/image_e66d9d.jpg" alt="Олесь, сучасний воїн" data-translate-alt="altOles" class="hero-image" loading="lazy"></a>
-                    <p class="image-description" data-translate="heroOlesDescription"><strong>Олесь</strong> — наш сучасник, розвідник. Останній нащадок роду, якому пам'ять крові відкриває життя пращурів.</p>
-                    <a href="oles_backstory.html" class="hero-story-link" data-translate="learnMoreOles">Історія Олеся →</a>
-                </div>
-                <div class="hero-card">
-                    <a href="zoryana_backstory.html"><img src="assets/image_610fbc.jpg" alt="Зоряна, трипільська цілителька" data-translate-alt="altZoryana" class="hero-image" loading="lazy"></a>
-                    <p class="image-description" data-translate="heroZoryanaDescription"><strong>Зоряна</strong> — трипільська цілителька. Та, з якої почався рід і перший поклик Волі.</p>
-                    <a href="zoryana_backstory.html" class="hero-story-link" data-translate="learnMoreZoryana">Історія Зоряни →</a>
-                </div>
-                <div class="hero-card">
-                    <a href="argis_backstory.html"><img src="assets/image_50ac3f.jpg?v=2" alt="Аргіс, скіфський воїн" data-translate-alt="altArgis" class="hero-image" loading="lazy"></a>
-                    <p class="image-description" data-translate="heroArgisDescription"><strong>Аргіс</strong> — скіфський вершник і розвідник, син старійшини. Герой першого модуля «Шлях воїна».</p>
-                    <a href="argis_backstory.html" class="hero-story-link" data-translate="learnMoreArgis">Історія Аргіса →</a>
-                </div>
-                <div class="hero-card">
-                    <a href="radym_backstory.html"><img src="assets/image_e4f08e.jpg" alt="Радим, слов'янський гончар" data-translate-alt="altRadym" class="hero-image" loading="lazy"></a>
-                    <p class="image-description" data-translate="heroRadymDescription"><strong>Радим</strong> — слов'янський гончар, який словом, а не мечем згуртував племена проти набігів.</p>
-                    <a href="radym_backstory.html" class="hero-story-link" data-translate="learnMoreRadym">Історія Радима →</a>
-                </div>
-                <div class="hero-card">
-                    <a href="volodymyr_backstory.html"><img src="assets/image_ac3072.jpg" alt="Володимир, воєвода Русі" data-translate-alt="altVolodymyr" class="hero-image" loading="lazy"></a>
-                    <p class="image-description" data-translate="heroVolodymyrDescription"><strong>Володимир</strong> — воєвода ранньої Русі, оборонець південного порубіжжя від печенігів.</p>
-                    <a href="volodymyr_backstory.html" class="hero-story-link" data-translate="learnMoreVolodymyr">Історія Володимира →</a>
-                </div>
-                <div class="hero-card">
-                    <a href="miroslav_backstory.html"><img src="assets/image_miroslav.jpg" alt="Мирослав, дружинник-посланець" data-translate-alt="altMyroslav" class="hero-image" loading="lazy"></a>
-                    <p class="image-description" data-translate="heroMyroslavDescription"><strong>Мирослав</strong> — дружинник і посланець, що зупинив братовбивчу битву князів перед половецькою загрозою.</p>
-                    <a href="miroslav_backstory.html" class="hero-story-link" data-translate="learnMoreMyroslav">Історія Мирослава →</a>
-                </div>
-                <div class="hero-card">
-                    <a href="sviatoslav_backstory.html"><img src="assets/image_sviatoslav.jpg" alt="Святослав, богатир" data-translate-alt="altSviatoslav" class="hero-image" loading="lazy"></a>
-                    <p class="image-description" data-translate="heroSviatoslavDescription"><strong>Святослав</strong> — богатир, який стояв до останнього на Калці в 1223 році.</p>
-                    <a href="sviatoslav_backstory.html" class="hero-story-link" data-translate="learnMoreSviatoslav">Історія Святослава →</a>
-                </div>
-                <div class="hero-card">
-                    <a href="ivan_backstory.html"><img src="assets/image_ivan.jpg" alt="Іван, запорозький козак" data-translate-alt="altIvan" class="hero-image" loading="lazy"></a>
-                    <p class="image-description" data-translate="heroIvanDescription"><strong>Іван</strong> — рядовий запорожець доби Сагайдачного, учасник походу на Кафу.</p>
-                    <a href="ivan_backstory.html" class="hero-story-link" data-translate="learnMoreIvan">Історія Івана →</a>
-                </div>
-                <div class="hero-card">
-                    <a href="orest_backstory.html"><img src="assets/image_orest.jpg" alt="Орест, полковник-розвідник" data-translate-alt="altOrest" class="hero-image" loading="lazy"></a>
-                    <p class="image-description" data-translate="heroOrestDescription"><strong>Орест</strong> — полковник-розвідник, що боровся за єдність Гетьманщини на Чорній раді 1663 року.</p>
-                    <a href="orest_backstory.html" class="hero-story-link" data-translate="learnMoreOrest">Історія Ореста →</a>
-                </div>
-                <div class="hero-card">
-                    <a href="kalyna_backstory.html"><img src="assets/image_kalyna.jpg" alt="Калина, повстанець УПА" data-translate-alt="altKalyna" class="hero-image" loading="lazy"></a>
-                    <p class="image-description" data-translate="heroKalynaDescription"><strong>Калина</strong> — старий повстанець УПА, чий спокій тримав молодий загін у першому бою.</p>
-                    <a href="kalyna_backstory.html" class="hero-story-link" data-translate="learnMoreKalyna">Історія Калини →</a>
-                </div>
-            </div>
-            <p class="section-summary" data-translate="heroesSummary">Усі герої — один рід, а Олесь — його нащадок у наші дні. Через пам'ять крові він бачить життя пращурів, а ви їх проживаєте: у кожного героя своя епоха, свій стиль бою і своя ціна свободи.</p>
-        </section>
-
-        <section id="eras">
-            <h2 data-translate="erasHeading">Епохи «ВОЛІ»</h2>
-            <p data-translate="erasIntro">Гра охопить сім епох: <strong>Трипілля, скіфську добу, давніх слов'ян, Київську Русь, козацьку добу, ХХ століття і сучасність</strong>. Це дуже різні світи — з різною зброєю, ворогами й способом життя, — але в кожному з них хтось із роду обирає між власним спокоєм і свободою свого народу.</p>
-            <p data-translate="erasSummary">Кожна епоха — окремий розділ великої саги, а спадок кожного предка відгукнеться у фіналі. Порядок виходу та вміст епох — на сторінці <a href="roadmap.html">дорожньої карти</a>.</p>
         </section>
 
         <section id="volya-mechanics">
