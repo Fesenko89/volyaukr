@@ -150,7 +150,7 @@ class Hair:
         if W.get('cossack'): cossack(h,sample,strand,bv,r,helmet,k,np.array(grav,float),floor)
         n=[len(p) for p in h.P]; hc=bpy.data.hair_curves.new('hair_'+H.who); hc.add_curves(n); h.X0=np.concatenate(h.P); ra=hc.attributes.new('radius','FLOAT','POINT'); ra.data.foreach_set('value',np.concatenate(h.R).astype(f4)); m=bpy.data.materials.new('hr'+H.who); m.use_nodes=True; t=m.node_tree; b=t.nodes.new('ShaderNodeBsdfHairPrincipled'); b.parametrization='MELANIN'; b.inputs['Melanin'].default_value=W['mel']; ma=None;
         if hasattr(h,'M0'):
-            q=np.full(len(n),W['mel'],f4); q[h.M0:h.M1]=(.74 if os.environ.get('OL_ST',W.get('style','B'))=='A' else .86)+np.random.RandomState(3).normal(0,.05,h.M1-h.M0); hc.attributes.new('mel','FLOAT','CURVE').data.foreach_set('value',q); ma=t.nodes.new('ShaderNodeAttribute'); ma.attribute_name='mel'; t.links.new(ma.outputs['Fac'],b.inputs['Melanin'])
+            q=np.full(len(n),W['mel'],f4); q[h.M0:h.M1]=(.74 if os.environ.get('OL_ST',W.get('style','B'))=='A' else .86)+np.random.RandomState(3).normal(0,.05,h.M1-h.M0); q[slice(*(h.T0[:2] if hasattr(h,'T0') else (0,0)))]=h.T0[2]+np.random.RandomState(4).normal(0,.045,h.T0[1]-h.T0[0]) if hasattr(h,'T0') else 0; hc.attributes.new('mel','FLOAT','CURVE').data.foreach_set('value',q); ma=t.nodes.new('ShaderNodeAttribute'); ma.attribute_name='mel'; t.links.new(ma.outputs['Fac'],b.inputs['Melanin'])
         b.inputs['Melanin Redness'].default_value=W['red']; b.inputs['Roughness'].default_value=.34; b.inputs['Radial Roughness'].default_value=.45; b.inputs['Random Color'].default_value=.30 if not old else .75; t.links.new(b.outputs[0],next(q for q in t.nodes if q.type=='OUTPUT_MATERIAL').inputs[0]); hc.materials.append(m); h.ob=bpy.data.objects.new('hair_'+H.who,hc); link(h.ob); h.hc=hc; h.ob.parent=H.ob; h.ob.matrix_parent_inverse=M(); h.ob.matrix_basis=C4
         root=np.array([p[0] for p in h.P]); d,j=h.tree.query(root,k=4); w=1/(d+1e-4); h.j=j; h.w=(w/w.sum(1)[:,None])[:,:,None]; h.n=np.array(n); h.set({}); print(H.who,'hairs',len(n),flush=True)
     def add(h,Q,r,b): h.P.append(Q); h.R.append(r); h.B.append(b)
@@ -168,6 +168,35 @@ class Hair:
             e[0]*=sg; dr[i]=e
         Y=h.X0+np.repeat(dr,h.n,0); h.hc.attributes['position'].data.foreach_set('vector',Y.astype(f4).ravel()); h.hc.update_tag()
 
+PILLOW=None   # how far a point of the head's space lies under the pillow, along its up; set by the film
+PUP=None
+TRESS=False
+def tress(h,roots,skin_,r,K,nrm,W0,D0,N=26000,S=34,tg=.34,floor=None,mel=.80,draw=.22):
+    """a long lock, hair by hair, after the way of Humanoit's lock recipes (github.com/azakhary/humanoit, MIT): a middle line with a width and a depth, small locks inside it with a bend and an end of their own, and in them single hairs, each with its own root, wave and length.
+    roots: points of the scalp it grows from; K: the middle line from where it is gathered; nrm: the outward side along it"""
+    from scipy.interpolate import CubicSpline
+    n=40; K=np.array(K,float); K[0]=skin_(K[:1])[0][0]; d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(K,axis=0),axis=1))]; cs=CubicSpline(d/d[-1],K); nr=CubicSpline(d/d[-1],np.array(nrm,float)); un=lambda a: a/(np.linalg.norm(a,axis=1,keepdims=True)+1e-9); L=d[-1]
+    i=r.randint(0,len(roots),N); R0,_=skin_(roots[i]+r.normal(0,.0030,(N,3))); mz=roots[:,2].mean(); zz=(R0[:,2]-mz)/.075; xx=(R0[:,0]-roots[:,0].mean())/.036
+    # the small locks: by the place of the root, so that they do not cross on the head
+    key=np.clip(zz*.5+.5+r.normal(0,.035,N),0,.999); s_=(key*S).astype(int); q=np.random.RandomState(29); sa=(np.arange(S)+.5)/S-.5+q.normal(0,.05,S); sb=q.uniform(-.5,.5,S); sp=q.uniform(0,6.28,S); sl=q.uniform(.76,1.,S); sx=q.normal(0,.0048,S); sy=q.uniform(0,.006,S); sf=q.uniform(5.,9.,S)
+    ra=r.normal(0,.036,N); rb=r.uniform(-.17,.17,N); a=sa[s_]+ra; b=sb[s_]*.7+rb-.18*xx; mi=r.uniform(0,6.28,N); fr=5+mi*1.55; Lk=sl[s_]*np.where(r.rand(N)<.62,r.uniform(.84,1.,N),r.uniform(.50,.92,N)); fly=(r.rand(N)<.022)*r.uniform(.4,1.,N)
+    def at(v):
+        c=cs(v); tn=un(cs(v,1)); m=nr(v); m=un(m-tn*(m*tn).sum(1)[:,None]); ax=np.cross(tn,m); v2=v*v; free=np.clip(v*4,0,1); tp=1-.62*np.clip((v-.45)/.55,0,1)**1.4; cl=1-draw*np.clip((v-.35)/.65,0,1)   # towards the end every small lock draws together
+        A=(sa[s_]*tp+ra*cl)+free*(.055*np.sin(sf[s_]*v+sp[s_])+.018*np.sin(21*v+mi)); B=(sb[s_]*.7*tp+rb*cl-.18*xx*(1-free))+free*(.10*np.cos(sf[s_]*1.3*v+sp[s_])-.03*np.sin(19*v+mi))
+        o=ax*(W0*A+sx[s_]*(.35*free+v2*1.6)+fly*free*.004*np.sin(fr*v+mi))[:,None]+m*(D0*(B+.55)+sy[s_]*v2*.6+fly*free*.005*np.abs(np.sin(fr*v*.7+mi)))[:,None]; return c+o,m
+    P=np.zeros((N,n,3)); t=np.linspace(0,1,n); T0,_=at(np.zeros(N)); lay=.0004+np.clip(.35+b,0,1)*.0042
+    for k,u in enumerate(t):
+        if u<=tg:
+            v=u/tg; e=.45*v+.55*v*v*(3-2*v); Q=R0*(1-e)+T0*e; bow=np.sin(math.pi*v)*(.0022*np.sin(sp[s_]+v*4)+.0009*np.sin(mi+v*9)); Q[:,2]+=bow; C,Nn=skin_(Q); P[:,k]=C+Nn*(-.0004*(k==0)+lay*min(1,v*3.0)*(k>0))[:,None]
+        else:
+            v=(u-tg)/(1-tg)*Lk; Q,m=at(v); C,Nn=skin_(Q); s=((Q-C)*Nn).sum(1); s=np.where(np.linalg.norm(Q-C,axis=1)>.03,1.,s); P[:,k]=Q+Nn*np.maximum(0,.0006+lay-s)[:,None]
+    if floor is not None:   # what hangs free comes to rest on the pillow, the upper hairs on the lower
+        up=PUP; kk=np.clip((t-tg-.08)/.20,0,1); kk=(kk*kk*(3-2*kk))[None]; dp=floor(P.reshape(-1,3)).reshape(N,n); hgt=(.0010+D0*np.clip(b+.55,0,1.1)*.75)[:,None]*(1-.55*t[None])+fly[:,None]*.003; P-=np.maximum(0,-dp-hgt)[:,:,None]*kk[:,:,None]*up; dp=floor(P.reshape(-1,3)).reshape(N,n); P+=np.maximum(0,dp+.0006+hgt*.35)[:,:,None]*up
+    for _ in range(3): P[:,2:-1]=(P[:,1:-2]+P[:,2:-1]*2+P[:,3:])/4
+    for k in range(1,16): C,Nn=skin_(P[:,k]); s=((P[:,k]-C)*Nn).sum(1); s=np.where(np.linalg.norm(P[:,k]-C,axis=1)>.03,1.,s); P[:,k]+=Nn*np.maximum(0,.0003+lay*min(1,k/5)-s)[:,None]
+    rd=.000050*np.linspace(1,.40,n)**.8; m0=len(h.P); P=P.astype('f4'); [h.add(P[k],rd*w,0) for k,w in enumerate(r.uniform(.75,1.2,N))]; h.T0=(m0,len(h.P),mel)
+LYING=[(-.062,1.770,-.016),(-.084,1.782,-.002),(-.101,1.789,.022),(-.112,1.792,.056),(-.112,1.785,.092),(-.112,1.771,.124),(-.112,1.763,.156)]
+STANDING=[(.062,1.772,-.004),(.080,1.735,.010),(.0865,1.690,.022),(.0850,1.640,.030),(.0790,1.585,.040),(.0740,1.530,.052),(.0720,1.475,.062)]
 def cossack(h,sample,strand,bv,r,helmet,k,G,floor):
     """the shaven head: a shadow of stubble; an oseledets from the brow to the crown, combed over to the left, its back part hanging down the neck; the long moustache"""
     H_X=h.H.X; ST=os.environ.get('OL_ST',h.H.W.get('style','B')); G=G/np.linalg.norm(G); vn=lambda a: a/(np.linalg.norm(a,axis=1,keepdims=True)+1e-9)
@@ -199,7 +228,9 @@ def cossack(h,sample,strand,bv,r,helmet,k,G,floor):
     if ST=='B':
         P2,N2,_=sample(9000,lambda c:(c[:,1]>1.71)&(c[:,0]>-.03)&(c[:,0]<.062)&(c[:,2]<.080)); z=P2[:,2]; lo=np.interp(z,[-.085,-.05,.04,.066],[-.004,-.016,-.020,-.012]); hi=np.interp(z,[-.085,-.05,.0,.04,.066],[.030,.050,.056,.044,.020]); ok=(P2[:,0]>lo)&(P2[:,0]<hi)&(P2[:,1]>np.interp(z,[-.1,-.06,.0,.05,.07],[1.745,1.755,1.765,1.765,1.768])); p,q=P2[ok][:int(520*min(1,max(k,.6)))],N2[ok][:int(520*min(1,max(k,.6)))]; i=np.arange(len(p)); f=np.clip((p[:,2]+.085)/.155,0,1); n=34; d=np.stack([1.+0*f,.25+0*f,.55-1.0*f],1)+r.normal(0,.04,(len(i),3)); L=(.375 if not helmet else .285)+(.07 if not helmet else .03)*r.rand(len(i))-(p[:,0]+.02)*.8; g=lock(p,q,d,L,.0008+.0045*r.rand(len(i)),n,.60,np.ones((1,3)),0,.60)
         lie=G[1]>-.6
-        if lie: # he lies: the lock slides off the crown and stays on the pillow
+        if lie and PILLOW is not None: tress(h,P2[ok],skin_,r,LYING,[(-.70,.70,0)]+[(-.8,.55,0)]+[tuple(PUP)]*5,.052,.014,floor=PILLOW); fr=fr|True
+        elif not lie and not helmet and TRESS: tress(h,P2[ok],skin_,r,STANDING,[(.72,.70,0),(.97,.25,0)]+[(1,.05,.1)]*5,.038,.013,S=24,mel=.73,draw=.42); fr=fr|True
+        elif lie: # he lies: the lock slides off the crown and stays on the pillow
             # he is on his side: it slides over the crown along the skin, down to the pillow, and lies there in one long lock going back
             up=-G; L=.33+.06*r.rand(len(i)); P_=p-q*.0005; D=vn(np.stack([-1+0*f,.16+0*f,-.55-.25*f],1)+q*.25+r.normal(0,.03,(len(i),3))); lay_=.0008+.0050*r.rand(len(i)); st=(L/(n-1))[:,None]; g=[P_]
             for a in range(1,n):
@@ -208,14 +239,15 @@ def cossack(h,sample,strand,bv,r,helmet,k,G,floor):
                 g.append(P_)
             g=np.stack(g,1); t=np.linspace(0,1,n); w=np.interp(t,[0,.15,.5,1],[0,.05,.55,.72])[None,:,None]; g=g*(1-w)+g.mean(0)[None]*w
             if floor is not None: a_=np.maximum(0,.0012+.009*r.rand(len(g))[:,None]-((g-floor[0])@floor[1])); g=g+a_[:,:,None]*floor[1]
-        if lie:
-            for a in range(10): g[:,2:-1]=(g[:,1:-2]+g[:,2:-1]*2+g[:,3:])/4
-        t=np.linspace(0,1,n); w=np.interp(t,[0,.10,.42,1],[0,.05,.78,.90])[None,:]*(0 if lie else 1); zz=np.interp(t,[0,.3,.6,1],[.0,.010,.018,.034]); xs=g[:,:,0].mean(0)
-        g[:,:,2]=g[:,:,2]*(1-w)+w*(zz[None]+(g[:,:,2]-g[:,:,2].mean(0)[None])*.12); w2=np.interp(t,[0,.38,.6,1],[0,.0,.8,.9])[None,:]*(0 if lie else 1); g[:,:,0]=g[:,:,0]*(1-w2)+w2*(xs[None]+(g[:,:,0]-xs[None])*.3)
-        ly=.0010+.0050*r.rand(len(g))
-        for a in range(1,n): C,N1=skin_(g[:,a]); s_=((g[:,a]-C)*N1).sum(1); s_=np.where(np.linalg.norm(g[:,a]-C,axis=1)>.03,1.,s_); g[:,a]+=N1*np.maximum(0,ly-s_)[:,None]
-        for a in range(8): g[:,2:-1]=(g[:,1:-2]+g[:,2:-1]*2+g[:,3:])/4
-        grow(p,q,g,44 if not lie else 60,.0019 if not lie else .0046,.000056 if not lie else .000050,.45 if not lie else .30); fr=fr|True
+        if not((lie and PILLOW is not None) or (not lie and not helmet and TRESS)):
+            if lie:
+                for a in range(10): g[:,2:-1]=(g[:,1:-2]+g[:,2:-1]*2+g[:,3:])/4
+            t=np.linspace(0,1,n); w=np.interp(t,[0,.10,.42,1],[0,.05,.78,.90])[None,:]*(0 if lie else 1); zz=np.interp(t,[0,.3,.6,1],[.0,.010,.018,.034]); xs=g[:,:,0].mean(0)
+            g[:,:,2]=g[:,:,2]*(1-w)+w*(zz[None]+(g[:,:,2]-g[:,:,2].mean(0)[None])*.12); w2=np.interp(t,[0,.38,.6,1],[0,.0,.8,.9])[None,:]*(0 if lie else 1); g[:,:,0]=g[:,:,0]*(1-w2)+w2*(xs[None]+(g[:,:,0]-xs[None])*.3)
+            ly=.0010+.0050*r.rand(len(g))
+            for a in range(1,n): C,N1=skin_(g[:,a]); s_=((g[:,a]-C)*N1).sum(1); s_=np.where(np.linalg.norm(g[:,a]-C,axis=1)>.03,1.,s_); g[:,a]+=N1*np.maximum(0,ly-s_)[:,None]
+            for a in range(8): g[:,2:-1]=(g[:,1:-2]+g[:,2:-1]*2+g[:,3:])/4
+            grow(p,q,g,44 if not lie else 60,.0019 if not lie else .0046,.000056 if not lie else .000050,.45 if not lie else .30); fr=fr|True
     if not helmet and ST!='B':
         i=np.where(fr)[0][:int(300*min(1,k))]; p,q=P[i],N[i]; f=np.clip((p[:,2]+.022)/.09,0,1); c_=np.floor(r.rand(len(i))*3); d=np.stack([.95+0*f,.30+0*f,.05+.80*f],1)+r.normal(0,.04,(len(i),3)); L=(.142+.026*r.rand(len(i)))*(1-.10*f); g=lock(p,q,d,L,.0010+.0080*r.rand(len(i))**1.3,n,.62,np.ones((1,3)),0,.55); w=np.clip((np.linspace(0,1,n)-.25)/.75,0,1)[None,:]**1.3*.62; md=g.mean(0)[None]; md=md+np.array([0,0,.012])*w[:,:,None]; g[:,:,2]=g[:,:,2]*(1-w)+w*md[:,:,2]
         for a in range(1,n): C,N1=skin_(g[:,a]); s_=((g[:,a]-C)*N1).sum(1); g[:,a]+=N1*np.maximum(0,.0010+.0065*r.rand(len(g))*0+.0045*np.linspace(0,1,len(g))-s_)[:,None]
